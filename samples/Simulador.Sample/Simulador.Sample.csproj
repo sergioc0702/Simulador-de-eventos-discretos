@@ -2,5 +2,6 @@
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Simulador.Engine/Simulador.Engine.csproj" />
+    <ProjectReference Include="../../src/Simulador.Infrastructure/Simulador.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

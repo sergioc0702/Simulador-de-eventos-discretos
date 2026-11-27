@@ -91,3 +91,24 @@ la línea generador/cola/máquina/salida no tenga resultados numéricos verifica
   6.136 bytes de preparación y 504 bytes de fase medida por proceso, sin historial.
 - Cierre: 78 pruebas aprobadas, compilación Release sin advertencias/errores, ejemplos ejecutados
   y hashes de las dos mediciones verificados contra el motor y benchmark actuales.
+
+## Incremento 5
+
+- Árbol inicial limpio. Alcance: definiciones de proyecto JSON v1, configuración reproducible y
+  almacenamiento íntegro, con Application/Infrastructure reales. Engine/Model permanecen sin cambios.
+- RED: 29 pruebas de persistencia fallaron con contrato vacío. GREEN inicial tras distinguir
+  capacity=null explícito de un campo omitido y aceptar ambas clases de error de bloqueo Windows.
+- El codec usa streams sin cerrarlos, valida forma/modelo y mantiene errores de E/S/cancelación.
+- Revisión independiente encontró combinaciones de nombres enum aceptadas por el conversor estándar.
+  Se reprodujeron tres casos RED y se corrigieron con mapas literales explícitos. Una prueba de
+  cancelación durante escritura detectó falta de comprobación al finalizar el await; corrección RED→GREEN.
+- Se añadieron formas anidadas inválidas, streams con errores, cancelación real, dependencias y
+  aplicación de límites sin compartir estado entre corridas. El temporal se limpia solo si fue creado.
+- Revisión de correcciones: sin bloqueos. Se entregan ejemplo JSON y comandos de guardar/abrir/ejecutar.
+- Cierre: 120 pruebas aprobadas (78 motor, 42 persistencia), compilación Release sin advertencias
+  ni errores y formato verificado. Ejemplo de guardado/apertura y archivo incluido ejecutados con
+  resultados idénticos; archivo inexistente devuelve código 1 con mensaje controlado.
+- Git diff confirmó que las fuentes de Engine/Model y benchmark no cambiaron en este incremento;
+  no se repitieron sus benchmarks. Los hashes binarios sí cambian al recompilar después de un commit:
+  el SDK incorpora la revisión Git en AssemblyInformationalVersion (actualmente 3e6bd3b). Las
+  mediciones previas siguen identificando sus binarios originales, no la compilación posterior.

@@ -2,7 +2,9 @@
 
 ## Límites
 
-Dependencias: Tests → Engine → Model; Benchmarks → Engine. Model no depende de otros proyectos.
+Dependencias: Engine → Model; Application → Engine/Model; Infrastructure → Application/Model.
+Tests de motor y benchmarks dependen de Engine; tests de persistencia dependen de Infrastructure.
+Model no depende de otros proyectos.
 El motor no conoce archivos, ventanas, gráficos, SQL ni controles WPF. Ningún estado mutable es
 global. Model contiene definiciones inmutables de línea, red, elementos y rutas.
 SimulationOptions es configuración del motor, no del modelo.
@@ -16,10 +18,15 @@ El incremento 4 añade acumuladores pequeños en Engine/Statistics, actualizados
 contenido/estado. Las consultas incluyen el tramo hasta Now sin mutar. No hay muestreo, historial,
 dependencias externas ni estado compartido. STATISTICS.md documenta la precisión y los contratos.
 
-Más adelante: Application coordinará corridas; Infrastructure implementará sus contratos de
-persistencia; Desktop enviará comandos a Application. El modelo editable se compilará o copiará
-a una definición congelada y cada corrida mantendrá su propio estado. Las semillas y distribuciones
-se introducirán con las llegadas aleatorias, no en el calendario determinista.
+El incremento 5 incorpora Application para proyectos/configuración, IProjectStore y coordinación de
+corridas. Infrastructure depende de Application/Model e implementa JSON/E/S; Engine y Model no conocen
+esas capas. Los documentos de archivo tienen tipos/mapeo propios y literales explícitos. PERSISTENCE.md
+documenta formato, integridad, errores y cancelación. Desktop todavía no está implementado.
+
+Application coordina proyectos y crea corridas; Infrastructure implementa su contrato de archivos.
+Desktop enviará comandos a Application y entregará una definición congelada para cada corrida.
+El estado de ejecución y las semillas de rutas pertenecen a cada corrida. Las distribuciones
+de llegadas se incorporarán por separado, manteniendo determinista el calendario.
 
 ## Contrato temporal
 

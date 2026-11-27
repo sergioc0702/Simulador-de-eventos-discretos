@@ -16,6 +16,8 @@ Desde esta carpeta, en PowerShell:
 ./scripts/Verify.ps1
 ./scripts/Run-Example.ps1
 ./scripts/Run-Example.ps1 -Scenario network
+./scripts/Run-Example.ps1 -Scenario persistence
+./scripts/Open-Project.ps1 -Path samples/projects/reference.sim.json
 ./scripts/Measure.ps1 -Repetitions 5
 ./scripts/Measure.ps1 -Scenario line -Repetitions 5
 ./scripts/Measure.ps1 -Scenario bounded -Repetitions 5
@@ -68,12 +70,15 @@ escritorio, la interfaz enviará comandos al propietario del motor y recibirá i
 |---|---|
 | `Simulador.Model` | Definiciones inmutables de elementos, redes y rutas; validación. |
 | `Simulador.Engine` | Calendario y estados por corrida; transferencias, bloqueo y selección de destinos. |
+| `Simulador.Application` | Proyecto, configuración de ejecución, contrato de almacenamiento y coordinación. |
+| `Simulador.Infrastructure` | Formato JSON versionado, validación de archivos y guardado por temporal/reemplazo. |
 | `Simulador.Engine.Tests` | Pruebas del comportamiento público, sin mocks. |
+| `Simulador.Persistence.Tests` | Formato, reproducción, errores de E/S, cancelación e integridad de archivos. |
 | `Simulador.Benchmarks` | Carga fija y mediciones reproducibles, sin interfaz. |
 | `Simulador.Sample` | Ejemplo de consola con resultados verificables. |
 
-No se han creado módulos Application, Infrastructure o Desktop vacíos. Se incorporarán cuando
-tengan trabajo real. El motor usa únicamente la biblioteca estándar de .NET; xUnit es dependencia
+Application e Infrastructure se incorporaron con responsabilidades reales de proyectos/archivos;
+Desktop se añadirá con el editor. El motor usa únicamente la biblioteca estándar de .NET; xUnit es dependencia
 de pruebas. Consulta `docs/ARCHITECTURE.md` y `docs/DEVELOPMENT.md`.
 
 ## Línea básica disponible
@@ -111,7 +116,17 @@ permanencia. También se miden tiempos de cola vacía/llena y servicio/bloqueo/i
 sin guardar historial ni muestrear periódicamente. Las medias por entidad incluyen solo completadas;
 los promedios temporales también incluyen las pendientes. Ver `docs/STATISTICS.md`.
 
+## Proyectos disponibles
+
+Se guardan y abren proyectos JSON v1 con nombre, red y configuración de corrida (semilla, horizonte
+y límites). La carga conserva orden y parámetros, valida antes de devolver el proyecto y crea
+corridas nuevas. El guardado utiliza un temporal en la misma carpeta y reemplaza al final; un fallo
+previo conserva el archivo anterior. Ver `docs/PERSISTENCE.md` para formato y garantías.
+
+El ejemplo incluido es `samples/projects/reference.sim.json`. Run-Example con Scenario persistence
+guarda una copia en artifacts, la reabre y comprueba que reproduce los resultados originales.
+
 ## Siguiente incremento
 
-Persistencia: guardar y abrir definiciones de proyectos mediante un formato JSON versionado y validado.
-Todavía no hay gráficos, calentamiento, guardado de corridas a mitad de ejecución ni editor 2D.
+Primer editor 2D de escritorio: crear elementos, conectarlos, configurar propiedades y ejecutar.
+Los gráficos, el calentamiento y los checkpoints de corridas se incorporarán en etapas posteriores.

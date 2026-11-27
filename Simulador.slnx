@@ -2,9 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/Simulador.Model/Simulador.Model.csproj" />
     <Project Path="src/Simulador.Engine/Simulador.Engine.csproj" />
+    <Project Path="src/Simulador.Application/Simulador.Application.csproj" />
+    <Project Path="src/Simulador.Infrastructure/Simulador.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Simulador.Engine.Tests/Simulador.Engine.Tests.csproj" />
+    <Project Path="tests/Simulador.Persistence.Tests/Simulador.Persistence.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Simulador.Benchmarks/Simulador.Benchmarks.csproj" />

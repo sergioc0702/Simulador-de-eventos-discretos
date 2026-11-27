@@ -6,7 +6,17 @@ if (args is ["--network"])
     NetworkExample.Run();
     return;
 }
-if (args.Length != 0) throw new ArgumentException("Expected no arguments or --network.");
+if (args is ["--persistence"])
+{
+    await ProjectExample.SaveLoadAndRunAsync();
+    return;
+}
+if (args is ["--project", var projectPath])
+{
+    Environment.ExitCode = await ProjectExample.OpenAndRunAsync(projectPath);
+    return;
+}
+if (args.Length != 0) throw new ArgumentException("Expected no arguments, --network, --persistence, or --project <path>.");
 
 var definition = new ProductionLineDefinition(
     new SourceDefinition(FirstArrivalTime: 0, ArrivalInterval: 10, Count: 4),

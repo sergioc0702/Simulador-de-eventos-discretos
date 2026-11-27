@@ -1,5 +1,9 @@
 # Línea base del calendario
 
+Los hashes identifican los binarios medidos. El SDK incorpora la revisión Git en la versión
+informativa: recompilar después de un commit puede cambiar un hash aunque no cambie el código
+del motor. Las referencias históricas no se sobrescriben para forzar coincidencias con compilaciones nuevas.
+
 Medición realizada el 27 de noviembre de 2026 sobre AMD Ryzen 5 5500U, 12 procesadores lógicos,
 16.456.007.680 bytes de RAM física, Windows x64 y .NET 10.0.15, SDK 10.0.404.
 Datos completos y hashes del motor y benchmark: `calendar-baseline.json`.
