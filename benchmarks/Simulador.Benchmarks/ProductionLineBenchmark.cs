@@ -32,7 +32,11 @@ internal static class ProductionLineBenchmark
             state.WaitingCount != 0 || events != count * 2 || line.PendingEventCount != 0 ||
             Math.Abs(state.MeanCompletedWaitingTime - (bounded ? 0.5 - 0.5 / count : 0)) > 1e-10 ||
             Math.Abs(state.MeanCompletedTimeInSystem - (bounded ? 1.5 - 1.5 / count : 0.5)) > 1e-10 ||
-            state.Utilization != 0.5)
+            state.Utilization != 0.5 || !state.StatisticsAreValid || state.Throughput != 1 ||
+            state.IdleTime != count * 0.5 || state.MaxWaitingCount != 1 ||
+            state.MaxWorkInProcess != (bounded ? 3 : 1) ||
+            Math.Abs(state.MeanWorkInProcess - (bounded ? 1.5 - 1.5 / count : 0.5)) > 1e-9 ||
+            Math.Abs(state.MeanWaitingCount - (bounded ? 0.5 - 0.5 / count : 0)) > 1e-9)
             throw new InvalidOperationException("Production line benchmark invariant failed.");
 
         var result = new
@@ -52,6 +56,13 @@ internal static class ProductionLineBenchmark
             CompletedEntities = state.CompletedCount,
             PendingEvents = line.PendingEventCount,
             SimulationTimeSeconds = line.Now,
+            state.MeanWorkInProcess,
+            state.MaxWorkInProcess,
+            state.MeanWaitingCount,
+            state.MaxWaitingCount,
+            state.Throughput,
+            state.IdleTime,
+            state.SourceBlockedTime,
             ElapsedMilliseconds = stopwatch.Elapsed.TotalMilliseconds,
             EventsPerSecond = events / stopwatch.Elapsed.TotalSeconds,
             SetupAllocatedBytes = allocatedAfterSetup - allocatedBeforeSetup,

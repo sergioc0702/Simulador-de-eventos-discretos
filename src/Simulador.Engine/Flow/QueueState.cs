@@ -8,6 +8,7 @@ internal sealed class QueueState : NodeState
     private readonly Queue<WaitingEntity>? _fifo;
     private readonly PriorityQueue<WaitingEntity, (int Priority, long Sequence)>? _priority;
     private long _sequence;
+    private double _meanWaitingTime;
 
     internal QueueState(NetworkRun run, QueueNodeDefinition definition) : base(run, definition, FlowNodeKind.Queue)
     {
@@ -18,6 +19,7 @@ internal sealed class QueueState : NodeState
 
     internal override int Content => _fifo?.Count ?? _priority!.Count;
     internal override bool CanReceive => _capacity is null || Content < _capacity;
+    protected override bool IsFull => _capacity.HasValue && Content == _capacity.Value;
     internal override FlowEntity? Peek() => Content == 0 ? null : (_fifo?.Peek() ?? _priority!.Peek()).Entity;
 
     protected override void Store(FlowEntity entity)
@@ -31,8 +33,12 @@ internal sealed class QueueState : NodeState
     protected override FlowEntity Remove()
     {
         var entry = _fifo?.Dequeue() ?? _priority!.Dequeue();
-        return entry.Entity with { WaitingTime = entry.Entity.WaitingTime + (Run.Now - entry.EnteredAt) };
+        var wait = Run.Now - entry.EnteredAt;
+        _meanWaitingTime += (wait - _meanWaitingTime) / (DepartedCount + 1);
+        return entry.Entity with { WaitingTime = entry.Entity.WaitingTime + wait };
     }
+
+    internal override NodeSnapshot Snapshot() => base.Snapshot() with { MeanWaitingTime = _meanWaitingTime };
 
     private readonly record struct WaitingEntity(FlowEntity Entity, double EnteredAt);
 }

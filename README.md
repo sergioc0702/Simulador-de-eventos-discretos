@@ -104,7 +104,14 @@ Rutas disponibles: destino fijo, alternancia entre disponibles, cola disponible 
 con semilla reproducible. Los resultados separan trabajo y bloqueo; IsStalled informa de entidades
 retenidas sin eventos futuros. Las restricciones y la semántica están en `docs/NETWORK.md`.
 
+## Estadísticas disponibles
+
+Los ejemplos muestran contenido medio y máximo por nodo, WIP global, producción por segundo y
+permanencia. También se miden tiempos de cola vacía/llena y servicio/bloqueo/inactividad de máquinas,
+sin guardar historial ni muestrear periódicamente. Las medias por entidad incluyen solo completadas;
+los promedios temporales también incluyen las pendientes. Ver `docs/STATISTICS.md`.
+
 ## Siguiente incremento
 
-Ampliar estadísticas: contenido medio ponderado por tiempo, estados e indicadores agregados.
-Todavía no hay gráficos, calentamiento, persistencia de proyectos ni editor 2D.
+Persistencia: guardar y abrir definiciones de proyectos mediante un formato JSON versionado y validado.
+Todavía no hay gráficos, calentamiento, guardado de corridas a mitad de ejecución ni editor 2D.

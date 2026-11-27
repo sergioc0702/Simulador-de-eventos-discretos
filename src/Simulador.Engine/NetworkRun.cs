@@ -1,5 +1,6 @@
 using Simulador.Model;
 using Simulador.Engine.Flow;
+using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine;
 
@@ -11,6 +12,9 @@ public sealed class NetworkRun
     private readonly int _maxTransfersAtSameTime;
     private double _lastTransferTime = double.NegativeInfinity;
     private int _transfersAtSameTime;
+    private TimeWeightedCount _workInProcess;
+    private double _meanCompletedWaitingTime;
+    private double _meanCompletedTimeInSystem;
     internal Simulation Calendar { get; }
 
     public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null)
@@ -42,11 +46,33 @@ public sealed class NetworkRun
     public bool Step(CancellationToken cancellationToken = default) => Calendar.Step(cancellationToken);
     public long RunUntil(double horizon, CancellationToken cancellationToken = default) => Calendar.RunUntil(horizon, cancellationToken);
     public NodeSnapshot GetNodeSnapshot(string id) => _byId[id].Snapshot();
+    public NetworkStatistics GetStatistics()
+    {
+        var throughput = Now == 0 ? 0 : CompletedCount / Now;
+        var overflowed = !double.IsFinite(throughput);
+        return new NetworkStatistics(Now, CreatedCount - CompletedCount,
+            _workInProcess.Maximum, _workInProcess.MeanAt(Now), throughput,
+            _meanCompletedWaitingTime, _meanCompletedTimeInSystem, !IsFaulted && !overflowed)
+        { ThroughputOverflowed = overflowed };
+    }
     public NetworkSnapshot GetSnapshot() => new(Now, CreatedCount, CompletedCount,
-        Array.AsReadOnly(_nodes.Select(node => node.Snapshot()).ToArray()), IsStalled);
+        Array.AsReadOnly(_nodes.Select(node => node.Snapshot()).ToArray()), IsStalled)
+    { Statistics = GetStatistics(), IsFaulted = IsFaulted };
 
-    internal FlowEntity CreateEntity(int priority) => new(++CreatedCount, Now, priority);
-    internal void RecordExit() => CompletedCount++;
+    internal FlowEntity CreateEntity(int priority)
+    {
+        var entity = new FlowEntity(++CreatedCount, Now, priority);
+        _workInProcess.Set(Now, CreatedCount - CompletedCount);
+        return entity;
+    }
+
+    internal void RecordExit(FlowEntity entity)
+    {
+        CompletedCount++;
+        _meanCompletedWaitingTime += (entity.WaitingTime - _meanCompletedWaitingTime) / CompletedCount;
+        _meanCompletedTimeInSystem += ((Now - entity.CreatedAt) - _meanCompletedTimeInSystem) / CompletedCount;
+        _workInProcess.Set(Now, CreatedCount - CompletedCount);
+    }
 
     internal double AfterDelay(double delay)
     {

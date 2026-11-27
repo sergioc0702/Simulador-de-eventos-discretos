@@ -24,3 +24,6 @@ Console.WriteLine($"En cola: {result.WaitingCount}; en proceso: {result.InServic
 Console.WriteLine($"Espera media de completadas: {result.MeanCompletedWaitingTime:G} s");
 Console.WriteLine($"Permanencia media de completadas: {result.MeanCompletedTimeInSystem:G} s");
 Console.WriteLine($"Tiempo ocupado: {result.BusyTime:G} s; utilización: {result.Utilization:P0}");
+Console.WriteLine($"Inactividad: {result.IdleTime:G} s; producción media: {result.Throughput:G} entidades/s");
+Console.WriteLine($"Contenido medio del sistema: {result.MeanWorkInProcess:G}; máximo: {result.MaxWorkInProcess}");
+Console.WriteLine($"Cola media: {result.MeanWaitingCount:G}; máximo instantáneo: {result.MaxWaitingCount}");

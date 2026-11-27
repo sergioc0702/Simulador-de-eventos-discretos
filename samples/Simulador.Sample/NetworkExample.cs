@@ -28,10 +28,19 @@ internal static class NetworkExample
     private static void Print(NetworkSnapshot snapshot)
     {
         Console.WriteLine($"\nTiempo: {snapshot.Time:G} s; creadas: {snapshot.CreatedCount}; salidas: {snapshot.CompletedCount}");
+        var stats = snapshot.Statistics;
+        Console.WriteLine($"WIP medio={stats.MeanWorkInProcess:F3}; máximo={stats.MaxWorkInProcess}; " +
+            $"producción={stats.Throughput:F3} entidades/s; permanencia media={stats.MeanCompletedTimeInSystem:F3} s");
         foreach (var node in snapshot.Nodes)
+        {
             Console.WriteLine($"  {node.Id}: contenido={node.Content}, bloqueado={node.IsBlocked}, " +
                 $"recibidas={node.ReceivedCount}, enviadas={node.DepartedCount}, " +
-                $"ocupado={node.BusyTime:G} s, bloqueo={node.BlockedTime:G} s");
+                $"contenido medio={node.MeanContent:F3}, máximo={node.MaxContent}, " +
+                $"ocupado={node.BusyTime:G} s, bloqueo={node.BlockedTime:G} s, inactividad={node.IdleTime:G} s");
+            if (node.Kind == FlowNodeKind.Queue)
+                Console.WriteLine($"    Cola vacía: {node.EmptyTime:G} s; llena: {node.FullTime:G} s; " +
+                    $"espera media de quienes salieron de la cola: {node.MeanWaitingTime:F3} s");
+        }
         var live = snapshot.Nodes.Sum(node => (long)node.Content);
         Console.WriteLine($"Balance: {snapshot.CreatedCount} = {snapshot.CompletedCount} completadas + {live} presentes.");
     }

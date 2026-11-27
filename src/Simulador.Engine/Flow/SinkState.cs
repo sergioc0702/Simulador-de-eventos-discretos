@@ -15,7 +15,7 @@ internal sealed class SinkState(NetworkRun run, SinkNodeDefinition definition) :
     {
         _meanWaitingTime += (entity.WaitingTime - _meanWaitingTime) / ReceivedCount;
         _meanTimeInSystem += ((Run.Now - entity.CreatedAt) - _meanTimeInSystem) / ReceivedCount;
-        Run.RecordExit();
+        Run.RecordExit(entity);
     }
 
     internal override NodeSnapshot Snapshot() => base.Snapshot() with

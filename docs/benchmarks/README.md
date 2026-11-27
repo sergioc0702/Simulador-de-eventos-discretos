@@ -82,3 +82,28 @@ No se ha medido todavía el futuro editor. No introducir un segundo motor rápid
 para recuperar tiempo sin antes perfilar el núcleo común.
 
 Reproducir BL1: `./scripts/Measure.ps1 -Scenario bounded -Repetitions 5`.
+
+## Estadísticas por eventos, incremento 4
+
+Datos: `statistics-line-baseline.json` y `statistics-bounded-baseline.json`. Se repiten L1/BL1,
+cinco procesos Release por caso, con calentamiento, un millón de entidades y dos millones de eventos.
+Se verifican además contenido medio/máximo, producción, inactividad y banderas de validez.
+
+| Medida | L1 | BL1 |
+|---|---:|---:|
+| Tiempo mediano | 960,17 ms | 961,39 ms |
+| Tiempo mínimo–máximo | 847,06–1.020,25 ms | 945,81–1.008,79 ms |
+| Mayor pico working set observado | 28.631.040 bytes (27,30 MiB) | 29.155.328 bytes (27,80 MiB) |
+| Asignaciones de preparación | 6.136 bytes | 6.136 bytes |
+| Asignaciones durante fase medida, incluida instrumentación | 504 bytes | 504 bytes |
+| WIP medio medido | ≈0,500000000002 | 1,4999985 |
+| Cola media medida | 0 | 0,4999995 |
+
+Las estadísticas añaden CPU y almacenamiento fijo por nodo respecto al incremento 3. No se afirma
+una mejora de velocidad: se conserva la serie histórica y el coste explícito. La fase medida
+mantiene 504 bytes de asignación total, incluida instrumentación; no son 504 objetos
+ni bytes por entidad. No se guarda el historial de un millón de entidades.
+
+El pequeño error de redondeo de L1 se verifica con tolerancia absoluta 1e-9; no se exige igualdad
+exacta de acumulaciones double de un millón de cambios. En estas cargas el WIP es acotado; no se
+extrapola a un millón de entidades vivas simultáneas ni a la memoria del futuro editor.

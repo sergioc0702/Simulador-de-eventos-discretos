@@ -71,3 +71,23 @@ la línea generador/cola/máquina/salida no tenga resultados numéricos verifica
   comercial de objetos. Registro de configuración/hashes en los JSON del incremento 3.
 - Cierre: 61 pruebas aprobadas, build Release sin errores/advertencias y formato verificado.
   Los hashes de motor/benchmark compilados coinciden con ambos JSON nuevos.
+
+## Incremento 4
+
+- Alcance: medias temporales y máximos por nodo/global, cola vacía/llena, espera por cola,
+  inactividad y bloqueo, producción y medias globales ponderadas por entidades completadas.
+- Se separaron TimeWeightedCount y StateDuration, sin historial, muestreo o asignación por evento.
+- RED: 11 pruebas numéricas nuevas fallaron antes de implementar acumuladores. GREEN: 72 pruebas.
+- Se añadió adaptador de estadísticas para ProductionLineRun con caso RED→GREEN específico.
+- Revisión independiente encontró cancelación numérica de la ocupación breve tras cola temporal
+  larga; se reprodujo en prueba RED y se corrigió con términos positivos ponderados. Otra prueba
+  comprueba contribuciones subnormales representables. La tasa fuera de rango se señala con bandera
+  explícita sin convertir la consulta en fallo del motor. Estos casos tuvieron prueba RED→GREEN.
+- Revisión de las correcciones cerrada sin bloqueos; la suite suma 77 pruebas aprobadas.
+- Ejemplos de consola y benchmarks amplían la presentación/verificación de métricas. No hay UI,
+  exportación, calentamiento ni cambios en rutas/capacidades/calendario.
+- Caso adicional: fuente sin llegadas mide inactividad y cola vacía a lo largo del horizonte.
+- L1/BL1 con estadísticas: medianas 960,17/961,39 ms, un millón de entidades y dos millones de eventos;
+  6.136 bytes de preparación y 504 bytes de fase medida por proceso, sin historial.
+- Cierre: 78 pruebas aprobadas, compilación Release sin advertencias/errores, ejemplos ejecutados
+  y hashes de las dos mediciones verificados contra el motor y benchmark actuales.

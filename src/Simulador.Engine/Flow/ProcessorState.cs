@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine.Flow;
 
@@ -9,9 +10,8 @@ internal sealed class ProcessorState : NodeState
     private FlowEntity? _current;
     private bool _processing;
     private double _startedAt;
-    private double _finishedAt;
     private double _busyTime;
-    private double _blockedTime;
+    private StateDuration _idle = new(initiallyActive: true);
 
     internal ProcessorState(NetworkRun run, ProcessorNodeDefinition definition) : base(run, definition, FlowNodeKind.Processor)
     {
@@ -28,14 +28,15 @@ internal sealed class ProcessorState : NodeState
         _current = entity;
         _processing = true;
         _startedAt = Run.Now;
+        _idle.Set(Run.Now, false);
         Run.Calendar.Schedule(Run.AfterDelay(_processingTime), _completion, -1);
     }
 
     private void OnCompletion(Simulation _)
     {
         _busyTime += Run.Now - _startedAt;
-        _finishedAt = Run.Now;
         _processing = false;
+        IsBlocked = true;
         Run.RequestTransfer(this);
         Run.DrainTransfers();
     }
@@ -43,22 +44,21 @@ internal sealed class ProcessorState : NodeState
     protected override FlowEntity Remove()
     {
         var entity = _current!.Value;
-        _blockedTime += Run.Now - _finishedAt;
         _current = null;
+        _idle.Set(Run.Now, true);
         return entity;
     }
 
     internal override NodeSnapshot Snapshot()
     {
         var busy = _busyTime + (_processing ? Run.Now - _startedAt : 0);
-        var blocked = _blockedTime + (!_processing && _current.HasValue ? Run.Now - _finishedAt : 0);
         return base.Snapshot() with
         {
             CurrentEntityId = _current?.Id,
             IsProcessing = _processing,
             IsBlocked = !_processing && _current.HasValue,
             BusyTime = busy,
-            BlockedTime = blocked,
+            IdleTime = _idle.TimeAt(Run.Now),
             Utilization = Run.Now == 0 ? 0 : busy / Run.Now
         };
     }

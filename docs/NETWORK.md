@@ -96,6 +96,9 @@ NetworkRun expone Step, RunUntil, GetNodeSnapshot(id), GetSnapshot(), contadores
 PendingEventCount, IsFaulted e IsStalled. La instantánea global copia los estados actuales en una
 colección de solo lectura. Consultar un nodo es O(1) y no construye la instantánea global.
 
+Desde el incremento 4, GetStatistics() devuelve el resumen global por valor. Las instantáneas
+añaden medias temporales, máximos y duraciones; ver STATISTICS.md para unidades, muestras y validez.
+
 Los nodos incluyen contenido, estados, recibidas/enviadas e IDs actual/últimos. En procesadores se
 separan BusyTime y BlockedTime: el servicio deja de sumar al terminar, aunque la entidad siga dentro.
 Utilización = servicio / Now, incluyendo inactividad desde t=0. Las salidas calculan medias

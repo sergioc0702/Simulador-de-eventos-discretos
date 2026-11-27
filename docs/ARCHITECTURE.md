@@ -12,6 +12,10 @@ en Engine/Flow separan almacenamiento, procesamiento y selección de destinos. N
 de producción paralelos. Transferencias y notificaciones son iterativas y locales al grafo;
 ver NETWORK.md para capacidades, contrapresión, arbitraje y protección de ciclos instantáneos.
 
+El incremento 4 añade acumuladores pequeños en Engine/Statistics, actualizados por cambios de
+contenido/estado. Las consultas incluyen el tramo hasta Now sin mutar. No hay muestreo, historial,
+dependencias externas ni estado compartido. STATISTICS.md documenta la precisión y los contratos.
+
 Más adelante: Application coordinará corridas; Infrastructure implementará sus contratos de
 persistencia; Desktop enviará comandos a Application. El modelo editable se compilará o copiará
 a una definición congelada y cada corrida mantendrá su propio estado. Las semillas y distribuciones
