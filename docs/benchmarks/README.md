@@ -53,3 +53,32 @@ millón de entidades pasen por la línea no significa un millón de entidades si
 congestionada consume memoria proporcional a quienes esperan; L1 no mide ese caso ni la futura UI.
 
 Reproducir con `./scripts/Measure.ps1 -Scenario line -Repetitions 5`.
+
+## Motor de redes, incremento 3
+
+Se conserva la medición anterior como referencia histórica; el adaptador ahora utiliza NetworkRun.
+Datos actuales: `network-line-baseline.json` (L1) y `bounded-line-baseline.json` (BL1). Mismo equipo,
+runtime y esquema de cinco procesos con calentamiento, Release, sin renderizado ni trazas.
+
+| Medida | L1, cola ilimitada | BL1, cola de capacidad 1 y contrapresión |
+|---|---:|---:|
+| Entidades completadas | 1.000.000 | 1.000.000 |
+| Eventos de calendario | 2.000.000 | 2.000.000 |
+| Tiempo mediano | 650,73 ms | 561,25 ms |
+| Tiempo mínimo–máximo | 623,18–710,78 ms | 500,68–615,59 ms |
+| Mayor pico working set observado | 28.139.520 bytes (26,84 MiB) | 28.094.464 bytes (26,79 MiB) |
+| Asignaciones de preparación | 5.656 bytes | 5.656 bytes |
+| Asignaciones durante fase medida, incluida instrumentación | 504 bytes | 504 bytes |
+
+L1 conserva las verificaciones anteriores. BL1 usa intervalo cero, servicio 0,5 y como máximo tres
+entidades simultáneas: fuente retenida, cola y máquina. Comprueba un millón de salidas, ninguna
+entidad pendiente, utilización 0,5, espera media de cola 0,5−0,5/N y permanencia 1,5−1,5/N.
+
+La capa general de rutas/notificaciones añade coste respecto al motor fijo del incremento 2:
+no se presenta como una mejora de velocidad. Estas corridas no son un experimento aislado de CPU,
+pero permiten registrar el coste y detectar regresiones. El almacenamiento sigue dependiendo de
+entidades activas y nodos, sin asignaciones proporcionales a cada entidad completada en estas cargas.
+No se ha medido todavía el futuro editor. No introducir un segundo motor rápido que duplique reglas
+para recuperar tiempo sin antes perfilar el núcleo común.
+
+Reproducir BL1: `./scripts/Measure.ps1 -Scenario bounded -Repetitions 5`.

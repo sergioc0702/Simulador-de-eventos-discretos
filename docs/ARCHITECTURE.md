@@ -4,8 +4,13 @@
 
 Dependencias: Tests → Engine → Model; Benchmarks → Engine. Model no depende de otros proyectos.
 El motor no conoce archivos, ventanas, gráficos, SQL ni controles WPF. Ningún estado mutable es
-global. Model contiene definiciones inmutables de línea y sus cuatro elementos.
+global. Model contiene definiciones inmutables de línea, red, elementos y rutas.
 SimulationOptions es configuración del motor, no del modelo.
+
+Desde el incremento 3, ProductionLineRun es un adaptador sobre NetworkRun. Los estados de nodos
+en Engine/Flow separan almacenamiento, procesamiento y selección de destinos. No hay dos algoritmos
+de producción paralelos. Transferencias y notificaciones son iterativas y locales al grafo;
+ver NETWORK.md para capacidades, contrapresión, arbitraje y protección de ciclos instantáneos.
 
 Más adelante: Application coordinará corridas; Infrastructure implementará sus contratos de
 persistencia; Desktop enviará comandos a Application. El modelo editable se compilará o copiará

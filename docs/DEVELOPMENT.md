@@ -50,3 +50,24 @@ la línea generador/cola/máquina/salida no tenga resultados numéricos verifica
 - L1 en cinco procesos: 1.000.000 entidades completadas y 2.000.000 eventos por proceso;
   tiempo mediano 296,30 ms, pico working set máximo 26.525.696 bytes, 232 bytes de asignaciones
   durante la fase medida (incluida instrumentación). Datos en production-line-baseline.json.
+
+## Incremento 3
+
+- Árbol inicial limpio; se continúa en la rama existente.
+- Alcance: red conectable con capacidades, FIFO/prioridad, bloqueo tras servicio y cuatro rutas.
+- Se eligió fuente con contrapresión explícita: conserva una entidad y pausa su generación al llenarse
+  los destinos. No hay pérdida ni agenda creciente de llegadas externas.
+- ProductionLineRun pasa a adaptador del núcleo NetworkRun; no se duplica el algoritmo anterior.
+- RED: 12 casos de red fallaron por contrato no implementado. GREEN: 52 pruebas con el núcleo.
+- Revisión independiente señaló presupuesto de eventos reutilizado para transferencias y posible
+  monopolio del primer alimentador. Se reprodujeron con pruebas RED y se corrigieron con presupuesto
+  independiente y notificaciones rotatorias. Se añadieron casos de regresión/fallo y elección retenida.
+- Revisión de correcciones: sin bloqueos; el revisor repitió 60 pruebas con cero errores/advertencias.
+- Se añadió ejemplo paralelo y benchmark con cola finita, conservando los ejemplos anteriores.
+- Medición: L1 mediana 650,73 ms y BL1 mediana 561,25 ms para un millón de entidades y dos millones
+  de eventos; ambos registran 504 bytes de asignaciones de fase. La generalización añade coste de CPU
+  respecto al motor fijo, documentado explícitamente; no se creó un segundo algoritmo para ocultarlo.
+- Se añadió prueba de cadena de 5.000 colas para comprobar transferencias iterativas sin límite
+  comercial de objetos. Registro de configuración/hashes en los JSON del incremento 3.
+- Cierre: 61 pruebas aprobadas, build Release sin errores/advertencias y formato verificado.
+  Los hashes de motor/benchmark compilados coinciden con ambos JSON nuevos.

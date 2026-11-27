@@ -1,6 +1,6 @@
 param(
     [ValidateRange(1, 20)][int]$Repetitions = 5,
-    [ValidateSet('calendar', 'line')][string]$Scenario = 'calendar'
+    [ValidateSet('calendar', 'line', 'bounded')][string]$Scenario = 'calendar'
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Get-Dotnet.ps1')
@@ -13,6 +13,7 @@ try {
     for ($i = 0; $i -lt $Repetitions; $i++) {
         $benchmarkArguments = @()
         if ($Scenario -eq 'line') { $benchmarkArguments = @('--line') }
+        if ($Scenario -eq 'bounded') { $benchmarkArguments = @('--bounded') }
         $json = & $dotnetExecutable benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Benchmarks.dll @benchmarkArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló el benchmark.' }
         $results += (($json -join "`n") | ConvertFrom-Json)

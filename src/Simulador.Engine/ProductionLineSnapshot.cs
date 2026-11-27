@@ -11,4 +11,7 @@ public readonly record struct ProductionLineSnapshot(
     double MeanCompletedWaitingTime,
     double MeanCompletedTimeInSystem,
     double BusyTime,
-    double Utilization);
+    double Utilization)
+{
+    public int SourceHeldCount { get; init; }
+}

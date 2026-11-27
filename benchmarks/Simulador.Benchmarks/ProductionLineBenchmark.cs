@@ -7,10 +7,10 @@ using Simulador.Model;
 
 internal static class ProductionLineBenchmark
 {
-    public static void Run()
+    public static void Run(bool bounded = false)
     {
         const long count = 1_000_000;
-        Warmup();
+        Warmup(bounded);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -19,7 +19,7 @@ internal static class ProductionLineBenchmark
         var baselinePrivate = process.PrivateMemorySize64;
         var baselineWorking = process.WorkingSet64;
         var allocatedBeforeSetup = GC.GetAllocatedBytesForCurrentThread();
-        var line = CreateLine(count);
+        var line = CreateLine(count, bounded);
         var allocatedAfterSetup = GC.GetAllocatedBytesForCurrentThread();
         var collections = Enumerable.Range(0, 3).Select(GC.CollectionCount).ToArray();
         var stopwatch = Stopwatch.StartNew();
@@ -30,7 +30,8 @@ internal static class ProductionLineBenchmark
         var state = line.GetSnapshot();
         if (state.CreatedCount != count || state.CompletedCount != count || state.InServiceCount != 0 ||
             state.WaitingCount != 0 || events != count * 2 || line.PendingEventCount != 0 ||
-            state.MeanCompletedWaitingTime != 0 || state.MeanCompletedTimeInSystem != 0.5 ||
+            Math.Abs(state.MeanCompletedWaitingTime - (bounded ? 0.5 - 0.5 / count : 0)) > 1e-10 ||
+            Math.Abs(state.MeanCompletedTimeInSystem - (bounded ? 1.5 - 1.5 / count : 0.5)) > 1e-10 ||
             state.Utilization != 0.5)
             throw new InvalidOperationException("Production line benchmark invariant failed.");
 
@@ -43,7 +44,9 @@ internal static class ProductionLineBenchmark
             LogicalProcessors = Environment.ProcessorCount,
             ServerGC = GCSettings.IsServerGC,
             Configuration = "Release",
-            Scenario = "L1: 1M entities, arrival every 1s, service 0.5s, exclusive horizon 1M seconds",
+            Scenario = bounded
+                ? "BL1: 1M entities, source paused on blockage, queue capacity1, arrival0s, service0.5s, horizon1M seconds"
+                : "L1: 1M entities, arrival every 1s, service 0.5s, exclusive horizon 1M seconds",
             WarmupEvents = 20_000,
             ProcessedEvents = events,
             CompletedEntities = state.CompletedCount,
@@ -65,9 +68,9 @@ internal static class ProductionLineBenchmark
         Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    private static ProductionLineRun CreateLine(long count) => new(new ProductionLineDefinition(
-        new SourceDefinition(0, 1, count), new QueueDefinition(),
+    private static ProductionLineRun CreateLine(long count, bool bounded) => new(new ProductionLineDefinition(
+        new SourceDefinition(0, bounded ? 0 : 1, count), new QueueDefinition(bounded ? 1 : null),
         new ProcessorDefinition(0.5), new SinkDefinition()));
 
-    private static void Warmup() => CreateLine(10_000).RunUntil(10_000);
+    private static void Warmup(bool bounded) => CreateLine(10_000, bounded).RunUntil(10_000);
 }

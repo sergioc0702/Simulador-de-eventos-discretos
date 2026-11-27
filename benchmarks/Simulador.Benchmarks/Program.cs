@@ -13,7 +13,12 @@ if (args is ["--line"])
     ProductionLineBenchmark.Run();
     return;
 }
-if (args.Length != 0) throw new ArgumentException("Expected no arguments or --line.");
+if (args is ["--bounded"])
+{
+    ProductionLineBenchmark.Run(bounded: true);
+    return;
+}
+if (args.Length != 0) throw new ArgumentException("Expected no arguments, --line, or --bounded.");
 
 const int pendingEvents = 10_000;
 const int expectedEvents = 1_000_000;

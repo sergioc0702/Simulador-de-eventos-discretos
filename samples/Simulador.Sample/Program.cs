@@ -1,6 +1,13 @@
 using Simulador.Engine;
 using Simulador.Model;
 
+if (args is ["--network"])
+{
+    NetworkExample.Run();
+    return;
+}
+if (args.Length != 0) throw new ArgumentException("Expected no arguments or --network.");
+
 var definition = new ProductionLineDefinition(
     new SourceDefinition(FirstArrivalTime: 0, ArrivalInterval: 10, Count: 4),
     new QueueDefinition(),

@@ -1,7 +1,7 @@
 # Simulador
 
 Simulador de eventos discretos para una futura planta 2D. Incluye calendario y una primera línea
-generador → cola FIFO → máquina → salida, ejecutable mediante un ejemplo de consola y pruebas.
+generador → cola → máquina → salida y redes con capacidad, bloqueo y rutas, ejecutables por consola.
 Todavía no contiene editor, animación ni instalador.
 
 ## Ejecutar las comprobaciones
@@ -15,8 +15,10 @@ Desde esta carpeta, en PowerShell:
 ```powershell
 ./scripts/Verify.ps1
 ./scripts/Run-Example.ps1
+./scripts/Run-Example.ps1 -Scenario network
 ./scripts/Measure.ps1 -Repetitions 5
 ./scripts/Measure.ps1 -Scenario line -Repetitions 5
+./scripts/Measure.ps1 -Scenario bounded -Repetitions 5
 ```
 
 Con el SDK disponible en PATH también puedes usar:
@@ -64,8 +66,8 @@ escritorio, la interfaz enviará comandos al propietario del motor y recibirá i
 
 | Proyecto | Responsabilidad |
 |---|---|
-| `Simulador.Model` | Definición inmutable de generador, cola, máquina, salida y línea. |
-| `Simulador.Engine` | Reloj, calendario, ejecución y protección ante fallos. |
+| `Simulador.Model` | Definiciones inmutables de elementos, redes y rutas; validación. |
+| `Simulador.Engine` | Calendario y estados por corrida; transferencias, bloqueo y selección de destinos. |
 | `Simulador.Engine.Tests` | Pruebas del comportamiento público, sin mocks. |
 | `Simulador.Benchmarks` | Carga fija y mediciones reproducibles, sin interfaz. |
 | `Simulador.Sample` | Ejemplo de consola con resultados verificables. |
@@ -80,16 +82,29 @@ de pruebas. Consulta `docs/ARCHITECTURE.md` y `docs/DEVELOPMENT.md`.
 estado propio y usa el calendario existente. Admite Step, RunUntil, cancelación y GetSnapshot.
 No expone el calendario interno: el consumidor no puede alterar el reloj a espaldas de la línea.
 
+ProductionLineRun es un adaptador del mismo NetworkRun utilizado para redes generales.
 La línea de referencia tiene llegadas en 0, 10, 20 y 30 segundos, proceso de 4 y horizonte 40:
 cuatro salidas, espera cero, permanencia media de 4 y utilización del 40 %. Ejecuta Run-Example.ps1
-para verla. Los tiempos son constantes, la cola es ilimitada y el procesador atiende una entidad
+para verla. Los tiempos son constantes, la cola es ilimitada por defecto y el procesador atiende una entidad
 a la vez. Terminar servicio tiene precedencia sobre nuevas llegadas en el mismo instante.
 
 Las medias de espera y permanencia incluyen solo entidades completadas. La utilización incluye
 servicio parcial hasta el reloj actual e inactividad desde t=0. La instantánea conserva contadores
 y solo los identificadores actual y último completado; no guarda un historial de entidades.
-Consulta `docs/PRODUCTION-LINE.md` para los contratos y limitaciones.
+Consulta `docs/PRODUCTION-LINE.md` para la referencia inicial y `docs/NETWORK.md` para el motor actual.
+
+## Redes y bloqueo disponibles
+
+`NetworkDefinition` permite conectar múltiples fuentes, colas, máquinas y salidas. `QueueDefinition`
+acepta capacidad positiva o null para ilimitada, y disciplina FIFO/prioridad. Una máquina terminada
+conserva la entidad cuando el destino está lleno. La fuente bloqueada retiene una entidad y pausa
+las llegadas; el siguiente intervalo empieza al liberarla. No se descartan entidades.
+
+Rutas disponibles: destino fijo, alternancia entre disponibles, cola disponible más corta y pesos
+con semilla reproducible. Los resultados separan trabajo y bloqueo; IsStalled informa de entidades
+retenidas sin eventos futuros. Las restricciones y la semántica están en `docs/NETWORK.md`.
 
 ## Siguiente incremento
 
-Capacidades finitas, bloqueo y reglas de enrutamiento. No se han implementado todavía.
+Ampliar estadísticas: contenido medio ponderado por tiempo, estados e indicadores agregados.
+Todavía no hay gráficos, calentamiento, persistencia de proyectos ni editor 2D.

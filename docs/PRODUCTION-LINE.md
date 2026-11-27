@@ -1,5 +1,10 @@
 # Incremento 2: línea de producción básica
 
+Este documento conserva la referencia del incremento 2. Desde el incremento 3, ProductionLineRun
+es un adaptador sobre el motor de redes y QueueDefinition admite capacidad/prioridad. Ver NETWORK.md
+para la semántica actual de capacidad, source hold y rutas; la configuración predeterminada y los
+resultados numéricos de esta referencia se mantienen.
+
 ## Alcance y límites
 
 Se añade una topología fija Source → Queue → Processor → Sink sobre Simulation, sin cambiar
