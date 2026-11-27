@@ -1,0 +1,131 @@
+namespace Simulador.Engine;
+
+/// <summary>
+/// Single-owner discrete-event calendar. All access must be on the owning thread;
+/// cancellation may be requested from another thread through a CancellationToken.
+/// </summary>
+public sealed class Simulation
+{
+    private readonly PriorityQueue<Action<Simulation>, (double Time, int Priority, long Sequence)> _events = new();
+    private readonly int _maxEventsAtSameTime;
+    private long _nextSequence;
+    private double _lastEventTime = double.NegativeInfinity;
+    private int _eventsAtSameTime;
+    private bool _executing;
+
+    public Simulation(SimulationOptions? options = null)
+    {
+        options ??= new SimulationOptions();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxEventsAtSameTime);
+        _maxEventsAtSameTime = options.MaxEventsAtSameTime;
+    }
+
+    public double Now { get; private set; }
+    public int PendingCount => _events.Count;
+    /// <summary>Number of callbacks that completed successfully.</summary>
+    public long ProcessedCount { get; private set; }
+    public bool IsFaulted { get; private set; }
+
+    /// <summary>Schedules an absolute time in seconds. Lower priority values run first.</summary>
+    public void Schedule(double time, Action<Simulation> action, int priority = 0)
+    {
+        ThrowIfFaulted();
+        ValidateTime(time, nameof(time));
+        ArgumentNullException.ThrowIfNull(action);
+        var sequence = _nextSequence;
+        _nextSequence = checked(sequence + 1);
+        _events.Enqueue(action, (time, priority, sequence));
+    }
+
+    /// <summary>Executes one event, or returns false if the calendar is empty.</summary>
+    public bool Step(CancellationToken cancellationToken = default)
+    {
+        BeginExecution();
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!_events.TryPeek(out _, out var next)) return false;
+            ExecuteNext(next.Time);
+            return true;
+        }
+        finally
+        {
+            _executing = false;
+        }
+    }
+
+    /// <summary>
+    /// Executes events strictly before horizon, then advances the clock to horizon.
+    /// Cancellation is observed between callbacks and preserves pending events for resumption.
+    /// Returns the number of successfully executed events in this invocation.
+    /// </summary>
+    public long RunUntil(double horizon, CancellationToken cancellationToken = default)
+    {
+        ValidateTime(horizon, nameof(horizon));
+        BeginExecution();
+        try
+        {
+            var initialCount = ProcessedCount;
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_events.TryPeek(out _, out var next) || next.Time >= horizon) break;
+                ExecuteNext(next.Time);
+            }
+            Now = horizon;
+            return ProcessedCount - initialCount;
+        }
+        finally
+        {
+            _executing = false;
+        }
+    }
+
+    private void ExecuteNext(double time)
+    {
+        if (time != _lastEventTime)
+        {
+            _lastEventTime = time;
+            _eventsAtSameTime = 0;
+        }
+        if (_eventsAtSameTime >= _maxEventsAtSameTime)
+        {
+            IsFaulted = true;
+            throw new SimulationLimitExceededException(time, _maxEventsAtSameTime);
+        }
+
+        var action = _events.Dequeue();
+        Now = time;
+        _eventsAtSameTime++;
+        try
+        {
+            action(this);
+            ProcessedCount++;
+        }
+        catch
+        {
+            // A callback may have partially mutated the model; resuming would hide corruption.
+            IsFaulted = true;
+            throw;
+        }
+    }
+
+    private void BeginExecution()
+    {
+        ThrowIfFaulted();
+        if (_executing) throw new InvalidOperationException("Recursive execution is not supported.");
+        _executing = true;
+    }
+
+    private void ThrowIfFaulted()
+    {
+        if (IsFaulted) throw new InvalidOperationException("This simulation is faulted. Create a new run.");
+    }
+
+    private void ValidateTime(double time, string parameterName)
+    {
+        if (!double.IsFinite(time) || time < Now)
+            throw new ArgumentOutOfRangeException(parameterName, time,
+                "Time must be finite and must not precede the simulation clock.");
+    }
+}

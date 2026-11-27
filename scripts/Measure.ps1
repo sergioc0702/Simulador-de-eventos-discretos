@@ -1,0 +1,28 @@
+param([ValidateRange(1, 20)][int]$Repetitions = 5)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Get-Dotnet.ps1')
+$dotnetExecutable = Get-SimuladorDotnet
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    & $dotnetExecutable build benchmarks/Simulador.Benchmarks -c Release --verbosity quiet
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del benchmark.' }
+    $results = @()
+    for ($i = 0; $i -lt $Repetitions; $i++) {
+        $json = & $dotnetExecutable benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Benchmarks.dll
+        if ($LASTEXITCODE -ne 0) { throw 'Falló el benchmark.' }
+        $results += (($json -join "`n") | ConvertFrom-Json)
+    }
+    $hardware = [ordered]@{
+        CPU = (Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name)
+        PhysicalMemoryBytes = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+        SDK = (& $dotnetExecutable --version)
+        BinarySHA256 = (Get-FileHash benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Benchmarks.dll).Hash
+        EngineSHA256 = (Get-FileHash benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Engine.dll).Hash
+        Runs = $results
+    }
+    New-Item -ItemType Directory -Force artifacts | Out-Null
+    $reportPath = Join-Path 'artifacts' ('benchmark-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '.json')
+    $hardware | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding utf8
+    $results | Format-Table ProcessedEvents,PendingEvents,ElapsedMilliseconds,EventsPerSecond,FinalPrivateBytes,ProcessLifetimePeakWorkingSetBytes
+    Write-Output "Resultados: $reportPath"
+} finally { Pop-Location }

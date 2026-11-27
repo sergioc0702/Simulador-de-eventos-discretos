@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Simulador.Model/Simulador.Model.csproj" />
+    <Project Path="src/Simulador.Engine/Simulador.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Simulador.Engine.Tests/Simulador.Engine.Tests.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Simulador.Benchmarks/Simulador.Benchmarks.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Simulador.Model/Simulador.Model.csproj" />
+  </ItemGroup>
+</Project>

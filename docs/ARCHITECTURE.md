@@ -1,0 +1,86 @@
+# Arquitectura y decisiones del incremento 1
+
+## Límites
+
+Dependencias: Tests → Engine → Model; Benchmarks → Engine. Model no depende de otros proyectos.
+El motor no conoce archivos, ventanas, gráficos, SQL ni controles WPF. Ningún estado mutable es
+global. Model permanece vacío deliberadamente: no se inventan entidades o interfaces antes de
+implementar su comportamiento. SimulationOptions es configuración del motor, no del modelo.
+
+Más adelante: Application coordinará corridas; Infrastructure implementará sus contratos de
+persistencia; Desktop enviará comandos a Application. El modelo editable se compilará o copiará
+a una definición congelada y cada corrida mantendrá su propio estado. Las semillas y distribuciones
+se introducirán con las llegadas aleatorias, no en el calendario determinista.
+
+## Contrato temporal
+
+- `double` representa segundos. Se rechazan NaN, infinitos y tiempos anteriores al reloj.
+- `Schedule(time, callback, priority)` utiliza tiempos absolutos. Se puede programar en Now.
+- Orden lexicográfico `(time, priority, sequence)`: menor primero. Sequence es único por corrida.
+- Un evento nuevo en Now compite por prioridad con los eventos que aún están pendientes.
+  No puede retroceder a ejecutarse antes de un callback ya terminado.
+- `RunUntil(T)` tiene horizonte exclusivo y al terminar normalmente establece Now=T incluso
+  con el calendario vacío. Ejecutar de nuevo hasta T no procesa eventos en T.
+- `Step()` ejecuta el siguiente evento aunque su tiempo coincida con el horizonte anterior.
+- Si no hay eventos, Step devuelve false sin avanzar el reloj.
+- Las sumas temporales futuras deberán validar resultados finitos mediante Schedule. Se usará
+  igualdad exacta para eventos en el mismo instante; no se introduce un epsilon oculto.
+
+Se usa PriorityQueue de .NET con clave compuesta porque por sí sola no garantiza FIFO en empates.
+Enqueue/Dequeue tienen coste O(log n); Peek O(1). El almacenamiento crece con el máximo de
+eventos pendientes. No hay objetos separados por evento: callback y clave se almacenan por valor
+en la cola. Las capturas de lambdas del consumidor sí pueden asignar memoria.
+
+## Ejecución, cancelación y fallos
+
+Una instancia tiene un único propietario y no es thread-safe. Los callbacks son síncronos, breves,
+y pueden programar eventos; no pueden llamar recursivamente Step o RunUntil.
+La cancelación se comprueba antes de cada extracción y antes de avanzar al horizonte, nunca
+dentro del callback. El consumidor puede continuar con otro token. La pausa futura utilizará
+este límite entre callbacks; no hace falta un segundo planificador.
+
+Si falla un callback, se propaga la excepción original, Now queda en ese evento y IsFaulted pasa
+a true. Ese evento se considera intentado, no completado: ProcessedCount no lo incluye.
+No se intenta deshacer efectos ni continuar con estado parcialmente modificado. Consultar
+contadores sigue permitido; Schedule, Step y RunUntil quedan bloqueados. Crear otra corrida
+es la recuperación admitida.
+
+La protección ante ausencia de avance cuenta eventos en un mismo instante a través de múltiples
+llamadas. El límite predeterminado es 1.000.000, configurable y positivo. Superarlo genera
+SimulationLimitExceededException y marca fallo antes de extraer el evento siguiente. El límite
+puede señalar una carga legítima muy grande, por lo que el mensaje indica instante y umbral.
+
+## Memoria y optimización
+
+Se conserva el calendario pendiente y contadores, no una lista de eventos completados. Dequeue
+libera referencias a callbacks terminados; el array interno puede conservar capacidad hasta
+descartar la corrida. No se usa GC.Collect en el motor ni se prometen liberaciones instantáneas
+de memoria residente. El benchmark usa GC explícito solo para establecer su línea base.
+
+No se incorporan pools, paralelismo, unsafe, frameworks de mensajería ni un sistema de plugins.
+Cualquier optimización adicional deberá acompañarse de perfil o benchmark antes/después y
+pruebas que preserven el contrato.
+
+## Medición B2
+
+Proceso Release x64, calentamiento de 20.000 eventos, y calendario nuevo con 10.000 eventos en
+t=0. Cada callback agenda el mismo delegado en Now+1. Horizonte exclusivo 100 segundos:
+exactamente 1.000.000 callbacks completados y 10.000 pendientes al terminar. No hay entidades
+físicas, aleatoriedad, gráficos ni trazas. Se realizan cinco procesos nuevos para evitar confundir
+repeticiones con una misma instancia retenida.
+
+Se registra tiempo, eventos/s, asignaciones en el hilo de ejecución, colecciones GC, memoria
+privada inicial/final, working set inicial/final y pico working set de toda la vida del proceso.
+Ese pico incluye calentamiento y arranque; no es pico de memoria privada. Las asignaciones de
+fase incluyen la instrumentación ligera indicada en el código. Esto es una línea base del
+calendario, no demuestra capacidad ni consumo del futuro editor y no compara con FlexSim.
+
+El JSON registra sistema, CPU, RAM, runtime, SDK y hashes de ejecutable y motor. No imponer
+umbrales de milisegundos en las pruebas unitarias: comparar resultados en condiciones equivalentes.
+
+## Referencias técnicas
+
+- [PriorityQueue y empates](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.priorityqueue-2)
+- [Instalación local de .NET](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-install-script)
+- [Memoria privada](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.privatememorysize64)
+- [Working set](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.workingset64)
