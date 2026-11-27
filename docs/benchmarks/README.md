@@ -29,3 +29,27 @@ No añadir umbrales rígidos de velocidad a los tests. Para comparar cambios, us
 máquina y configuración, conservar los JSON y considerar la variabilidad entre repeticiones.
 
 Reproducir desde la raíz con `./scripts/Measure.ps1 -Repetitions 5`.
+
+## Línea de producción, incremento 2
+
+Datos en `production-line-baseline.json`, con hashes de los binarios medidos. La línea base del
+calendario anterior se conserva como registro histórico del incremento 1 (commit f61eeff);
+no se exige que sus hashes coincidan con los del motor ampliado.
+
+Mismo equipo y runtime. Cinco procesos Release, cada uno con calentamiento de 10.000 entidades
+y fase medida de un millón de entidades: intervalo 1 s, proceso 0,5 s, horizonte 1.000.000 s.
+Se verifican un millón de salidas, dos millones de eventos y ninguna entidad o evento pendiente.
+
+| Medida L1 | Resultado |
+|---|---:|
+| Tiempo mediano | 296,30 ms |
+| Tiempo mínimo–máximo | 289,89–306,81 ms |
+| Mayor pico working set de proceso observado | 26.525.696 bytes (25,30 MiB) |
+| Asignaciones durante preparación | 768 bytes por proceso |
+| Asignaciones durante fase medida, incluida instrumentación | 232 bytes por proceso |
+
+La carga L1 mantiene una población activa pequeña y como máximo dos eventos pendientes. Que un
+millón de entidades pasen por la línea no significa un millón de entidades simultáneas. Una cola
+congestionada consume memoria proporcional a quienes esperan; L1 no mide ese caso ni la futura UI.
+
+Reproducir con `./scripts/Measure.ps1 -Scenario line -Repetitions 5`.

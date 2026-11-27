@@ -1,4 +1,7 @@
-param([ValidateRange(1, 20)][int]$Repetitions = 5)
+param(
+    [ValidateRange(1, 20)][int]$Repetitions = 5,
+    [ValidateSet('calendar', 'line')][string]$Scenario = 'calendar'
+)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Get-Dotnet.ps1')
 $dotnetExecutable = Get-SimuladorDotnet
@@ -8,7 +11,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del benchmark.' }
     $results = @()
     for ($i = 0; $i -lt $Repetitions; $i++) {
-        $json = & $dotnetExecutable benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Benchmarks.dll
+        $benchmarkArguments = @()
+        if ($Scenario -eq 'line') { $benchmarkArguments = @('--line') }
+        $json = & $dotnetExecutable benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Benchmarks.dll @benchmarkArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló el benchmark.' }
         $results += (($json -join "`n") | ConvertFrom-Json)
     }
@@ -18,10 +23,11 @@ try {
         SDK = (& $dotnetExecutable --version)
         BinarySHA256 = (Get-FileHash benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Benchmarks.dll).Hash
         EngineSHA256 = (Get-FileHash benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Engine.dll).Hash
+        ModelSHA256 = (Get-FileHash benchmarks/Simulador.Benchmarks/bin/Release/net10.0/Simulador.Model.dll).Hash
         Runs = $results
     }
     New-Item -ItemType Directory -Force artifacts | Out-Null
-    $reportPath = Join-Path 'artifacts' ('benchmark-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '.json')
+    $reportPath = Join-Path 'artifacts' ('benchmark-' + $Scenario + '-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '.json')
     $hardware | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding utf8
     $results | Format-Table ProcessedEvents,PendingEvents,ElapsedMilliseconds,EventsPerSecond,FinalPrivateBytes,ProcessLifetimePeakWorkingSetBytes
     Write-Output "Resultados: $reportPath"

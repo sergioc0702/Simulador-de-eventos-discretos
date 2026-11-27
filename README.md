@@ -1,8 +1,8 @@
 # Simulador
 
-Primer incremento de un simulador de eventos discretos para una futura planta 2D.
-Este incremento es una biblioteca ejecutable mediante pruebas y un benchmark de consola;
-todavía no contiene máquinas, editor, animación ni instalador.
+Simulador de eventos discretos para una futura planta 2D. Incluye calendario y una primera línea
+generador → cola FIFO → máquina → salida, ejecutable mediante un ejemplo de consola y pruebas.
+Todavía no contiene editor, animación ni instalador.
 
 ## Ejecutar las comprobaciones
 
@@ -14,7 +14,9 @@ Desde esta carpeta, en PowerShell:
 
 ```powershell
 ./scripts/Verify.ps1
+./scripts/Run-Example.ps1
 ./scripts/Measure.ps1 -Repetitions 5
+./scripts/Measure.ps1 -Scenario line -Repetitions 5
 ```
 
 Con el SDK disponible en PATH también puedes usar:
@@ -23,6 +25,7 @@ Con el SDK disponible en PATH también puedes usar:
 dotnet build Simulador.slnx -c Release
 dotnet test tests/Simulador.Engine.Tests -c Release
 dotnet run --project benchmarks/Simulador.Benchmarks -c Release
+dotnet run --project samples/Simulador.Sample -c Release
 ```
 
 `Measure.ps1` escribe resultados JSON en `artifacts/`, fuera del control de versiones.
@@ -61,17 +64,32 @@ escritorio, la interfaz enviará comandos al propietario del motor y recibirá i
 
 | Proyecto | Responsabilidad |
 |---|---|
-| `Simulador.Model` | Límite para definiciones de modelos; vacío hasta implementar elementos reales. |
+| `Simulador.Model` | Definición inmutable de generador, cola, máquina, salida y línea. |
 | `Simulador.Engine` | Reloj, calendario, ejecución y protección ante fallos. |
 | `Simulador.Engine.Tests` | Pruebas del comportamiento público, sin mocks. |
 | `Simulador.Benchmarks` | Carga fija y mediciones reproducibles, sin interfaz. |
+| `Simulador.Sample` | Ejemplo de consola con resultados verificables. |
 
 No se han creado módulos Application, Infrastructure o Desktop vacíos. Se incorporarán cuando
 tengan trabajo real. El motor usa únicamente la biblioteca estándar de .NET; xUnit es dependencia
 de pruebas. Consulta `docs/ARCHITECTURE.md` y `docs/DEVELOPMENT.md`.
 
+## Línea básica disponible
+
+`ProductionLineDefinition` combina cuatro definiciones inmutables. `ProductionLineRun` crea
+estado propio y usa el calendario existente. Admite Step, RunUntil, cancelación y GetSnapshot.
+No expone el calendario interno: el consumidor no puede alterar el reloj a espaldas de la línea.
+
+La línea de referencia tiene llegadas en 0, 10, 20 y 30 segundos, proceso de 4 y horizonte 40:
+cuatro salidas, espera cero, permanencia media de 4 y utilización del 40 %. Ejecuta Run-Example.ps1
+para verla. Los tiempos son constantes, la cola es ilimitada y el procesador atiende una entidad
+a la vez. Terminar servicio tiene precedencia sobre nuevas llegadas en el mismo instante.
+
+Las medias de espera y permanencia incluyen solo entidades completadas. La utilización incluye
+servicio parcial hasta el reloj actual e inactividad desde t=0. La instantánea conserva contadores
+y solo los identificadores actual y último completado; no guarda un historial de entidades.
+Consulta `docs/PRODUCTION-LINE.md` para los contratos y limitaciones.
+
 ## Siguiente incremento
 
-Implementar generador, cola, máquina y salida sobre este calendario. La aceptación será una línea
-con llegadas en 0, 10, 20 y 30 segundos, proceso de 4 y horizonte 40: cuatro salidas,
-espera cero y utilización del 40 %. No se ha implementado todavía.
+Capacidades finitas, bloqueo y reglas de enrutamiento. No se han implementado todavía.

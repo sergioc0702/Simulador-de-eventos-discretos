@@ -9,4 +9,7 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Simulador.Benchmarks/Simulador.Benchmarks.csproj" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Simulador.Sample/Simulador.Sample.csproj" />
+  </Folder>
 </Solution>

@@ -1,11 +1,11 @@
-# Arquitectura y decisiones del incremento 1
+# Arquitectura y decisiones
 
 ## Límites
 
 Dependencias: Tests → Engine → Model; Benchmarks → Engine. Model no depende de otros proyectos.
 El motor no conoce archivos, ventanas, gráficos, SQL ni controles WPF. Ningún estado mutable es
-global. Model permanece vacío deliberadamente: no se inventan entidades o interfaces antes de
-implementar su comportamiento. SimulationOptions es configuración del motor, no del modelo.
+global. Model contiene definiciones inmutables de línea y sus cuatro elementos.
+SimulationOptions es configuración del motor, no del modelo.
 
 Más adelante: Application coordinará corridas; Infrastructure implementará sus contratos de
 persistencia; Desktop enviará comandos a Application. El modelo editable se compilará o copiará

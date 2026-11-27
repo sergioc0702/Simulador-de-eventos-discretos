@@ -8,6 +8,13 @@ using Simulador.Engine;
 throw new InvalidOperationException("Run this benchmark in Release configuration.");
 #endif
 
+if (args is ["--line"])
+{
+    ProductionLineBenchmark.Run();
+    return;
+}
+if (args.Length != 0) throw new ArgumentException("Expected no arguments or --line.");
+
 const int pendingEvents = 10_000;
 const int expectedEvents = 1_000_000;
 const double horizon = 100;
