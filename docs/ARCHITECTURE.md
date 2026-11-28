@@ -29,6 +29,10 @@ El incremento 6 añade WPF, sin referencias desde Model/Engine hacia gráficos. 
 ejecuta y consulta el motor en un solo trabajador; Desktop recibe una instantánea al terminar.
 Infrastructure se compone en el host; los tipos de edición/ejecución no conocen JSON ni WPF.
 ProjectLayout vive en Application porque la posición visual no afecta el modelo de simulación.
+EditorHistory mantiene hasta 100 operaciones reversibles de edición (EditorChange), con revisiones
+para identificar el punto guardado. Las entradas retienen solo posiciones y definiciones afectadas;
+no proyectos completos ni instantáneas de corrida. La restauración reconstruye colecciones de la
+definición actual, compartiendo definiciones inmutables no modificadas. El historial no se serializa.
 El plano, inspector, comandos, diálogos y coordinación tienen archivos separados; ver EDITOR.md.
 El estado de ejecución y las semillas de rutas pertenecen a cada corrida. Las distribuciones
 de llegadas se incorporarán por separado, manteniendo determinista el calendario.

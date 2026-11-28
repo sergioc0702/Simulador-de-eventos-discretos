@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Simulador.Desktop.Controls;
@@ -50,6 +51,15 @@ public partial class MainWindow : Window
     }
     private void WindowKeyDown(object sender, KeyEventArgs e)
     {
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.Key is Key.Z or Key.Y && Keyboard.FocusedElement is TextBoxBase textBox)
+        {
+            // Editing text must not undo an unrelated graph operation, even with an empty text history.
+            var redo = e.Key == Key.Y || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+            var command = redo ? ApplicationCommands.Redo : ApplicationCommands.Undo;
+            if (command.CanExecute(null, textBox)) command.Execute(null, textBox);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape) _viewModel.IsConnecting = false;
         if (e.Key == Key.Delete && Keyboard.FocusedElement is not (TextBox or ComboBox or DataGridCell) && _viewModel.DeleteCommand.CanExecute(null))
         {

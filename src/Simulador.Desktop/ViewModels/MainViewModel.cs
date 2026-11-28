@@ -43,7 +43,10 @@ internal sealed class MainViewModel : ObservableObject
         RunCommand = new AsyncCommand(RunAsync, () => !IsBusy, ShowError);
         StopCommand = new RelayCommand(() => _runCancellation?.Cancel(), () => IsRunning);
         DeleteCommand = new RelayCommand(DeleteSelected, () => !IsBusy && SelectedNodeId is not null);
+        UndoCommand = new RelayCommand(() => RestoreHistory(redo: false), () => !IsBusy && (_editor.CanUndo || Inspector.IsDirty || SettingsChanged));
+        RedoCommand = new RelayCommand(() => RestoreHistory(redo: true), () => !IsBusy && _editor.CanRedo);
         ApplyCommand = new RelayCommand(() => TryApplyInspector(), () => !IsBusy && Inspector.HasNode);
+        ApplyProjectCommand = new RelayCommand(() => TryApplyProjectSettings(), () => !IsBusy && SettingsChanged);
         RemoveRouteCommand = new RelayCommand(Inspector.RemoveSelectedRoute, () => !IsBusy && Inspector.SelectedRoute is not null);
         SelectCommand = new RelayCommand(() => IsConnecting = false, () => !IsBusy);
         ConnectCommand = new RelayCommand(() => { if (TryApplyInspector()) IsConnecting = !IsConnecting; }, () => !IsBusy);
@@ -79,7 +82,10 @@ internal sealed class MainViewModel : ObservableObject
     public ICommand RunCommand { get; }
     public ICommand StopCommand { get; }
     public ICommand DeleteCommand { get; }
+    public ICommand UndoCommand { get; }
+    public ICommand RedoCommand { get; }
     public ICommand ApplyCommand { get; }
+    public ICommand ApplyProjectCommand { get; }
     public ICommand RemoveRouteCommand { get; }
     public ICommand SelectCommand { get; }
     public ICommand ConnectCommand { get; }
@@ -144,11 +150,9 @@ internal sealed class MainViewModel : ObservableObject
         if (!Inspector.IsDirty) return true;
         try
         {
-            var node = Inspector.Build();
+            var node = BuildInspectorNode();
             if (node is not null)
             {
-                if (node.Routing.Rule == RoutingRule.ShortestQueue && node.Routing.Routes.Any(route => Project.Network.Nodes.First(target => target.Id == route.TargetId) is not QueueNodeDefinition))
-                    throw new ArgumentException("La regla de cola más corta necesita solo colas como destino.");
                 var before = Project;
                 _editor.ReplaceNode(node);
                 if (!ReferenceEquals(before, Project)) DocumentChanged();
@@ -159,20 +163,67 @@ internal sealed class MainViewModel : ObservableObject
         }
         catch (ArgumentException error) { ShowError(error); return false; }
     }
-    private bool Prepare()
+    private void RestoreHistory(bool redo)
     {
-        if (!TryApplyInspector()) return false;
+        if (IsBusy) return;
+        // Validate every pending group before either can mutate the document or discard redo.
         try
         {
-            if (string.IsNullOrWhiteSpace(ProjectName)) throw new ArgumentException("Escribe un nombre para el proyecto.");
-            _editor.SetProject(ProjectName, Project.Run with { Horizon = EditorNumber.Time(Horizon, "Horizonte"), Seed = EditorNumber.Int(Seed, "Semilla") });
+            if (Inspector.IsDirty) _ = BuildInspectorNode();
+            _ = ReadProjectSettings();
+        }
+        catch (ArgumentException error) { ShowError(error); return; }
+        if (!TryApplyInspector() || !TryApplyProjectSettings()) return;
+        var restored = redo ? _editor.Redo() : _editor.Undo();
+        if (!restored)
+        {
+            Inform(redo ? "No hay cambios para rehacer. Una edición nueva inicia otra secuencia." : "No hay cambios para deshacer.");
+            return;
+        }
+
+        IsConnecting = false;
+        if (!Project.Network.Nodes.Any(node => node.Id == SelectedNodeId)) SelectedNodeId = null;
+        Inspector.Load(Project.Network.Nodes.FirstOrDefault(node => node.Id == SelectedNodeId));
+        ResetProjectFields();
+        DocumentChanged();
+        Inform(redo ? "Cambio rehecho." : "Cambio deshecho.");
+    }
+
+    private bool TryApplyProjectSettings()
+    {
+        try
+        {
+            var settings = ReadProjectSettings();
+            var before = Project;
+            _editor.SetProject(ProjectName, settings);
             ResetProjectFields();
-            Raise(nameof(Project));
-            var errors = _editor.Validate();
-            if (errors.Count > 0) { Inform(string.Join("\n", errors.Take(3)), true); return false; }
+            if (!ReferenceEquals(before, Project)) DocumentChanged();
             return true;
         }
         catch (ArgumentException error) { ShowError(error); return false; }
+    }
+
+    private FlowNodeDefinition? BuildInspectorNode()
+    {
+        var node = Inspector.Build();
+        if (node is not null && node.Routing.Rule == RoutingRule.ShortestQueue && node.Routing.Routes.Any(route => Project.Network.Nodes.First(target => target.Id == route.TargetId) is not QueueNodeDefinition))
+            throw new ArgumentException("La regla de cola más corta necesita solo colas como destino.");
+        return node;
+    }
+
+    private RunSettings ReadProjectSettings()
+    {
+        if (string.IsNullOrWhiteSpace(ProjectName)) throw new ArgumentException("Escribe un nombre para el proyecto.");
+        var settings = Project.Run with { Horizon = EditorNumber.Time(Horizon, "Horizonte"), Seed = EditorNumber.Int(Seed, "Semilla") };
+        settings.Validate();
+        return settings;
+    }
+    private bool Prepare()
+    {
+        if (!TryApplyInspector() || !TryApplyProjectSettings()) return false;
+        var errors = _editor.Validate();
+        if (errors.Count > 0) { Inform(string.Join("\n", errors.Take(3)), true); return false; }
+        return true;
     }
     private async Task RunAsync()
     {
@@ -262,7 +313,12 @@ internal sealed class MainViewModel : ObservableObject
         Seed = Project.Run.Seed.ToString(CultureInfo.InvariantCulture);
         RefreshTitle();
     }
-    private void RefreshTitle() { Raise(nameof(Title)); Raise(nameof(HasUnsavedChanges)); }
+    private void RefreshTitle()
+    {
+        Raise(nameof(Title));
+        Raise(nameof(HasUnsavedChanges));
+        CommandManager.InvalidateRequerySuggested();
+    }
     private void ClearResult() { if (_result is not null) SetResult(null); }
     private void SetResult(NetworkSnapshot? result)
     {

@@ -1,5 +1,34 @@
 # Registro de desarrollo
 
+## Incremento 7, primera entrega: deshacer y rehacer
+
+- Alcance autorizado: historial acotado, botones y atajos; copiar/animación siguen pendientes.
+  Se continúa en la rama local existente para mantener el lanzador y los entregables en su lugar.
+- EditorChange contiene operaciones específicas de nodos, movimiento y configuración. EditorHistory
+  mantiene hasta 100 entradas entre deshacer/rehacer y un identificador de revisión guardada.
+  No retiene definiciones completas de planta por paso ni añade referencias desde Engine/Model a UI.
+- Pruebas para orden/rutas/pesos/posiciones, eliminación, conexión, propiedades, punto guardado,
+  ramas nuevas, operaciones equivalentes, errores y recorte a 100 pasos. Mover comparte la red
+  inmutable actual; las entradas de movimiento solo guardan dos posiciones y el identificador.
+- Desktop añade comandos, botones, Ctrl+Z/Ctrl+Y/Ctrl+Mayús+Z y Aplicar configuración. En campos
+  de texto los atajos conservan el historial nativo; los botones trabajan sobre el modelo.
+- Revisión independiente detectó confirmación parcial de formularios: un inspector válido y horizonte
+  inválido descartaban rehacer antes de rechazar la operación. Se reprodujo RED mediante Assert.Same,
+  se prevalidaron ambos grupos y la prueba pasó. Revisión de corrección cerrada sin otros hallazgos.
+- Verify.ps1 final: 178 pruebas aprobadas (78 Engine, 47 Persistence, 42 Application, 11 Desktop),
+  compilación Release sin errores/advertencias. Incluye bloqueo de comandos durante una corrida.
+  Una ejecución previa de build falló por la ventana de prueba propia que mantenía el DLL abierto;
+  se cerró únicamente ese proceso de prueba limpio y se repitió la verificación completa.
+- Controles de historial inspeccionados en la ventana real (ambos desactivados al inicio). La ventana
+  se minimizaba durante los intentos de interacción; no se afirma una prueba manual completa de los
+  atajos. La captura nativa final del portátil ejecutó la referencia correctamente (código 0) y se
+  inspeccionó visualmente. Las pruebas de comportamiento de comandos se ejecutan automáticamente.
+- Portátil publicado en artifacts/desktop-history y lanzador actualizado. La versión anterior abierta
+  con cambios pendientes permanece intacta; no se sustituye su ejecutable ni se descartan sus datos.
+  Publish-Desktop acepta OutputDirectory para publicar sin sobrescribir una sesión en ejecución.
+- No se repiten benchmarks del motor porque sus fuentes no cambian. El límite comprobado es de
+  operaciones, no de bytes; la memoria de un paso depende de las conexiones afectadas.
+
 ## Incremento 6: editor mínimo 2D
 
 - WPF nativo, biblioteca de cuatro elementos, plano de dibujo único, inspector, conexiones,

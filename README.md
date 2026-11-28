@@ -3,13 +3,13 @@
 Simulador de eventos discretos con un primer editor de planta 2D para Windows. Incluye calendario y una primera línea
 generador → cola → máquina → salida y redes con capacidad, bloqueo y rutas, ejecutables por consola.
 El editor permite crear, mover, conectar y configurar elementos, ejecutar y consultar resultados.
-Todavía no contiene animación de entidades, deshacer ni instalador.
+Incluye deshacer/rehacer de hasta 100 pasos. Todavía no contiene animación de entidades ni instalador.
 
 ## Abrir el editor
 
 En Windows, haz doble clic en `Abrir-Simulador.cmd`. La versión portátil ya está preparada en este equipo.
 Para ejecutar desde el código, usa `scripts/Run-Desktop.ps1` desde PowerShell; utiliza el SDK local.
-También puedes abrir `artifacts/desktop/Simulador.Desktop.exe` si se ha publicado la versión portátil.
+También puedes abrir `artifacts/desktop-history/Simulador.Desktop.exe` si se ha publicado la versión portátil.
 Guía de uso, alcance y decisiones: `docs/EDITOR.md`.
 Para reconstruir la versión portátil: `./scripts/Publish-Desktop.ps1`.
 
@@ -140,5 +140,5 @@ guarda una copia en artifacts, la reabre y comprueba que reproduce los resultado
 
 ## Siguiente incremento
 
-Ampliar el editor con deshacer, copiar y controles de visualización de la corrida. La animación,
+Ampliar el editor con copiar y controles de visualización de la corrida. La animación,
 los experimentos, el calentamiento y los checkpoints se incorporarán en etapas posteriores.

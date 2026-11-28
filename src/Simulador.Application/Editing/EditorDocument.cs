@@ -4,21 +4,39 @@ namespace Simulador.Application.Editing;
 
 public sealed class EditorDocument
 {
-    private SimulationProject _saved;
-    public EditorDocument(SimulationProject project)
+    private readonly EditorHistory _history;
+    public EditorDocument(SimulationProject project, int historyCapacity = 100)
     {
         ArgumentNullException.ThrowIfNull(project);
         project.Validate();
+        _history = new EditorHistory(historyCapacity);
         var positions = project.Layout?.Positions.ToDictionary() ?? new Dictionary<string, NodePosition>(StringComparer.Ordinal);
         var columns = Math.Max(4, (int)Math.Ceiling(Math.Sqrt(project.Network.Nodes.Count)));
         for (var i = 0; i < project.Network.Nodes.Count; i++)
             positions.TryAdd(project.Network.Nodes[i].Id, new(40 + i % columns * 190, 80 + i / columns * 150));
         Current = project with { Layout = new ProjectLayout(positions) };
-        _saved = Current;
     }
     public static EditorDocument New() => new(new SimulationProject("Planta sin título", new NetworkDefinition(), new RunSettings(40)));
     public SimulationProject Current { get; private set; }
-    public bool IsDirty => !ReferenceEquals(_saved, Current);
+    public bool IsDirty => _history.IsDirty;
+    public int UndoCount => _history.UndoCount;
+    public int RedoCount => _history.RedoCount;
+    public bool CanUndo => UndoCount > 0;
+    public bool CanRedo => RedoCount > 0;
+
+    public bool Undo()
+    {
+        if (!CanUndo) return false;
+        Current = _history.Undo(Current);
+        return true;
+    }
+
+    public bool Redo()
+    {
+        if (!CanRedo) return false;
+        Current = _history.Redo(Current);
+        return true;
+    }
 
     public string AddNode(FlowNodeKind kind, NodePosition position)
     {
@@ -39,9 +57,7 @@ public sealed class EditorDocument
             FlowNodeKind.Processor => new ProcessorNodeDefinition(id, new ProcessorDefinition(4), RoutingDefinition.None),
             _ => new SinkNodeDefinition(id)
         };
-        var positions = Current.Layout!.Positions.ToDictionary();
-        positions.Add(id, position);
-        Current = Current with { Network = new NetworkDefinition([.. Current.Network.Nodes, node]), Layout = new ProjectLayout(positions) };
+        Current = _history.Execute(Current, new NodeChange(null, node, Current.Network.Nodes.Count, AfterPosition: position));
         return id;
     }
 
@@ -50,9 +66,7 @@ public sealed class EditorDocument
         GetNode(id);
         position.Validate();
         if (Current.Layout!.Positions[id] == position) return;
-        var positions = Current.Layout.Positions.ToDictionary();
-        positions[id] = position;
-        Current = Current with { Layout = new ProjectLayout(positions) };
+        Current = _history.Execute(Current, new MoveChange(id, Current.Layout.Positions[id], position));
     }
 
     public void Connect(string sourceId, string targetId)
@@ -70,14 +84,12 @@ public sealed class EditorDocument
 
     public void RemoveNode(string id)
     {
-        GetNode(id);
-        var nodes = Current.Network.Nodes.Where(node => node.Id != id).Select(node =>
-            node.Routing.Routes.Any(route => route.TargetId == id)
-                ? node with { Routing = new RoutingDefinition(node.Routing.Rule, node.Routing.Routes.Where(route => route.TargetId != id).ToArray()) }
-                : node).ToArray();
-        var positions = Current.Layout!.Positions.ToDictionary();
-        positions.Remove(id);
-        Current = Current with { Network = new NetworkDefinition(nodes), Layout = new ProjectLayout(positions) };
+        var removed = GetNode(id);
+        var incoming = Current.Network.Nodes.Where(node => node.Routing.Routes.Any(route => route.TargetId == id))
+            .Select(node => new NodeReplacement(node,
+                node with { Routing = new RoutingDefinition(node.Routing.Rule, node.Routing.Routes.Where(route => route.TargetId != id).ToArray()) })).ToArray();
+        Current = _history.Execute(Current, new NodeChange(removed, null, Current.Network.Nodes.IndexOf(removed),
+            BeforePosition: Current.Layout!.Positions[id], Incoming: incoming));
     }
 
     public void ReplaceNode(FlowNodeDefinition replacement)
@@ -86,18 +98,19 @@ public sealed class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
-        Current = Current with { Network = new NetworkDefinition(Current.Network.Nodes.Select(node => node.Id == replacement.Id ? replacement : node).ToArray()) };
+        Current = _history.Execute(Current, new NodeChange(original, replacement, Current.Network.Nodes.IndexOf(original)));
     }
 
     public void SetProject(string name, RunSettings settings)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         settings.Validate();
-        if (Current.Name != name || Current.Run != settings) Current = Current with { Name = name, Run = settings };
+        if (Current.Name != name || Current.Run != settings)
+            Current = _history.Execute(Current, new SettingsChange(Current.Name, Current.Run, name, settings));
     }
     public void MarkSaved(SimulationProject snapshot)
     {
-        if (ReferenceEquals(snapshot, Current)) _saved = Current;
+        if (ReferenceEquals(snapshot, Current)) _history.MarkSaved();
     }
     public IReadOnlyList<string> Validate()
     {

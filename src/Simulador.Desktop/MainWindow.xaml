@@ -10,6 +10,9 @@
   <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenCommand}" />
   <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
   <KeyBinding Key="F5" Command="{Binding RunCommand}" />
+  <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+  <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
+  <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding RedoCommand}" />
  </Window.InputBindings>
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="70" /><RowDefinition Height="*" /><RowDefinition Height="5" /><RowDefinition Height="218" MinHeight="130" /><RowDefinition Height="28" /></Grid.RowDefinitions>
@@ -55,18 +58,20 @@
     </DockPanel>
    </Border>
    <Grid Grid.Column="1">
-    <Grid.RowDefinitions><RowDefinition Height="48" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="Auto" MinHeight="48" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <Border Background="#F3F6F8" BorderBrush="#D8E2E9" BorderThickness="0,0,0,1" Padding="12,6">
      <DockPanel>
       <TextBlock DockPanel.Dock="Right" Text="Rueda: zoom" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <StackPanel Orientation="Horizontal">
+      <WrapPanel VerticalAlignment="Center">
        <Button Content="Seleccionar" Command="{Binding SelectCommand}" Margin="0,0,5,0" Padding="9,5" />
        <Button Content="Conectar" Command="{Binding ConnectCommand}" Margin="0,0,5,0" Padding="9,5">
         <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="#D5EAF3" /><Setter Property="BorderBrush" Value="#176B91" /></DataTrigger></Style.Triggers></Style></Button.Style>
        </Button>
        <Button Content="Eliminar" Command="{Binding DeleteCommand}" Margin="0,0,5,0" Padding="9,5" />
-       <Button Content="Ajustar" Command="{Binding FitCommand}" Padding="9,5" />
-      </StackPanel>
+       <Button Content="Ajustar" Command="{Binding FitCommand}" Padding="9,5" Margin="0,0,12,0" />
+       <Button Content="Deshacer" Command="{Binding UndoCommand}" Padding="9,5" Margin="0,0,5,0" ToolTip="Deshacer · Ctrl+Z · hasta 100 pasos" />
+       <Button Content="Rehacer" Command="{Binding RedoCommand}" Padding="9,5" ToolTip="Rehacer · Ctrl+Y o Ctrl+Mayús+Z" />
+      </WrapPanel>
      </DockPanel>
     </Border>
     <controls:GraphSurface x:Name="Surface" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding Result}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" IsConnecting="{Binding IsConnecting}" IsEnabled="{Binding IsEditable}" />
@@ -126,6 +131,7 @@
         <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del proyecto" />
         <TextBlock Text="Horizonte de simulación (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
         <TextBlock Text="Semilla aleatoria" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Seed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Semilla aleatoria" />
+        <Button Content="Aplicar configuración" Command="{Binding ApplyProjectCommand}" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" />
         <TextBlock Text="Cada ejecución comienza desde cero. Con el mismo modelo y semilla se reproducen los resultados." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,18,0,0" />
        </StackPanel>
       </ScrollViewer>
