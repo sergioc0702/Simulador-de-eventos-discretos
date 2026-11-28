@@ -1,4 +1,5 @@
 using Simulador.Engine;
+using Simulador.Application.Execution;
 
 namespace Simulador.Application;
 
@@ -14,11 +15,6 @@ public sealed class ProjectService(IProjectStore store)
     public NetworkRun CreateRun(SimulationProject project)
     {
         ArgumentNullException.ThrowIfNull(project);
-        project.Validate();
-        return new NetworkRun(project.Network, project.Run.Seed, new SimulationOptions
-        {
-            MaxEventsAtSameTime = project.Run.MaxEventsAtSameTime,
-            MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime
-        });
+        return ProjectRunFactory.Create(project);
     }
 }

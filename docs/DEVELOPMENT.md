@@ -1,4 +1,32 @@
-# Registro del incremento 1
+# Registro de desarrollo
+
+## Incremento 6: editor mínimo 2D
+
+- WPF nativo, biblioteca de cuatro elementos, plano de dibujo único, inspector, conexiones,
+  configuración de corrida, guardado/apertura y tabla de resultados. Sin animación ni historial.
+- EditorDocument coordina definiciones inmutables; ProjectRunner ejecuta en trabajador propio.
+  Engine/Model conservan sus fuentes. Persistencia escribe v2 con layout y lee v1/v2.
+- Pruebas RED→GREEN para edición y coordenadas; dos pruebas de regresión de resultados obsoletos
+  fallaron antes de corregir los cambios de horizonte y propiedades pendientes.
+- Cierre de Verify.ps1: 162 pruebas aprobadas (78 Engine, 47 Persistence, 34 Application,
+  3 Desktop); compilación Release sin errores ni advertencias. Git diff --check sin problemas.
+- Verificación manual real: ejecutar referencia (4 salidas, 4 s, 40 %), modificar máquina a 6 s
+  (6 s, 60 %), rechazar capacidad cero, agregar cola de capacidad 2, conectarla a salida, ejecutar
+  y guardar. Archivo de prueba comprobado: v2, 5 nodos, 5 posiciones y destino correcto.
+- La prueba detectó el botón Aplicar recortado y una conexión interrumpida por cambios pendientes.
+  Se corrigieron con pie fijo y conservación del origen al reemplazar el proyecto inmutable.
+  Se repitieron conexión/guardado en la ventana corregida.
+- La revisión independiente final se solicitó pero el agente falló por cuota del servicio;
+  no se considera una revisión independiente aprobada. Revisión local de límites y contratos,
+  pruebas automatizadas y comprobaciones manuales completadas.
+- Publicación autónoma win-x64 verificada con ejecución de referencia/captura (código 0)
+  y arranque visible del ejecutable sin invocar SDK. Se incluye lanzador y script reproducible.
+- Muestra inicial de proceso con cuatro nodos: 142.061.568 bytes residentes y 75.235.328 privados.
+  Es una observación única de arranque con WPF/runtime, no una prueba de carga ni un límite.
+  Equipo/configuración en benchmarks/desktop-startup-sample.json. No se repitieron benchmarks
+  del motor porque sus fuentes no cambiaron; falta medir interacción con planos grandes.
+- Siguiente: completar herramientas de edición (copiar/deshacer), navegación accesible del plano,
+  controles de visualización y pruebas de carga de interfaz antes de animación avanzada.
 
 ## Alcance acordado
 

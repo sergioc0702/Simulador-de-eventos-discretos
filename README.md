@@ -1,8 +1,17 @@
 # Simulador
 
-Simulador de eventos discretos para una futura planta 2D. Incluye calendario y una primera línea
+Simulador de eventos discretos con un primer editor de planta 2D para Windows. Incluye calendario y una primera línea
 generador → cola → máquina → salida y redes con capacidad, bloqueo y rutas, ejecutables por consola.
-Todavía no contiene editor, animación ni instalador.
+El editor permite crear, mover, conectar y configurar elementos, ejecutar y consultar resultados.
+Todavía no contiene animación de entidades, deshacer ni instalador.
+
+## Abrir el editor
+
+En Windows, haz doble clic en `Abrir-Simulador.cmd`. La versión portátil ya está preparada en este equipo.
+Para ejecutar desde el código, usa `scripts/Run-Desktop.ps1` desde PowerShell; utiliza el SDK local.
+También puedes abrir `artifacts/desktop/Simulador.Desktop.exe` si se ha publicado la versión portátil.
+Guía de uso, alcance y decisiones: `docs/EDITOR.md`.
+Para reconstruir la versión portátil: `./scripts/Publish-Desktop.ps1`.
 
 ## Ejecutar las comprobaciones
 
@@ -72,13 +81,16 @@ escritorio, la interfaz enviará comandos al propietario del motor y recibirá i
 | `Simulador.Engine` | Calendario y estados por corrida; transferencias, bloqueo y selección de destinos. |
 | `Simulador.Application` | Proyecto, configuración de ejecución, contrato de almacenamiento y coordinación. |
 | `Simulador.Infrastructure` | Formato JSON versionado, validación de archivos y guardado por temporal/reemplazo. |
+| `Simulador.Desktop` | Interfaz WPF, plano 2D, propiedades, comandos y resultados. |
+| `Simulador.Application.Tests` | Edición, entradas numéricas y ejecución independiente de la interfaz. |
+| `Simulador.Desktop.Tests` | Coherencia de edición, selección y resultados en Windows. |
 | `Simulador.Engine.Tests` | Pruebas del comportamiento público, sin mocks. |
 | `Simulador.Persistence.Tests` | Formato, reproducción, errores de E/S, cancelación e integridad de archivos. |
 | `Simulador.Benchmarks` | Carga fija y mediciones reproducibles, sin interfaz. |
 | `Simulador.Sample` | Ejemplo de consola con resultados verificables. |
 
 Application e Infrastructure se incorporaron con responsabilidades reales de proyectos/archivos;
-Desktop se añadirá con el editor. El motor usa únicamente la biblioteca estándar de .NET; xUnit es dependencia
+Desktop utiliza esos contratos y no modifica el motor. El motor usa únicamente la biblioteca estándar de .NET; xUnit es dependencia
 de pruebas. Consulta `docs/ARCHITECTURE.md` y `docs/DEVELOPMENT.md`.
 
 ## Línea básica disponible
@@ -118,8 +130,8 @@ los promedios temporales también incluyen las pendientes. Ver `docs/STATISTICS.
 
 ## Proyectos disponibles
 
-Se guardan y abren proyectos JSON v1 con nombre, red y configuración de corrida (semilla, horizonte
-y límites). La carga conserva orden y parámetros, valida antes de devolver el proyecto y crea
+Se escriben proyectos JSON v2 y se leen v1/v2 con nombre, red y configuración de corrida (semilla, horizonte
+y límites). V2 añade posiciones visuales, independientes de la simulación. La carga conserva orden y parámetros, valida antes de devolver el proyecto y crea
 corridas nuevas. El guardado utiliza un temporal en la misma carpeta y reemplaza al final; un fallo
 previo conserva el archivo anterior. Ver `docs/PERSISTENCE.md` para formato y garantías.
 
@@ -128,5 +140,5 @@ guarda una copia en artifacts, la reabre y comprueba que reproduce los resultado
 
 ## Siguiente incremento
 
-Primer editor 2D de escritorio: crear elementos, conectarlos, configurar propiedades y ejecutar.
-Los gráficos, el calentamiento y los checkpoints de corridas se incorporarán en etapas posteriores.
+Ampliar el editor con deshacer, copiar y controles de visualización de la corrida. La animación,
+los experimentos, el calentamiento y los checkpoints se incorporarán en etapas posteriores.

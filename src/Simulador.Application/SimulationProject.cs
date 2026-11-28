@@ -13,7 +13,7 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
     }
 }
 
-public sealed record SimulationProject(string Name, NetworkDefinition Network, RunSettings Run)
+public sealed record SimulationProject(string Name, NetworkDefinition Network, RunSettings Run, ProjectLayout? Layout = null)
 {
     public void Validate()
     {
@@ -22,5 +22,6 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         ArgumentNullException.ThrowIfNull(Run);
         Run.Validate();
         Network.Validate();
+        Layout?.Validate(Network.Nodes.Select(node => node.Id));
     }
 }

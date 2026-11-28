@@ -6,7 +6,7 @@ namespace Simulador.Infrastructure.Projects;
 internal static class ProjectDocumentMapper
 {
     internal const string Format = "simulador-project";
-    internal const int Version = 1;
+    internal const int Version = 2;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -28,7 +28,12 @@ internal static class ProjectDocumentMapper
                 MaxEventsAtSameTime = project.Run.MaxEventsAtSameTime,
                 MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime
             },
-            Nodes = nodes
+            Nodes = nodes,
+            Layout = project.Network.Nodes.Where(node => project.Layout?.Positions.ContainsKey(node.Id) == true)
+                .Select(node => new LayoutDocument
+                {
+                    NodeId = node.Id, X = project.Layout!.Positions[node.Id].X, Y = project.Layout.Positions[node.Id].Y
+                }).ToArray()
         };
     }
 
@@ -74,9 +79,11 @@ internal static class ProjectDocumentMapper
     {
         if (document.Format != Format)
             throw new ProjectFormatException("El archivo no es un proyecto de Simulador.", ProjectFormatError.InvalidProject, "$.format");
-        if (document.Version != Version)
-            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admite {Version}.",
+        if (document.Version is not (1 or 2))
+            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten 1 y 2.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if ((document.Version == 1 && document.Layout is not null) || (document.Version == 2 && document.Layout is null))
+            throw new ProjectFormatException("La distribución no corresponde a la versión del proyecto.", ProjectFormatError.InvalidProject, "$.layout");
 
         var nodes = new FlowNodeDefinition[document.Nodes.Length];
         for (var i = 0; i < nodes.Length; i++)
@@ -98,8 +105,20 @@ internal static class ProjectDocumentMapper
                 _ => throw InvalidNode(i)
             };
         }
+        ProjectLayout? layout = null;
+        if (document.Layout is { } entries)
+        {
+            var positions = new List<KeyValuePair<string, NodePosition>>(entries.Length);
+            for (var i = 0; i < entries.Length; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var entry = entries[i] ?? throw new ProjectFormatException("Posición inválida.", ProjectFormatError.InvalidProject, $"$.layout[{i}]");
+                positions.Add(new(entry.NodeId, new(entry.X, entry.Y)));
+            }
+            layout = new ProjectLayout(positions);
+        }
         return new SimulationProject(document.Name, new NetworkDefinition(nodes), new RunSettings(document.Run.Horizon,
-            document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime));
+            document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime), layout);
     }
 
     private static RoutingDefinition? ReadRouting(RoutingDocument? routing, int nodeIndex)

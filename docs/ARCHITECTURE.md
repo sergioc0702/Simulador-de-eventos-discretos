@@ -21,10 +21,15 @@ dependencias externas ni estado compartido. STATISTICS.md documenta la precisió
 El incremento 5 incorpora Application para proyectos/configuración, IProjectStore y coordinación de
 corridas. Infrastructure depende de Application/Model e implementa JSON/E/S; Engine y Model no conocen
 esas capas. Los documentos de archivo tienen tipos/mapeo propios y literales explícitos. PERSISTENCE.md
-documenta formato, integridad, errores y cancelación. Desktop todavía no está implementado.
+documenta formato, integridad, errores y cancelación.
 
 Application coordina proyectos y crea corridas; Infrastructure implementa su contrato de archivos.
-Desktop enviará comandos a Application y entregará una definición congelada para cada corrida.
+Desktop envía comandos a EditorDocument y entrega una definición congelada a ProjectRunner.
+El incremento 6 añade WPF, sin referencias desde Model/Engine hacia gráficos. ProjectRunner crea,
+ejecuta y consulta el motor en un solo trabajador; Desktop recibe una instantánea al terminar.
+Infrastructure se compone en el host; los tipos de edición/ejecución no conocen JSON ni WPF.
+ProjectLayout vive en Application porque la posición visual no afecta el modelo de simulación.
+El plano, inspector, comandos, diálogos y coordinación tienen archivos separados; ver EDITOR.md.
 El estado de ejecución y las semillas de rutas pertenecen a cada corrida. Las distribuciones
 de llegadas se incorporarán por separado, manteniendo determinista el calendario.
 

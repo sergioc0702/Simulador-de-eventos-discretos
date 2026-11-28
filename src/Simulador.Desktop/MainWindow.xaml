@@ -1,0 +1,167 @@
+<Window x:Class="Simulador.Desktop.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
+ xmlns:model="clr-namespace:Simulador.Model;assembly=Simulador.Model"
+ Title="{Binding Title}" Width="1360" Height="820" MinWidth="1000" MinHeight="620" WindowStartupLocation="CenterScreen"
+ PreviewKeyDown="WindowKeyDown" Closing="WindowClosing">
+ <Window.InputBindings>
+  <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+  <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenCommand}" />
+  <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+  <KeyBinding Key="F5" Command="{Binding RunCommand}" />
+ </Window.InputBindings>
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="70" /><RowDefinition Height="*" /><RowDefinition Height="5" /><RowDefinition Height="218" MinHeight="130" /><RowDefinition Height="28" /></Grid.RowDefinitions>
+  <Border Background="White" BorderBrush="#D8E2E9" BorderThickness="0,0,0,1" Padding="20,12">
+   <DockPanel LastChildFill="True">
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+     <Button Content="Nuevo" Command="{Binding NewCommand}" Margin="0,0,6,0" ToolTip="Nuevo proyecto · Ctrl+N" />
+     <Button Content="Abrir" Command="{Binding OpenCommand}" Margin="0,0,6,0" ToolTip="Abrir proyecto · Ctrl+O" />
+     <Button Content="Guardar" Command="{Binding SaveCommand}" Margin="0,0,6,0" ToolTip="Guardar · Ctrl+S" />
+     <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Margin="0,0,18,0" />
+     <Button Content="Ejecutar" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" MinWidth="104" ToolTip="Ejecutar hasta el horizonte · F5" />
+     <Button Content="Detener" Command="{Binding StopCommand}" />
+    </StackPanel>
+    <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+     <TextBlock Text="{Binding Project.Name}" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+     <TextBlock Text="Simulador · Editor de planta 2D" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,3,0,0" />
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="186" MinWidth="160" /><ColumnDefinition Width="*" /><ColumnDefinition Width="286" MinWidth="250" /></Grid.ColumnDefinitions>
+   <Border Background="White" BorderBrush="#D8E2E9" BorderThickness="0,0,1,0" Padding="16" IsEnabled="{Binding IsEditable}">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock Text="Construye tu modelo" FontWeight="SemiBold" Margin="0,18,0,6" />
+      <TextBlock Text="Haz clic para agregar o arrastra un elemento al plano. Después, conecta sus destinos." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" />
+     </StackPanel>
+     <StackPanel>
+      <TextBlock Text="Elementos" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,18" />
+      <Button Tag="{x:Static model:FlowNodeKind.Source}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12" Margin="0,0,0,9">
+       <StackPanel><TextBlock Text="Entrada" FontWeight="SemiBold" /><TextBlock Text="Genera entidades" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Queue}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12" Margin="0,0,0,9">
+       <StackPanel><TextBlock Text="Cola" FontWeight="SemiBold" /><TextBlock Text="Almacena y ordena" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Processor}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12" Margin="0,0,0,9">
+       <StackPanel><TextBlock Text="Máquina" FontWeight="SemiBold" /><TextBlock Text="Procesa una entidad" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Sink}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12">
+       <StackPanel><TextBlock Text="Salida" FontWeight="SemiBold" /><TextBlock Text="Retira y contabiliza" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      </Button>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+   <Grid Grid.Column="1">
+    <Grid.RowDefinitions><RowDefinition Height="48" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Border Background="#F3F6F8" BorderBrush="#D8E2E9" BorderThickness="0,0,0,1" Padding="12,6">
+     <DockPanel>
+      <TextBlock DockPanel.Dock="Right" Text="Rueda: zoom" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="8,0,0,0" />
+      <StackPanel Orientation="Horizontal">
+       <Button Content="Seleccionar" Command="{Binding SelectCommand}" Margin="0,0,5,0" Padding="9,5" />
+       <Button Content="Conectar" Command="{Binding ConnectCommand}" Margin="0,0,5,0" Padding="9,5">
+        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="#D5EAF3" /><Setter Property="BorderBrush" Value="#176B91" /></DataTrigger></Style.Triggers></Style></Button.Style>
+       </Button>
+       <Button Content="Eliminar" Command="{Binding DeleteCommand}" Margin="0,0,5,0" Padding="9,5" />
+       <Button Content="Ajustar" Command="{Binding FitCommand}" Padding="9,5" />
+      </StackPanel>
+     </DockPanel>
+    </Border>
+    <controls:GraphSurface x:Name="Surface" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding Result}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" IsConnecting="{Binding IsConnecting}" IsEnabled="{Binding IsEditable}" />
+    <Border Grid.Row="2" Padding="14,10" BorderThickness="0,1,0,0" BorderBrush="#D8E2E9">
+     <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF3F7" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="#FFF0F0" /></DataTrigger></Style.Triggers></Style></Border.Style>
+     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" MaxHeight="70">
+      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#314E61" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
+    </Border>
+   </Grid>
+   <Border Grid.Column="2" Background="White" BorderBrush="#D8E2E9" BorderThickness="1,0,0,0" IsEnabled="{Binding IsEditable}">
+    <TabControl Margin="8,8,8,0" BorderThickness="0" Background="White">
+     <TabItem Header="Elemento">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Bottom" Margin="10,8,10,12" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}">
+        <Button Content="Aplicar propiedades" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
+        <TextBlock Text="Los cambios también se aplican al seleccionar otro elemento, guardar o ejecutar." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
+       </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,10,10,16">
+       <StackPanel>
+        <TextBlock Text="{Binding Inspector.Title}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Inspector.Role}" Foreground="{StaticResource MutedInk}" Margin="0,4,0,6" />
+        <StackPanel Visibility="{Binding Inspector.IsSource, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Primera llegada (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
+         <TextBlock Text="Intervalo entre llegadas (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Interval, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Intervalo entre llegadas" />
+         <TextBlock Text="Cantidad de entidades" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Count, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de entidades" />
+         <TextBlock Text="Prioridad (menor primero)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Priority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsQueue, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
+         <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
+         <TextBox Text="{Binding Inspector.Capacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capacidad de cola">
+          <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Style.Triggers><DataTrigger Binding="{Binding Inspector.Unlimited}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers></Style></TextBox.Style>
+         </TextBox>
+         <TextBlock Text="Orden de atención" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.DisciplineOptions}" SelectedItem="{Binding Inspector.DisciplineChoice}" DisplayMemberPath="Label" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Tiempo de proceso (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ProcessingTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de proceso" />
+         <TextBlock Text="Una entidad en proceso a la vez. Conserva la entidad terminada si su destino está lleno." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" />
+         <TextBlock Text="Conexiones" Style="{StaticResource FieldLabel}" />
+         <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
+          <DataGrid.Columns><DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" /><DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="62" /></DataGrid.Columns>
+         </DataGrid>
+         <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
+        </StackPanel>
+       </StackPanel>
+      </ScrollViewer>
+      </DockPanel>
+     </TabItem>
+     <TabItem Header="Proyecto">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+       <StackPanel>
+        <TextBlock Text="Configuración de la corrida" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,8" />
+        <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del proyecto" />
+        <TextBlock Text="Horizonte de simulación (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
+        <TextBlock Text="Semilla aleatoria" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Seed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Semilla aleatoria" />
+        <TextBlock Text="Cada ejecución comienza desde cero. Con el mismo modelo y semilla se reproducen los resultados." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,18,0,0" />
+       </StackPanel>
+      </ScrollViewer>
+     </TabItem>
+    </TabControl>
+   </Border>
+  </Grid>
+  <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="#D8E2E9" ResizeDirection="Rows" />
+  <Border Grid.Row="3" Background="White" Padding="20,10,20,0">
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="25" /><RowDefinition Height="53" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <DockPanel><TextBlock Text="Resultados" FontSize="16" FontWeight="SemiBold" /><TextBlock Text="{Binding TimeText}" HorizontalAlignment="Right" Foreground="{StaticResource MutedInk}" /></DockPanel>
+    <ProgressBar Grid.Row="0" IsIndeterminate="True" Height="3" VerticalAlignment="Bottom" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+    <Grid Grid.Row="1" Margin="0,4,0,4"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+     <StackPanel><TextBlock Text="Salidas" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding OutputsText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
+     <StackPanel Grid.Column="1"><TextBlock Text="En el sistema" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding WipText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
+     <StackPanel Grid.Column="2"><TextBlock Text="Espera media completadas" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding WaitText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
+     <StackPanel Grid.Column="3"><TextBlock Text="Permanencia media" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding ResidenceText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
+    </Grid>
+    <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" IsReadOnly="True">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Elemento" Binding="{Binding Element}" Width="*" />
+      <DataGridTextColumn Header="Estado" Binding="{Binding State}" Width="140" />
+      <DataGridTextColumn Header="Contenido" Binding="{Binding Content}" Width="100" />
+      <DataGridTextColumn Header="Transferidas" Binding="{Binding Outputs}" Width="110" />
+      <DataGridTextColumn Header="Contenido medio" Binding="{Binding MeanContent}" Width="135" />
+      <DataGridTextColumn Header="Utilización" Binding="{Binding Utilization}" Width="100" />
+     </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Grid.Row="2" Text="Ejecuta el modelo para ver sus indicadores." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" IsHitTestVisible="False">
+     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Result}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+   </Grid>
+  </Border>
+  <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="#D8E2E9" Padding="16,4" Background="#F3F6F8">
+   <DockPanel><TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Text="100 %" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding ElementsText}" Foreground="{StaticResource MutedInk}" FontSize="11" /></DockPanel>
+  </Border>
+ </Grid>
+</Window>

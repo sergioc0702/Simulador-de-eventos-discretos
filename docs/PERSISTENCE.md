@@ -19,14 +19,20 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor/runtime, semilla y orden declarado.
 
-## Formato v1
+## Formatos v1 y v2
+
+Desde el incremento 6 el escritor genera v2. El lector mantiene v1 y v2. V2 exige el array `layout`
+(puede estar vacío), con entradas `{nodeId,x,y}` de coordenadas visuales finitas entre 0 y 1.000.000.
+Se rechazan identificadores repetidos o ajenos a la red. Se permite guardar posiciones solo de una
+parte de los nodos; el editor completa las ausentes. V1 no admite layout y continúa leyéndose
+sin pérdida de parámetros. El ejemplo histórico incluido sigue siendo v1 para comprobar compatibilidad.
 
 El ejemplo completo está en `samples/projects/reference.sim.json`. La envoltura tiene:
 
 | Campo | Contenido |
 |---|---|
 | format | Literal exacto `simulador-project`. |
-| version | Entero 1. |
+| version | Entero 1 o 2; el escritor genera 2. |
 | name | Nombre no vacío del proyecto, Unicode. |
 | run | horizon, seed, maxEventsAtSameTime, maxTransfersAtSameTime. |
 | nodes | Array ordenado de nodos y su configuración. |
@@ -56,7 +62,7 @@ obligatorias ausentes, null no permitido, tipos incorrectos, comentarios y comas
 profundidad máxima del parser es 32; no hay un límite comercial de cantidad de nodos.
 
 El lector valida primero la forma JSON, luego marcador/versión y finalmente la validez del modelo.
-Una versión distinta se rechaza; si su estructura también cambia puede fallar ya en la primera
+Una versión no admitida se rechaza; si su estructura también cambia puede fallar ya en la primera
 etapa. No se migra ni se descarta información desconocida silenciosamente. Una evolución del
 formato tendrá que incorporar un lector/migración explícitos y sus pruebas.
 
@@ -67,7 +73,7 @@ formato tendrá que incorporar un lector/migración explícitos y sus pruebas.
   ProjectService. Este último abre/guarda mediante el contrato y crea corridas con los parámetros.
 - Infrastructure implementa el codec JSON y el almacén de archivos. Los tipos de documento y su
   mapeador están separados del dominio; el archivo no contiene nombres CLR, `$type` ni estado interno.
-- La consola compone los módulos. Desktop se incorporará sobre Application, manteniendo esa separación.
+- La consola y Desktop componen los módulos sobre Application, manteniendo esa separación.
 
 JsonProjectCodec trabaja con streams del llamador y los deja abiertos. WriteAsync escribe desde
 la posición actual; el llamador controla truncado y flush. ReadAsync puede consumir bytes antes de

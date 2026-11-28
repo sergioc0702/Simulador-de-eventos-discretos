@@ -1,0 +1,12 @@
+{
+  "Date": "2026-11-27",
+  "Scenario": "Editor inicial, 4 nodos y 3 conexiones; sin corrida; muestra única después del arranque",
+  "Configuration": "Release win-x64 self-contained .NET 10.0.15",
+  "OS": "Microsoft Windows 10.0.26300",
+  "Cpu": "AMD Ryzen 5 5500U with Radeon Graphics         ",
+  "WorkingSetBytes": 142061568,
+  "PrivateBytes": 75235328,
+  "PeakWorkingSetBytes": 169353216,
+  "ManagedMemoryMeasured": false,
+  "Notes": "Muestra de proceso, no benchmark de carga ni límite de memoria. Incluye runtime WPF. La residencia varía con el sistema."
+}

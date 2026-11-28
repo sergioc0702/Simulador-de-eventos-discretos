@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Simulador.Infrastructure.Projects;
 
-// Version-one wire types are separate from domain records: a C# rename must not change the file format.
+// Versioned wire types are separate from domain records.
 internal sealed class ProjectDocument
 {
     public required string Format { get; init; }
@@ -11,6 +11,14 @@ internal sealed class ProjectDocument
     public required string Name { get; init; }
     public required RunDocument Run { get; init; }
     public required NodeDocument[] Nodes { get; init; }
+    public LayoutDocument[]? Layout { get; init; }
+}
+
+internal sealed class LayoutDocument
+{
+    public required string NodeId { get; init; }
+    public required double X { get; init; }
+    public required double Y { get; init; }
 }
 
 internal sealed class RunDocument

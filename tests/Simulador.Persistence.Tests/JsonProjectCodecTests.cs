@@ -23,7 +23,7 @@ public sealed class JsonProjectCodecTests
         Assert.True(buffer.CanWrite);
         var firstBytes = buffer.ToArray();
         var json = Encoding.UTF8.GetString(firstBytes);
-        Assert.Contains("\"version\": 1", json);
+        Assert.Contains("\"version\": 2", json);
         Assert.DoesNotContain("$type", json);
         Assert.DoesNotContain("statistics", json);
         buffer.Position = 0;
@@ -89,7 +89,7 @@ public sealed class JsonProjectCodecTests
         var root = JsonNode.Parse(ProjectFixture.Json)!;
         switch (mutation)
         {
-            case "future-version": root["version"] = 2; break;
+            case "future-version": root["version"] = 99; break;
             case "wrong-format": root["format"] = "other-app"; break;
             case "unknown-field": root["surprise"] = true; break;
             case "missing-name": root.AsObject().Remove("name"); break;
