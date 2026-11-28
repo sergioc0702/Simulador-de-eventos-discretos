@@ -1,0 +1,170 @@
+using System.Collections.Frozen;
+using System.Windows.Input;
+using Simulador.Application;
+using Simulador.Application.Editing;
+using Simulador.Model;
+
+namespace Simulador.Desktop.ViewModels;
+
+internal sealed partial class MainViewModel
+{
+    private string? _selectedId;
+    private FrozenSet<string> _selectedIds = Array.Empty<string>().ToFrozenSet(StringComparer.Ordinal);
+    private EditorFragment? _clipboard;
+    private int _pasteNumber;
+
+    public string? SelectedNodeId => _selectedId;
+    public IReadOnlySet<string> SelectedNodeIds => _selectedIds;
+    public string SelectionTitle => _selectedIds.Count > 1 ? $"{_selectedIds.Count} elementos" : Inspector.Title;
+    public string SelectionDescription => _selectedIds.Count > 1 ? "Arrastra para mover el grupo. Puedes copiarlo o eliminarlo." : Inspector.Role;
+    public ICommand CopyCommand { get; }
+    public ICommand PasteCommand { get; }
+    public ICommand SelectAllCommand { get; }
+
+    public bool SelectNode(string? id, bool toggle = false, bool preserveExisting = false)
+    {
+        if (IsBusy || !TryApplyInspector()) return false;
+        if (id is not null && !Project.Network.Nodes.Any(node => node.Id == id)) return false;
+        if (preserveExisting && id is not null && _selectedIds.Contains(id)) return true;
+        if (toggle && id is not null)
+        {
+            var ids = _selectedIds.ToHashSet(StringComparer.Ordinal);
+            if (!ids.Remove(id)) ids.Add(id);
+            UpdateSelection(ids, id);
+        }
+        else UpdateSelection(id is null ? [] : [id], id);
+        return true;
+    }
+
+    public bool SetSelectedNodes(IEnumerable<string> ids)
+    {
+        if (IsBusy || !TryApplyInspector()) return false;
+        var selected = ids.ToHashSet(StringComparer.Ordinal);
+        var existing = Project.Network.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        if (!selected.IsSubsetOf(existing)) return false;
+        UpdateSelection(selected);
+        return true;
+    }
+
+    private void UpdateSelection(IEnumerable<string> ids, string? primary = null)
+    {
+        _selectedIds = ids.ToFrozenSet(StringComparer.Ordinal);
+        _selectedId = primary is not null && _selectedIds.Contains(primary) ? primary : Project.Network.Nodes.FirstOrDefault(node => _selectedIds.Contains(node.Id))?.Id;
+        ReloadInspector();
+        Raise(nameof(SelectedNodeId));
+        Raise(nameof(SelectedNodeIds));
+        RefreshTitle();
+    }
+
+    private void ReloadInspector()
+    {
+        Inspector.Load(_selectedIds.Count == 1 ? Project.Network.Nodes.FirstOrDefault(node => node.Id == _selectedId) : null);
+        Raise(nameof(SelectionTitle));
+        Raise(nameof(SelectionDescription));
+    }
+
+    private void CopySelection()
+    {
+        if (IsBusy || !TryApplyInspector()) return;
+        try
+        {
+            _clipboard = _editor.CopyNodes(_selectedIds);
+            _pasteNumber = 0;
+            CommandManager.InvalidateRequerySuggested();
+            Inform($"{_clipboard.Nodes.Count} elementos copiados. Se conservan sus conexiones internas.");
+        }
+        catch (ArgumentException error) { ShowError(error); }
+    }
+
+    private void PasteSelection()
+    {
+        if (IsBusy || _clipboard is null || !TryApplyInspector()) return;
+        try
+        {
+            var number = _pasteNumber + 1;
+            var ids = _editor.Paste(_clipboard, new(_clipboard.Origin.X + number * 32d, _clipboard.Origin.Y + number * 32d));
+            _pasteNumber = number;
+            IsConnecting = false;
+            UpdateSelection(ids);
+            DocumentChanged();
+            Inform("Grupo pegado con identificadores nuevos. Revisa las salidas que dependían de elementos externos.");
+        }
+        catch (ArgumentException error) { ShowError(error); }
+    }
+
+    public void AddNode(FlowNodeKind kind, NodePosition position)
+    {
+        if (IsBusy || !TryApplyInspector()) return;
+        try
+        {
+            var id = _editor.AddNode(kind, position);
+            UpdateSelection([id], id);
+            DocumentChanged();
+            Inform("Elemento agregado. Conéctalo y ajusta sus propiedades.");
+        }
+        catch (ArgumentException error) { ShowError(error); }
+    }
+
+    public void MoveNode(string id, NodePosition position) => MoveNodes(new Dictionary<string, NodePosition> { [id] = position });
+
+    public void MoveNodes(IReadOnlyDictionary<string, NodePosition> positions)
+    {
+        if (IsBusy || !TryApplyInspector()) return;
+        try
+        {
+            var before = Project;
+            _editor.MoveNodes(positions);
+            if (!ReferenceEquals(before, Project)) { Raise(nameof(Project)); RefreshTitle(); }
+        }
+        catch (ArgumentException error) { ShowError(error); }
+    }
+
+    public void Connect(string source, string target)
+    {
+        if (IsBusy || !TryApplyInspector()) return;
+        try
+        {
+            _editor.Connect(source, target);
+            DocumentChanged();
+            ReloadInspector();
+            Inform("Conexión creada. Con varias salidas, la regla inicial es alternancia.");
+        }
+        catch (ArgumentException error) { ShowError(error); }
+    }
+
+    private void DeleteSelected()
+    {
+        if (IsBusy || _selectedIds.Count == 0 || !TryApplyInspector()) return;
+        _editor.RemoveNodes(_selectedIds);
+        UpdateSelection([]);
+        DocumentChanged();
+        Inform("Selección y conexiones asociadas eliminadas. Deshacer restaura el grupo completo.");
+    }
+
+    private bool TryApplyInspector()
+    {
+        if (!Inspector.IsDirty) return true;
+        try
+        {
+            var node = BuildInspectorNode();
+            if (node is not null)
+            {
+                var before = Project;
+                _editor.ReplaceNode(node);
+                if (!ReferenceEquals(before, Project)) DocumentChanged();
+                Inspector.Load(node);
+            }
+            RefreshTitle();
+            return true;
+        }
+        catch (ArgumentException error) { ShowError(error); return false; }
+    }
+
+    private FlowNodeDefinition? BuildInspectorNode()
+    {
+        var node = Inspector.Build();
+        if (node is not null && node.Routing.Rule == RoutingRule.ShortestQueue && node.Routing.Routes.Any(route => Project.Network.Nodes.First(target => target.Id == route.TargetId) is not QueueNodeDefinition))
+            throw new ArgumentException("La regla de cola más corta necesita solo colas como destino.");
+        return node;
+    }
+}

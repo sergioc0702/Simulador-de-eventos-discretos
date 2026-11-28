@@ -129,6 +129,10 @@ public sealed class EditorHistoryCommandTests
             Assert.True(vm.IsBusy);
             Assert.False(vm.UndoCommand.CanExecute(null));
             Assert.False(vm.RedoCommand.CanExecute(null));
+            Assert.False(vm.CopyCommand.CanExecute(null));
+            Assert.False(vm.PasteCommand.CanExecute(null));
+            Assert.False(vm.SelectAllCommand.CanExecute(null));
+            Assert.False(vm.SetSelectedNodes(["salida"]));
         }
         finally
         {

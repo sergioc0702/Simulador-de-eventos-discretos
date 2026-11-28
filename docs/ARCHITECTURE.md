@@ -34,6 +34,11 @@ para identificar el punto guardado. Las entradas retienen solo posiciones y defi
 no proyectos completos ni instantáneas de corrida. La restauración reconstruye colecciones de la
 definición actual, compartiendo definiciones inmutables no modificadas. El historial no se serializa.
 El plano, inspector, comandos, diálogos y coordinación tienen archivos separados; ver EDITOR.md.
+Las operaciones de grupo usan el mismo historial: NodeChange mezcla nodos por índices en una pasada,
+MoveChange actualiza el layout una vez por grupo. EditorFragment conserva una selección inmutable con
+rutas internas/posiciones relativas; Desktop retiene un solo fragmento como portapapeles interno.
+MainViewModel.Editing agrupa selección/comandos de edición; GraphSurface.Input agrupa gestos y
+captura de ratón, separado del dibujo. La selección FrozenSet pertenece a la vista y no al archivo.
 El estado de ejecución y las semillas de rutas pertenecen a cada corrida. Las distribuciones
 de llegadas se incorporarán por separado, manteniendo determinista el calendario.
 

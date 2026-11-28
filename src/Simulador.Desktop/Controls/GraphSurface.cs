@@ -9,28 +9,31 @@ using Simulador.Model;
 namespace Simulador.Desktop.Controls;
 
 /// <summary>A single retained drawing surface: nodes and entities never create controls.</summary>
-public sealed class GraphSurface : FrameworkElement
+public sealed partial class GraphSurface : FrameworkElement
 {
     public const string NodeDragFormat = "Simulador.NodeKind";
     public const double NodeWidth = 152, NodeHeight = 84;
     public static readonly DependencyProperty ProjectProperty = DependencyProperty.Register(nameof(Project), typeof(SimulationProject), typeof(GraphSurface), new FrameworkPropertyMetadata(null, Changed));
     public static readonly DependencyProperty SnapshotProperty = DependencyProperty.Register(nameof(Snapshot), typeof(NetworkSnapshot), typeof(GraphSurface), new FrameworkPropertyMetadata(null, Changed));
     public static readonly DependencyProperty SelectedNodeIdProperty = DependencyProperty.Register(nameof(SelectedNodeId), typeof(string), typeof(GraphSurface), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+    public static readonly DependencyProperty SelectedNodeIdsProperty = DependencyProperty.Register(nameof(SelectedNodeIds), typeof(IReadOnlySet<string>), typeof(GraphSurface), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, SelectionChanged));
     public static readonly DependencyProperty IsConnectingProperty = DependencyProperty.Register(nameof(IsConnecting), typeof(bool), typeof(GraphSurface), new FrameworkPropertyMetadata(false, ConnectingChanged));
     public SimulationProject? Project { get => (SimulationProject?)GetValue(ProjectProperty); set => SetValue(ProjectProperty, value); }
     public NetworkSnapshot? Snapshot { get => (NetworkSnapshot?)GetValue(SnapshotProperty); set => SetValue(SnapshotProperty, value); }
     public string? SelectedNodeId { get => (string?)GetValue(SelectedNodeIdProperty); set => SetValue(SelectedNodeIdProperty, value); }
+    public IReadOnlySet<string>? SelectedNodeIds { get => (IReadOnlySet<string>?)GetValue(SelectedNodeIdsProperty); set => SetValue(SelectedNodeIdsProperty, value); }
     public bool IsConnecting { get => (bool)GetValue(IsConnectingProperty); set => SetValue(IsConnectingProperty, value); }
-    public Func<string?, bool>? SelectionRequest { get; set; }
+    public Func<string?, bool, bool, bool>? SelectionRequest { get; set; }
+    public Func<IEnumerable<string>, bool>? SelectionSetRequest { get; set; }
     public event Action<FlowNodeKind, NodePosition>? AddRequested;
-    public event Action<string, NodePosition>? MoveRequested;
+    public event Action<IReadOnlyDictionary<string, NodePosition>>? MoveRequested;
     public event Action<string, string>? ConnectionRequested;
     public event Action<double>? ZoomChanged;
     public event Action<string>? InstructionChanged;
 
     private static SolidColorBrush Brush(string color) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)); b.Freeze(); return b; }
     private static Pen Stroke(Brush brush, double width) { var p = new Pen(brush, width); p.Freeze(); return p; }
-    private static readonly Brush Paper = Brush("#F8FAFC"), Ink = Brush("#172B3A"), Muted = Brush("#526575"), Grid = Brush("#D9E2E8"), Blue = Brush("#176B91"), White = Brushes.White;
+    private static readonly Brush Paper = Brush("#F8FAFC"), Ink = Brush("#172B3A"), Muted = Brush("#526575"), Grid = Brush("#D9E2E8"), Blue = Brush("#176B91"), SelectionFill = Brush("#26176B91"), White = Brushes.White;
     private static readonly Brush[] Roles = [Brush("#126A58"), Brush("#735B19"), Brush("#176B91"), Brush("#654E87")];
     private static readonly Pen Border = Stroke(Brush("#AABAC5"), 1), Link = Stroke(Muted, 1.6), Selection = Stroke(Blue, 2.5), FocusBorder = Stroke(Blue, 1);
     private static readonly Typeface Normal = new("Segoe UI"), Strong = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -41,9 +44,11 @@ public sealed class GraphSurface : FrameworkElement
     private Vector pan = new(48, 64);
     private Point pressed, pointer;
     private Vector originalPan;
-    private string? dragging, connectionOrigin;
-    private NodePosition originalPosition, preview;
-    private bool panning;
+    private string? connectionOrigin;
+    private readonly Dictionary<string, NodePosition> dragOrigins = new(StringComparer.Ordinal);
+    private Vector dragOffset;
+    private double dragMinX, dragMaxX, dragMinY, dragMaxY;
+    private bool panning, selectingArea;
 
     public GraphSurface()
     {
@@ -54,7 +59,7 @@ public sealed class GraphSurface : FrameworkElement
         AutomationPropertiesName();
     }
 
-    private void AutomationPropertiesName() => System.Windows.Automation.AutomationProperties.SetName(this, "Planta de simulación. Arrastre el fondo para desplazar y use la rueda para acercar.");
+    private void AutomationPropertiesName() => System.Windows.Automation.AutomationProperties.SetName(this, "Planta de simulación. Ctrl+clic agrega o quita selección. Mayús+arrastrar el fondo selecciona un área. Ctrl+A selecciona todo. Rueda para zoom.");
 
     private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -93,6 +98,8 @@ public sealed class GraphSurface : FrameworkElement
         s.InvalidateVisual();
     }
 
+    private static void SelectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((GraphSurface)d).CancelGesture();
+
     public NodePosition NextPlacement()
     {
         var center = World(new Point(ActualWidth / 2, ActualHeight / 2)) - new Vector(NodeWidth / 2, NodeHeight / 2);
@@ -122,7 +129,7 @@ public sealed class GraphSurface : FrameworkElement
 
     private Point World(Point p) => new((p.X - pan.X) / zoom, (p.Y - pan.Y) / zoom);
     private static NodePosition Clamp(Point p) => new(Math.Clamp(p.X, 0, NodePosition.MaxCoordinate), Math.Clamp(p.Y, 0, NodePosition.MaxCoordinate));
-    private NodePosition Position(string id) => id == dragging ? preview : positions[id];
+    private NodePosition Position(string id) => dragOrigins.TryGetValue(id, out var origin) ? new(origin.X + dragOffset.X, origin.Y + dragOffset.Y) : positions[id];
     private string? Hit(Point screen)
     {
         if (Project is null) return null;
@@ -170,7 +177,7 @@ public sealed class GraphSurface : FrameworkElement
             var p = Position(node.Id); var rect = new Rect(p.X, p.Y, NodeWidth, NodeHeight);
             if (!viewport.IntersectsWith(rect)) continue;
             var role = Kind(node); var color = Roles[(int)role];
-            dc.DrawRoundedRectangle(White, node.Id == SelectedNodeId || node.Id == connectionOrigin ? Selection : Border, rect, 4, 4);
+            dc.DrawRoundedRectangle(White, SelectedNodeIds?.Contains(node.Id) == true || node.Id == SelectedNodeId || node.Id == connectionOrigin ? Selection : Border, rect, 4, 4);
             dc.DrawEllipse(color, null, new Point(p.X + 18, p.Y + 19), 5, 5);
             if (zoom < .45) continue;
             dc.DrawText(Text(RoleName(role), 12, true, true), new Point(p.X + 30, p.Y + 10));
@@ -181,6 +188,7 @@ public sealed class GraphSurface : FrameworkElement
             dc.DrawText(Text(status, 11, false, true), new Point(p.X + 12, p.Y + 58));
         }
         dc.Pop();
+        if (selectingArea) dc.DrawRectangle(SelectionFill, FocusBorder, new Rect(pressed, pointer));
         if (IsKeyboardFocused) dc.DrawRectangle(null, FocusBorder, new Rect(.5, .5, Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
     }
 
@@ -212,82 +220,4 @@ public sealed class GraphSurface : FrameworkElement
     private static FlowNodeKind Kind(FlowNodeDefinition node) => node switch { SourceNodeDefinition => FlowNodeKind.Source, QueueNodeDefinition => FlowNodeKind.Queue, ProcessorNodeDefinition => FlowNodeKind.Processor, _ => FlowNodeKind.Sink };
     private static string RoleName(FlowNodeKind kind) => kind switch { FlowNodeKind.Source => "Entrada", FlowNodeKind.Queue => "Cola", FlowNodeKind.Processor => "Máquina", _ => "Salida" };
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-    {
-        base.OnMouseLeftButtonDown(e);
-        Focus(); pressed = pointer = e.GetPosition(this);
-        var id = Hit(pressed);
-        if (SelectionRequest?.Invoke(id) == false) { e.Handled = true; return; }
-        SetCurrentValue(SelectedNodeIdProperty, id);
-        if (IsConnecting)
-        {
-            if (id is null) connectionOrigin = null;
-            else if (connectionOrigin is null) { connectionOrigin = id; InstructionChanged?.Invoke("Seleccione el destino. Escape cancela la conexión."); }
-            else if (connectionOrigin != id)
-            {
-                var origin = connectionOrigin; connectionOrigin = null;
-                ConnectionRequested?.Invoke(origin, id);
-            }
-            InvalidateVisual(); e.Handled = true; return;
-        }
-        if (id is not null) { dragging = id; originalPosition = preview = positions[id]; }
-        else { panning = true; originalPan = pan; Cursor = Cursors.ScrollAll; }
-        CaptureMouse(); e.Handled = true;
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        base.OnMouseMove(e); pointer = e.GetPosition(this);
-        if (dragging is not null)
-        {
-            var delta = (pointer - pressed) / zoom;
-            preview = Clamp(new Point(originalPosition.X + delta.X, originalPosition.Y + delta.Y));
-        }
-        else if (panning) pan = originalPan + (pointer - pressed);
-        else if (connectionOrigin is null) return;
-        InvalidateVisual();
-    }
-
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
-    {
-        base.OnMouseLeftButtonUp(e);
-        var id = dragging; var position = preview;
-        var moved = id is not null && (e.GetPosition(this) - pressed).Length >= 3 && position != originalPosition;
-        CancelGesture();
-        if (moved) MoveRequested?.Invoke(id!, position);
-        e.Handled = true;
-    }
-
-    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); dragging = null; panning = false; Cursor = IsConnecting ? Cursors.Cross : Cursors.Arrow; InvalidateVisual(); }
-    private void CancelGesture() { dragging = null; panning = false; if (IsMouseCaptured) ReleaseMouseCapture(); Cursor = IsConnecting ? Cursors.Cross : Cursors.Arrow; InvalidateVisual(); }
-    protected override void OnMouseWheel(MouseWheelEventArgs e)
-    {
-        base.OnMouseWheel(e);
-        if (IsMouseCaptured) return;
-        var cursor = e.GetPosition(this); var before = World(cursor);
-        zoom = Math.Clamp(zoom * Math.Pow(1.15, e.Delta / 120d), .1, 2.5);
-        pan = new Vector(cursor.X - before.X * zoom, cursor.Y - before.Y * zoom);
-        ZoomChanged?.Invoke(zoom); InvalidateVisual(); e.Handled = true;
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
-        {
-            CancelGesture(); connectionOrigin = null;
-            InstructionChanged?.Invoke(IsConnecting ? "Conexión cancelada. Seleccione un origen." : "Movimiento cancelado."); e.Handled = true;
-        }
-    }
-    protected override void OnDragOver(DragEventArgs e) { base.OnDragOver(e); e.Effects = e.Data.GetDataPresent(NodeDragFormat) && !IsConnecting ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; }
-    protected override void OnDrop(DragEventArgs e)
-    {
-        base.OnDrop(e);
-        if (!IsConnecting && e.Data.GetData(NodeDragFormat) is FlowNodeKind kind && Enum.IsDefined(kind))
-            AddRequested?.Invoke(kind, Clamp(World(e.GetPosition(this)) - new Vector(NodeWidth / 2, NodeHeight / 2)));
-        e.Handled = true;
-    }
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) { base.OnDpiChanged(oldDpi, newDpi); texts.Clear(); InvalidateVisual(); }
-    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
-    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
 }

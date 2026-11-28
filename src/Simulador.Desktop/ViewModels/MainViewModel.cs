@@ -12,14 +12,13 @@ using Simulador.Model;
 
 namespace Simulador.Desktop.ViewModels;
 
-internal sealed class MainViewModel : ObservableObject
+internal sealed partial class MainViewModel : ObservableObject
 {
     private readonly ProjectService _projects = new(new JsonProjectStore());
     private readonly ProjectRunner _runner = new();
     private readonly IWindowDialogs _dialogs;
     private EditorDocument _editor;
     private string? _filePath;
-    private string? _selectedId;
     private string _status = "Selecciona un elemento para ver sus propiedades o ejecuta el ejemplo.";
     private bool _isError, _isBusy, _isRunning, _isConnecting;
     private string _projectName = "", _horizon = "40", _seed = "42";
@@ -43,6 +42,9 @@ internal sealed class MainViewModel : ObservableObject
         RunCommand = new AsyncCommand(RunAsync, () => !IsBusy, ShowError);
         StopCommand = new RelayCommand(() => _runCancellation?.Cancel(), () => IsRunning);
         DeleteCommand = new RelayCommand(DeleteSelected, () => !IsBusy && SelectedNodeId is not null);
+        CopyCommand = new RelayCommand(CopySelection, () => !IsBusy && SelectedNodeIds.Count > 0);
+        PasteCommand = new RelayCommand(PasteSelection, () => !IsBusy && _clipboard is not null);
+        SelectAllCommand = new RelayCommand(() => SetSelectedNodes(Project.Network.Nodes.Select(node => node.Id)), () => !IsBusy && Project.Network.Nodes.Count > 0);
         UndoCommand = new RelayCommand(() => RestoreHistory(redo: false), () => !IsBusy && (_editor.CanUndo || Inspector.IsDirty || SettingsChanged));
         RedoCommand = new RelayCommand(() => RestoreHistory(redo: true), () => !IsBusy && _editor.CanRedo);
         ApplyCommand = new RelayCommand(() => TryApplyInspector(), () => !IsBusy && Inspector.HasNode);
@@ -54,7 +56,6 @@ internal sealed class MainViewModel : ObservableObject
     }
     public InspectorViewModel Inspector { get; } = new();
     public SimulationProject Project => _editor.Current;
-    public string? SelectedNodeId { get => _selectedId; private set => Set(ref _selectedId, value); }
     public string Title => $"{Project.Name}{(HasUnsavedChanges ? " *" : "")} — Simulador";
     public bool HasUnsavedChanges => _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
     private bool SettingsChanged => ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture);
@@ -95,74 +96,6 @@ internal sealed class MainViewModel : ObservableObject
     public void Inform(string message, bool error = false) { Status = message; IsError = error; }
     public void ShowError(Exception error) => Inform(error is ArgumentException or ProjectFormatException or IOException or UnauthorizedAccessException
         ? error.Message : "No se pudo completar la operación: " + error.Message, true);
-    public bool SelectNode(string? id)
-    {
-        if (IsBusy) return false;
-        if (id == SelectedNodeId) return true;
-        if (!TryApplyInspector()) return false;
-        SelectedNodeId = id;
-        Inspector.Load(Project.Network.Nodes.FirstOrDefault(node => node.Id == id));
-        RefreshTitle();
-        return true;
-    }
-    public void AddNode(FlowNodeKind kind, NodePosition position)
-    {
-        if (IsBusy || !TryApplyInspector()) return;
-        try
-        {
-            var id = _editor.AddNode(kind, position);
-            DocumentChanged();
-            SelectedNodeId = id;
-            Inspector.Load(Project.Network.Nodes.First(node => node.Id == id));
-            Inform("Elemento agregado. Conéctalo y ajusta sus propiedades.");
-        }
-        catch (ArgumentException error) { ShowError(error); }
-    }
-    public void MoveNode(string id, NodePosition position)
-    {
-        if (IsBusy) return;
-        try { var before = Project; _editor.MoveNode(id, position); if (!ReferenceEquals(before, Project)) { Raise(nameof(Project)); RefreshTitle(); } }
-        catch (ArgumentException error) { ShowError(error); }
-    }
-    public void Connect(string source, string target)
-    {
-        if (IsBusy || !TryApplyInspector()) return;
-        try
-        {
-            _editor.Connect(source, target);
-            DocumentChanged();
-            Inspector.Load(Project.Network.Nodes.FirstOrDefault(node => node.Id == SelectedNodeId));
-            Inform("Conexión creada. Con varias salidas, la regla inicial es alternancia.");
-        }
-        catch (ArgumentException error) { ShowError(error); }
-    }
-    private void DeleteSelected()
-    {
-        if (SelectedNodeId is not { } id || !TryApplyInspector()) return;
-        _editor.RemoveNode(id);
-        SelectedNodeId = null;
-        Inspector.Load(null);
-        DocumentChanged();
-        Inform("Elemento y conexiones asociadas eliminados.");
-    }
-    private bool TryApplyInspector()
-    {
-        if (!Inspector.IsDirty) return true;
-        try
-        {
-            var node = BuildInspectorNode();
-            if (node is not null)
-            {
-                var before = Project;
-                _editor.ReplaceNode(node);
-                if (!ReferenceEquals(before, Project)) DocumentChanged();
-                Inspector.Load(node);
-            }
-            RefreshTitle();
-            return true;
-        }
-        catch (ArgumentException error) { ShowError(error); return false; }
-    }
     private void RestoreHistory(bool redo)
     {
         if (IsBusy) return;
@@ -182,8 +115,8 @@ internal sealed class MainViewModel : ObservableObject
         }
 
         IsConnecting = false;
-        if (!Project.Network.Nodes.Any(node => node.Id == SelectedNodeId)) SelectedNodeId = null;
-        Inspector.Load(Project.Network.Nodes.FirstOrDefault(node => node.Id == SelectedNodeId));
+        var existing = Project.Network.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        UpdateSelection(SelectedNodeIds.Where(existing.Contains), SelectedNodeId);
         ResetProjectFields();
         DocumentChanged();
         Inform(redo ? "Cambio rehecho." : "Cambio deshecho.");
@@ -201,14 +134,6 @@ internal sealed class MainViewModel : ObservableObject
             return true;
         }
         catch (ArgumentException error) { ShowError(error); return false; }
-    }
-
-    private FlowNodeDefinition? BuildInspectorNode()
-    {
-        var node = Inspector.Build();
-        if (node is not null && node.Routing.Rule == RoutingRule.ShortestQueue && node.Routing.Routes.Any(route => Project.Network.Nodes.First(target => target.Id == route.TargetId) is not QueueNodeDefinition))
-            throw new ArgumentException("La regla de cola más corta necesita solo colas como destino.");
-        return node;
     }
 
     private RunSettings ReadProjectSettings()
@@ -298,7 +223,7 @@ internal sealed class MainViewModel : ObservableObject
     private void Adopt(EditorDocument editor, string? path)
     {
         IsConnecting = false;
-        _editor = editor; _filePath = path; SelectedNodeId = null; Inspector.Load(null); ResetProjectFields();
+        _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
         DocumentChanged();
         FitRequested?.Invoke();
     }

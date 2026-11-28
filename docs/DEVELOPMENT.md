@@ -1,5 +1,38 @@
 # Registro de desarrollo
 
+## Incremento 7, segunda entrega: selección y grupos
+
+- Autorización: avanzar en la hoja de ruta paso a paso. Se entrega selección múltiple, portapapeles
+  interno y acciones grupales antes de modificar el contrato de ejecución. Se mantiene la rama local
+  existente y el lanzador; los pasos siguientes quedan explícitos en ROADMAP.md.
+- Nuevas pruebas Application fallaron por ausencia de CopyNodes/Paste/MoveNodes/RemoveNodes. Tras
+  implementar fragmentos inmutables y ampliar los cambios reversibles, pasan también las pruebas
+  anteriores de historial. No se añadieron paquetes ni cambios en Engine/Model o JSON.
+- NodeChange mezcla los índices originales en una pasada y MoveChange aplica todas las posiciones
+  juntas. Evita reconstruir toda la definición por cada miembro. La prueba de 5.000 nodos restaura
+  una eliminación de 2.500 índices alternos y luego pega/deshace ese grupo como un único paso.
+- Desktop usa FrozenSet para selección y conserva solo el último EditorFragment; la edición está
+  separada en MainViewModel.Editing y los gestos en GraphSurface.Input. Copiar/Pegar/Ctrl+A/C/Ctrl+V,
+  Ctrl+clic y selección de área, arrastre/eliminación grupal y atajos nativos dentro de campos.
+- Revisión independiente del historial, remapeo, validación y gestos: sin hallazgos importantes.
+  La restauración de selección tras undo usa intersección mediante hash, evitando búsquedas por
+  cada nodo seleccionado. Los cambios de selección cancelan gestos previos sin confirmar movimientos.
+- Prueba manual real: Ctrl+A/C/V produjo 8 nodos/6 conexiones; arrastrar un miembro movió los cuatro
+  de la copia; Supr eliminó el grupo, Ctrl+Z lo restauró y F5 produjo 8 salidas, WIP 0 y permanencia
+  4 s. Undo/redo recuperó la referencia y su título limpio. Se cerró esa ventana de prueba sin
+  cambios pendientes. Ctrl+clic, área y Escape no tienen todavía pruebas directas de ratón.
+- Se inspeccionaron capturas nativas del caso de grupo y de ventana mínima 1000×620. La biblioteca
+  incorpora desplazamiento y la barra de herramientas se ajusta en filas; el plano permite zoom.
+- Verify.ps1 final: 192 pruebas aprobadas (78 Engine, 47 Persistence, 50 Application, 17 Desktop),
+  build Release sin advertencias/errores. G1 añade un benchmark propio sin tocar el benchmark del
+  motor: cinco procesos nuevos, 5.000 salidas, grupo de 2.500 y doce mutaciones con validación.
+  Mediana 115,5996 ms; 17.949.672 bytes asignados por fase; diferencia gestionada tras GC 876.464
+  bytes en cada muestra, con tres pasos de rehacer retenidos. No mide gráficos, rutas ni corridas,
+  y no hay comparación antes/después. Datos, equipo y hashes en benchmarks/editor-group-baseline.json.
+- Portátil actualizado en artifacts/desktop-history; captura del binario publicado con el caso
+  de grupo finalizó con código 0 y actualiza editor-preview.png. Hoja de ruta/guía actualizadas;
+  siguiente entrega prevista: sesión de corrida con pausa, continuar y avance por eventos.
+
 ## Incremento 7, primera entrega: deshacer y rehacer
 
 - Alcance autorizado: historial acotado, botones y atajos; copiar/animación siguen pendientes.

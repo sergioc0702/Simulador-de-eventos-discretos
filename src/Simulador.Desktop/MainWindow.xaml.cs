@@ -22,6 +22,16 @@ public partial class MainWindow : Window
         await _viewModel.RunForCaptureAsync();
         _viewModel.SelectNode("maquina");
     }
+    internal async Task PrepareGroupCaptureAsync()
+    {
+        _viewModel.SelectAllCommand.Execute(null);
+        _viewModel.CopyCommand.Execute(null);
+        _viewModel.PasteCommand.Execute(null);
+        _viewModel.MoveNodes(_viewModel.SelectedNodeIds.ToDictionary(id => id, id =>
+            new Simulador.Application.NodePosition(_viewModel.Project.Layout!.Positions[id].X, _viewModel.Project.Layout.Positions[id].Y + 150)));
+        await _viewModel.RunForCaptureAsync();
+        Surface.FitToContent();
+    }
     public MainWindow()
     {
         InitializeComponent();
@@ -29,7 +39,8 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         Surface.SelectionRequest = _viewModel.SelectNode;
         Surface.AddRequested += _viewModel.AddNode;
-        Surface.MoveRequested += _viewModel.MoveNode;
+        Surface.SelectionSetRequest = _viewModel.SetSelectedNodes;
+        Surface.MoveRequested += _viewModel.MoveNodes;
         Surface.ConnectionRequested += _viewModel.Connect;
         Surface.InstructionChanged += message => _viewModel.Inform(message);
         Surface.ZoomChanged += zoom => ZoomText.Text = zoom.ToString("P0");
@@ -51,11 +62,17 @@ public partial class MainWindow : Window
     }
     private void WindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.Key is Key.Z or Key.Y && Keyboard.FocusedElement is TextBoxBase textBox)
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.Key is Key.Z or Key.Y or Key.C or Key.V or Key.A && Keyboard.FocusedElement is TextBoxBase textBox)
         {
             // Editing text must not undo an unrelated graph operation, even with an empty text history.
-            var redo = e.Key == Key.Y || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-            var command = redo ? ApplicationCommands.Redo : ApplicationCommands.Undo;
+            var command = e.Key switch
+            {
+                Key.C => ApplicationCommands.Copy,
+                Key.V => ApplicationCommands.Paste,
+                Key.A => ApplicationCommands.SelectAll,
+                Key.Y => ApplicationCommands.Redo,
+                _ => Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? ApplicationCommands.Redo : ApplicationCommands.Undo
+            };
             if (command.CanExecute(null, textBox)) command.Execute(null, textBox);
             e.Handled = true;
             return;

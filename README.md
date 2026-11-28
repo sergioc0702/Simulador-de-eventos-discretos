@@ -3,7 +3,8 @@
 Simulador de eventos discretos con un primer editor de planta 2D para Windows. Incluye calendario y una primera línea
 generador → cola → máquina → salida y redes con capacidad, bloqueo y rutas, ejecutables por consola.
 El editor permite crear, mover, conectar y configurar elementos, ejecutar y consultar resultados.
-Incluye deshacer/rehacer de hasta 100 pasos. Todavía no contiene animación de entidades ni instalador.
+Incluye deshacer/rehacer de hasta 100 pasos, selección múltiple y copiar/pegar grupos.
+Todavía no contiene animación de entidades ni instalador.
 
 ## Abrir el editor
 
@@ -30,6 +31,7 @@ Desde esta carpeta, en PowerShell:
 ./scripts/Measure.ps1 -Repetitions 5
 ./scripts/Measure.ps1 -Scenario line -Repetitions 5
 ./scripts/Measure.ps1 -Scenario bounded -Repetitions 5
+./scripts/Measure-Editor.ps1 -Repetitions 5
 ```
 
 Con el SDK disponible en PATH también puedes usar:
@@ -87,6 +89,7 @@ escritorio, la interfaz enviará comandos al propietario del motor y recibirá i
 | `Simulador.Engine.Tests` | Pruebas del comportamiento público, sin mocks. |
 | `Simulador.Persistence.Tests` | Formato, reproducción, errores de E/S, cancelación e integridad de archivos. |
 | `Simulador.Benchmarks` | Carga fija y mediciones reproducibles, sin interfaz. |
+| `Simulador.Editor.Benchmarks` | Edición de grupos sobre 5.000 nodos, sin interfaz ni corrida. |
 | `Simulador.Sample` | Ejemplo de consola con resultados verificables. |
 
 Application e Infrastructure se incorporaron con responsabilidades reales de proyectos/archivos;
@@ -140,5 +143,6 @@ guarda una copia en artifacts, la reabre y comprueba que reproduce los resultado
 
 ## Siguiente incremento
 
-Ampliar el editor con copiar y controles de visualización de la corrida. La animación,
+Añadir controles de visualización de la corrida: pausa, continuar y avance por eventos. La animación,
 los experimentos, el calentamiento y los checkpoints se incorporarán en etapas posteriores.
+La hoja de ruta y las entregas pendientes están en `docs/ROADMAP.md`.

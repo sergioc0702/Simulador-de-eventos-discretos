@@ -2,7 +2,7 @@ using Simulador.Model;
 
 namespace Simulador.Application.Editing;
 
-public sealed class EditorDocument
+public sealed partial class EditorDocument
 {
     private readonly EditorHistory _history;
     public EditorDocument(SimulationProject project, int historyCapacity = 100)
@@ -57,7 +57,7 @@ public sealed class EditorDocument
             FlowNodeKind.Processor => new ProcessorNodeDefinition(id, new ProcessorDefinition(4), RoutingDefinition.None),
             _ => new SinkNodeDefinition(id)
         };
-        Current = _history.Execute(Current, new NodeChange(null, node, Current.Network.Nodes.Count, AfterPosition: position));
+        Current = _history.Execute(Current, new NodeChange([new(null, node, Current.Network.Nodes.Count, AfterPosition: position)]));
         return id;
     }
 
@@ -66,7 +66,7 @@ public sealed class EditorDocument
         GetNode(id);
         position.Validate();
         if (Current.Layout!.Positions[id] == position) return;
-        Current = _history.Execute(Current, new MoveChange(id, Current.Layout.Positions[id], position));
+        Current = _history.Execute(Current, new MoveChange([new(id, Current.Layout.Positions[id], position)]));
     }
 
     public void Connect(string sourceId, string targetId)
@@ -84,12 +84,7 @@ public sealed class EditorDocument
 
     public void RemoveNode(string id)
     {
-        var removed = GetNode(id);
-        var incoming = Current.Network.Nodes.Where(node => node.Routing.Routes.Any(route => route.TargetId == id))
-            .Select(node => new NodeReplacement(node,
-                node with { Routing = new RoutingDefinition(node.Routing.Rule, node.Routing.Routes.Where(route => route.TargetId != id).ToArray()) })).ToArray();
-        Current = _history.Execute(Current, new NodeChange(removed, null, Current.Network.Nodes.IndexOf(removed),
-            BeforePosition: Current.Layout!.Positions[id], Incoming: incoming));
+        RemoveNodes([id]);
     }
 
     public void ReplaceNode(FlowNodeDefinition replacement)
@@ -98,7 +93,7 @@ public sealed class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
-        Current = _history.Execute(Current, new NodeChange(original, replacement, Current.Network.Nodes.IndexOf(original)));
+        Current = _history.Execute(Current, new NodeChange([new(original, replacement, Current.Network.Nodes.IndexOf(original))]));
     }
 
     public void SetProject(string name, RunSettings settings)
