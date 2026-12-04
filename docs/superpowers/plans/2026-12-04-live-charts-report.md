@@ -67,11 +67,11 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 
 **Archivos:** `Application/Analysis/ResultsReport.cs` y pruebas de Application.
 
-- [ ] **Paso 1:** prueba contenido obligatorio, gráficos SVG, comparación condicional, caracteres
+- [x] **Paso 1:** prueba contenido obligatorio, gráficos SVG, comparación condicional, caracteres
   especiales y números y fecha según la cultura. Confirma el rojo.
-- [ ] **Paso 2:** crea el informe con los resultados compartidos y el formato para imprimir.
+- [x] **Paso 2:** crea el informe con los resultados compartidos y el formato para imprimir.
   La comparación usa la referencia y la medida elegidas en Escenarios.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 6: exportar desde Analizar, documentar y subir
 
@@ -95,3 +95,7 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
   alternó el estado del panel en 9 pares tras calentar ambos modos. Con 2 000 000 de eventos por
   corrida, las medianas fueron 3,159 millones de eventos/s plegado y 3,116 millones visible
   (−1,37 %). Hubo al menos un refresco intermedio por corrida visible y ninguno con el panel plegado.
+
+- Tarea 5: se movió la presentación de indicadores y filas de elementos a Application para que
+  Analizar y el HTML usen el mismo formato. La gráfica de escenarios conserva la medida y
+  referencia elegidas. Con más de 12 escenarios se reparte en figuras con la misma escala.

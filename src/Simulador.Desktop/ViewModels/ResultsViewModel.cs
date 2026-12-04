@@ -45,6 +45,10 @@ internal sealed class ResultsViewModel : ObservableObject
         _experiment = snapshot is null ? null : experiment;
         if (IsExperiment && _experiment!.Replications.Count > 0) ShowExperiment(snapshot!, _experiment);
         else ShowRun(snapshot);
+        var culture = CultureInfo.CurrentCulture;
+        Rows = ResultPresentation.Elements(snapshot, _experiment, culture);
+        var indicators = ResultPresentation.Indicators(snapshot, _experiment, culture);
+        (OutputsText, WipText, WaitText, ResidenceText) = (indicators.Outputs, indicators.WorkInProcess, indicators.Waiting, indicators.Residence);
         StateRows = _experiment is { Replications.Count: > 0 } ? MachineStates.From(_experiment) : [];
         foreach (var name in new[] { nameof(Snapshot), nameof(HasResult), nameof(IsExperiment), nameof(Rows), nameof(TypeRows), nameof(StateRows),
                      nameof(ReplicationRows), nameof(OutputsText), nameof(WipText), nameof(WaitText), nameof(ResidenceText),
@@ -109,43 +113,21 @@ internal sealed class ResultsViewModel : ObservableObject
 
     private void ShowRun(NetworkSnapshot? snapshot)
     {
-        var valid = snapshot is { Statistics.IsValid: true };
-        Rows = snapshot?.Nodes.Where(Shown).Select(node => CreateRow(node, valid, snapshot.Time)).ToArray() ?? [];
         TypeRows = snapshot?.Types.Select(type => new TypeResultRow(TypeLabel(type.Type), Count(type.CreatedCount), Count(type.CompletedCount),
             Count(type.ConsumedCount), Count(type.WorkInProcess), Number(type.MeanTimeInSystem) + " s", Number(type.MeanWaitingTime) + " s")).ToArray() ?? [];
         ReplicationRows = [];
-        OutputsText = snapshot?.CompletedCount.ToString("N0") ?? "—";
-        WipText = snapshot?.Statistics.WorkInProcess.ToString("N0") ?? "—";
-        WaitText = valid ? Number(snapshot!.Statistics.MeanCompletedWaitingTime) + " s" : "—";
-        ResidenceText = valid ? Number(snapshot!.Statistics.MeanCompletedTimeInSystem) + " s" : "—";
         TimeText = snapshot is null ? "Sin ejecutar" : $"Tiempo simulado: {Number(snapshot.Time)} s";
     }
 
     private void ShowExperiment(NetworkSnapshot snapshot, ExperimentResult experiment)
     {
         var summary = experiment.Summary;
-        var nodes = summary.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
-        Rows = snapshot.Nodes.Where(Shown).Select(node =>
-        {
-            var measured = nodes[node.Id];
-            var machine = node.Kind == FlowNodeKind.Processor;
-            var fleet = node.Kind == FlowNodeKind.Transporters;
-            return new ResultRow(node.Id, StateOf(node), node.Content, fleet ? Trips(node) : NodeKinds.PassesParts(node.Kind) ? Plain(measured.Transferred) : "—",
-                Plain(measured.MeanContent), NodeKinds.MeasuresUtilization(node.Kind) ? Percent(measured.Utilization) : "—",
-                machine && measured.DownFraction.Mean > 0 ? Percent(measured.DownFraction) : "—",
-                machine && measured.SetupFraction.Mean > 0 ? Percent(measured.SetupFraction) : "—",
-                (machine || node.Kind == FlowNodeKind.Source) && measured.OffShiftFraction.Mean > 0 ? Percent(measured.OffShiftFraction) : "—");
-        }).ToArray();
         TypeRows = summary.Types.Select(type => new TypeResultRow(TypeLabel(type.Type), Plain(type.Created), Plain(type.Completed),
             Plain(type.Consumed), Plain(type.InSystem), Seconds(type.MeanTimeInSystem), Seconds(type.MeanWaitingTime))).ToArray();
         ReplicationRows = experiment.Replications.Select(replication => new ReplicationRow(
             replication.Number.ToString(CultureInfo.CurrentCulture), replication.Seed.ToString(CultureInfo.InvariantCulture),
             replication.Window.Completed.ToString("N0"), Number(replication.Window.MeanWorkInProcess),
             Optional(replication.Window.MeanWaitingTime), Optional(replication.Window.MeanTimeInSystem))).ToArray();
-        OutputsText = Plain(summary.Completed);
-        WipText = Plain(summary.MeanWorkInProcess);
-        WaitText = Seconds(summary.MeanWaitingTime);
-        ResidenceText = Seconds(summary.MeanTimeInSystem);
         var count = experiment.Replications.Count;
         TimeText = $"{count:N0} {(count == 1 ? "réplica" : "réplicas")} · medido de {Number(experiment.WarmUp)} a {Number(experiment.Horizon)} s"
             + (count > 1 ? " · media ± IC 95 %" : "");
@@ -155,95 +137,21 @@ internal sealed class ResultsViewModel : ObservableObject
     private string TypeLabel(int type) =>
         Catalog.FirstOrDefault(entry => entry.Type == type) is { } named ? $"{type} · {named.Name}" : $"Tipo {type}";
 
-    /// <summary>Waypoints only shape the aisles: they never hold or send parts, so they have no row.</summary>
-    private static bool Shown(NodeSnapshot node) => node.Kind != FlowNodeKind.Waypoint;
-
-    private static ResultRow CreateRow(NodeSnapshot node, bool statisticsValid, double time)
-    {
-        var transferred = node.Kind == FlowNodeKind.Sink ? node.ReceivedCount : node.DepartedCount;
-        var meanContent = statisticsValid ? Number(node.MeanContent) : "—";
-        var utilization = statisticsValid && NodeKinds.MeasuresUtilization(node.Kind) ? node.Utilization.ToString("P1") : "—";
-        var failures = node.Kind == FlowNodeKind.Processor && (node.FailureCount > 0 || node.DownTime > 0)
-            ? $"{node.FailureCount:N0} · " + (statisticsValid && time > 0 ? (node.DownTime / time).ToString("P1") : "—")
-            : "—";
-        var setups = node.Kind == FlowNodeKind.Processor && node.SetupCount > 0
-            ? $"{node.SetupCount:N0} · " + (statisticsValid && time > 0 ? (node.SetupTime / time).ToString("P1") : "—")
-            : "—";
-        var offShift = node.Kind is FlowNodeKind.Processor or FlowNodeKind.Source && node.OffShiftTime > 0
-            ? statisticsValid && time > 0 ? (node.OffShiftTime / time).ToString("P1") : "—"
-            : "—";
-        return new ResultRow(node.Id, StateOf(node), node.Content,
-            node.Kind == FlowNodeKind.Transporters ? Trips(node) : NodeKinds.PassesParts(node.Kind) ? Count(transferred) : "—",
-            meanContent, utilization, failures, setups, offShift);
-    }
-
-    private static string StateOf(NodeSnapshot node) => node.Kind == FlowNodeKind.Operators
-        ? (node.WaitingRequests > 0 ? $"{node.WaitingRequests:N0} en espera" : node.Content > 0 ? "Trabajando" : "Libres")
-        : node.Kind == FlowNodeKind.Transporters
-            ? (node.WaitingRequests > 0 ? $"{node.WaitingRequests:N0} pedidos en espera" : node.Content > 0 ? "Transportando" : "Libres")
-        : node.Kind == FlowNodeKind.Resource
-            ? (node.WaitingRequests > 0 ? $"{node.WaitingRequests:N0} en espera" : node.Content > 0 ? $"{node.Content:N0} en uso" : "Libres")
-        : node.IsWaitingTransport ? "Esperando transporte"
-        : node.Kind == FlowNodeKind.Conveyor
-            ? (node.IsFull ? "Llena" : node.IsBlocked ? "Bloqueada" : node.Content > 0 ? "Moviendo" : "Vacía")
-        : node.Kind == FlowNodeKind.Storage
-            ? (node.IsBlocked ? "Bloqueado" : node.IsFull ? "Lleno" : node.Content > 0 ? $"{node.Content:N0} guardadas" : "Vacío")
-        : node.IsDown ? "En avería"
-        : node.IsOffShift && node.Kind == FlowNodeKind.Source && node.Content == 0 ? "Fuera de horario"
-        : node.IsOffShift && !node.IsProcessing && !node.IsSettingUp ? "Fuera de turno"
-        : node.IsWaitingOperator ? (node.IsOperatorComing ? "Operario en camino" : "Esperando operario")
-        : node.IsSettingUp ? "Preparando"
-        : node.IsCollecting ? (node.Assembles ? "Juntando piezas" : "Juntando lote")
-        : node.IsWaitingCondition ? node.Kind switch
-        {
-            FlowNodeKind.Acquire => "Esperando unidades", FlowNodeKind.Synchronize => "Esperando piezas", _ => "Esperando condición"
-        }
-        : node.IsBlocked ? "Bloqueado"
-        : node.IsProcessing ? "Procesando"
-        : node.Content > 0 ? "En espera"
-        : "Libre";
-
     private static string Count(long value) => value.ToString("N0");
 
-    /// <summary>Transporters move pieces without holding them: their column counts trips, and the pieces when a trip carried several.</summary>
-    private static string Trips(NodeSnapshot node) =>
-        node.CarriedCount > node.Trips ? $"{Count(node.Trips)} · {Count(node.CarriedCount)} piezas" : Count(node.Trips);
     private static string Optional(double value) => double.IsNaN(value) ? "—" : Number(value) + " s";
 
     // "mean ± half-width"; a single replication has no interval and a measure that never existed shows "—".
     private static string Plain(Estimate estimate) => Format(estimate, percent: false, "");
     private static string Seconds(Estimate estimate) => Format(estimate, percent: false, " s");
-    private static string Percent(Estimate estimate) => Format(estimate, percent: true, "");
+    internal static string Format(Estimate estimate, bool percent, string unit) =>
+        ResultPresentation.Format(estimate, percent, unit, CultureInfo.CurrentCulture);
 
-    /// <summary>The half-width with two significant digits and the mean rounded to the same decimal place.</summary>
-    internal static string Format(Estimate estimate, bool percent, string unit)
-    {
-        if (estimate.Samples == 0) return "—";
-        var (mean, half) = (estimate.Mean, estimate.HalfWidth);
-        if (!double.IsFinite(mean)) return "Fuera de rango";
-        // Identical replications leave only rounding noise (around 1e-17) in the half-width: that is 0.
-        if (half <= Math.Abs(mean) * 1e-12) half = 0;
-        if (double.IsNaN(half) || half == 0)
-        {
-            var single = percent ? mean.ToString("P1", CultureInfo.CurrentCulture) : Number(mean);
-            return double.IsNaN(half) ? single + unit : $"{single} ± 0{unit}";
-        }
-        if (!double.IsFinite(half)) return "Fuera de rango";
-        var shown = percent ? half * 100 : half;
-        var decimals = Math.Clamp(1 - (int)Math.Floor(Math.Log10(shown)), 0, 12).ToString(CultureInfo.InvariantCulture);
-        var format = (percent ? "P" : "N") + decimals;
-        return $"{mean.ToString(format, CultureInfo.CurrentCulture)} ± {half.ToString(format, CultureInfo.CurrentCulture)}{unit}";
-    }
-
-    internal static string Number(double value) =>
-        double.IsFinite(value) ? value.ToString("G5", CultureInfo.CurrentCulture) : "Fuera de rango";
+    internal static string Number(double value) => ResultPresentation.Number(value, CultureInfo.CurrentCulture);
 }
 
 internal sealed record TypeResultRow(string Type, string Created, string Completed, string Consumed, string InSystem,
     string MeanTimeInSystem, string MeanWaitingTime);
-
-internal sealed record ResultRow(string Element, string State, int Content, string Outputs, string MeanContent, string Utilization,
-    string Failures = "—", string Setups = "—", string OffShift = "—");
 
 internal sealed record ReplicationRow(string Number, string Seed, string Completed, string MeanWorkInProcess,
     string MeanWaitingTime, string MeanTimeInSystem);

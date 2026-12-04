@@ -1,6 +1,7 @@
 using Simulador.Application;
 using Simulador.Desktop.Services;
 using Simulador.Desktop.ViewModels;
+using Simulador.Application.Analysis;
 using Simulador.Engine;
 using Simulador.Model;
 using Xunit;
