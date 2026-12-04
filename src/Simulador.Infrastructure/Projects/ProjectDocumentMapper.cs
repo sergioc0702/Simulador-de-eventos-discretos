@@ -1,9 +1,10 @@
 using Simulador.Application;
 using Simulador.Model;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Infrastructure.Projects;
 
-internal static class ProjectDocumentMapper
+internal static partial class ProjectDocumentMapper
 {
     internal const string Format = "simulador-project";
     private const int BaseVersion = 5;
@@ -57,6 +58,7 @@ internal static class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(UsesExpressions)) return ExpressionVersion;
         if (project.Parameters.Any(parameter => parameter.Group is not null || parameter.Description is not null)) return ParameterDetailsVersion;
         if (project.Variants.Count > 0) return VariantVersion;
         return project.Parameters.Count > 0 ? ParameterVersion : BaseVersion;
@@ -65,6 +67,9 @@ internal static class ProjectDocumentMapper
     private static NodeDocument ToNode(FlowNodeDefinition node) => new()
     {
         Id = node.Id,
+        Labels = node.Labels.IsDefaultOrEmpty ? null
+            : node.Labels.Select(label => new LabelDocument { Name = label.Name, Value = label.InitialValue }).ToArray(),
+        Triggers = WriteTriggers(node.Triggers),
         Kind = node switch
         {
             SourceNodeDefinition => FlowNodeKind.Source,
@@ -191,6 +196,7 @@ internal static class ProjectDocumentMapper
                 TargetId = route.TargetId,
                 Weight = route.Weight,
                 Type = route.Type,
+                ConditionText = route.ConditionExpression?.Text,
                 Condition = route.Condition is { } condition
                     ? new ConditionDocument { Attribute = condition.Attribute, Comparison = condition.Comparison, Value = condition.Value } : null
             }).ToArray()
@@ -201,8 +207,8 @@ internal static class ProjectDocumentMapper
     {
         if (document.Format != Format)
             throw new ProjectFormatException("El archivo no es un proyecto de Simulador.", ProjectFormatError.InvalidProject, "$.format");
-        if (document.Version is < 1 or > ParameterDetailsVersion)
-            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {ParameterDetailsVersion}.",
+        if (document.Version is < 1 or > ExpressionVersion)
+            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {ExpressionVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
         if (document.Version < ParameterVersion && document.Parameters is not null)
             throw new ProjectFormatException("Los parámetros del modelo requieren la versión 6.", ProjectFormatError.InvalidProject, "$.parameters");
@@ -226,7 +232,7 @@ internal static class ProjectDocumentMapper
             if (node is null) throw InvalidNode(i);
             if (document.Version < 4) RejectTypeFields(node, i, document.Version);
             if (document.Version < 5) RejectLogicFields(node, i, document.Version);
-            var routing = ReadRouting(node.Routing, i);
+            var routing = ReadRouting(node.Routing, i, document.Version);
             if (node.Operators is not null && node.Kind != FlowNodeKind.Operators) throw InvalidNode(i);
             if (node.Conveyor is not null && node.Kind != FlowNodeKind.Conveyor) throw InvalidNode(i);
             if (node.Transporters is not null && node.Kind != FlowNodeKind.Transporters) throw InvalidNode(i);
@@ -302,6 +308,8 @@ internal static class ProjectDocumentMapper
                     new SynchronizeNodeDefinition(node.Id, new SynchronizeDefinition(y.MatchAttribute), routing),
                 _ => throw InvalidNode(i)
             };
+            if (node.Labels is not null || node.Triggers is not null)
+                nodes[i] = ReadCustomLogic(nodes[i], node, i, document.Version);
         }
         ProjectLayout? layout = null;
         if (document.Layout is { } entries)
@@ -345,7 +353,7 @@ internal static class ProjectDocumentMapper
         };
     }
 
-    private static RoutingDefinition? ReadRouting(RoutingDocument? routing, int nodeIndex)
+    private static RoutingDefinition? ReadRouting(RoutingDocument? routing, int nodeIndex, int version)
     {
         if (routing is null) return null;
         var routes = new RouteDefinition[routing.Routes.Length];
@@ -355,9 +363,17 @@ internal static class ProjectDocumentMapper
             if (route is null)
                 throw new ProjectFormatException("Una ruta no puede ser null.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{nodeIndex}].routing.routes[{i}]");
+            if (route.ConditionText is not null)
+            {
+                var path = $"$.nodes[{nodeIndex}].routing.routes[{i}].conditionText";
+                if (version < ExpressionVersion) throw RequiresExpressions(path);
+                if (route.Condition is not null)
+                    throw new ProjectFormatException("Una ruta admite una sola condición.", ProjectFormatError.InvalidProject, path);
+            }
             routes[i] = new RouteDefinition(route.TargetId, route.Weight, route.Type)
             {
-                Condition = route.Condition is { } condition ? new AttributeCondition(condition.Attribute, condition.Comparison, condition.Value) : null
+                Condition = route.Condition is { } condition ? new AttributeCondition(condition.Attribute, condition.Comparison, condition.Value) : null,
+                ConditionExpression = route.ConditionText is { } text ? new ExpressionDefinition(text) : null
             };
         }
         return new RoutingDefinition(routing.Rule, routes) { TransporterId = routing.Transporter };
@@ -454,6 +470,7 @@ internal static class ProjectDocumentMapper
     private static DistributionDocument ToDocument(Distribution distribution) => distribution switch
     {
         ConstantDistribution c => new() { Type = DistributionKind.Constant, Value = c.Value },
+        ExpressionDistribution expression => new() { Type = DistributionKind.Expression, Text = expression.Text },
         UniformDistribution u => new() { Type = DistributionKind.Uniform, Min = u.Minimum, Max = u.Maximum },
         ExponentialDistribution e => new() { Type = DistributionKind.Exponential, Mean = e.Mean },
         TriangularDistribution t => new() { Type = DistributionKind.Triangular, Min = t.Minimum, Mode = t.Mode, Max = t.Maximum },
@@ -480,6 +497,7 @@ internal static class ProjectDocumentMapper
                 ProjectFormatError.InvalidProject, path);
         if (document.Type is not { } type)
             throw new ProjectFormatException("La distribución necesita la propiedad type.", ProjectFormatError.InvalidProject, path);
+        if (type == DistributionKind.Expression && version < ExpressionVersion) throw RequiresExpressions(path);
         var expected = type switch
         {
             DistributionKind.Constant => new[] { "value" },
@@ -487,6 +505,7 @@ internal static class ProjectDocumentMapper
             DistributionKind.Exponential => ["mean"],
             DistributionKind.Triangular => ["min", "mode", "max"],
             DistributionKind.Normal => ["mean", "stdDev"],
+            DistributionKind.Expression => ["text"],
             _ => ["points"]
         };
         if (!document.Present.SetEquals(expected))
@@ -500,6 +519,7 @@ internal static class ProjectDocumentMapper
             DistributionKind.Exponential => new ExponentialDistribution(document.Mean!.Value),
             DistributionKind.Triangular => new TriangularDistribution(document.Min!.Value, document.Mode!.Value, document.Max!.Value),
             DistributionKind.Normal => new NormalDistribution(document.Mean!.Value, document.StdDev!.Value),
+            DistributionKind.Expression => new ExpressionDistribution(document.Text!),
             _ => new EmpiricalDistribution(document.Points!.Select(point => new EmpiricalPoint(point.Value, point.Weight)).ToArray())
         };
     }

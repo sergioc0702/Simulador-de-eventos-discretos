@@ -73,10 +73,10 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 **Archivos:** `Infrastructure/Projects/` y `tests/Simulador.Persistence.Tests/`.
 
-- [ ] **Paso 1:** prueba ida y vuelta de etiquetas, disparadores, duración y rutas. Comprueba la
+- [x] **Paso 1:** prueba ida y vuelta de etiquetas, disparadores, duración y rutas. Comprueba la
   regresión de escritura mínima y lectura v1–v8. Confirma el rojo.
-- [ ] **Paso 2:** mapea los campos del diseño y conserva sus textos y las versiones anteriores.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 2:** mapea los campos del diseño y conserva sus textos y las versiones anteriores.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 7: editar lógica propia desde el inspector
 

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Simulador.Infrastructure.Projects;
 
-internal enum DistributionKind { Constant, Uniform, Exponential, Triangular, Normal, Empirical }
+internal enum DistributionKind { Constant, Uniform, Exponential, Triangular, Normal, Empirical, Expression }
 
 /// <summary>
 /// Wire form of a duration. Version 1–2 files store a bare number (<see cref="IsBareNumber"/>);
@@ -16,6 +16,7 @@ internal sealed class DistributionDocument
     public bool IsBareNumber { get; init; }
     public DistributionKind? Type { get; init; }
     public double? Value { get; init; }
+    public string? Text { get; init; }
     public double? Min { get; init; }
     public double? Max { get; init; }
     public double? Mode { get; init; }
@@ -43,7 +44,8 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
         ["empirical"] = DistributionKind.Empirical
     };
 
-    internal static string Literal(DistributionKind kind) => Kinds.First(pair => pair.Value == kind).Key;
+    internal static string Literal(DistributionKind kind) =>
+        kind == DistributionKind.Expression ? "expression" : Kinds.First(pair => pair.Value == kind).Key;
 
     public override DistributionDocument Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -56,6 +58,7 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
         DistributionKind? type = null;
         double? value = null, min = null, max = null, mode = null, mean = null, stdDev = null;
         PointDocument[]? points = null;
+        string? text = null;
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {
             var name = reader.GetString()!;
@@ -68,6 +71,15 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
                         throw new JsonException("type debe ser uno de: " + string.Join(", ", Kinds.Keys));
                     type = kind;
                     break;
+                case "kind":
+                    if (reader.TokenType != JsonTokenType.String || reader.GetString() != "expression")
+                        throw new JsonException("kind debe ser «expression».");
+                    type = DistributionKind.Expression;
+                    break;
+                case "text":
+                    if (reader.TokenType != JsonTokenType.String) throw new JsonException("text debe ser una expresión escrita.");
+                    text = reader.GetString();
+                    break;
                 case "value": value = Number(ref reader, name); break;
                 case "min": min = Number(ref reader, name); break;
                 case "max": max = Number(ref reader, name); break;
@@ -78,11 +90,14 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
                 default: throw new JsonException($"Propiedad desconocida en la distribución: {name}.");
             }
         }
+        if (present.Contains("kind") && present.Contains("type"))
+            throw new JsonException("Usa solo kind o type para indicar la distribución.");
         present.Remove("type");
+        present.Remove("kind");
         return new DistributionDocument
         {
             Type = type, Value = value, Min = min, Max = max, Mode = mode, Mean = mean, StdDev = stdDev,
-            Points = points, Present = present
+            Points = points, Text = text, Present = present
         };
     }
 
@@ -122,6 +137,13 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
     {
         if (document.Type is not { } type) throw new JsonException("Una distribución escrita necesita un tipo.");
         writer.WriteStartObject();
+        if (type == DistributionKind.Expression)
+        {
+            writer.WriteString("kind", Literal(type));
+            writer.WriteString("text", document.Text);
+            writer.WriteEndObject();
+            return;
+        }
         writer.WriteString("type", Literal(type));
         if (document.Value is { } value) writer.WriteNumber("value", value);
         if (document.Min is { } min) writer.WriteNumber("min", min);

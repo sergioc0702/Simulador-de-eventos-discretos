@@ -96,6 +96,20 @@ internal sealed class NodeDocument
     public ReleaseDocument? Release { get; init; }
     public SynchronizeDocument? Synchronize { get; init; }
     public RoutingDocument? Routing { get; init; }
+    public LabelDocument[]? Labels { get; init; }
+    public TriggerDocument? Triggers { get; init; }
+}
+
+internal sealed class LabelDocument
+{
+    public required string Name { get; init; }
+    public required double Value { get; init; }
+}
+
+internal sealed class TriggerDocument
+{
+    public required string[] Enter { get; init; }
+    public required string[] BeforeExit { get; init; }
 }
 
 internal sealed class AssignDocument
@@ -329,4 +343,5 @@ internal sealed class RouteDocument
     public int? Type { get; init; }
     /// <summary>Version 4, by-attribute routing only; omitted on the route taken otherwise.</summary>
     public ConditionDocument? Condition { get; init; }
+    public string? ConditionText { get; init; }
 }
