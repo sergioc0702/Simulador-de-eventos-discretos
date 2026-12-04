@@ -1,5 +1,23 @@
 # Registro de desarrollo
 
+## Incremento 36: gráficas en vivo e informe
+
+- Ejecutar muestra las series de planta y del elemento seleccionado en un panel plegable, con el
+  mismo refresco de la corrida. Analizar añade la pestaña Estados, con la media de las réplicas.
+- Los estados incluyen la fracción de bloqueo del período medido. Cuando los contadores superan
+  juntos el 100 %, la barra los ajusta proporcionalmente.
+- Informe exporta un HTML autosuficiente en A4 con las cifras de Analizar, las series, los estados
+  y la comparación de escenarios. Los nombres se escapan y las cifras usan la cultura del usuario.
+- Las pruebas cubren las fracciones, los colores, las gráficas en pausa y plegadas, el HTML y la
+  exportación desde el escritorio. Se verificaron el panel, la pestaña y un informe con escenarios
+  en la aplicación.
+- L1 en escritorio, con 9 pares de corridas de dos millones de eventos y refresco normal.
+  La primera comparación dio 3,159 millones de eventos/s plegado y 3,116 millones visible (−1,37 %).
+  Tras ajustar la altura de las gráficas, las medianas fueron 2,364 millones plegado y 2,373
+  millones visible (+0,37 %, dentro del margen del 5 %). La medición se puede repetir con
+  `scripts/Measure-LiveCharts.ps1`.
+- Verify: 1080 pruebas aprobadas, 0 advertencias y 0 errores.
+
 ## Incremento 35: lógica propia
 
 - Los elementos admiten etiquetas numéricas y disparadores ordenados. El motor enlaza las

@@ -10,7 +10,7 @@
      <DataTemplate>
       <StackPanel Margin="0,0,0,8">
        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-       <controls:SeriesChart Height="117" Preview="True" MeasureIndex="{Binding MeasureIndex}"
+       <controls:SeriesChart Height="100" Preview="True" MeasureIndex="{Binding MeasureIndex}"
                              Series="{Binding DataContext.Series, RelativeSource={RelativeSource AncestorType=UserControl}}"
                              WarmUp="{Binding DataContext.WarmUp, RelativeSource={RelativeSource AncestorType=UserControl}}"
                              EmptyMessage="{Binding EmptyMessage}" AutomationProperties.Name="{Binding Title}" />

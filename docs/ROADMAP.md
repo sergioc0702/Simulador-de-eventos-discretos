@@ -29,7 +29,8 @@ Entradas con horario de llegadas o con tabla de llegadas (hora, cantidad y tipo,
 Tipos de producto con nombre, color y prioridad; atributos numéricos sorteados en la entrada, rutas
 «Según atributo» con condiciones y tiempo de máquina multiplicado por un atributo.
 Series en 200 intervalos (calentamiento incluido), exportación de las tablas a CSV y comparación de
-escenarios guardados (diferencia pareada o de Welch, con IC 95 %).
+escenarios guardados (diferencia pareada o de Welch, con IC 95 %). Gráficas durante la corrida,
+barras de estados de máquinas e informe HTML imprimible con indicadores, gráficas y escenarios.
 Lógica visual con bloques en la misma planta: Asignar (fijar o sumar atributos, cambiar el tipo),
 Esperar (menos de N en otro elemento o grupos de N), recursos con Tomar y Soltar, y Sincronizar.
 Lógica propia con etiquetas de elemento, expresiones numéricas para rutas y tiempos de proceso, y
@@ -71,8 +72,9 @@ con valores alternativos, ejecutadas una a una y registradas en Escenarios.
    aparte con fichas que no son piezas, señales entre bloques, esperar a una hora, tomar operarios o
    vehículos como recurso, prioridades entre bloques Tomar y emparejar por varios atributos.
 9. Análisis/experimentos: calentamiento, réplicas, intervalos de confianza, series acotadas,
-   exportación CSV, comparación de escenarios, experimentos en lote y barridos de parámetros ya
-   disponibles. Pendientes la optimización, las series por tipo y la exportación a .xlsx.
+   exportación CSV, comparación de escenarios, experimentos en lote, barridos, gráficas en vivo,
+   estados de máquinas e informe HTML ya disponibles. Pendientes la optimización, las series por tipo
+   y la exportación a .xlsx.
 10. Vista 3D: la misma planta en 3D para mirar y seleccionar, con estados, piezas, carros y operarios,
     ya disponible (modelos OBJ opcionales). Pendiente: editar en 3D, modelos propios por elemento,
     glTF, sombras, texto en 3D, recorrido en primera persona, grabar video, animación interpolada entre

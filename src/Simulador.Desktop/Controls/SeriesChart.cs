@@ -87,7 +87,7 @@ public sealed class SeriesChart : FrameworkElement
         var low = Math.Min(0, finite.Length > 0 ? finite.Min() : 0);
         var high = finite.Length > 0 ? finite.Max() : 1;
         if (high <= low) high = low + 1;
-        var ticks = Ticks(low, high);
+        var ticks = Ticks(low, high, Preview ? 4 : 5);
         var (yMin, yMax) = (ticks[0], ticks[^1]);
         var step = ticks.Count > 1 ? ticks[1] - ticks[0] : 1;
         var labels = ticks.Select(tick => Text(TickLabel(tick, step) + (percent ? " %" : ""), MutedBrush, 11, dpi)).ToArray();

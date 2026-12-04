@@ -196,9 +196,28 @@ planta» a la izquierda, planta al centro e inspector (con la posición X/Y del 
 derecha. **Ejecutar**: la planta a todo lo ancho con el estado de cada elemento, los controles de corrida y
 la franja de salidas, en sistema, espera y permanencia; ahí la planta solo se mira (seleccionar y
 moverse por ella, sin mover elementos). **Analizar**: indicadores y pestañas Elementos, Tipos,
-Réplicas, Series y Escenarios a pantalla completa, con «Guardar como escenario» y «Exportar…». Ejecutar
+Réplicas, Estados, Series y Escenarios a pantalla completa, con «Guardar como escenario»,
+«Exportar…» e «Informe…». Ejecutar
 (botón o F5) pasa a Ejecutar. Salir de Construir aplica el inspector; si un valor es inválido se queda
 en Construir y muestra el error.
+
+## Gráficas durante la corrida e informe
+
+En **Ejecutar**, pulsa **Gráficas** para ver **En el sistema** y **Salidas por hora** mientras corre
+el modelo. Selecciona un elemento en la planta para ver su contenido y su utilización cuando
+esas medidas estén disponibles. Las curvas muestran los intervalos medidos hasta ese instante.
+Vuelve a pulsar **Gráficas** para plegar el panel.
+
+En el mismo panel, **Estados de máquinas** muestra una barra y los porcentajes de cada máquina.
+En **Analizar → Estados** se ve la media de las réplicas terminadas después del calentamiento.
+Los contadores de estados pueden coincidir, por ejemplo si una máquina con varios puestos procesa
+y está bloqueada a la vez. Si suman más del 100 %, la barra los ajusta proporcionalmente.
+**Libre** es el porcentaje restante.
+
+Al terminar una corrida, ve a **Analizar → Informe…** y guarda el archivo HTML. Incluye los
+ajustes, los cuatro indicadores, la tabla de elementos, estados, series y los escenarios
+guardados con la referencia y medida elegidas. Ábrelo en un navegador y usa su opción de
+impresión para guardar una copia PDF.
 
 ## Series, exportación y escenarios
 

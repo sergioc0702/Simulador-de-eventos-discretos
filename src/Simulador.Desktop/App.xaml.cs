@@ -15,7 +15,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         try
         {
-            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-logic" or "--capture-logic-build" or "--capture-3d" or "--capture-3d-large" ? e.Args[1] : null;
+            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-3d" or "--capture-3d-large" ? e.Args[1] : null;
             var measureCharts = e.Args is ["--measure-live-charts", _, _];
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
@@ -70,6 +70,8 @@ public partial class App : System.Windows.Application
                         if (e.Args[0] == "--capture-series") await window.PrepareSeriesCaptureAsync();
                         if (e.Args[0] == "--capture-scenarios") await window.PrepareScenariosCaptureAsync();
                         if (e.Args[0] == "--capture-variant-comparison") await window.PrepareVariantBatchCaptureAsync();
+                        if (e.Args[0] == "--capture-live-charts") await window.PrepareLiveChartsCaptureAsync();
+                        if (e.Args[0] == "--capture-states-report") await window.PrepareStatesReportCaptureAsync(Path.ChangeExtension(capture, ".html"));
                         if (e.Args[0] == "--capture-logic") await window.PrepareLogicCaptureAsync();
                         if (e.Args[0] == "--capture-logic-build") await window.PrepareLogicBuildCaptureAsync();
                         if (e.Args[0] == "--capture-3d") await window.Prepare3DCaptureAsync();

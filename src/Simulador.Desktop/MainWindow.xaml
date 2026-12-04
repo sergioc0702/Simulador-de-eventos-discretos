@@ -294,6 +294,7 @@
        <TextBox Text="{Binding Scenarios.NewName, UpdateSourceTrigger=PropertyChanged}" Width="150" VerticalAlignment="Center" AutomationProperties.Name="Nombre del escenario" ToolTip="Nombre con que se guarda la corrida terminada" />
        <Button Content="Guardar como escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo (hasta 30)" />
        <Button Content="Exportar…" Command="{Binding ExportCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Al terminar una corrida: escribe las tablas en archivos .csv para una planilla" />
+       <Button Content="Informe…" Command="{Binding ReportCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Al terminar una corrida, guarda un informe HTML para abrir o imprimir" />
       </StackPanel>
       <TextBlock Text="Resultados" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
       <TextBlock Text="{Binding Results.TimeText}" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" Margin="14,0,12,0" TextTrimming="CharacterEllipsis" />
@@ -345,7 +346,7 @@
        </DataGrid.Columns>
       </DataGrid>
      </TabItem>
-     <TabItem Header="Estados">
+     <TabItem x:Name="StatesTab" Header="Estados">
       <controls:MachineStatesPanel Rows="{Binding Results.StateRows}" Margin="0,12,0,4" />
      </TabItem>
      <TabItem x:Name="SeriesTab" Header="Series">

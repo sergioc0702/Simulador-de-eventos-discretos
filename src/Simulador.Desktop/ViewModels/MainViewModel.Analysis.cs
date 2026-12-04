@@ -23,6 +23,45 @@ internal sealed partial class MainViewModel
         }
     }
 
+    private async Task ExportReportAsync()
+    {
+        if (_finished is null || _dialogs.Report() is not { } path) return;
+        IsBusy = true;
+        try
+        {
+            await WriteReportAsync(path);
+            Inform($"Informe guardado en «{path}».");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Inform("No se pudo guardar el informe: " + error.Message, error: true);
+        }
+        finally { IsBusy = false; }
+    }
+
+    internal async Task WriteReportAsync(string path)
+    {
+        if (_finished is not { } experiment || Results.Snapshot is not { } snapshot)
+            throw new InvalidOperationException("Termina una corrida antes de guardar el informe.");
+        var project = Project;
+        var comparison = new ReportComparison(Scenarios.List.ToArray(), Scenarios.BaseIndex, Scenarios.ChartMeasure, Scenarios.ElementMeasure);
+        var culture = CultureInfo.CurrentCulture;
+        var date = DateTimeOffset.Now;
+        var html = await Task.Run(() => ResultsReport.Build(project, snapshot, experiment, date, culture, comparison));
+        var destination = Path.GetFullPath(path);
+        var temporary = Path.Combine(Path.GetDirectoryName(destination)!, $".informe-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await File.WriteAllTextAsync(temporary, html);
+            File.Move(temporary, destination, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     private void SaveScenario()
     {
         if (_finished is not { } experiment) return;

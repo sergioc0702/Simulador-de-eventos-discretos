@@ -57,6 +57,7 @@ internal sealed partial class MainViewModel : ObservableObject
         ToggleViewCommand = new RelayCommand(() => Is3D = !Is3D);
         FitCommand = new RelayCommand(() => FitRequested?.Invoke());
         ExportCommand = new RelayCommand(Export, () => !IsBusy && _finished is not null);
+        ReportCommand = new AsyncCommand(ExportReportAsync, () => !IsBusy && _finished is not null, ShowError);
         SaveScenarioCommand = new RelayCommand(SaveScenario, () => !IsBusy && _finished is not null);
     }
     public InspectorViewModel Inspector { get; } = new();
@@ -103,6 +104,7 @@ internal sealed partial class MainViewModel : ObservableObject
     /// <summary>Between the 2D plan and the 3D view; the camera of each is kept while switching.</summary>
     public ICommand ToggleViewCommand { get; }
     public ICommand ExportCommand { get; }
+    public ICommand ReportCommand { get; }
     public ICommand SaveScenarioCommand { get; }
     public event Action? FitRequested;
 

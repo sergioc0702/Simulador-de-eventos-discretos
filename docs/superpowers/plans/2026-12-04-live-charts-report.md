@@ -77,11 +77,11 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 
 **Archivos:** interfaz de diálogos, ViewModel de escritorio, `MainWindow.xaml` y documentación.
 
-- [ ] **Paso 1:** prueba que Informe se habilita con un resultado terminado, escribe el archivo
+- [x] **Paso 1:** prueba que Informe se habilita con un resultado terminado, escribe el archivo
   elegido y conserva el estado al cancelar el diálogo. Confirma el rojo.
-- [ ] **Paso 2:** conecta el botón «Informe…» en Analizar. Comprueba la vista en vivo, los estados
+- [x] **Paso 2:** conecta el botón «Informe…» en Analizar. Comprueba la vista en vivo, los estados
   y el archivo de informe. Actualiza EDITOR, DEVELOPMENT y ROADMAP.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify, haz el commit y ejecuta `git push origin main`.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify, haz el commit y ejecuta `git push origin main`.
 
 ## Notas de ejecución
 
@@ -99,3 +99,7 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 - Tarea 5: se movió la presentación de indicadores y filas de elementos a Application para que
   Analizar y el HTML usen el mismo formato. La gráfica de escenarios conserva la medida y
   referencia elegidas. Con más de 12 escenarios se reparte en figuras con la misma escala.
+- Tarea 6: la comprobación visual mostró que la cuarta gráfica quedaba cortada en la ventana
+  habitual. Se redujo la altura de cada gráfica y se repitieron los 9 pares de L1. Las medianas
+  finales fueron 2,364 millones de eventos/s plegado y 2,373 millones visible (+0,37 %).
+  Hubo al menos tres refrescos intermedios por corrida visible.

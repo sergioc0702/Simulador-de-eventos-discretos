@@ -11,6 +11,7 @@ internal interface IWindowDialogs
     SaveChoice Unsaved();
     /// <summary>Where to export the results: the tables go next to it as «name-elementos.csv» and so on.</summary>
     string? Export() => null;
+    string? Report() => null;
 }
 
 internal sealed class WindowDialogs(Window owner) : IWindowDialogs
@@ -35,6 +36,16 @@ internal sealed class WindowDialogs(Window owner) : IWindowDialogs
         };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
+    public string? Report()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Informe HTML (*.html)|*.html", Title = "Guardar informe de simulación",
+            DefaultExt = ".html", FileName = "informe.html", AddExtension = true
+        };
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+
     public SaveChoice Unsaved() => MessageBox.Show(owner, "Hay cambios sin guardar. ¿Quieres guardarlos antes de continuar?", "Cambios del proyecto",
         MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
     {
