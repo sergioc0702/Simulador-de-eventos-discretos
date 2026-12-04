@@ -210,7 +210,7 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
 - Cambia: `VariantParameterRow(ParameterTarget target, string name, string baseValue, string value)`,
   con `public ParameterTarget Target { get; }`. `ParameterTarget` ya existe en `ModelParametersViewModel.cs`.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.**
+- [x] **Paso 1: escribe las pruebas que fallan.**
   - `ParameterRowIgnoresInspectorErrors`: con el parámetro «Ciclo» expuesto sobre «maquina» y
     «maquina» seleccionada, pon `vm.Inspector.MachineCapacity = "abc"`. Pon `DraftValue = "12"` en la
     fila y ejecuta `ApplyCommand`. Espera `Error == ""` y `GetParameterValue("Ciclo")` sin cambios.
@@ -220,12 +220,12 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
     fila de «Ciclo», sin guardar. En Parámetros, cambia el nombre a «Tiempo ciclo» con
     `EditName` + `SaveDetailsCommand`. Espera que la única fila de Variantes se llame «Tiempo ciclo»
     y valga «20», y que `HasDraft` siga en true.
-- [ ] **Paso 2:** ejecuta las dos clases de prueba con `--filter`. Lo esperado es que fallen las tres nuevas.
-- [ ] **Paso 3: implementa.** `ParameterItem.Apply` usa la sobrecarga con `out editError` y pone
+- [x] **Paso 2:** ejecuta las dos clases de prueba con `--filter`. Lo esperado es que fallen las tres nuevas.
+- [x] **Paso 3: implementa.** `ParameterItem.Apply` usa la sobrecarga con `out editError` y pone
   `Error = editError ?? ""`. `ModelVariantsViewModel.Refresh` guarda el borrador por
   `ParameterTarget` en lugar de por nombre, y `SetRows` lo recupera por `Target`.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todas pasan.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit:
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todas pasan.
+- [x] **Paso 5:** ejecuta Verify y haz el commit:
   `git commit -am "fix: mensajes propios en la fila del parámetro y borrador de variante estable"`.
 
 ---
@@ -246,4 +246,7 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
 
 ## Notas de ejecución
 
-(El agente anota aquí lo que no encajó con el código y qué decidió.)
+- Tarea 4: el caso de error propio de la fila ya pasaba. Se mantuvo como regresión y se observó
+  el fallo en el caso de error del inspector y en los dos borradores renombrados. Para una variante
+  seleccionada, al renombrar un parámetro cambia su instancia guardada. Se conserva el borrador
+  cuando los valores guardados siguen iguales por elemento y propiedad.

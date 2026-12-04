@@ -13,8 +13,12 @@ internal sealed partial class MainViewModel
         if (SelectNode(id)) ParameterFocusRequested?.Invoke(id);
     }
 
-    internal bool EditProjectFromPanel(Action<EditorDocument> edit, string message)
+    internal bool EditProjectFromPanel(Action<EditorDocument> edit, string message) =>
+        EditProjectFromPanel(edit, message, out _);
+
+    internal bool EditProjectFromPanel(Action<EditorDocument> edit, string message, out string? editError)
     {
+        editError = null;
         if (IsBusy || !TryApplyInspector()) return false;
         try
         {
@@ -30,6 +34,11 @@ internal sealed partial class MainViewModel
             Inform(message);
             return true;
         }
-        catch (ArgumentException error) { ShowError(error); return false; }
+        catch (ArgumentException error)
+        {
+            editError = error.Message;
+            ShowError(error);
+            return false;
+        }
     }
 }

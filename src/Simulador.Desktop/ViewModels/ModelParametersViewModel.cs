@@ -237,12 +237,13 @@ internal sealed class ParameterItem : ObservableObject
     private void Apply()
     {
         var text = DraftValue;
-        if (_owner.EditProjectFromPanel(editor => editor.SetParameterValue(Name, EditorNumber.Time(text, Name)), "Valor del parámetro aplicado."))
+        if (_owner.EditProjectFromPanel(editor => editor.SetParameterValue(Name, EditorNumber.Time(text, Name)),
+            "Valor del parámetro aplicado.", out var editError))
         {
             DraftValue = Format(_owner.Project.GetParameterValue(Name));
             Error = "";
         }
-        else Error = _owner.Status;
+        else Error = editError ?? "";
     }
 
     internal static string Format(double value) => value.ToString("G", CultureInfo.InvariantCulture);

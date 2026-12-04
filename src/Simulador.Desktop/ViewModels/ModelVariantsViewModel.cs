@@ -57,8 +57,10 @@ internal sealed class ModelVariantsViewModel : ObservableObject
             && ReferenceEquals(project.Parameters, previous.Parameters) && ReferenceEquals(project.Variants, previous.Variants)) return;
         _displayed = project;
         var selected = reset ? null : project.Variants.FirstOrDefault(item => item.Name == Selected?.Name);
-        var keepDraft = !reset && ReferenceEquals(selected, Selected);
-        var draft = keepDraft ? Rows.ToDictionary(row => row.Name, row => row.Value, StringComparer.OrdinalIgnoreCase) : null;
+        var keepDraft = !reset && (ReferenceEquals(selected, Selected) ||
+            HasDraft && selected is not null && Selected is { } previousVariant && previousVariant.Name == selected.Name
+            && HaveSameSavedValues(previousVariant, selected, project.Parameters));
+        var draft = keepDraft ? Rows.ToDictionary(row => row.Target, row => row.Value) : null;
         _refreshing = true;
         try
         {
@@ -83,12 +85,23 @@ internal sealed class ModelVariantsViewModel : ObservableObject
         SetRows(_owner.Project);
     }
 
-    private void SetRows(SimulationProject project, Dictionary<string, string>? draft = null)
+    private bool HaveSameSavedValues(ModelScenario previous, ModelScenario current, IReadOnlyList<ModelParameter> parameters)
+    {
+        var names = Rows.ToDictionary(row => row.Target, row => row.Name);
+        return parameters.All(parameter =>
+            (names.TryGetValue(new ParameterTarget(parameter.NodeId, parameter.Field), out var oldName) ? SavedValue(previous, oldName) : "")
+            == SavedValue(current, parameter.Name));
+    }
+
+    private void SetRows(SimulationProject project, Dictionary<ParameterTarget, string>? draft = null)
     {
         foreach (var row in Rows) row.PropertyChanged -= RowChanged;
-        Rows = project.Parameters.Select(parameter => new VariantParameterRow(parameter.Name,
-            Format(project.GetParameterValue(parameter.Name)),
-            draft?.GetValueOrDefault(parameter.Name) ?? SavedValue(Selected, parameter.Name))).ToArray();
+        Rows = project.Parameters.Select(parameter =>
+        {
+            var target = new ParameterTarget(parameter.NodeId, parameter.Field);
+            return new VariantParameterRow(target, parameter.Name, Format(project.GetParameterValue(parameter.Name)),
+                draft?.GetValueOrDefault(target) ?? SavedValue(Selected, parameter.Name));
+        }).ToArray();
         foreach (var row in Rows) row.PropertyChanged += RowChanged;
         Raise(nameof(Rows));
         DraftChanged();
@@ -136,9 +149,10 @@ internal sealed class ModelVariantsViewModel : ObservableObject
     private static string Format(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 }
 
-internal sealed class VariantParameterRow(string name, string baseValue, string value) : ObservableObject
+internal sealed class VariantParameterRow(ParameterTarget target, string name, string baseValue, string value) : ObservableObject
 {
     private string _value = value;
+    public ParameterTarget Target { get; } = target;
     public string Name { get; } = name;
     public string BaseValue { get; } = baseValue;
     public string Value { get => _value; set => Set(ref _value, value ?? ""); }

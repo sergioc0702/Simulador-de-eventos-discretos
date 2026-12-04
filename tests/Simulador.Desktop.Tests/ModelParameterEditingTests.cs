@@ -80,6 +80,25 @@ public sealed class ModelParameterEditingTests
         Assert.Equal(16, main.Project.Variants[0].Values["Ciclo de empaque"]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ParameterRowDistinguishesItsErrorsFromInspectorErrors(bool invalidInspector)
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        vm.SelectNode("maquina");
+        vm.ModelParameters.Name = "Ciclo";
+        vm.ModelParameters.ExposeCommand.Execute(null);
+        if (invalidInspector) vm.Inspector.MachineCapacity = "abc";
+        var row = Assert.Single(vm.ModelParameters.Items);
+        row.DraftValue = invalidInspector ? "12" : "-1";
+        row.ApplyCommand.Execute(null);
+        if (invalidInspector) Assert.Empty(row.Error);
+        else Assert.Contains("mayor o igual a cero", row.Error);
+        Assert.True(vm.IsError);
+        Assert.Equal(4, vm.Project.GetParameterValue("Ciclo"));
+    }
+
     private sealed class Dialogs : IWindowDialogs
     {
         public string? Open() => null;

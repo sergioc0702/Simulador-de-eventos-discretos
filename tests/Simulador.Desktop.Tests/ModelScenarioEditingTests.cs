@@ -97,6 +97,27 @@ public sealed class ModelScenarioEditingTests
         Assert.Equal(1, vm.Scenarios.BaseIndex);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void VariantDraftSurvivesParameterRename(bool existing)
+    {
+        var vm = WithVariant("Lenta");
+        var table = vm.ModelVariants;
+        if (!existing)
+        {
+            table.NewCommand.Execute(null);
+            table.Name = "Otra";
+        }
+        Assert.Single(table.Rows).Value = "20";
+        vm.ModelParameters.EditName = "Tiempo ciclo";
+        vm.ModelParameters.SaveDetailsCommand.Execute(null);
+        var row = Assert.Single(table.Rows);
+        Assert.Equal("Tiempo ciclo", row.Name);
+        Assert.Equal("20", row.Value);
+        Assert.True(table.HasDraft);
+    }
+
     private static MainViewModel WithVariant(string name)
     {
         var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
