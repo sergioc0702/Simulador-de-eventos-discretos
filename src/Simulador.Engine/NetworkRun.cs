@@ -1,5 +1,6 @@
 using Simulador.Model;
 using Simulador.Engine.Flow;
+using Simulador.Engine.Expressions;
 using Simulador.Engine.Randomness;
 using Simulador.Engine.Statistics;
 
@@ -166,6 +167,8 @@ public sealed class NetworkRun
     /// <summary>The slot of an attribute some source gives; see <see cref="FlowEntity.Attributes"/>.</summary>
     internal int AttributeSlot(string name) => _attributeSlots[name];
     internal int AttributeCount => _attributeSlots.Count;
+    internal NodeState ExpressionNode(string id) => _byId[id];
+    internal ExpressionRuntime CreateExpressionRuntime(string id) => new(this, _byId[id]);
 
     /// <summary>The priority of the type in the catalog, or <paramref name="otherwise"/>.</summary>
     private int PriorityOf(int type, int otherwise) => _typePriorities is not null && _typePriorities.TryGetValue(type, out var priority) ? priority : otherwise;

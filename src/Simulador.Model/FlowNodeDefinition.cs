@@ -1,7 +1,13 @@
+using System.Collections.Immutable;
+using Simulador.Model.Expressions;
+
 namespace Simulador.Model;
 
 public enum FlowNodeKind { Source, Queue, Processor, Sink, Operators, Conveyor, Transporters, Waypoint, Storage, Assign, Wait, Acquire, Release, Synchronize, Resource }
-public abstract record FlowNodeDefinition(string Id, RoutingDefinition Routing);
+public abstract record FlowNodeDefinition(string Id, RoutingDefinition Routing)
+{
+    public ImmutableArray<ElementLabel> Labels { get; init; } = [];
+}
 public sealed record SourceNodeDefinition(string Id, SourceDefinition Source, RoutingDefinition Routing)
     : FlowNodeDefinition(Id, Routing);
 public sealed record QueueNodeDefinition(string Id, QueueDefinition Queue, RoutingDefinition Routing)

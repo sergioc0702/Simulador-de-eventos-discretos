@@ -6,6 +6,27 @@ namespace Simulador.Engine.Flow;
 internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition, FlowNodeKind kind)
 {
     private int _nextUpstream;
+    private readonly double[]? _labels = definition.Labels.IsDefaultOrEmpty
+        ? null : definition.Labels.Select(label => label.InitialValue).ToArray();
+    internal int LabelIndex(string name)
+    {
+        for (var index = 0; index < definition.Labels.Length; index++)
+            if (definition.Labels[index].Name == name) return index;
+        throw new ArgumentException($"«{Id}» no tiene la etiqueta «{name}».");
+    }
+    internal double Label(int index) => _labels![index];
+    internal void SetLabel(int index, double value) => _labels![index] = value;
+    internal long OutputCount => DepartedCount;
+
+    private IReadOnlyDictionary<string, double>? SnapshotLabels()
+    {
+        if (_labels is null) return null;
+        var values = new Dictionary<string, double>(_labels.Length, StringComparer.Ordinal);
+        for (var index = 0; index < _labels.Length; index++)
+            values.Add(definition.Labels[index].Name, _labels[index]);
+        return new System.Collections.ObjectModel.ReadOnlyDictionary<string, double>(values);
+    }
+
     private TimeWeightedCount _content;
     private StateDuration _empty = new(initiallyActive: true);
     private StateDuration _full;
@@ -123,6 +144,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal virtual NodeSnapshot Snapshot() => new(Id, kind, Content, false, IsBlocked,
         ReceivedCount, DepartedCount, Peek()?.Id, LastDepartedEntityId, LastReceivedEntityId)
     {
+        Labels = SnapshotLabels(),
         MeanContent = _content.MeanAt(Run.Now),
         MaxContent = (int)_content.Maximum,
         EmptyTime = _empty.TimeAt(Run.Now),

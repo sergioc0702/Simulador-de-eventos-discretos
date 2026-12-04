@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Model;
 
@@ -46,6 +47,7 @@ public sealed class NetworkDefinition
             if (string.IsNullOrWhiteSpace(node.Id) || !byId.TryAdd(node.Id, node))
                 throw new ArgumentException("Node IDs must be nonempty and unique.");
             ArgumentNullException.ThrowIfNull(node.Routing);
+            ExpressionValidation.ValidateLabels(node);
             switch (node)
             {
                 case SourceNodeDefinition source:

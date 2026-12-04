@@ -13,7 +13,8 @@ internal enum StreamPurpose
     Repair = 6,
     Setup = 7,
     Stay = 8,
-    Attribute = 9
+    Attribute = 9,
+    Expression = 10
 }
 
 /// <summary>

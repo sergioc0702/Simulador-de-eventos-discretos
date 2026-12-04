@@ -35,11 +35,11 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 **Archivos:** `FlowNodeDefinition.cs`, `NetworkDefinition.cs`, Engine y pruebas de motor.
 
-- [ ] **Paso 1:** prueba evaluación, cortocircuito, etiquetas por corrida, ausencia de un atributo,
+- [x] **Paso 1:** prueba evaluación, cortocircuito, etiquetas por corrida, ausencia de un atributo,
   errores no finitos y azar reproducible. Confirma el rojo.
-- [ ] **Paso 2:** modela las etiquetas, valida referencias y enlaza los árboles al crear la corrida.
+- [x] **Paso 2:** modela las etiquetas, valida referencias y enlaza los árboles al crear la corrida.
   Publica las etiquetas en una instantánea. Usa el flujo de propósito Expresión.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 3: ejecutar los disparadores
 

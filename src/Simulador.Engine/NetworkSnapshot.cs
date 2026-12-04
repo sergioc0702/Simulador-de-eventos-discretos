@@ -10,6 +10,7 @@ public readonly record struct NodeSnapshot(
 {
     public double MeanContent { get; init; }
     public int MaxContent { get; init; }
+    public IReadOnlyDictionary<string, double>? Labels { get; init; }
     public double EmptyTime { get; init; }
     public double FullTime { get; init; }
     /// <summary>Queues with a capacity and conveyors: no room for another entity now.</summary>
