@@ -16,9 +16,10 @@ public partial class App : System.Windows.Application
         try
         {
             var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-logic" or "--capture-logic-build" or "--capture-3d" or "--capture-3d-large" ? e.Args[1] : null;
+            var measureCharts = e.Args is ["--measure-live-charts", _, _];
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
-            var window = new MainWindow(projects) { CaptureMode = capture is not null };
+            var window = new MainWindow(projects) { CaptureMode = capture is not null || measureCharts };
             if (capture is null)
             {
                 window.Width = Math.Max(1000, Math.Min(1360, SystemParameters.WorkArea.Width - 48));
@@ -27,6 +28,19 @@ public partial class App : System.Windows.Application
             else if (e.Args[0] == "--capture-compact") { window.Width = 1000; window.Height = 620; }
             MainWindow = window;
             window.Show();
+            if (measureCharts)
+            {
+                window.Dispatcher.BeginInvoke(async () =>
+                {
+                    try
+                    {
+                        await window.MeasureLiveChartsAsync(e.Args[1], int.Parse(e.Args[2], System.Globalization.CultureInfo.InvariantCulture));
+                        window.Close();
+                    }
+                    catch (Exception error) { File.WriteAllText(e.Args[1] + ".error.txt", error.ToString()); Shutdown(1); }
+                }, DispatcherPriority.ApplicationIdle);
+                return;
+            }
             if (capture is not null)
                 window.Dispatcher.BeginInvoke(async () =>
                 {

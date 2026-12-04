@@ -57,11 +57,11 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 
 **Archivos:** `scripts/Measure-LiveCharts.ps1` y soporte de medición de escritorio.
 
-- [ ] **Paso 1:** prepara una medición repetible del flujo L1 de referencia con la ventana WPF,
+- [x] **Paso 1:** prepara una medición repetible del flujo L1 de referencia con la ventana WPF,
   el refresco normal y el panel alternativamente visible y plegado.
-- [ ] **Paso 2:** mide los eventos por segundo y registra las medianas. Si la caída supera el 5 %,
+- [x] **Paso 2:** mide los eventos por segundo y registra las medianas. Si la caída supera el 5 %,
   aísla el costo, corrige y repite.
-- [ ] **Paso 3:** ejecuta Verify y haz el commit.
+- [x] **Paso 3:** ejecuta Verify y haz el commit.
 
 ### Tarea 5: generar el informe HTML
 
@@ -90,3 +90,8 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
   el 100 % cuando queda tiempo. Se calcula por réplica antes de promediar.
 - Tarea 2: las capturas de Series y Escenarios seleccionaban la pestaña por índice. Se cambió a
   selección por nombre al insertar Estados.
+
+- Tarea 4: la línea L1 se ejecuta en una ventana WPF con el modo «Máxima» y refresco normal. Se
+  alternó el estado del panel en 9 pares tras calentar ambos modos. Con 2 000 000 de eventos por
+  corrida, las medianas fueron 3,159 millones de eventos/s plegado y 3,116 millones visible
+  (−1,37 %). Hubo al menos un refresco intermedio por corrida visible y ninguno con el panel plegado.

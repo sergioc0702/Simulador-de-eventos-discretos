@@ -73,6 +73,7 @@ internal sealed partial class MainViewModel
     private async Task StepAsync() => await AdvanceAsync(step: true);
     internal Task RunForCaptureAsync() => RunAsync();
     internal Task StepForCaptureAsync() => StepAsync();
+    internal long RunEventCount => _session?.EventCount ?? 0;
 
     private async Task AdvanceAsync(bool step)
     {
