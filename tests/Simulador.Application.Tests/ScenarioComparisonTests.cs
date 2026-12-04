@@ -9,6 +9,36 @@ public sealed class ScenarioComparisonTests
 {
     private static readonly ScenarioMeasure Outputs = new(ScenarioMeasureKind.OutputsPerHour);
 
+    [Fact]
+    public void BestPicksTheHighestOutputs()
+    {
+        var cases = new[] { Candidate(10), Candidate(14), Candidate(12), Candidate(14) };
+        Assert.Same(cases[1], ScenarioComparison.Best(cases, Outputs));
+    }
+
+    [Fact]
+    public void BestPicksTheLowestWaiting()
+    {
+        var cases = new[] { Candidate(10, 30), Candidate(14, 20), Candidate(12, 25) };
+        Assert.Same(cases[1], ScenarioComparison.Best(cases, new ScenarioMeasure(ScenarioMeasureKind.WaitingTime)));
+    }
+
+    [Fact]
+    public void BestIsNullWithoutDirection() =>
+        Assert.Null(ScenarioComparison.Best([Candidate(10)], new ScenarioMeasure(ScenarioMeasureKind.Utilization, "m")));
+
+    [Fact]
+    public void BestSkipsScenariosWithoutTheMeasure()
+    {
+        var valid = Candidate(10);
+        var empty = new Scenario("Sin datos", new ExperimentResult(0, 3600, 1, []));
+        Assert.Same(valid, ScenarioComparison.Best([empty, valid], Outputs));
+    }
+
+    private static Scenario Candidate(long outputs, double waiting = 0) =>
+        new("Caso", new ExperimentResult(0, 3600, 1,
+            [new ReplicationResult(1, 1, new WindowStatistics(0, 3600, outputs, 0, waiting, 0, [], []), false)]));
+
     /// <summary>One machine «m» (or <paramref name="node"/>); outputs per hour equal the completed parts, utilization is completed / 100.</summary>
     internal static ExperimentResult Experiment(int[] seeds, double[] completed, string node = "m") =>
         new(0, 3600, seeds.Length, seeds.Select((seed, i) => new ReplicationResult(i + 1, seed,

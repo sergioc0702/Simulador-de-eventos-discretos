@@ -34,6 +34,13 @@ public sealed record ScenarioMeasure(ScenarioMeasureKind Kind, string? NodeId = 
     public bool IsPercent => Kind == ScenarioMeasureKind.Utilization;
     public string Unit => Kind is ScenarioMeasureKind.WaitingTime or ScenarioMeasureKind.TimeInSystem ? " s" : "";
 
+    public bool? HigherIsBetter => Kind switch
+    {
+        ScenarioMeasureKind.OutputsPerHour => true,
+        ScenarioMeasureKind.WorkInProcess or ScenarioMeasureKind.WaitingTime or ScenarioMeasureKind.TimeInSystem => false,
+        _ => null
+    };
+
     /// <summary>The value in one replication: NaN when it does not exist there (an element the scenario lacks).</summary>
     internal double ValueOf(WindowStatistics window)
     {
@@ -84,6 +91,22 @@ public static class ScenarioComparison
 
     public static Estimate EstimateOf(ExperimentResult experiment, ScenarioMeasure measure) =>
         Estimate.Of(experiment.Replications.Select(replication => measure.ValueOf(replication.Window)));
+
+    public static Scenario? Best(IReadOnlyList<Scenario> scenarios, ScenarioMeasure measure)
+    {
+        if (measure.HigherIsBetter is not { } higher) return null;
+        Scenario? best = null;
+        var bestScore = double.NegativeInfinity;
+        foreach (var scenario in scenarios)
+        {
+            var mean = EstimateOf(scenario.Experiment, measure).Mean;
+            var score = higher ? mean : -mean;
+            if (!double.IsFinite(score) || score <= bestScore) continue;
+            best = scenario;
+            bestScore = score;
+        }
+        return best;
+    }
 
     /// <summary>Same number of replications with the same seeds, in order.</summary>
     public static bool ArePaired(ExperimentResult scenario, ExperimentResult baseline) =>

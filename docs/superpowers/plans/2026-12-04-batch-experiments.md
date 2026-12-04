@@ -52,17 +52,17 @@ barrido de un parámetro y comparar los resultados con una gráfica que señala 
   las medias NaN. En caso de empate gana el primero de la lista. Devuelve null si `HigherIsBetter` es
   null o si ninguna media es finita.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.** Arma `ExperimentResult` sintéticos con el mismo
+- [x] **Paso 1: escribe las pruebas que fallan.** Arma `ExperimentResult` sintéticos con el mismo
   patrón que ya usa `ScenarioComparisonTests`.
   - `BestPicksTheHighestOutputs`: tres escenarios con salidas por hora medias 10, 14 y 12. Espera el de 14.
   - `BestPicksTheLowestWaiting`: esperas medias 30, 20 y 25. Espera el de 20.
   - `BestIsNullWithoutDirection`: medida `Utilization` → null.
   - `BestSkipsScenariosWithoutTheMeasure`: un escenario con media NaN y otro finito. Espera el finito.
-- [ ] **Paso 2:** ejecuta `dotnet test tests/Simulador.Application.Tests --filter "FullyQualifiedName~ScenarioComparisonTests"`.
+- [x] **Paso 2:** ejecuta `dotnet test tests/Simulador.Application.Tests --filter "FullyQualifiedName~ScenarioComparisonTests"`.
   Lo esperado: no compila porque `Best` no existe.
-- [ ] **Paso 3:** implementa `HigherIsBetter` y `Best`.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: mejor escenario según la dirección de la medida"`.
+- [x] **Paso 3:** implementa `HigherIsBetter` y `Best`.
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
+- [x] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: mejor escenario según la dirección de la medida"`.
 
 ---
 
