@@ -7,6 +7,39 @@ namespace Simulador.Application.Tests;
 
 public sealed class ModelScenarioTests
 {
+    [Theory]
+    [InlineData(2, 4, 1, new[] { 2d, 3, 4 })]
+    [InlineData(0.1, 0.3, 0.1, new[] { 0.1, 0.2, 0.3 })]
+    [InlineData(2, 5, 2, new[] { 2d, 4 })]
+    [InlineData(3, 3, 1e-10, new[] { 3d })]
+    public void SweepCreatesExpectedValues(double from, double to, double step, double[] expected)
+    {
+        var editor = Line();
+        var names = editor.GenerateSweep("Ciclo", from, to, step);
+        Assert.Equal(expected.Select(value => FormattableString.Invariant($"Ciclo = {value:G}")), names);
+        Assert.Equal(expected, editor.Current.Variants.Select(variant => variant.Values["Ciclo"]));
+        Assert.True(editor.Undo());
+        Assert.Empty(editor.Current.Variants);
+    }
+
+    [Fact]
+    public void SweepRejectsTooManyValuesAndExistingNamesWithoutCreatingAny()
+    {
+        var editor = Line();
+        Assert.Contains("máximo es 20", Assert.Throws<ArgumentException>(() => editor.GenerateSweep("Ciclo", 1, 21, 1)).Message);
+        editor.SaveVariant(null, new ModelScenario("Ciclo = 3", new Dictionary<string, double> { ["Ciclo"] = 3 }));
+        Assert.Throws<ArgumentException>(() => editor.GenerateSweep("Ciclo", 2, 4, 1));
+        Assert.Single(editor.Current.Variants);
+    }
+
+    [Fact]
+    public void SweepRejectsAnInvalidOperatorCountWithoutKeepingAnyVariants()
+    {
+        var editor = LineWithOperators();
+        Assert.Throws<ArgumentException>(() => editor.GenerateSweep("Operarios", 1, 3, 1));
+        Assert.Empty(editor.Current.Variants);
+    }
+
     [Fact]
     public void SaveVariantRejectsFewerOperatorsThanAMachineRequests()
     {

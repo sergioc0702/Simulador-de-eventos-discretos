@@ -1,20 +1,16 @@
+using System.Globalization;
 using Simulador.Model;
 
 namespace Simulador.Application.Editing;
 
 public sealed partial class EditorDocument
 {
+    public const int MaxSweepValues = 20;
+
     public void SaveVariant(string? previousName, ModelScenario variant)
     {
         ArgumentNullException.ThrowIfNull(variant);
-        variant.ValidateValues(Current);
-        foreach (var (name, value) in variant.Values)
-        {
-            var parameter = Current.FindParameter(name);
-            if (parameter.Field == ModelParameterField.OperatorCount &&
-                MachineNeedingMore(Current.Network, parameter.NodeId, (int)value) is { } machine)
-                throw new ArgumentException($"«{variant.Name}»: «{machine.Id}» necesita {machine.Processor.Operators!.Count} operarios de «{parameter.NodeId}» y la variante deja {value}.");
-        }
+        ValidateVariantValues(variant);
         var before = Current.Variants;
         var previous = previousName is null ? null : FindVariant(previousName);
         if (before.Any(item => !ReferenceEquals(item, previous) &&
@@ -25,6 +21,51 @@ public sealed partial class EditorDocument
             return;
         var after = previous is null ? [.. before, variant] : before.Select(item => item == previous ? variant : item).ToArray();
         Current = _history.Execute(Current, new VariantsChange(before, after));
+    }
+
+    public IReadOnlyList<string> GenerateSweep(string parameterName, double from, double to, double step)
+    {
+        if (!double.IsFinite(from) || !double.IsFinite(to) || !double.IsFinite(step))
+            throw new ArgumentException("Escribe valores finitos para «Desde», «Hasta» y «Paso».");
+        if (step <= 0) throw new ArgumentException("El paso debe ser mayor que cero.");
+        if (from > to) throw new ArgumentException("«Desde» debe ser menor o igual que «Hasta».");
+        var parameter = Current.FindParameter(parameterName);
+        var before = Current.Variants;
+        var names = before.Select(variant => variant.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var generated = new List<ModelScenario>();
+        var tolerance = 1e-9 * Math.Max(1, Math.Abs(to));
+        for (var index = 0; ; index++)
+        {
+            var value = from + index * step;
+            if (!double.IsFinite(value) || value - to > tolerance) break;
+            if (index > 0 && Math.Abs(value - to) <= tolerance) value = to;
+            if (generated.Count == MaxSweepValues)
+            {
+                var count = Math.Max(MaxSweepValues + 1, Math.Floor((to - from) / step) + 1);
+                var quantity = double.IsFinite(count) ? $"{count:G} variantes" : $"más de {MaxSweepValues} variantes";
+                throw new ArgumentException($"El barrido daría {quantity}; el máximo es {MaxSweepValues}. Aumenta el paso o acorta el rango.");
+            }
+            var name = $"{parameter.Name} = {value.ToString("G", CultureInfo.InvariantCulture)}";
+            if (!names.Add(name)) throw new ArgumentException($"Ya existe una variante llamada «{name}».");
+            var variant = new ModelScenario(name, new Dictionary<string, double> { [parameter.Name] = value });
+            ValidateVariantValues(variant);
+            generated.Add(variant);
+            if (value == to) break;
+        }
+        Current = _history.Execute(Current, new VariantsChange(before, [.. before, .. generated]));
+        return Array.AsReadOnly(generated.Select(variant => variant.Name).ToArray());
+    }
+
+    private void ValidateVariantValues(ModelScenario variant)
+    {
+        variant.ValidateValues(Current);
+        foreach (var (name, value) in variant.Values)
+        {
+            var parameter = Current.FindParameter(name);
+            if (parameter.Field == ModelParameterField.OperatorCount &&
+                MachineNeedingMore(Current.Network, parameter.NodeId, (int)value) is { } machine)
+                throw new ArgumentException($"«{variant.Name}»: «{machine.Id}» necesita {machine.Processor.Operators!.Count} operarios de «{parameter.NodeId}» y la variante deja {value}.");
+        }
     }
 
     public void RemoveVariant(string name)

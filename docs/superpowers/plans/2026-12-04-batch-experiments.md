@@ -87,7 +87,7 @@ barrido de un parámetro y comparar los resultados con una gráfica que señala 
   - Un valor inválido para el parámetro o con menos operarios de los que pide una máquina: el mensaje
     de esa validación, la misma que usa `SaveVariant`.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.**
+- [x] **Paso 1: escribe las pruebas que fallan.**
 
 ```csharp
 [Fact]
@@ -134,13 +134,13 @@ public void SweepRejectsTooManyValuesAndExistingNamesWithoutCreatingAny()
 }
 ```
 
-- [ ] **Paso 2:** ejecuta las pruebas de `ModelScenarioTests`. Lo esperado: no compila porque
+- [x] **Paso 2:** ejecuta las pruebas de `ModelScenarioTests`. Lo esperado: no compila porque
   `GenerateSweep` no existe.
-- [ ] **Paso 3:** implementa con `value = from + k * step` para `k = 0, 1, …`, y la tolerancia y el
+- [x] **Paso 3:** implementa con `value = from + k * step` para `k = 0, 1, …`, y la tolerancia y el
   ajuste a `to` de las restricciones globales. Reutiliza la validación de `SaveVariant` (valores y
   operarios) en un método privado común.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: barrido de un parámetro que genera variantes"`.
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
+- [x] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: barrido de un parámetro que genera variantes"`.
 
 ---
 
