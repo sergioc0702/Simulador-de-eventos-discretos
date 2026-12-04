@@ -733,6 +733,7 @@ public partial class MainWindow : Window
         Surface.ZoomChanged += zoom => ZoomText.Text = zoom.ToString("P0");
         Surface.PointerMoved += _viewModel.ShowPointer;
         View3D.SelectionRequest = _viewModel.SelectNode;
+        _viewModel.ScenariosRequested += () => ResultTabs.SelectedItem = ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
         _viewModel.ParameterFocusRequested += id => Dispatcher.BeginInvoke(() =>
         {

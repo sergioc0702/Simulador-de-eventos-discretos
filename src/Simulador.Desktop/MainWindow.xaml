@@ -209,7 +209,7 @@
       </WrapPanel>
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
        <Button Content="{Binding RunLabel}" Command="{Binding RunCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar o continuar hasta el horizonte · F5" />
-       <Button Content="Pausar" Command="{Binding PauseCommand}" Style="{StaticResource ToolButton}" ToolTip="Detener entre dos eventos para mirar la planta · F6" />
+       <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Style="{StaticResource ToolButton}" ToolTip="Detener la corrida o cancelar el lote · F6" />
        <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar el siguiente evento · F10" />
        <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource ToolButton}" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
        <TextBlock Text="Velocidad" Style="{StaticResource StatusText}" Margin="10,0,6,0" />
@@ -244,7 +244,7 @@
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
        <TextBox Text="{Binding Scenarios.NewName, UpdateSourceTrigger=PropertyChanged}" Width="150" VerticalAlignment="Center" AutomationProperties.Name="Nombre del escenario" ToolTip="Nombre con que se guarda la corrida terminada" />
-       <Button Content="Guardar como escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo (hasta 10)" />
+       <Button Content="Guardar como escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo (hasta 30)" />
        <Button Content="Exportar…" Command="{Binding ExportCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Al terminar una corrida: escribe las tablas en archivos .csv para una planilla" />
       </StackPanel>
       <TextBlock Text="Resultados" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -312,7 +312,7 @@
        <controls:SeriesChart x:Name="Chart" Series="{Binding Results.Series}" MeasureIndex="{Binding Results.SeriesIndex}" WarmUp="{Binding Results.SeriesWarmUp}" Margin="0,10,0,4" AutomationProperties.Name="{Binding Results.SeriesTitle}" />
       </DockPanel>
      </TabItem>
-     <TabItem Header="Escenarios">
+     <TabItem x:Name="ScenariosTab" Header="Escenarios">
       <DockPanel Margin="0,12,0,0">
        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <TextBlock Text="Comparar con" Style="{StaticResource StatusText}" Margin="0,0,8,0" />

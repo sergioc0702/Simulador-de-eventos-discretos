@@ -117,7 +117,7 @@ public sealed class AnalysisTests
     }
 
     [Fact]
-    public async Task Up_to_ten_scenarios_are_kept_and_another_project_starts_without_them()
+    public async Task Up_to_thirty_scenarios_are_kept_and_another_project_starts_without_them()
     {
         var vm = Create();
         for (var seed = 1; seed <= ScenariosViewModel.Limit; seed++)
@@ -131,14 +131,14 @@ public sealed class AnalysisTests
         await vm.RunForCaptureAsync();
         vm.SaveScenarioCommand.Execute(null);
         Assert.True(vm.IsError);
-        Assert.StartsWith("Hay 10 escenarios, el máximo", vm.Status);
+        Assert.StartsWith("Hay 30 escenarios, el máximo", vm.Status);
 
         vm.Scenarios.BaseIndex = 2;
         vm.Scenarios.Rows[0].RemoveCommand.Execute(null);
-        Assert.Equal(9, vm.Scenarios.Rows.Count);
+        Assert.Equal(29, vm.Scenarios.Rows.Count);
         Assert.True(vm.Scenarios.Rows[1].IsBase);
         // Names are never reused while their scenario may still be in an exported table.
-        Assert.Equal("Escenario 11", vm.Scenarios.NewName);
+        Assert.Equal("Escenario 31", vm.Scenarios.NewName);
         vm.Scenarios.Rows[1].RemoveCommand.Execute(null);
         Assert.True(vm.Scenarios.Rows[0].IsBase);
 

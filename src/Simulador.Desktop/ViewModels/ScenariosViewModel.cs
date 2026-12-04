@@ -14,7 +14,7 @@ namespace Simulador.Desktop.ViewModels;
 /// </summary>
 internal sealed class ScenariosViewModel : ObservableObject
 {
-    public const int Limit = 10;
+    public const int Limit = 30;
     private readonly List<Scenario> _scenarios = [];
     private string _newName = "Escenario 1";
     private int _baseIndex;
@@ -94,6 +94,12 @@ internal sealed class ScenariosViewModel : ObservableObject
         NewName = DefaultName();
         Refresh();
         return null;
+    }
+
+    internal int NewRowsFor(IEnumerable<string> variantNames)
+    {
+        var registered = _scenarios.Select(item => item.ModelVariantName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return variantNames.Distinct(StringComparer.OrdinalIgnoreCase).Count(name => !registered.Contains(name));
     }
 
     internal void RenameVariant(string oldName, string newName)

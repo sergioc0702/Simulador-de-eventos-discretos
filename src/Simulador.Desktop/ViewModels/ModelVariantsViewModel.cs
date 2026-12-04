@@ -23,6 +23,7 @@ internal sealed class ModelVariantsViewModel : ObservableObject
         RemoveCommand = new RelayCommand(Remove, () => !owner.IsBusy && CanChooseVariant && Selected is not null);
         RunBaseCommand = new AsyncCommand(() => owner.RunVariantAsync(null), () => !owner.IsBusy && CanChooseVariant, owner.ShowError);
         RunCommand = new AsyncCommand(() => owner.RunVariantAsync(Selected), () => !owner.IsBusy && CanChooseVariant && Selected is not null, owner.ShowError);
+        RunAllCommand = new AsyncCommand(owner.RunAllVariantsAsync, () => !owner.IsBusy && CanChooseVariant, owner.ShowError);
         Refresh(reset: true);
     }
 
@@ -34,6 +35,7 @@ internal sealed class ModelVariantsViewModel : ObservableObject
     public ICommand RemoveCommand { get; }
     public ICommand RunBaseCommand { get; }
     public ICommand RunCommand { get; }
+    public ICommand RunAllCommand { get; }
 
     public ModelScenario? Selected
     {

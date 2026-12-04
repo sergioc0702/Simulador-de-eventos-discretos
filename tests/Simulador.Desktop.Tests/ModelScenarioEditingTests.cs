@@ -118,6 +118,46 @@ public sealed class ModelScenarioEditingTests
         Assert.True(table.HasDraft);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAllRecordsEveryVariantAndUpdatesExistingRows(bool repeat)
+    {
+        var vm = WithVariant("Lenta");
+        vm.ModelVariants.NewCommand.Execute(null);
+        vm.ModelVariants.Name = "Rápida";
+        Assert.Single(vm.ModelVariants.Rows).Value = "2";
+        vm.ModelVariants.SaveCommand.Execute(null);
+        var opened = 0;
+        vm.ScenariosRequested += () => opened++;
+        await vm.RunAllVariantsAsync();
+        if (repeat) await vm.RunAllVariantsAsync();
+        Assert.Equal(["Modelo base", "Lenta", "Rápida"], vm.Scenarios.List.Select(item => item.Name));
+        Assert.Equal(EditorMode.Analyze, vm.Mode);
+        Assert.Equal(repeat ? 2 : 1, opened);
+    }
+
+    [Fact]
+    public async Task RunAllWithoutVariantsRunsOnlyTheBase()
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await vm.RunAllVariantsAsync();
+        Assert.Equal("Modelo base", Assert.Single(vm.Scenarios.List).Name);
+    }
+
+    [Fact]
+    public async Task RunAllRefusesWhenTheComparisonWouldOverflow()
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        vm.ModelParameters.Name = "Ciclo";
+        vm.ModelParameters.ExposeCommand.Execute(null);
+        vm.EditProjectFromPanel(editor => editor.GenerateSweep("Ciclo", 1, 20, 1), "Barrido creado.");
+        vm.EditProjectFromPanel(editor => editor.GenerateSweep("Ciclo", 21, 30, 1), "Barrido creado.");
+        await vm.RunAllVariantsAsync();
+        Assert.Empty(vm.Scenarios.List);
+        Assert.Contains("filas nuevas", vm.Status);
+    }
+
     private static MainViewModel WithVariant(string name)
     {
         var vm = new MainViewModel(new Dialogs(), TestServices.Projects());

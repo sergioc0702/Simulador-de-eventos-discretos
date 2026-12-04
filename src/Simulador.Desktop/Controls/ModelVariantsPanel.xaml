@@ -57,6 +57,8 @@
    </WrapPanel>
    <WrapPanel>
     <Button Content="Ejecutar variante" Command="{Binding RunCommand}" Margin="0,0,6,6" />
+    <Button Content="Ejecutar todas" Command="{Binding RunAllCommand}" Margin="0,0,6,6"
+            ToolTip="Ejecutar primero el modelo base y después todas las variantes guardadas." />
     <Button Content="Eliminar variante" Command="{Binding RemoveCommand}" Margin="0,0,0,6" />
    </WrapPanel>
   </StackPanel>

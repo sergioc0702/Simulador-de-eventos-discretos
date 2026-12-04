@@ -230,7 +230,7 @@ public static class VariantBatch
   6. Mensaje final según el estado: «Lote terminado: {k} resultados en Escenarios.», «Lote cancelado:
      {k} resultados en Escenarios.» o «Lote detenido: {error}».
 
-- [ ] **Paso 1: escribe las pruebas que fallan.**
+- [x] **Paso 1: escribe las pruebas que fallan.**
   - `RunAllRecordsTheBaseAndEveryVariant`: con dos variantes, `await vm.RunAllVariantsAsync()`. Espera
     `Scenarios.List` con los nombres `[Modelo base, Lenta, Rápida]` y `vm.Mode == EditorMode.Analyze`.
   - `RunAllTwiceUpdatesInsteadOfDuplicating`: ejecútalo dos veces y espera 3 filas.
@@ -238,11 +238,11 @@ public static class VariantBatch
   - `RunAllRefusesWhenTheComparisonWouldOverflow`: genera 30 variantes con dos barridos de «Ciclo»
     (tarea 2): del 1 al 20 y del 21 al 30, ambos con paso 1. Con la base serían 31 filas. Espera 0
     filas y que `vm.Status` contenga «filas nuevas».
-- [ ] **Paso 2:** ejecuta las pruebas de `ModelScenarioEditingTests`. Lo esperado: no compila.
-- [ ] **Paso 3:** implementa. Pon el botón **Ejecutar todas** junto a «Ejecutar variante» en
+- [x] **Paso 2:** ejecuta las pruebas de `ModelScenarioEditingTests`. Lo esperado: no compila.
+- [x] **Paso 3:** implementa. Pon el botón **Ejecutar todas** junto a «Ejecutar variante» en
   `ModelVariantsPanel.xaml`.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: ejecutar el modelo base y todas las variantes en un lote"`.
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
+- [x] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: ejecutar el modelo base y todas las variantes en un lote"`.
 
 ---
 
@@ -343,4 +343,8 @@ public static class VariantBatch
 
 ## Notas de ejecución
 
-(El agente anota aquí lo que no encajó con el código y qué decidió.)
+- Tarea 4: el botón disponible se llama «Pausar» y solo aparece en Ejecutar. Durante el lote se
+  muestra ese modo y se cambia la etiqueta a «Cancelar lote», con el mismo comando y atajo F6.
+  El comparador registra los ítems con réplicas disponibles y puede mostrar el último fallo por separado.
+- Tarea 4: Verify detectó que una prueba previa de límite todavía esperaba el mensaje de 10. Se
+  actualizó para comprobar explícitamente el nuevo límite de 30.
