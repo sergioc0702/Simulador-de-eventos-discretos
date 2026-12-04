@@ -20,6 +20,11 @@ public sealed class SeriesChart : FrameworkElement
     public static readonly DependencyProperty WarmUpProperty = DependencyProperty.Register(nameof(WarmUp), typeof(double), typeof(SeriesChart),
         new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty PreviewProperty = DependencyProperty.Register(nameof(Preview), typeof(bool), typeof(SeriesChart),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty EmptyMessageProperty = DependencyProperty.Register(nameof(EmptyMessage), typeof(string), typeof(SeriesChart),
+        new FrameworkPropertyMetadata("Sin datos todavía: ejecuta el modelo para ver cómo evoluciona.", FrameworkPropertyMetadataOptions.AffectsRender));
+
     // Validated for a white surface (lightness band, chroma floor, contrast ≥ 3:1).
     private static readonly Brush LineBrush = Frozen(0x1F, 0x6F, 0xB2);
     private static readonly Brush BandBrush = Frozen(0xEE, 0xF2, 0xF5);
@@ -52,6 +57,9 @@ public sealed class SeriesChart : FrameworkElement
     /// <summary>End of the warm-up in simulated seconds: shaded from 0.</summary>
     public double WarmUp { get => (double)GetValue(WarmUpProperty); set => SetValue(WarmUpProperty, value); }
 
+    public bool Preview { get => (bool)GetValue(PreviewProperty); set => SetValue(PreviewProperty, value); }
+    public string EmptyMessage { get => (string)GetValue(EmptyMessageProperty); set => SetValue(EmptyMessageProperty, value); }
+
     /// <summary>The interval read out, if any.</summary>
     internal int? Highlighted => _hover;
 
@@ -65,8 +73,11 @@ public sealed class SeriesChart : FrameworkElement
         var measure = MeasureIndex;
         if (series is null || measure < 0 || measure >= series.Measures.Count || series.Count == 0)
         {
-            var empty = Text("Sin datos todavía: ejecuta el modelo para ver cómo evoluciona.", MutedBrush, 12, dpi);
-            dc.DrawText(empty, new Point(Math.Max(0, (bounds.Width - empty.Width) / 2), Math.Max(0, (bounds.Height - empty.Height) / 2)));
+            if (bounds.Width < 20) return;
+            var empty = Text(EmptyMessage, MutedBrush, 12, dpi);
+            empty.MaxTextWidth = bounds.Width - 16;
+            empty.TextAlignment = TextAlignment.Center;
+            dc.DrawText(empty, new Point(8, Math.Max(0, (bounds.Height - empty.Height) / 2)));
             return;
         }
 
@@ -86,7 +97,7 @@ public sealed class SeriesChart : FrameworkElement
         var plot = new Rect(left, top, Math.Max(0, bounds.Width - left - right), Math.Max(0, bounds.Height - top - bottom));
         if (plot.Width < 40 || plot.Height < 40) return;
         _plot = plot;
-        var horizon = series.Horizon;
+        var horizon = Preview ? series.End(series.Count - 1) : series.Horizon;
         double X(double time) => plot.Left + time / horizon * plot.Width;
         double Y(double value) => plot.Bottom - (value - yMin) / (yMax - yMin) * plot.Height;
         static double Crisp(double coordinate) => Math.Round(coordinate) + 0.5;
@@ -159,7 +170,9 @@ public sealed class SeriesChart : FrameworkElement
     {
         base.OnMouseMove(e);
         var count = Series?.Count ?? 0;
-        Highlight(_plot.IsEmpty ? null : IntervalAt(e.GetPosition(this).X, _plot.Left, _plot.Width, count, _plot.Contains(e.GetPosition(this))));
+        var point = e.GetPosition(this);
+        Highlight(_plot.IsEmpty ? null : IntervalAt(point.X, _plot.Left, _plot.Width, count, _plot.Contains(point),
+            Preview ? count : RunSeries.Intervals));
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)
@@ -195,10 +208,10 @@ public sealed class SeriesChart : FrameworkElement
     }
 
     /// <summary>The interval under <paramref name="x"/>, or null outside the plot or past the intervals measured so far.</summary>
-    internal static int? IntervalAt(double x, double left, double width, int count, bool inside = true)
+    internal static int? IntervalAt(double x, double left, double width, int count, bool inside = true, int displayedIntervals = RunSeries.Intervals)
     {
         if (!inside || width <= 0 || count == 0) return null;
-        var index = (int)Math.Floor((x - left) / width * RunSeries.Intervals);
+        var index = (int)Math.Floor((x - left) / width * displayedIntervals);
         return index < 0 ? null : Math.Min(index, count - 1);
     }
 

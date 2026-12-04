@@ -47,11 +47,11 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 
 **Archivos:** `Desktop/ViewModels/`, `SeriesChart`, `Desktop/Controls/` y `MainWindow.xaml`.
 
-- [ ] **Paso 1:** prueba panel plegado, proyección de las cuatro gráficas y cambios de selección
+- [x] **Paso 1:** prueba panel plegado, proyección de las cuatro gráficas y cambios de selección
   en pausa. Confirma el rojo.
-- [ ] **Paso 2:** añade el panel plegable a Ejecutar. Reutiliza la publicación de series y el control
+- [x] **Paso 2:** añade el panel plegable a Ejecutar. Reutiliza la publicación de series y el control
   de estados. El panel cerrado no calcula filas ni renderiza controles.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 4: medir el panel visible y plegado en L1
 

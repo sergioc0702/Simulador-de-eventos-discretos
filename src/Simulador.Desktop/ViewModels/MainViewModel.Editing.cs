@@ -23,7 +23,8 @@ internal sealed partial class MainViewModel
 
     public bool SelectNode(string? id, bool toggle = false, bool preserveExisting = false)
     {
-        if (IsBusy || !TryApplyInspector()) return false;
+        if (IsBusy && !(IsRunMode && IsRunning)) return false;
+        if (!IsBusy && !TryApplyInspector()) return false;
         if (id is not null && !Project.Network.Nodes.Any(node => node.Id == id)) return false;
         if (preserveExisting && id is not null && _selectedIds.Contains(id)) return true;
         if (toggle && id is not null)
@@ -55,6 +56,7 @@ internal sealed partial class MainViewModel
         Raise(nameof(SelectedNodeId));
         Raise(nameof(SelectedNodeIds));
         RefreshPausedLabels();
+        RefreshLiveCharts();
         RefreshTitle();
     }
 

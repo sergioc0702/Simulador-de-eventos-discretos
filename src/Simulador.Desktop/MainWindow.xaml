@@ -189,12 +189,16 @@
    <Grid Grid.Column="1">
     <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-    <Border Background="#F3F6F8" BorderBrush="#D9E2E8" BorderThickness="0,0,0,1" Padding="10,5">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+    <Border Grid.ColumnSpan="2" Background="#F3F6F8" BorderBrush="#D9E2E8" BorderThickness="0,0,0,1" Padding="10,5">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
        <TextBlock Text="{Binding ViewHint}" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="8,0,8,0" />
        <Button Content="{Binding ViewLabel}" Command="{Binding ToggleViewCommand}" Style="{StaticResource ToolButton}" ToolTip="Ver la misma planta en 2D o en 3D. En 3D se mira y se selecciona; mover y conectar se hace en 2D." AutomationProperties.Name="Cambiar entre vista 2D y 3D" />
        <Button Content="Ajustar vista" Command="{Binding FitCommand}" Style="{StaticResource ToolButton}" ToolTip="Mostrar toda la planta" />
+       <ToggleButton Content="Gráficas" IsChecked="{Binding LiveChartsExpanded}"
+                     Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}"
+                     Margin="6,0,0,0" Padding="10,4" AutomationProperties.Name="Mostrar u ocultar gráficas en vivo" />
       </StackPanel>
       <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
        <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
@@ -247,8 +251,29 @@
       </ScrollViewer>
      </DockPanel>
     </Border>
+    <ContentControl x:Name="LiveChartsHost" Grid.Row="1" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+     <ContentControl.Resources>
+      <DataTemplate x:Key="LiveChartsTemplate">
+       <Border Width="330" Background="White" BorderBrush="#D9E2E8" BorderThickness="1,0,0,0">
+        <controls:LiveChartsView />
+       </Border>
+      </DataTemplate>
+     </ContentControl.Resources>
+     <ContentControl.Style>
+      <Style TargetType="ContentControl">
+       <Setter Property="Visibility" Value="Collapsed" />
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding ShowLiveCharts}" Value="True">
+         <Setter Property="Visibility" Value="Visible" />
+         <Setter Property="Content" Value="{Binding LiveCharts}" />
+         <Setter Property="ContentTemplate" Value="{StaticResource LiveChartsTemplate}" />
+        </DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </ContentControl.Style>
+    </ContentControl>
     <!-- Ejecutar: the four indicators of the run under the plant. -->
-    <Border Grid.Row="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,1,0,0" Padding="20,10" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+    <Border Grid.Row="2" Grid.ColumnSpan="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,1,0,0" Padding="20,10" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel><TextBlock Text="{Binding Results.OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>

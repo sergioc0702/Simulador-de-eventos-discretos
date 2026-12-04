@@ -162,6 +162,7 @@ internal sealed partial class MainViewModel
         Results.Clear();
         PlantSnapshot = null;
         PlantMotion = null;
+        RefreshLiveCharts();
         RaiseRun();
     }
 
@@ -171,6 +172,7 @@ internal sealed partial class MainViewModel
         Results.Show(session.Latest);
         Results.ShowSeries(session.Series, session.Project.Run.WarmUp);
         ShowPlant(session);
+        RefreshLiveCharts();
     }
 
     private void ShowPlant(RunSession session)
@@ -190,6 +192,7 @@ internal sealed partial class MainViewModel
         _finished = result.Status is ExecutionStatus.Completed or ExecutionStatus.Stalled ? result.Experiment : null;
         PlantSnapshot = result.Snapshot;
         PlantMotion = _session?.Motion is { } motion && motion.Time == result.Snapshot.Time ? motion : null;
+        RefreshLiveCharts();
         RaiseRun();
         Inform(result.Status switch
         {
