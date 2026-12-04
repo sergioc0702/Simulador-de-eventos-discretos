@@ -1,3 +1,5 @@
+using Simulador.Model;
+
 namespace Simulador.Application.Editing;
 
 public sealed partial class EditorDocument
@@ -6,6 +8,13 @@ public sealed partial class EditorDocument
     {
         ArgumentNullException.ThrowIfNull(variant);
         variant.ValidateValues(Current);
+        foreach (var (name, value) in variant.Values)
+        {
+            var parameter = Current.FindParameter(name);
+            if (parameter.Field == ModelParameterField.OperatorCount &&
+                MachineNeedingMore(Current.Network, parameter.NodeId, (int)value) is { } machine)
+                throw new ArgumentException($"«{variant.Name}»: «{machine.Id}» necesita {machine.Processor.Operators!.Count} operarios de «{parameter.NodeId}» y la variante deja {value}.");
+        }
         var before = Current.Variants;
         var previous = previousName is null ? null : FindVariant(previousName);
         if (before.Any(item => !ReferenceEquals(item, previous) &&
@@ -28,6 +37,17 @@ public sealed partial class EditorDocument
     private ModelScenario FindVariant(string name) => Current.Variants.FirstOrDefault(item =>
         string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
         ?? throw new ArgumentException($"No se encontró la variante «{name}».");
+
+    private void ValidateVariantOperatorRequests(FlowNodeDefinition replacement)
+    {
+        if (Current.Variants.Count == 0 || replacement is not ProcessorNodeDefinition { Processor.Operators: { } request }) return;
+        var parameter = Current.Parameters.FirstOrDefault(item =>
+            item.NodeId == request.PoolId && item.Field == ModelParameterField.OperatorCount);
+        if (parameter is null) return;
+        foreach (var variant in Current.Variants)
+            if (variant.Values.TryGetValue(parameter.Name, out var value) && value < request.Count)
+                throw new ArgumentException($"La variante «{variant.Name}» deja {value} operarios en «{request.PoolId}» y «{replacement.Id}» pediría {request.Count}. Cambia primero la variante.");
+    }
 }
 
 internal sealed record VariantsChange(IReadOnlyList<ModelScenario> Before, IReadOnlyList<ModelScenario> After) : EditorChange

@@ -8,6 +8,66 @@ namespace Simulador.Application.Tests;
 public sealed class ModelScenarioTests
 {
     [Fact]
+    public void SaveVariantRejectsFewerOperatorsThanAMachineRequests()
+    {
+        var editor = LineWithOperators();
+        var error = Assert.Throws<ArgumentException>(() =>
+            editor.SaveVariant(null, new ModelScenario("Reducido", new Dictionary<string, double> { ["Operarios"] = 1 })));
+        Assert.Contains("«maquina» necesita 2 operarios de «op»", error.Message);
+        Assert.Contains("«Reducido»", error.Message);
+        Assert.Empty(editor.Current.Variants);
+    }
+
+    [Fact]
+    public void SaveVariantAcceptsEnoughOperators()
+    {
+        var editor = LineWithOperators();
+        editor.SaveVariant(null, new ModelScenario("Justo", new Dictionary<string, double> { ["Operarios"] = 2 }));
+        Assert.Single(editor.Current.Variants);
+    }
+
+    [Fact]
+    public void MachineCannotRequestMoreOperatorsThanAVariantLeaves()
+    {
+        var editor = LineWithOperators();
+        editor.SaveVariant(null, new ModelScenario("Justo", new Dictionary<string, double> { ["Operarios"] = 2 }));
+        var machine = Machine(editor);
+        var greedy = machine with { Processor = machine.Processor with { Operators = new OperatorUse("op", 3) } };
+        var error = Assert.Throws<ArgumentException>(() => editor.ReplaceNode(greedy));
+        Assert.Contains("«Justo»", error.Message);
+        Assert.Same(machine, Machine(editor));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MachinesWithoutABoundGroupIgnoreVariants(bool noRequest)
+    {
+        var editor = LineWithOperators();
+        editor.SaveVariant(null, new ModelScenario("Justo", new Dictionary<string, double> { ["Operarios"] = 2 }));
+        if (!noRequest) editor.RemoveParameter("Operarios");
+        var machine = Machine(editor);
+        var request = noRequest ? null : new OperatorUse("op", 3);
+        editor.ReplaceNode(machine with { Processor = machine.Processor with { Operators = request } });
+        Assert.Equal(request, Machine(editor).Processor.Operators);
+    }
+
+    private static EditorDocument LineWithOperators()
+    {
+        var network = new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new SourceDefinition(0, 10, 4), RoutingDefinition.To("cola")),
+            new QueueNodeDefinition("cola", new QueueDefinition(), RoutingDefinition.To("maquina")),
+            new ProcessorNodeDefinition("maquina", new ProcessorDefinition(4) { Operators = new OperatorUse("op", 2) }, RoutingDefinition.To("salida")),
+            new SinkNodeDefinition("salida"), new OperatorPoolNodeDefinition("op", new OperatorPoolDefinition(3)));
+        var editor = new EditorDocument(new SimulationProject("Línea", network, new RunSettings(40)));
+        editor.ExposeParameter("Operarios", "op", ModelParameterField.OperatorCount);
+        return editor;
+    }
+
+    private static ProcessorNodeDefinition Machine(EditorDocument editor) =>
+        (ProcessorNodeDefinition)editor.Current.Network.Nodes.Single(node => node.Id == "maquina");
+
+    [Fact]
     public async Task VariantRunsWithOverridesWhileUnspecifiedValuesFollowTheBase()
     {
         var editor = Line();

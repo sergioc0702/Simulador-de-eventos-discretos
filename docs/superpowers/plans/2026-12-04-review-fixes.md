@@ -75,7 +75,7 @@ solo aparece al ejecutar la variante. `SetParameterValue` ya lo comprueba para e
   en `EditorDocument.Parameters.cs`. Devuelve la primera máquina, en orden del modelo, cuya
   `Processor.Operators` pide más de `count` operarios de `poolId`, o null si no hay ninguna.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.** Añade un ayudante `LineWithOperators()` en
+- [x] **Paso 1: escribe las pruebas que fallan.** Añade un ayudante `LineWithOperators()` en
   `ModelScenarioTests`. Debe devolver un `EditorDocument` con una línea entrada → cola → máquina «maquina»
   → salida, un grupo de operarios «op» con 3 operarios, la máquina pidiendo 2 de «op» para procesar y
   el parámetro «Operarios» vinculado a `("op", OperatorCount)`.
@@ -126,10 +126,10 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
 
   Ayudante de las pruebas: `static ProcessorNodeDefinition Machine(EditorDocument editor) => (ProcessorNodeDefinition)editor.Current.Network.Nodes.Single(node => node.Id == "maquina");`
 
-- [ ] **Paso 2:** ejecuta
+- [x] **Paso 2:** ejecuta
   `dotnet test tests/Simulador.Application.Tests --filter "FullyQualifiedName~ModelScenarioTests"`.
   Lo esperado es que fallen las dos que deben lanzar error: «Assert.Throws() Failure: No exception was thrown».
-- [ ] **Paso 3: implementa.**
+- [x] **Paso 3: implementa.**
   - `MachineNeedingMore` como se describe arriba. `SetParameterValue` pasa a usarlo y conserva su mensaje actual.
   - `SaveVariant`: después de `variant.ValidateValues(Current)`, revisa cada valor cuyo parámetro sea
     `OperatorCount`. Si `MachineNeedingMore` encuentra una máquina, lanza:
@@ -139,8 +139,8 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
     `$"La variante «{variante}» deja {valor} operarios en «{PoolId}» y «{replacement.Id}» pediría {Count}. Cambia primero la variante."`
   - No añadas esta comprobación a `SimulationProject.Validate`: un archivo antiguo con una variante así
     debe seguir abriéndose. Su ejecución ya informa el problema.
-- [ ] **Paso 4:** repite el comando del paso 2. Resultado esperado: todas pasan.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit:
+- [x] **Paso 4:** repite el comando del paso 2. Resultado esperado: todas pasan.
+- [x] **Paso 5:** ejecuta Verify y haz el commit:
   `git commit -am "fix: las variantes respetan los operarios que piden las máquinas"`.
 
 ---

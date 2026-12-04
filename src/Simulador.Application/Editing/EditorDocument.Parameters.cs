@@ -20,15 +20,15 @@ public sealed partial class EditorDocument
     {
         var parameter = Current.FindParameter(name);
         var replacement = parameter.WithValue(GetNode(parameter.NodeId), value);
-        if (replacement is OperatorPoolNodeDefinition group)
-        {
-            var affectedMachine = Current.Network.Nodes.OfType<ProcessorNodeDefinition>().FirstOrDefault(machine =>
-                machine.Processor.Operators is { } request && request.PoolId == group.Id && request.Count > group.Pool.Count);
-            if (affectedMachine is not null)
-                throw new ArgumentException($"«{affectedMachine.Id}» necesita {affectedMachine.Processor.Operators!.Count} operarios de «{group.Id}».");
-        }
+        if (replacement is OperatorPoolNodeDefinition group &&
+            MachineNeedingMore(Current.Network, group.Id, group.Pool.Count) is { } affectedMachine)
+            throw new ArgumentException($"«{affectedMachine.Id}» necesita {affectedMachine.Processor.Operators!.Count} operarios de «{group.Id}».");
         ReplaceNode(replacement);
     }
+
+    private static ProcessorNodeDefinition? MachineNeedingMore(NetworkDefinition network, string poolId, int count) =>
+        network.Nodes.OfType<ProcessorNodeDefinition>().FirstOrDefault(machine =>
+            machine.Processor.Operators is { } request && request.PoolId == poolId && request.Count > count);
 
     public void RemoveParameter(string name)
     {
