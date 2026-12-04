@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Engine.Expressions;
 using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine.Flow;
@@ -6,6 +7,19 @@ namespace Simulador.Engine.Flow;
 internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition, FlowNodeKind kind)
 {
     private int _nextUpstream;
+    private ExpressionRuntime? _expressions;
+    internal ExpressionRuntime Expressions => _expressions ??= new ExpressionRuntime(Run, this);
+    internal TriggerRuntime? Triggers { get; private set; }
+
+    internal void ConfigureTriggers()
+    {
+        if (definition.Triggers is { } triggers)
+            Triggers = new TriggerRuntime(triggers, Expressions, Run);
+    }
+
+    protected int PreselectOnEntry(FlowEntity entity) =>
+        Triggers is { DefersRouting: true } ? -1 : Routing.Preselect(entity);
+
     private readonly double[]? _labels = definition.Labels.IsDefaultOrEmpty
         ? null : definition.Labels.Select(label => label.InitialValue).ToArray();
     internal int LabelIndex(string name)
@@ -75,7 +89,8 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     {
         ReceivedCount++;
         LastReceivedEntityId = entity.Id;
-        Store(ChoosesRouteOnRelease ? entity : entity with { PreferredDestination = Routing.Preselect(entity) }, from);
+        if (Triggers is { } triggers) entity = triggers.Enter(entity);
+        Store(ChoosesRouteOnRelease ? entity : entity with { PreferredDestination = PreselectOnEntry(entity) }, from);
         ObserveContent();
     }
 
@@ -109,6 +124,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
 
     private FlowEntity Departed(FlowEntity entity)
     {
+        if (Triggers is { } triggers) entity = triggers.Complete(entity);
         ObserveContent();
         DepartedCount++;
         LastDepartedEntityId = entity.Id;

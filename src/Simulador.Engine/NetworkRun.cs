@@ -25,6 +25,7 @@ public sealed class NetworkRun
     private TypeAccumulator? _lastType;
     private long _lastEntityId;
     private readonly Dictionary<int, int>? _typePriorities;
+    private readonly HashSet<int> _catalogTypes;
     private readonly Dictionary<string, int> _attributeSlots;
     internal Simulation Calendar { get; }
     /// <summary>The aisles, or null when trips go in a straight line.</summary>
@@ -45,6 +46,7 @@ public sealed class NetworkRun
         Seed = seed;
         _maxTransfersAtSameTime = (options ?? new SimulationOptions()).MaxTransfersAtSameTime;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(_maxTransfersAtSameTime);
+        _catalogTypes = definition.Types.Select(type => type.Type).ToHashSet();
         _typePriorities = definition.Types.Any(type => type.Priority is not null)
             ? definition.Types.Where(type => type.Priority is not null).ToDictionary(type => type.Type, type => type.Priority!.Value)
             : null;
@@ -53,6 +55,7 @@ public sealed class NetworkRun
         if (waypoints.Length > 0 && positions is not null) Paths = new PlantPaths(waypoints, Position);
         _nodes = definition.Nodes.Select(CreateNode).ToArray();
         _byId = _nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        foreach (var node in _nodes) node.ConfigureTriggers();
         _fleets = _nodes.OfType<TransporterPoolState>().ToArray();
         _resources = _nodes.OfType<ResourceState>().ToArray();
         for (var i = 0; i < _resources.Length; i++) _resources[i].Index = i;
@@ -168,7 +171,8 @@ public sealed class NetworkRun
     internal int AttributeSlot(string name) => _attributeSlots[name];
     internal int AttributeCount => _attributeSlots.Count;
     internal NodeState ExpressionNode(string id) => _byId[id];
-    internal ExpressionRuntime CreateExpressionRuntime(string id) => new(this, _byId[id]);
+    internal ExpressionRuntime CreateExpressionRuntime(string id) => _byId[id].Expressions;
+    internal bool HasCatalogType(int type) => _catalogTypes.Contains(type);
 
     /// <summary>The priority of the type in the catalog, or <paramref name="otherwise"/>.</summary>
     private int PriorityOf(int type, int otherwise) => _typePriorities is not null && _typePriorities.TryGetValue(type, out var priority) ? priority : otherwise;
@@ -207,13 +211,13 @@ public sealed class NetworkRun
     /// An assign block changes the type: the entity counts as consumed and one of <paramref name="type"/> as
     /// made, which keeps its creation and waiting time, attributes and resource units.
     /// </summary>
-    internal FlowEntity Retype(in FlowEntity entity, int type)
+    internal FlowEntity Retype(in FlowEntity entity, int type, bool keepId = false)
     {
         ConsumedCount++;
         TypeOf(entity.Type).ConsumedCount++;
         GeneratedCount++;
         TypeOf(type).CreatedCount++;
-        return entity with { Id = ++_lastEntityId, Type = type, Priority = PriorityOf(type, entity.Priority) };
+        return entity with { Id = keepId ? entity.Id : ++_lastEntityId, Type = type, Priority = PriorityOf(type, entity.Priority) };
     }
 
     /// <summary>The entity takes <paramref name="units"/> more units of <paramref name="resource"/> (already lent).</summary>
@@ -288,6 +292,7 @@ public sealed class NetworkRun
             if (node is TransporterPoolState fleet) { fleet.RetryDeliveries(); continue; }
             if (node.PendingTrip is { } trip) { trip.Pool.TryLoad(trip); continue; }
             if (node.Peek() is not { } entity) continue;
+            if (node.Triggers is { DefersRouting: true } triggers) entity = triggers.Prepare(entity, node.Routing);
             var selected = node.Routing.Select(entity);
             if (selected < 0)
             {

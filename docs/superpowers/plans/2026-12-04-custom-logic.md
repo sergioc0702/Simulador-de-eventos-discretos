@@ -45,11 +45,11 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 **Archivos:** Model, `Engine/Flow/` y pruebas de motor de flujo y disparadores.
 
-- [ ] **Paso 1:** prueba orden, entrada, salida antes del enrutamiento, contrapresión, cambios de
+- [x] **Paso 1:** prueba orden, entrada, salida antes del enrutamiento, contrapresión, cambios de
   tipo y un error con nodo, disparador y tiempo. Confirma el rojo.
-- [ ] **Paso 2:** integra los disparadores en los puntos de entrada y preparación de salida de los
+- [x] **Paso 2:** integra los disparadores en los puntos de entrada y preparación de salida de los
   distintos estados; conserva la ruta rápida de los casos sin acciones.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 4: habilitar las expresiones en rutas
 

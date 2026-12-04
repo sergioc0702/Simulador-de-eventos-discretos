@@ -72,7 +72,7 @@ internal sealed class AssignState : PassState
             if (values is not null) entity = entity with { Attributes = values };
         }
         if (_newType != 0 && _newType != entity.Type) entity = Run.Retype(entity, _newType);
-        return entity with { PreferredDestination = Routing.Preselect(entity) };
+        return entity with { PreferredDestination = PreselectOnEntry(entity) };
     }
 }
 

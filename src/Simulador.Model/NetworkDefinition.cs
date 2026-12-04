@@ -28,6 +28,7 @@ public sealed class NetworkDefinition
         .SelectMany(source => source.Source?.Attributes ?? []).Where(attribute => attribute is not null).Select(attribute => attribute.Name)
         .Concat(Nodes.OfType<AssignNodeDefinition>().SelectMany(assign => assign.Assign?.Changes ?? []).Where(change => change is not null)
             .Select(change => change.Name))
+        .Concat(Nodes.SelectMany(TriggerDefinition.DeclaredAttributes))
         .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
     public void Validate()
@@ -112,6 +113,7 @@ public sealed class NetworkDefinition
             throw new ArgumentException($"A plant uses at most {MaxAttributes} different attributes.");
         foreach (var node in Nodes)
         {
+            node.Triggers?.Validate(node, byId, attributes);
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
             if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)

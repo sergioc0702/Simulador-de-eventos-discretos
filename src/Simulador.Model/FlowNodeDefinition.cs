@@ -7,6 +7,7 @@ public enum FlowNodeKind { Source, Queue, Processor, Sink, Operators, Conveyor, 
 public abstract record FlowNodeDefinition(string Id, RoutingDefinition Routing)
 {
     public ImmutableArray<ElementLabel> Labels { get; init; } = [];
+    public TriggerDefinition? Triggers { get; init; }
 }
 public sealed record SourceNodeDefinition(string Id, SourceDefinition Source, RoutingDefinition Routing)
     : FlowNodeDefinition(Id, Routing);
