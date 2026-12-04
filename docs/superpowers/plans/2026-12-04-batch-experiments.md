@@ -177,7 +177,7 @@ public static class VariantBatch
   - Si se cancela entre variantes, devuelve `Cancelled` con las terminadas.
   - Una corrida `Stalled` cuenta como terminada.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.** Usa un `IProgress` síncrono propio, no `Progress<T>`,
+- [x] **Paso 1: escribe las pruebas que fallan.** Usa un `IProgress` síncrono propio, no `Progress<T>`,
   que depende del contexto de sincronización.
   - `RunsTheBaseThenEveryVariantInOrder`: con «Lenta» (Ciclo = 16) y «Rápida» (Ciclo = 2), espera
     nombres `[Modelo base, Lenta, Rápida]` y estado `Completed`. Con el horizonte de `Line()`, el
@@ -191,11 +191,11 @@ public static class VariantBatch
   - `CancellationKeepsFinishedVariants`: cancela el token cuando el progreso informa `Index == 2`.
     Espera `Cancelled`, `Items[0].Name == "Modelo base"`, ninguna `Rápida` y que cada ítem tenga
     `Result.Experiment!.Replications.Count >= 1`.
-- [ ] **Paso 2:** ejecuta `dotnet test tests/Simulador.Application.Tests --filter "FullyQualifiedName~VariantBatchTests"`.
+- [x] **Paso 2:** ejecuta `dotnet test tests/Simulador.Application.Tests --filter "FullyQualifiedName~VariantBatchTests"`.
   Lo esperado: no compila.
-- [ ] **Paso 3:** implementa `VariantBatch`.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: ejecutor de lotes de variantes"`.
+- [x] **Paso 3:** implementa `VariantBatch`.
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
+- [x] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: ejecutor de lotes de variantes"`.
 
 ---
 
