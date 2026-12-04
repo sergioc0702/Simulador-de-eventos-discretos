@@ -137,6 +137,11 @@ ejecuta en una copia del modelo, con el horizonte y las semillas del proyecto. L
 actualiza su resultado en la comparación. Al guardar el proyecto se conservan las variantes y sus
 valores. Los resultados de comparación se conservan durante la sesión.
 
+Renombrar una variante actualiza el vínculo de su resultado y, si el nombre está libre, el nombre
+de la fila en **Escenarios**. Quitar una variante conserva su resultado como escenario guardado.
+Deshacer un cambio de nombre restaura la variante del modelo. La fila de resultados conserva el
+nombre con el que quedó guardada.
+
 ## Modos
 
 La barra superior cambia entre tres pantallas. **Construir**: lista de elementos y lista «En la

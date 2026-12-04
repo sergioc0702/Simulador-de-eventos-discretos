@@ -234,15 +234,15 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
 
 **Archivos:** `docs/EDITOR.md`, `docs/DEVELOPMENT.md`.
 
-- [ ] **Paso 1:** en `docs/EDITOR.md`, sección «Variantes del modelo», añade:
+- [x] **Paso 1:** en `docs/EDITOR.md`, sección «Variantes del modelo», añade:
   - Renombrar una variante renombra su resultado en Escenarios.
   - Quitar una variante conserva su resultado como escenario guardado.
   - Deshacer un cambio de nombre no renombra el resultado ya guardado.
-- [ ] **Paso 2:** en `docs/DEVELOPMENT.md`, añade al final del incremento 33 la lista «Correcciones
+- [x] **Paso 2:** en `docs/DEVELOPMENT.md`, añade al final del incremento 33 la lista «Correcciones
   de la revisión» con una línea por hallazgo y el nuevo total de pruebas.
-- [ ] **Paso 3:** ejecuta Verify y haz el commit:
+- [x] **Paso 3:** ejecuta Verify y haz el commit:
   `git commit -am "docs: correcciones de la revisión de parámetros y variantes"`.
-- [ ] **Paso 4:** ejecuta `git push origin main`.
+- [x] **Paso 4:** ejecuta `git push origin main`.
 
 ## Notas de ejecución
 

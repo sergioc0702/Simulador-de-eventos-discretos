@@ -9,6 +9,16 @@
   pieza frente al modelo base, la independencia del modelo base y la reapertura del proyecto.
 - Verificación conjunta de los incrementos 31 a 33: 975 pruebas aprobadas, sin advertencias.
 
+### Correcciones de la revisión
+
+- Guardar una variante comprueba que sus operarios cubran lo que piden las máquinas.
+- Editar una petición de operarios comprueba las variantes vinculadas del grupo.
+- Renombrar o quitar una variante actualiza su vínculo con la comparación y conserva el resultado.
+- Volver a ejecutar el modelo base conserva la referencia que eligió el usuario.
+- La fila de un parámetro muestra solo los errores de su propia edición.
+- El borrador de la variante conserva sus valores al renombrar parámetros vinculados.
+- Verificación final de la revisión: 988 pruebas aprobadas, sin advertencias.
+
 ## Incremento 32: parámetros del modelo
 
 - El panel permite vincular la cantidad de operarios, la velocidad de una cinta y el tiempo base
