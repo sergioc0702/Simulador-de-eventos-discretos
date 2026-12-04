@@ -175,13 +175,16 @@ public static class ExpressionParser
 
     private sealed class ExpressionTokens(string text)
     {
-        private int _index;
+        private const int MaxTokens = 1024;
+        private int _index, _read;
 
         internal Token Next()
         {
             while (_index < text.Length && char.IsWhiteSpace(text[_index])) _index++;
             var start = _index;
             if (_index == text.Length) return new Token(TokenKind.End, "", start + 1);
+            if (++_read > MaxTokens)
+                throw new ExpressionException(start + 1, "simplifica la expresión o divídela en varias acciones.");
             var character = text[_index++];
             var kind = character switch
             {

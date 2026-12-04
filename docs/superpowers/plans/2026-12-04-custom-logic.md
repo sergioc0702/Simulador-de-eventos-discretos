@@ -90,11 +90,11 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 ### Tarea 8: medir, documentar y subir
 
-- [ ] **Paso 1:** compara las medianas de L1 contra la revisión anterior en la misma sesión.
+- [x] **Paso 1:** compara las medianas de L1 contra la revisión anterior en la misma sesión.
   Si la caída supera 3 %, aísla el costo, ajusta y repite la medición.
-- [ ] **Paso 2:** actualiza `EDITOR.md`, `PERSISTENCE.md`, `DEVELOPMENT.md` y `ROADMAP.md` con el
+- [x] **Paso 2:** actualiza `EDITOR.md`, `PERSISTENCE.md`, `DEVELOPMENT.md` y `ROADMAP.md` con el
   lenguaje, la versión, la medición y el total de pruebas.
-- [ ] **Paso 3:** ejecuta Verify, haz el commit y ejecuta `git push origin main`.
+- [x] **Paso 3:** ejecuta Verify, haz el commit y ejecuta `git push origin main`.
 
 ## Notas de ejecución
 
@@ -110,3 +110,9 @@ las definiciones por el historial existente y muestra el estado publicado por En
 - Tarea 7: el modo Ejecutar ya ocupa la planta completa. En pausa se muestra un inspector de
   solo lectura sobre la planta para las etiquetas del elemento seleccionado. La edición queda en
   Construir y sigue el historial existente.
+- Tarea 8: la primera medición cayó un 4,66 %. La salida del JIT mostró que Accept y
+  DrainTransfers crecieron al integrar los disparadores. La misma rutina de transferencia se
+  especializa para omitir la lógica propia en modelos que no la usan. L1 cayó un 1,55 % en la
+  comparación final de 15 pares.
+- Tarea 8: dos pruebas de regresión añadidas cubren un atributo heredado no finito y una cadena
+  de operadores demasiado larga para evaluarse de forma segura.

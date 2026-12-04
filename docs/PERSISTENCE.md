@@ -19,11 +19,26 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v9: lógica propia
+
+Un proyecto se escribe en v9 si usa etiquetas, disparadores o expresiones. El lector admite v1 a
+v9. Un proyecto que no usa lógica propia conserva la versión mínima que admite sus otros datos.
+
+- Cada nodo puede tener `labels` con entradas como `{"name":"contador","value":0}` y `triggers`
+  con las listas `enter` y `beforeExit` de textos de acción en orden. `value` es el valor inicial.
+- Una ruta con una condición compuesta guarda `conditionText`. Las condiciones simples existentes
+  siguen guardándose en `condition`. Una ruta solo puede llevar uno de los dos campos.
+- El tiempo de proceso escrito como expresión usa `{"kind":"expression","text":"pieza.peso * 2"}`.
+  Las distribuciones anteriores mantienen sus objetos con `type`.
+
+Se guarda el texto. Al abrir se analiza y valida. Las etiquetas de una corrida no se guardan
+en el proyecto.
+
 ## Formato v8: detalles de parámetros
 
 Los proyectos que guardan un grupo o una descripción en algún parámetro se escriben en v8.
 Se añaden `group` y `description`, ambos opcionales, a cada entrada de `parameters`.
-El lector admite v1 a v8. Un parámetro sin estos campos se abre sin grupo ni descripción.
+Un parámetro sin estos campos se abre sin grupo ni descripción.
 
 ## Formato v7: variantes del modelo
 

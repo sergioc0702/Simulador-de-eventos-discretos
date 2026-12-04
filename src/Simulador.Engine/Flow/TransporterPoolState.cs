@@ -143,7 +143,8 @@ internal sealed class TransporterPoolState : NodeState
         if (!trip.WaitingAtOrigin || !trip.Origin.CanRelease(trip.Entity)) return;
         trip.WaitingAtOrigin = false;
         var vehicle = trip.Vehicle;
-        trip.Entity = trip.Origin.TakeReserved(trip.Entity);
+        var entity = trip.Origin.TakeReserved(trip.Entity);
+        trip.Entity = trip.Origin.Triggers is { } triggers ? triggers.Complete(entity) : entity;
         trip.Origin.PendingTrip = null;
         _cargo[vehicle].Add(trip);
         _loadingAt[vehicle] = trip.Origin;

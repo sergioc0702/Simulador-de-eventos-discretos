@@ -75,6 +75,17 @@ public sealed class ExpressionRuntimeTests
         Assert.True(run.IsFaulted);
     }
 
+    [Fact]
+    public void ANonfiniteLegacyAttributeCannotBecomeABooleanResult()
+    {
+        var run = Create();
+        var runtime = run.CreateExpressionRuntime("salida");
+        var expression = runtime.Compile(new ExpressionDefinition("peso > 0"));
+        var entity = new FlowEntity(1, 0, 0, Attributes: [double.PositiveInfinity]);
+        Assert.Contains("número finito", Assert.Throws<InvalidOperationException>(
+            () => runtime.Evaluate(expression, entity, "al entrar")).Message);
+    }
+
     private static NetworkRun Create() => new(Definition());
 
     private static NetworkDefinition Definition()

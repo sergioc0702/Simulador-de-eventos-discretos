@@ -65,11 +65,54 @@ máquina. Cada pieza saca su valor al crearse; las que no lo reciben valen 0.
 
 La regla de salida «Según atributo» abre «Condiciones, en orden»: una caja por conexión, con
 `peso > 10`, `largo <= 2,5` o `lote != 3` (también `≤`, `≥`, `≠`). Cada pieza va por la primera que
-se cumple, y la que queda vacía es «en otro caso» (solo una puede quedar vacía). En una máquina,
+se cumple, y la que queda vacía es «en otro caso» (solo una puede quedar vacía). También se pueden
+usar las expresiones descritas abajo. En una máquina,
 «Multiplicar el tiempo por un atributo» elige el atributo de una lista con los de la planta (o se
 escribe): con 2 s y una pieza de 5 kg, tarda 10 s. Al ejecutar, una condición o una máquina que usa un
-atributo que ninguna entrada ni bloque Asignar fija se informa como «maquina: ninguna entrada ni
-bloque Asignar fija el atributo «pso».».
+atributo que no está declarado, se indica el nombre que debes corregir.
+
+## Lógica propia
+
+En **Construir**, selecciona un elemento y abre **Etiquetas**. Agrega un nombre y un valor inicial
+numérico. Las acciones pueden cambiar las etiquetas durante la simulación. Al reiniciar, recuperan
+su valor inicial. En **Ejecutar**, pausa la corrida y selecciona un elemento para ver sus valores
+actuales en **Etiquetas en pausa**.
+
+En **Disparadores**, escribe hasta 20 acciones por lista, una por línea, en la forma
+`destino = expresión`. **Al entrar** se ejecuta cuando llega la pieza. **Antes de salir** se ejecuta
+una vez por pieza, antes de elegir el destino. Si el paso queda bloqueado, la pieza conserva lo
+evaluado. Las acciones se aplican en orden y no consumen tiempo simulado.
+
+Por ejemplo, agrega la etiqueta `contador` con valor inicial 0 y escribe estas acciones en **Al entrar**.
+
+```text
+esta.contador = esta.contador + 1
+pieza.peso = pieza.peso + si(esta.contador > 50; 2; 0)
+```
+
+Con la regla **Según atributo**, una condición como `pieza.peso > 10 y tiempo >= 60` acepta la
+pieza si se cumplen ambas partes. En una máquina, elige **Expresión** en el tipo de distribución del
+tiempo de proceso. `pieza.peso * 2 + uniforme(1; 3)` calcula los segundos al empezar el trabajo.
+
+- Escribe decimales con coma o punto. Separa argumentos con punto y coma. Si el editor indica que
+  una expresión es demasiado larga o anidada, simplifícala o repártela entre varias acciones.
+- Usa paréntesis para agrupar. De mayor a menor precedencia se evalúan el signo negativo, la
+  multiplicación y división, la suma y resta, las comparaciones, `no`, `y` y `o`. Una comparación
+  da 1 si se cumple y 0 si no se cumple. En lógica, un valor distinto de 0 cuenta como verdadero.
+- `peso` y `pieza.peso` leen el mismo atributo. Si la pieza no recibió un atributo declarado,
+  su valor es 0. `pieza.tipo` lee el tipo. Usa `pieza.atributo.tipo` para un atributo antiguo
+  llamado `tipo`. Los demás nombres reservados de archivos antiguos se leen con `pieza.`.
+- `esta.contador` lee la etiqueta local y `maquina_1.limite` la de otro elemento. `tiempo` da el
+  reloj simulado en segundos. `contenido(cola_1)` cuenta las piezas que guarda un elemento y
+  `salidas(maquina_1)` cuenta las que ya envió.
+- Usa `min(a; b)`, `max(a; b)`, `abs(x)`, `redondear(x)` o
+  `si(condición; entonces; si_no)`. Las funciones aleatorias son `uniforme(a; b)`,
+  `exponencial(media)`, `normal(media; desviación)` y `triangular(mínimo; moda; máximo)`.
+  Cada elemento tiene su flujo de azar para expresiones.
+- Una acción puede escribir atributos numéricos, etiquetas o `pieza.tipo`. Al escribir el tipo
+  usa un entero del catálogo. Una división por cero, un resultado no finito, un tipo inexistente
+  o una duración negativa detiene la corrida. El mensaje indica el elemento, la acción o campo
+  y el tiempo.
 
 ## Bloques de lógica
 

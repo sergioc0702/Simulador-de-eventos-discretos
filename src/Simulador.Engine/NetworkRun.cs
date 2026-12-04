@@ -11,6 +11,7 @@ public sealed class NetworkRun
     private readonly NodeState[] _nodes;
     private readonly Dictionary<string, NodeState> _byId;
     private readonly Queue<NodeState> _ready = new();
+    private readonly bool _hasTransferLogic;
     private readonly TransporterPoolState[] _fleets;
     private readonly ResourceState[] _resources;
     private readonly IReadOnlyDictionary<string, PlantPoint>? _positions;
@@ -88,6 +89,7 @@ public sealed class NetworkRun
             node.Routing = new RoutingState(node.Id, routing, targets, StreamSeed.Derive(seed, node.Id, StreamPurpose.Routing),
                 AttributeSlot, hasExpressions ? node.Expressions : null);
             node.ConfigureTriggers(hasExpressions);
+            _hasTransferLogic |= node.Triggers is not null;
             foreach (var target in targets) target.Incoming.Add(node);
             if (routing.TransporterId is { } fleet)
             {
@@ -288,13 +290,24 @@ public sealed class NetworkRun
     // Iterative local notifications avoid recursion and whole-graph scans. One callback is atomic.
     internal void DrainTransfers()
     {
+        if (_hasTransferLogic) DrainTransfers<WithCustomLogic>();
+        else DrainTransfers<WithoutCustomLogic>();
+    }
+
+    private readonly struct WithCustomLogic;
+    private readonly struct WithoutCustomLogic;
+
+    // A value-type specialization lets the JIT omit the expression path for ordinary models.
+    private void DrainTransfers<TLogic>() where TLogic : struct
+    {
         while (_ready.TryDequeue(out var node))
         {
             node.QueuedForTransfer = false;
             if (node is TransporterPoolState fleet) { fleet.RetryDeliveries(); continue; }
             if (node.PendingTrip is { } trip) { trip.Pool.TryLoad(trip); continue; }
             if (node.Peek() is not { } entity) continue;
-            if (node.Triggers is { DefersRouting: true } triggers) entity = triggers.Prepare(entity, node.Routing);
+            var triggers = typeof(TLogic) == typeof(WithCustomLogic) ? node.Triggers : null;
+            if (triggers is not null) entity = triggers.Prepare(entity, node.Routing);
             var selected = node.Routing.Select(entity);
             if (selected < 0)
             {
@@ -326,7 +339,10 @@ public sealed class NetworkRun
                 throw new InvalidOperationException($"Exceeded {_maxTransfersAtSameTime} instantaneous transfers at {Now:R} seconds.");
             _transfersAtSameTime++;
             var moving = node.Take();
-            node.Routing.Target(selected).Accept(moving, node);
+            if (triggers is not null) moving = triggers.Complete(moving);
+            var destination = node.Routing.Target(selected);
+            if (typeof(TLogic) == typeof(WithCustomLogic)) destination.Accept(moving, node);
+            else destination.AcceptWithoutTriggers(moving, node);
             node.Routing.Commit(selected);
             node.AfterTransfer();
         }

@@ -32,6 +32,8 @@ Series en 200 intervalos (calentamiento incluido), exportación de las tablas a 
 escenarios guardados (diferencia pareada o de Welch, con IC 95 %).
 Lógica visual con bloques en la misma planta: Asignar (fijar o sumar atributos, cambiar el tipo),
 Esperar (menos de N en otro elemento o grupos de N), recursos con Tomar y Soltar, y Sincronizar.
+Lógica propia con etiquetas de elemento, expresiones numéricas para rutas y tiempos de proceso, y
+disparadores de entrada y salida.
 Vista 3D de la misma planta (3D de WPF, sin paquetes): mirar y seleccionar con cámara orbital, baliza
 de estado en las máquinas y piezas en colas, cintas, almacenes, bloques y carros, operarios y pasillos;
 modelos OBJ opcionales escalados a la huella, con respaldo a formas simples.
@@ -54,7 +56,7 @@ con valores alternativos, ejecutadas una a una y registradas en Escenarios.
 4. Productos con atributos: tipos, destinos y tiempos por tipo, nombres, colores y prioridad por tipo,
    atributos numéricos fijados en la entrada, rutas según condiciones y tiempo × atributo ya
    disponibles, y atributos que cambian en el camino con el bloque Asignar. Pendiente: atributos de
-   texto, expresiones entre atributos y estadísticas por atributo.
+   texto y estadísticas por atributo. Las expresiones numéricas entre atributos ya están disponibles.
 5. Operaciones industriales: averías, preparaciones, lotes, ensamblaje, separación, varias piezas a
    la vez y turnos ya disponibles. Pendiente: horarios compartidos entre máquinas, días festivos,
    turnos de operarios y puestos con tiempos distintos.
@@ -65,7 +67,7 @@ con valores alternativos, ejecutadas una a una y registradas en Escenarios.
    varios orígenes por viaje, elegir hueco del almacén, cintas sin acumulación o con largo por pieza,
    y pasillos de un solo sentido o con congestión.
 8. Lógica visual: bloques Asignar, Esperar, Tomar y Soltar recurso, Sincronizar y recursos ya
-   disponibles; las decisiones usan las reglas de reparto de cada bloque. Pendiente: lienzo de lógica
+   disponibles. Los elementos también admiten expresiones y disparadores. Pendiente: lienzo de lógica
    aparte con fichas que no son piezas, señales entre bloques, esperar a una hora, tomar operarios o
    vehículos como recurso, prioridades entre bloques Tomar y emparejar por varios atributos.
 9. Análisis/experimentos: calentamiento, réplicas, intervalos de confianza, series acotadas,

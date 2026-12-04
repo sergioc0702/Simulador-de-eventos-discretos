@@ -87,10 +87,24 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     /// <param name="from">The element that sends it (the origin of a vehicle's trip); synchronize blocks need it.</param>
     internal void Accept(FlowEntity entity, NodeState? from = null)
     {
+        if (Triggers is not { } triggers)
+        {
+            AcceptWithoutTriggers(entity, from);
+            return;
+        }
         ReceivedCount++;
         LastReceivedEntityId = entity.Id;
-        if (Triggers is { } triggers) entity = triggers.Enter(entity);
-        Store(ChoosesRouteOnRelease ? entity : entity with { PreferredDestination = PreselectOnEntry(entity) }, from);
+        entity = triggers.Enter(entity);
+        Store(ChoosesRouteOnRelease || triggers.DefersRouting
+            ? entity : entity with { PreferredDestination = Routing.Preselect(entity) }, from);
+        ObserveContent();
+    }
+
+    internal void AcceptWithoutTriggers(FlowEntity entity, NodeState? from)
+    {
+        ReceivedCount++;
+        LastReceivedEntityId = entity.Id;
+        Store(ChoosesRouteOnRelease ? entity : entity with { PreferredDestination = Routing.Preselect(entity) }, from);
         ObserveContent();
     }
 
@@ -124,7 +138,6 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
 
     private FlowEntity Departed(FlowEntity entity)
     {
-        if (Triggers is { } triggers) entity = triggers.Complete(entity);
         ObserveContent();
         DepartedCount++;
         LastDepartedEntityId = entity.Id;

@@ -28,6 +28,13 @@ public sealed class ExpressionTests
     }
 
     [Fact]
+    public void RejectsAnOverlongChainBeforeBuildingADeepTree()
+    {
+        var text = string.Join(" + ", Enumerable.Repeat("1", 800));
+        Assert.Throws<ExpressionException>(() => ExpressionParser.Parse(text));
+    }
+
+    [Fact]
     public void PreservesQualifiedNamesAndParsesAssignmentSeparately()
     {
         var assignment = ExpressionParser.ParseAction("esta.contador = si(pieza.tiempo = 0; tiempo; contenido(cola_1))");

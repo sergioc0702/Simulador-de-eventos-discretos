@@ -1,5 +1,20 @@
 # Registro de desarrollo
 
+## Incremento 35: lógica propia
+
+- Los elementos admiten etiquetas numéricas y disparadores ordenados. El motor enlaza las
+  expresiones una vez por corrida y usa un flujo de azar por elemento. La ruta puede elegirse con
+  una expresión y la máquina puede calcular su duración al iniciar el proceso.
+- El inspector edita los valores iniciales, informa errores de sintaxis y muestra valores de corrida
+  en pausa. El formato v9 guarda el texto y conserva la escritura mínima para archivos anteriores.
+- Las pruebas cubren el lenguaje, los errores de corrida, el azar reproducible, la contrapresión,
+  la edición con historial y la lectura de v1 a v9.
+- L1, 15 corridas intercaladas por revisión en Release, 2 millones de eventos por corrida. La
+  primera comparación fue 2,51 frente a 2,63 millones de eventos/s (−4,66 %). Tras recuperar el
+  camino de transferencia sin disparadores, la mediana fue 2,85 frente a 2,89 millones de
+  eventos/s de `97ca3ee` (−1,55 %, dentro del límite del 3 %).
+- Verify: 1069 pruebas aprobadas, 0 advertencias y 0 errores.
+
 ## Incremento 34: experimentos en lote
 
 - Ejecutar todas corre el modelo base y las variantes guardadas con la misma configuración. La

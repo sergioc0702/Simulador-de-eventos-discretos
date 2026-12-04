@@ -55,6 +55,7 @@ internal sealed class ProcessorState : NodeState
     private const int ShiftPriority = -2, FreezePriority = 1;
 
     private readonly Distribution _processingTime;
+    private bool _usesTimeExpressions;
     private BoundExpression? _processingExpression;
     private Dictionary<int, BoundExpression>? _timeExpressionsByType;
     private readonly double? _constantTime;
@@ -220,6 +221,7 @@ internal sealed class ProcessorState : NodeState
             foreach (var (type, time) in _timesByType)
                 if (time is ExpressionDistribution typed)
                     (_timeExpressionsByType ??= []).Add(type, BindTime(typed));
+        _usesTimeExpressions = _processingExpression is not null || _timeExpressionsByType is not null;
         if (_operatorUse is not null) _pool = pools(_operatorUse.PoolId);
         if (_breakdowns is not null) ScheduleNextFailure();
         if (_shifts is null) return;
@@ -340,8 +342,7 @@ internal sealed class ProcessorState : NodeState
     {
         place.SettingUp = false;
         place.StartedAt = now;
-        var expression = ProcessExpression(type);
-        if (expression is not null)
+        if (_usesTimeExpressions && ProcessExpression(type) is { } expression)
             place.CompletionAt = AfterExpressionDelay(expression, TimeEntity(place));
         else if (_timeSlot >= 0)
         {
@@ -363,7 +364,6 @@ internal sealed class ProcessorState : NodeState
 
     private BoundExpression? ProcessExpression(int type)
     {
-        if (_processingExpression is null && _timeExpressionsByType is null) return null;
         return _timesByType?.ContainsKey(type) == true
             ? _timeExpressionsByType?.GetValueOrDefault(type)
             : _processingExpression;

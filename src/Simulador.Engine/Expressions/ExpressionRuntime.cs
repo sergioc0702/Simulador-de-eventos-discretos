@@ -18,7 +18,7 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
     {
         try
         {
-            return expression(entity);
+            return Finite(expression(entity));
         }
         catch (ArithmeticException error)
         {
@@ -47,7 +47,7 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
             if (reference.IsPieceType)
                 return (in FlowEntity entity) => entity.Type;
             var attribute = run.AttributeSlot(reference.Name);
-            return (in FlowEntity entity) => entity.Attribute(attribute);
+            return (in FlowEntity entity) => Finite(entity.Attribute(attribute));
         }
         var owner = ResolveNode(reference.Owner);
         var index = owner.LabelIndex(reference.Name);
