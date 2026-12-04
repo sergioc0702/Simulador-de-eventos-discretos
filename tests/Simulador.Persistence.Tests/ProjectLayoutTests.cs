@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Simulador.Application;
+using Simulador.Application.Execution;
 using Simulador.Infrastructure.Projects;
 using Xunit;
 
@@ -18,16 +19,14 @@ public sealed class ProjectLayoutTests
         var codec = new JsonProjectCodec();
         using var stream = new MemoryStream();
         await codec.WriteAsync(stream, original);
-        Assert.Contains("\"version\": 2", Encoding.UTF8.GetString(stream.ToArray()));
+        Assert.Contains("\"version\": 5", Encoding.UTF8.GetString(stream.ToArray()));
         stream.Position = 0;
         var loaded = await codec.ReadAsync(stream);
         Assert.Equal(original.Layout.Positions.OrderBy(pair => pair.Key), loaded.Layout!.Positions.OrderBy(pair => pair.Key));
-        var service = new ProjectService(new JsonProjectStore());
-        var first = service.CreateRun(original);
-        var second = service.CreateRun(loaded);
-        first.RunUntil(200);
-        second.RunUntil(200);
-        Assert.Equal(first.GetStatistics(), second.GetStatistics());
+        var runner = new ProjectRunner();
+        var first = await runner.RunAsync(original with { Run = original.Run with { Horizon = 200 } });
+        var second = await runner.RunAsync(loaded with { Run = loaded.Run with { Horizon = 200 } });
+        Assert.Equal(first.Snapshot.Statistics, second.Snapshot.Statistics);
     }
 
     [Fact]

@@ -34,6 +34,32 @@ public sealed class ProjectRunnerTests
     }
 
     [Fact]
+    public async Task Simultaneous_event_limit_returns_fault_diagnostics_instead_of_throwing()
+    {
+        var project = new SimulationProject("Límite", new NetworkDefinition(
+            new SourceNodeDefinition("s", new SourceDefinition(0, 0, 2), RoutingDefinition.To("out")),
+            new SinkNodeDefinition("out")), new RunSettings(1, MaxEventsAtSameTime: 1));
+        var result = await new ProjectRunner().RunAsync(project);
+        Assert.Equal(ExecutionStatus.Faulted, result.Status);
+        Assert.True(result.Snapshot.IsFaulted);
+        Assert.Equal(1, result.Snapshot.CompletedCount);
+        Assert.NotNull(result.Error);
+    }
+
+    [Fact]
+    public async Task Each_execution_starts_from_a_fresh_run()
+    {
+        var project = new SimulationProject("Límite", new NetworkDefinition(
+            new SourceNodeDefinition("s", new SourceDefinition(0, 0, 2), RoutingDefinition.To("out")),
+            new SinkNodeDefinition("out")), new RunSettings(1, MaxEventsAtSameTime: 1));
+        var runner = new ProjectRunner();
+        var first = await runner.RunAsync(project);
+        var second = await runner.RunAsync(project);
+        Assert.Equal(first.Snapshot.CreatedCount, second.Snapshot.CreatedCount);
+        Assert.Equal(first.Snapshot.CompletedCount, second.Snapshot.CompletedCount);
+    }
+
+    [Fact]
     public async Task Precancelled_execution_does_not_start()
     {
         using var cancellation = new CancellationTokenSource();

@@ -1,65 +1,639 @@
+using Simulador.Engine.Randomness;
 using Simulador.Model;
 using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine.Flow;
 
+/// <summary>
+/// A machine with one or more places. With one place it processes one batch at a time (a batch of one
+/// without a batch definition; an assembly collects its recipe; a split takes one entity and releases
+/// several). With several, each entity takes the first free place and is worked on there with its own
+/// time; they leave in the order they finish. Phases of a place: collecting → setting up → processing →
+/// releasing → empty. "Working" covers setup and processing: a failure, or the end of a shift that
+/// pauses, freezes both and they go on afterwards with what was left. Off shift the machine takes no
+/// entities and starts no work. With one place the states (collecting, setting up, processing, blocked,
+/// idle and down) are exclusive, so their times add up to the observed time; busy and setup times are
+/// per place, so utilization is the busy fraction of all places.
+/// </summary>
 internal sealed class ProcessorState : NodeState
 {
-    private readonly double _processingTime;
-    private readonly Action<Simulation> _completion;
-    private FlowEntity? _current;
-    private bool _processing;
-    private double _startedAt;
-    private double _busyTime;
+    /// <summary>A place of the machine: the entities it works on together and its stretch of work.</summary>
+    private sealed class Station : IOperatorClient
+    {
+        private readonly ProcessorState _machine;
+
+        internal Station(ProcessorState machine, int size)
+        {
+            _machine = machine;
+            Items = new FlowEntity[size];
+            Completion = _ => machine.OnCompletion(this);
+        }
+
+        // In arrival order; a linear buffer that resets when it empties.
+        internal readonly FlowEntity[] Items;
+        internal readonly Action<Simulation> Completion;
+        internal int Head, Count;
+        internal bool Working; // setting up or processing, or waiting for the operators to do so
+        internal bool SettingUp, SetupPending, Releasing;
+        internal bool HoldingOperators;
+        internal bool WaitingOperators; // also kept through a stop, to ask again afterwards
+        internal double StartedAt;      // start of the current stretch of work
+        internal double CompletionAt;
+        internal double WorkDuration;   // length of the current preparation or processing, for its progress
+        internal double RemainingWork;  // what was left when the machine stopped
+        internal bool IsFree => Count == 0 && !Working && !Releasing;
+
+        public string Id => _machine.Id;
+        public bool OperatorsOnTheWay { get; set; }
+        public void OnOperatorsGranted() => _machine.OnOperatorsGranted(this);
+    }
+
+    // Shift changes go before anything else at the same instant: a work period is [start, end). A pausing
+    // shift freezes the work after everything else at its end, so work due then still finishes.
+    private const int ShiftPriority = -2, FreezePriority = 1;
+
+    private readonly Distribution _processingTime;
+    private readonly double? _constantTime;
+    private RandomStream _service;
+    // Slot of the attribute that multiplies the processing time, or −1.
+    private readonly int _timeSlot;
+    private readonly Dictionary<int, Distribution>? _timesByType;
+    private readonly Station[] _stations;
+    private readonly Queue<Station> _finished = new(); // places whose work is done, in the order it finished
+    private int _content;
+    private int _free; // empty places, with several
+    private double _busyTime; // place-seconds
     private StateDuration _idle = new(initiallyActive: true);
+
+    private readonly int _batchSize; // entities a single place takes per cycle
+    private readonly double? _maxWait;
+    private readonly Action<Simulation> _batchDeadline;
+    private double _deadlineAt;
+    private StateDuration _collecting;
+    private long _batchCount;
+
+    private readonly BreakdownDefinition? _breakdowns;
+    private RandomStream _failures;
+    private RandomStream _repairs;
+    private readonly Action<Simulation> _failure;
+    private readonly Action<Simulation> _repair;
+    private StateDuration _down;
+    private long _failureCount;
+
+    private readonly SetupDefinition? _setup;
+    private RandomStream _setups;
+    private double _setupTime;
+    private long _setupCount;
+    private int _lastType; // 0 = none yet; entity types start at 1
+
+    // Assembly: recipe types, counts and what the current cycle still lacks.
+    private readonly int _outputType;
+    private readonly int[]? _partTypes;
+    private readonly int[]? _partCounts;
+    private readonly int[]? _missing;
+    private readonly int[]? _reservedParts;
+    // Split: entities released per entity received; the type of new entities (0 = copies).
+    private readonly int _splitCount;
+    private readonly int _splitType;
+
+    // Operators: borrowed by a place before the stretch of work that needs them, returned at its end.
+    private readonly OperatorUse? _operatorUse;
+    private OperatorPoolState? _pool;
+    private int _waitingStations;
+    private StateDuration _operatorWait;
+
+    // Shifts: the work periods within the cycle (touching ones joined) and where the calendar is.
+    private readonly ShiftDefinition? _shifts;
+    private readonly WorkPeriod[] _periods = [];
+    private readonly Action<Simulation> _shiftStart;
+    private readonly Action<Simulation> _shiftEnd;
+    private readonly Action<Simulation> _freeze;
+    private StateDuration _offShift;
+    private bool _paused; // frozen by a pausing shift
+    private long _cycle;
+    private int _period; // the current work period, or the next one while off shift
 
     internal ProcessorState(NetworkRun run, ProcessorNodeDefinition definition) : base(run, definition, FlowNodeKind.Processor)
     {
         _processingTime = definition.Processor.ProcessingTime;
-        _completion = OnCompletion;
+        _timeSlot = definition.Processor.TimeAttribute is { } attribute ? run.AttributeSlot(attribute) : -1;
+        // Constant times skip the distribution dispatch on the hot path.
+        _constantTime = (_processingTime as ConstantDistribution)?.Value;
+        _timesByType = definition.Processor.TimesByType?.ToDictionary(time => time.Type, time => time.Time);
+        _service = new RandomStream(StreamSeed.Derive(run.Seed, definition.Id, StreamPurpose.Service));
+        _operatorUse = definition.Processor.Operators;
+        _maxWait = definition.Processor.Batch?.MaxWait;
+        var buffer = _batchSize = definition.Processor.Batch?.Size ?? 1;
+        if (definition.Processor.Assembly is { } assembly)
+        {
+            _outputType = assembly.OutputType;
+            _partTypes = assembly.Parts.Select(part => part.Type).ToArray();
+            _partCounts = assembly.Parts.Select(part => part.Count).ToArray();
+            _missing = (int[])_partCounts.Clone();
+            _reservedParts = new int[_partCounts.Length];
+            buffer = _batchSize = assembly.TotalParts;
+        }
+        if (definition.Processor.Split is { } split)
+        {
+            _splitCount = split.Count;
+            _splitType = split.OutputType ?? 0;
+            buffer = split.Count;
+        }
+        var places = definition.Processor.Capacity;
+        _stations = places == 1 ? [new Station(this, buffer)] : Enumerable.Range(0, places).Select(_ => new Station(this, 1)).ToArray();
+        _free = places;
+        ChoosesRouteOnRelease = _missing is not null || _splitType != 0;
+        _batchDeadline = OnBatchDeadline;
+        _breakdowns = definition.Processor.Breakdowns;
+        _failures = new RandomStream(StreamSeed.Derive(run.Seed, definition.Id, StreamPurpose.Failure));
+        _repairs = new RandomStream(StreamSeed.Derive(run.Seed, definition.Id, StreamPurpose.Repair));
+        _failure = OnFailure;
+        _repair = OnRepair;
+        _setup = definition.Processor.Setup;
+        _setups = new RandomStream(StreamSeed.Derive(run.Seed, definition.Id, StreamPurpose.Setup));
+        _shifts = definition.Processor.Shifts;
+        _shiftStart = OnShiftStart;
+        _shiftEnd = OnShiftEnd;
+        _freeze = OnFreeze;
+        if (_shifts is not null)
+        {
+            var periods = new List<WorkPeriod>();
+            foreach (var period in _shifts.Periods)
+                if (periods.Count > 0 && periods[^1].End == period.Start) periods[^1] = periods[^1] with { End = period.End };
+                else periods.Add(period);
+            _periods = periods.ToArray();
+        }
     }
 
-    internal override int Content => _current.HasValue ? 1 : 0;
-    internal override bool CanReceive => _current is null;
-    internal override FlowEntity? Peek() => _processing ? null : _current;
+    private bool IsDown => _down.IsActive;
+    private bool OffShift => _offShift.IsActive;
+    /// <summary>Work under way is frozen: in repair, or off shift when the shift pauses.</summary>
+    private bool Stopped => IsDown || _paused;
+    /// <summary>Takes entities and starts work.</summary>
+    private bool Open => !IsDown && !OffShift;
+    private Station Single => _stations[0];
+    private bool IsCollecting => _stations.Length == 1 && Single.Count > 0 && !Single.Working && !Single.Releasing;
+    internal override int Content => _content;
+    internal override bool CanReceive => _stations.Length == 1
+        ? !Single.Working && !Single.Releasing && Single.Count + Reserved < _batchSize && Open
+        : _free > Reserved && Open;
+
+    internal override bool Accepts(in FlowEntity entity)
+    {
+        if (!CanReceive) return false;
+        if (_missing is null) return true;
+        var part = PartIndex(entity.Type);
+        return _missing[part] - _reservedParts![part] > 0;
+    }
+
+    // Assembly: a part on its way counts against what the recipe still needs of its type.
+    internal override void Reserve(in FlowEntity entity)
+    {
+        base.Reserve(entity);
+        if (_missing is not null) _reservedParts![PartIndex(entity.Type)]++;
+    }
+
+    internal override void Unreserve(in FlowEntity entity)
+    {
+        base.Unreserve(entity);
+        if (_missing is not null) _reservedParts![PartIndex(entity.Type)]--;
+    }
+
+    private int PartIndex(int type)
+    {
+        for (var i = 0; i < _partTypes!.Length; i++)
+            if (_partTypes[i] == type) return i;
+        throw new InvalidOperationException(
+            $"La entidad de tipo {type} llegó a '{Id}', que ensambla otros tipos: la receta no incluye el tipo {type}.");
+    }
+
+    internal override FlowEntity? Peek() => !Stopped && _finished.TryPeek(out var place) ? place.Items[place.Head] : null;
+
+    internal void Start(Func<string, OperatorPoolState> pools)
+    {
+        if (_operatorUse is not null) _pool = pools(_operatorUse.PoolId);
+        if (_breakdowns is not null) ScheduleNextFailure();
+        if (_shifts is null) return;
+        if (_periods[0].Start > 0)
+        {
+            _offShift.Set(Run.Now, true);
+            UpdateIdle(Run.Now);
+            Run.Calendar.Schedule(_periods[0].Start, _shiftStart, ShiftPriority);
+        }
+        else ScheduleShiftEnd();
+    }
 
     protected override void Store(FlowEntity entity)
     {
-        _current = entity;
-        _processing = true;
-        _startedAt = Run.Now;
-        _idle.Set(Run.Now, false);
-        Run.Calendar.Schedule(Run.AfterDelay(_processingTime), _completion, -1);
+        var now = Run.Now;
+        var place = _stations.Length == 1 ? Single : FreePlace();
+        place.Items[place.Count++] = entity;
+        _content++;
+        if (_stations.Length > 1) _free--;
+        if (_missing is not null) _missing[PartIndex(entity.Type)]--;
+        if (place.Count == 1 && _batchSize > 1)
+        {
+            _collecting.Set(now, true);
+            if (_maxWait is { } wait)
+            {
+                _deadlineAt = Run.AfterDelay(wait);
+                Run.Calendar.Schedule(_deadlineAt, _batchDeadline);
+            }
+        }
+        UpdateIdle(now);
+        if (place.Count == _batchSize) StartBatch(place, now);
     }
 
-    private void OnCompletion(Simulation _)
+    private Station FreePlace()
     {
-        _busyTime += Run.Now - _startedAt;
-        _processing = false;
+        foreach (var place in _stations)
+            if (place.IsFree) return place;
+        throw new InvalidOperationException($"'{Id}' received an entity without a free place.");
+    }
+
+    private void OnBatchDeadline(Simulation _)
+    {
+        // Stale deadlines of earlier batches fall before the current one and are ignored.
+        if (IsCollecting && Open && Run.Now >= _deadlineAt) StartBatch(Single, Run.Now);
+    }
+
+    private void StartBatch(Station place, double now)
+    {
+        _collecting.Set(now, false);
+        place.Working = true;
+        var type = WorkType(place);
+        place.SetupPending = false;
+        if (_setup is not null)
+        {
+            place.SetupPending = _setup.Mode == SetupMode.Always || (_lastType != 0 && _lastType != type);
+            _lastType = type;
+        }
+        BeginStretch(place, now);
+    }
+
+    // Starts the pending setup or processing of a place, first borrowing the operators it needs.
+    private void BeginStretch(Station place, double now)
+    {
+        if (_pool is not null && !place.HoldingOperators && NeedsOperators(place.SetupPending))
+        {
+            if (!_pool.TryAcquire(place, _operatorUse!.Count))
+            {
+                place.WaitingOperators = true;
+                _waitingStations++;
+                _operatorWait.Set(now, true);
+                return;
+            }
+            place.HoldingOperators = true;
+        }
+        if (place.SetupPending) StartSetup(place, now);
+        else StartProcessing(place, WorkType(place), now);
+    }
+
+    private bool NeedsOperators(bool setup) => _operatorUse!.Mode switch
+    {
+        OperatorMode.Setup => setup,
+        OperatorMode.Processing => !setup,
+        _ => true
+    };
+
+    private void OnOperatorsGranted(Station place)
+    {
+        var now = Run.Now;
+        place.WaitingOperators = false;
+        _waitingStations--;
+        _operatorWait.Set(now, _waitingStations > 0);
+        place.HoldingOperators = true;
+        if (place.SetupPending) StartSetup(place, now);
+        else StartProcessing(place, WorkType(place), now);
+    }
+
+    private void ReleaseOperators(Station place)
+    {
+        place.HoldingOperators = false;
+        _pool!.Release(place);
+    }
+
+    private void StartSetup(Station place, double now)
+    {
+        place.SettingUp = true;
+        place.StartedAt = now;
+        _setupCount++;
+        place.CompletionAt = Run.AfterSampledDelay(_setup!.Time, ref _setups);
+        place.WorkDuration = place.CompletionAt - now;
+        Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+    }
+
+    // An assembly works on its product type; otherwise the first entity sets the type.
+    private int WorkType(Station place) => _missing is not null ? _outputType : place.Items[place.Head].Type;
+
+    // The processing time is drawn when processing starts, after any setup.
+    private void StartProcessing(Station place, int type, double now)
+    {
+        place.SettingUp = false;
+        place.StartedAt = now;
+        if (_timeSlot >= 0)
+        {
+            var drawn = _timesByType is not null && _timesByType.TryGetValue(type, out var time)
+                ? DistributionSampler.Sample(time, ref _service)
+                : _constantTime ?? DistributionSampler.Sample(_processingTime, ref _service);
+            place.CompletionAt = Run.AfterDelay(drawn * TimeEntity(place).Attribute(_timeSlot));
+        }
+        else if (_timesByType is not null && _timesByType.TryGetValue(type, out var typeTime))
+            place.CompletionAt = Run.AfterSampledDelay(typeTime, ref _service);
+        else
+            place.CompletionAt = _constantTime is { } constant ? Run.AfterDelay(constant) : Run.AfterSampledDelay(_processingTime, ref _service);
+        place.WorkDuration = place.CompletionAt - now;
+        Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+    }
+
+    /// <summary>The entity whose attribute sets the time: the oldest part of an assembly, otherwise the first.</summary>
+    private FlowEntity TimeEntity(Station place)
+    {
+        if (_missing is null) return place.Items[place.Head];
+        var oldest = 0;
+        for (var i = 1; i < place.Count; i++)
+            if (place.Items[i].CreatedAt < place.Items[oldest].CreatedAt) oldest = i;
+        return place.Items[oldest];
+    }
+
+    /// <summary>Progress of the work under way in each place that is working.</summary>
+    internal IEnumerable<WorkMotion> Motion()
+    {
+        var stopped = Stopped;
+        for (var i = 0; i < _stations.Length; i++)
+        {
+            var place = _stations[i];
+            if (!place.Working || place.WaitingOperators || place.WorkDuration <= 0) continue;
+            var remaining = stopped ? place.RemainingWork : place.CompletionAt - Run.Now;
+            yield return new WorkMotion(Id, Math.Clamp(1 - remaining / place.WorkDuration, 0, 1), place.SettingUp, i);
+        }
+    }
+
+    private void OnCompletion(Station place)
+    {
+        // The calendar cannot cancel: a completion planned before a stop arrives stale.
+        var now = Run.Now;
+        if (Stopped || !place.Working || place.WaitingOperators || now < place.CompletionAt) return;
+        if (place.SettingUp)
+        {
+            _setupTime += now - place.StartedAt;
+            place.SettingUp = false;
+            place.SetupPending = false;
+            if (place.HoldingOperators && _operatorUse!.Mode == OperatorMode.Setup) ReleaseOperators(place);
+            BeginStretch(place, now);
+            return;
+        }
+        _busyTime += now - place.StartedAt;
+        if (place.HoldingOperators) ReleaseOperators(place);
+        if (_missing is not null) Assemble(place);
+        else if (_splitCount > 0) SplitEntity(place);
+        place.Working = false;
+        place.Releasing = true;
+        _finished.Enqueue(place);
+        _batchCount++;
         IsBlocked = true;
         Run.RequestTransfer(this);
         Run.DrainTransfers();
     }
 
+    // The parts become one product that inherits from the oldest part (first received on ties).
+    private void Assemble(Station place)
+    {
+        var items = place.Items;
+        var oldest = 0;
+        for (var i = 1; i < place.Count; i++)
+            if (items[i].CreatedAt < items[oldest].CreatedAt) oldest = i;
+        var product = Run.CreateDerived(items[oldest], _outputType);
+        for (var i = 0; i < place.Count; i++)
+        {
+            Run.RecordConsumed(items[i]);
+            items[i] = default;
+        }
+        items[0] = product with { PreferredDestination = Routing.Preselect(product) };
+        _content += 1 - place.Count;
+        place.Head = 0;
+        place.Count = 1;
+        _partCounts!.CopyTo(_missing!, 0);
+    }
+
+    // One entity becomes _splitCount: the original and copies, or new entities of _splitType.
+    private void SplitEntity(Station place)
+    {
+        var original = place.Items[place.Head];
+        var first = 0;
+        if (_splitType == 0) first = 1;
+        else Run.RecordConsumed(original);
+        for (var i = first; i < _splitCount; i++)
+        {
+            var piece = Run.CreateDerived(original, _splitType == 0 ? original.Type : _splitType);
+            place.Items[i] = piece with { PreferredDestination = Routing.Preselect(piece) };
+        }
+        _content += _splitCount - place.Count;
+        place.Head = 0;
+        place.Count = _splitCount;
+    }
+
+    private void OnFailure(Simulation _)
+    {
+        var now = Run.Now;
+        _failureCount++;
+        var stopped = Stopped;
+        _down.Set(now, true);
+        if (!stopped) Halt(now);
+        Run.Calendar.Schedule(Run.AfterSampledDelay(_breakdowns!.RepairTime, ref _repairs), _repair);
+    }
+
+    private void OnRepair(Simulation _)
+    {
+        var now = Run.Now;
+        _down.Set(now, false);
+        if (!Stopped) Resume(now);
+        if (Open) Reopen(now);
+        ScheduleNextFailure();
+        Run.DrainTransfers();
+    }
+
+    private void ScheduleNextFailure() =>
+        Run.Calendar.Schedule(Run.AfterSampledDelay(_breakdowns!.TimeBetweenFailures, ref _failures), _failure);
+
+    /// <summary>Freezes the work under way: places waiting for operators withdraw and ask again afterwards.</summary>
+    private void Halt(double now)
+    {
+        IsBlocked = false; // nothing leaves a stopped machine
+        if (_waitingStations > 0) _operatorWait.Set(now, false);
+        List<IOperatorClient>? withdrawn = null;
+        foreach (var place in _stations)
+        {
+            if (place.WaitingOperators) (withdrawn ??= []).Add(place);
+            else if (place.Working)
+            {
+                // Borrowed operators stay with the machine while it is stopped.
+                if (place.SettingUp) _setupTime += now - place.StartedAt;
+                else _busyTime += now - place.StartedAt;
+                place.RemainingWork = place.CompletionAt - now;
+            }
+        }
+        if (withdrawn is not null) _pool!.Cancel(withdrawn);
+        UpdateIdle(now);
+        _collecting.Set(now, false);
+    }
+
+    /// <summary>The frozen work goes on with what was left; finished entities may leave again.</summary>
+    private void Resume(double now)
+    {
+        foreach (var place in _stations)
+        {
+            if (place.WaitingOperators)
+            {
+                place.WaitingOperators = false;
+                _waitingStations--;
+                BeginStretch(place, now);
+            }
+            else if (place.Working)
+            {
+                // Never earlier than the original plan, so a stale completion event cannot finish it
+                // (rounding could otherwise move it backwards).
+                place.StartedAt = now;
+                place.CompletionAt = Math.Max(place.CompletionAt, Run.AfterDelay(place.RemainingWork));
+                Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+            }
+        }
+        if (_finished.Count == 0) return;
+        IsBlocked = true;
+        Run.RequestTransfer(this);
+    }
+
+    /// <summary>The machine takes entities and starts work again: a batch whose wait ran out starts now.</summary>
+    private void Reopen(double now)
+    {
+        if (IsCollecting)
+        {
+            _collecting.Set(now, true);
+            if (_maxWait is not null && now >= _deadlineAt) StartBatch(Single, now);
+        }
+        UpdateIdle(now);
+        NotifyUpstream();
+    }
+
+    private void UpdateIdle(double now) => _idle.Set(now, _content == 0 && Open);
+
+    private void OnShiftEnd(Simulation _)
+    {
+        var now = Run.Now;
+        _offShift.Set(now, true);
+        UpdateIdle(now);
+        _collecting.Set(now, false);
+        if (_shifts!.AtEnd == ShiftEnd.Pause) Run.Calendar.Schedule(now, _freeze, FreezePriority);
+        if (++_period == _periods.Length)
+        {
+            _period = 0;
+            _cycle++;
+        }
+        Run.Calendar.Schedule(_cycle * _shifts.Cycle + _periods[_period].Start, _shiftStart, ShiftPriority);
+    }
+
+    private void OnFreeze(Simulation _)
+    {
+        var stopped = Stopped;
+        _paused = true;
+        if (!stopped) Halt(Run.Now);
+        Run.DrainTransfers();
+    }
+
+    private void OnShiftStart(Simulation _)
+    {
+        var now = Run.Now;
+        var stopped = Stopped;
+        _offShift.Set(now, false);
+        _paused = false;
+        if (stopped && !Stopped) Resume(now);
+        if (Open) Reopen(now);
+        ScheduleShiftEnd();
+        Run.DrainTransfers();
+    }
+
+    /// <summary>Plans the end of the current work period; one that runs into the next cycle's first period goes on.</summary>
+    private void ScheduleShiftEnd()
+    {
+        var cycle = _shifts!.Cycle;
+        var last = _periods.Length - 1;
+        if (_periods[0].Start == 0 && _periods[last].End == cycle)
+        {
+            if (last == 0) return; // works the whole cycle
+            if (_period == last)
+            {
+                _period = 0;
+                _cycle++;
+            }
+        }
+        Run.Calendar.Schedule(_cycle * cycle + _periods[_period].End, _shiftEnd, ShiftPriority);
+    }
+
     protected override FlowEntity Remove()
     {
-        var entity = _current!.Value;
-        _current = null;
-        _idle.Set(Run.Now, true);
+        var place = _finished.Peek();
+        var entity = place.Items[place.Head];
+        place.Items[place.Head++] = default;
+        _content--;
+        if (--place.Count == 0)
+        {
+            place.Head = 0;
+            place.Releasing = false;
+            _finished.Dequeue();
+            if (_stations.Length > 1) _free++;
+            UpdateIdle(Run.Now);
+        }
         return entity;
     }
 
     internal override NodeSnapshot Snapshot()
     {
-        var busy = _busyTime + (_processing ? Run.Now - _startedAt : 0);
+        var now = Run.Now;
+        var stopped = Stopped;
+        double busy = _busyTime, setup = _setupTime;
+        bool processing = false, settingUp = false, coming = false;
+        long? current = null;
+        foreach (var place in _stations)
+        {
+            if (current is null && place.Count > 0) current = place.Items[place.Head].Id;
+            coming |= place.OperatorsOnTheWay && place.WaitingOperators;
+            if (stopped || !place.Working || place.WaitingOperators) continue;
+            if (place.SettingUp)
+            {
+                settingUp = true;
+                setup += now - place.StartedAt;
+            }
+            else
+            {
+                processing = true;
+                busy += now - place.StartedAt;
+            }
+        }
+        // Per place, so that busy time over observed time is the utilization.
+        busy /= _stations.Length;
         return base.Snapshot() with
         {
-            CurrentEntityId = _current?.Id,
-            IsProcessing = _processing,
-            IsBlocked = !_processing && _current.HasValue,
+            CurrentEntityId = current,
+            IsProcessing = processing,
+            IsBlocked = _finished.Count > 0 && !stopped,
             BusyTime = busy,
-            IdleTime = _idle.TimeAt(Run.Now),
-            Utilization = Run.Now == 0 ? 0 : busy / Run.Now
+            IdleTime = _idle.TimeAt(now),
+            Utilization = now == 0 ? 0 : busy / now,
+            IsDown = IsDown,
+            DownTime = _down.TimeAt(now),
+            FailureCount = _failureCount,
+            IsSettingUp = settingUp,
+            SetupTime = setup / _stations.Length,
+            SetupCount = _setupCount,
+            IsCollecting = IsCollecting && Open,
+            CollectingTime = _collecting.TimeAt(now),
+            BatchCount = _batchCount,
+            Assembles = _missing is not null,
+            IsWaitingOperator = _waitingStations > 0 && !stopped,
+            IsOperatorComing = coming && !stopped,
+            OperatorWaitTime = _operatorWait.TimeAt(now),
+            IsOffShift = OffShift,
+            OffShiftTime = _offShift.TimeAt(now)
         };
     }
 }

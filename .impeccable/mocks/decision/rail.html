@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box} body{margin:0;width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#172B3A;background:#F3F6F8;font-size:13px}
+.btn{border:1px solid #AABAC5;background:#fff;border-radius:4px;padding:6px 12px;font-size:13px;color:#172B3A}
+.pri{background:#126A58;border-color:#126A58;color:#fff;font-weight:600}
+.lab{font-size:12px;color:#526575;margin:12px 0 4px} .in{border:1px solid #AABAC5;border-radius:3px;padding:6px 8px;background:#fff}
+.num{font-variant-numeric:tabular-nums}
+</style></head><body>
+<div style="position:absolute;left:0;top:0;width:1440px;height:48px;background:#172B3A;color:#fff;display:flex;align-items:center;padding:0 16px;gap:14px">
+<div style="font-weight:600;font-size:15px">Línea de referencia</div><div style="font-size:12px;color:#AFC2CF">Guardado</div><div style="flex:1"></div>
+<span style="font-size:13px;color:#D5E1E8">Abrir</span><span style="font-size:13px;color:#D5E1E8">Guardar</span><span style="font-size:13px;color:#D5E1E8">Deshacer</span>
+<span class="btn pri" style="display:flex;gap:6px;align-items:center"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z" fill="#fff"/></svg>Ejecutar</span></div>
+<div style="position:absolute;left:0;top:48px;width:64px;height:852px;background:#fff;border-right:1px solid #D9E2E8;padding-top:10px">
+<div style="height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg width="22" height="22" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="none" stroke="#126A58" stroke-width="2"/><path d="M6 9h6M9 6v6" stroke="#126A58" stroke-width="2"/></svg><span style="font-size:10px;color:#526575">Entrada</span></div>
+<div style="height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg width="22" height="22" viewBox="0 0 18 18"><rect x="2" y="5" width="14" height="8" rx="1" fill="none" stroke="#735B19" stroke-width="2"/><path d="M7 5v8M11 5v8" stroke="#735B19" stroke-width="1.5"/></svg><span style="font-size:10px;color:#526575">Cola</span></div>
+<div style="height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg width="22" height="22" viewBox="0 0 18 18"><rect x="1" y="6" width="16" height="6" rx="3" fill="none" stroke="#56606B" stroke-width="2"/><circle cx="5" cy="9" r="1.2" fill="#56606B"/><circle cx="13" cy="9" r="1.2" fill="#56606B"/></svg><span style="font-size:10px;color:#526575">Cinta</span></div>
+<div style="height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg width="22" height="22" viewBox="0 0 18 18"><rect x="3" y="3" width="12" height="12" rx="2" fill="none" stroke="#176B91" stroke-width="2"/><circle cx="9" cy="9" r="2.5" fill="#176B91"/></svg><span style="font-size:10px;color:#526575">Máquina</span></div>
+<div style="height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg width="22" height="22" viewBox="0 0 18 18"><path d="M3 4h12l-4 6v5H7v-5z" fill="none" stroke="#654E87" stroke-width="2" stroke-linejoin="round"/></svg><span style="font-size:10px;color:#526575">Salida</span></div>
+<div style="height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><svg width="22" height="22" viewBox="0 0 18 18"><circle cx="9" cy="5.5" r="3" fill="none" stroke="#9A4A2F" stroke-width="2"/><path d="M3 16c0-3.5 2.7-6 6-6s6 2.5 6 6" fill="none" stroke="#9A4A2F" stroke-width="2"/></svg><span style="font-size:10px;color:#526575">Operarios</span></div>
+</div>
+<div style="position:absolute;left:64px;top:48px;width:1076px;height:800px;background:#F8FAFC;overflow:hidden"><svg width="1076" height="800" style="position:absolute;left:0;top:0">
+<defs><pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E4EBF0" stroke-width="1"/></pattern>
+<pattern id="G" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M 160 0 L 0 0 0 160" fill="none" stroke="#CBD7DF" stroke-width="1"/></pattern>
+<marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#526575"/></marker>
+<marker id="t" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M4 0 L4 8" stroke="#176B91" stroke-width="1.4"/></marker></defs>
+<rect x="-80" y="-160" width="1396" height="1120" fill="url(#g)" transform="translate(16,0)" />
+<rect width="1076" height="800" fill="url(#g)"/><rect x="0" y="0" width="1076" height="800" fill="url(#G)" transform="translate(80,0)"/>
+<line x1="144" y1="288" x2="238" y2="288" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="336" y1="288" x2="398" y2="288" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="656" y1="288" x2="718" y2="288" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="800.0" y1="288" x2="894.0" y2="288" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="760.0" y1="394" x2="760.0" y2="344" stroke="#9A4A2F" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="80" y="256" width="64" height="64" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="80" y="256" width="64" height="4" rx="2" fill="#126A58"/>
+<g transform="translate(101.0,279.0) scale(1.2)"><circle cx="9" cy="9" r="6" fill="none" stroke="#126A58" stroke-width="2"/><path d="M6 9h6M9 6v6" stroke="#126A58" stroke-width="2"/></g>
+<text x="80" y="248" font-size="12" font-weight="600" fill="#172B3A">entrada</text>
+<text x="80" y="336" font-size="11" fill="#526575">Entrada · Llegadas cada 5 s</text>
+<rect x="240" y="264.0" width="96" height="48.0" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="240" y="264.0" width="96" height="4" rx="2" fill="#735B19"/>
+<g transform="translate(277.0,279.0) scale(1.2)"><rect x="2" y="5" width="14" height="8" rx="1" fill="none" stroke="#735B19" stroke-width="2"/><path d="M7 5v8M11 5v8" stroke="#735B19" stroke-width="1.5"/></g>
+<text x="240" y="256.0" font-size="12" font-weight="600" fill="#172B3A">cola</text>
+<text x="240" y="328.0" font-size="11" fill="#526575">Cola · Sin límite</text>
+<rect x="400" y="272.0" width="256" height="32" rx="3" fill="#E9EDF0" stroke="#176B91" stroke-width="2.5"/>
+<line x1="416.0" y1="275.0" x2="416.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="432.0" y1="275.0" x2="432.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="448.0" y1="275.0" x2="448.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="464.0" y1="275.0" x2="464.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="480.0" y1="275.0" x2="480.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="496.0" y1="275.0" x2="496.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="512.0" y1="275.0" x2="512.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="528.0" y1="275.0" x2="528.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="544.0" y1="275.0" x2="544.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="560.0" y1="275.0" x2="560.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="576.0" y1="275.0" x2="576.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="592.0" y1="275.0" x2="592.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="608.0" y1="275.0" x2="608.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="624.0" y1="275.0" x2="624.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="640.0" y1="275.0" x2="640.0" y2="301.0" stroke="#B7C2CA" stroke-width="1"/>
+<text x="400" y="264.0" font-size="12" font-weight="600" fill="#172B3A">cinta_1</text>
+<text x="400" y="320.0" font-size="11" fill="#526575">Cinta · 8 m · 0,5 m/s</text>
+<rect x="720" y="256" width="80.0" height="64" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="720" y="256" width="80.0" height="4" rx="2" fill="#176B91"/>
+<g transform="translate(749.0,279.0) scale(1.2)"><rect x="3" y="3" width="12" height="12" rx="2" fill="none" stroke="#176B91" stroke-width="2"/><circle cx="9" cy="9" r="2.5" fill="#176B91"/></g>
+<text x="720" y="248" font-size="12" font-weight="600" fill="#172B3A">maquina</text>
+<text x="720" y="336" font-size="11" fill="#526575">Máquina · 6 s por pieza</text>
+<rect x="896.0" y="256" width="64" height="64" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="896.0" y="256" width="64" height="4" rx="2" fill="#654E87"/>
+<g transform="translate(917.0,279.0) scale(1.2)"><path d="M3 4h12l-4 6v5H7v-5z" fill="none" stroke="#654E87" stroke-width="2" stroke-linejoin="round"/></g>
+<text x="896.0" y="248" font-size="12" font-weight="600" fill="#172B3A">salida</text>
+<text x="896.0" y="336" font-size="11" fill="#526575">Salida</text>
+<rect x="704.0" y="416" width="112.0" height="48.0" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="704.0" y="416" width="112.0" height="4" rx="2" fill="#9A4A2F"/>
+<g transform="translate(749.0,431.0) scale(1.2)"><circle cx="9" cy="5.5" r="3" fill="none" stroke="#9A4A2F" stroke-width="2"/><path d="M3 16c0-3.5 2.7-6 6-6s6 2.5 6 6" fill="none" stroke="#9A4A2F" stroke-width="2"/></g>
+<text x="704.0" y="408" font-size="12" font-weight="600" fill="#172B3A">operarios</text>
+<text x="704.0" y="480.0" font-size="11" fill="#526575">Operarios · 1 operario</text>
+<line x1="400" y1="246.0" x2="656" y2="246.0" stroke="#176B91" stroke-width="1.2" marker-start="url(#t)" marker-end="url(#t)"/>
+<rect x="502" y="237.0" width="52" height="18" rx="9" fill="#176B91"/><text x="528" y="250.0" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">8,0 m</text>
+<line x1="336" y1="361.2" x2="400" y2="361.2" stroke="#176B91" stroke-width="1.2" marker-start="url(#t)" marker-end="url(#t)"/><text x="368" y="376.2" font-size="11" fill="#176B91" text-anchor="middle">2,0 m</text>
+<line x1="656" y1="361.2" x2="720" y2="361.2" stroke="#176B91" stroke-width="1.2" marker-start="url(#t)" marker-end="url(#t)"/><text x="688" y="376.2" font-size="11" fill="#176B91" text-anchor="middle">2,0 m</text>
+</svg><div style="position:absolute;left:0;top:0;width:1076px;height:22px;background:#fff;border-bottom:1px solid #D9E2E8"><svg width="1076" height="22">
+<line x1="80" y1="8" x2="80" y2="22" stroke="#526575"/><text x="83" y="14" font-size="10" fill="#526575">0 m</text>
+<line x1="112" y1="17" x2="112" y2="22" stroke="#8FA3B1"/>
+<line x1="144" y1="17" x2="144" y2="22" stroke="#8FA3B1"/>
+<line x1="176" y1="17" x2="176" y2="22" stroke="#8FA3B1"/>
+<line x1="208" y1="17" x2="208" y2="22" stroke="#8FA3B1"/>
+<line x1="240" y1="8" x2="240" y2="22" stroke="#526575"/><text x="243" y="14" font-size="10" fill="#526575">5 m</text>
+<line x1="272" y1="17" x2="272" y2="22" stroke="#8FA3B1"/>
+<line x1="304" y1="17" x2="304" y2="22" stroke="#8FA3B1"/>
+<line x1="336" y1="17" x2="336" y2="22" stroke="#8FA3B1"/>
+<line x1="368" y1="17" x2="368" y2="22" stroke="#8FA3B1"/>
+<line x1="400" y1="8" x2="400" y2="22" stroke="#526575"/><text x="403" y="14" font-size="10" fill="#526575">10 m</text>
+<line x1="432" y1="17" x2="432" y2="22" stroke="#8FA3B1"/>
+<line x1="464" y1="17" x2="464" y2="22" stroke="#8FA3B1"/>
+<line x1="496" y1="17" x2="496" y2="22" stroke="#8FA3B1"/>
+<line x1="528" y1="17" x2="528" y2="22" stroke="#8FA3B1"/>
+<line x1="560" y1="8" x2="560" y2="22" stroke="#526575"/><text x="563" y="14" font-size="10" fill="#526575">15 m</text>
+<line x1="592" y1="17" x2="592" y2="22" stroke="#8FA3B1"/>
+<line x1="624" y1="17" x2="624" y2="22" stroke="#8FA3B1"/>
+<line x1="656" y1="17" x2="656" y2="22" stroke="#8FA3B1"/>
+<line x1="688" y1="17" x2="688" y2="22" stroke="#8FA3B1"/>
+<line x1="720" y1="8" x2="720" y2="22" stroke="#526575"/><text x="723" y="14" font-size="10" fill="#526575">20 m</text>
+<line x1="752" y1="17" x2="752" y2="22" stroke="#8FA3B1"/>
+<line x1="784" y1="17" x2="784" y2="22" stroke="#8FA3B1"/>
+<line x1="816" y1="17" x2="816" y2="22" stroke="#8FA3B1"/>
+<line x1="848" y1="17" x2="848" y2="22" stroke="#8FA3B1"/>
+<line x1="880" y1="8" x2="880" y2="22" stroke="#526575"/><text x="883" y="14" font-size="10" fill="#526575">25 m</text>
+<line x1="912" y1="17" x2="912" y2="22" stroke="#8FA3B1"/>
+<line x1="944" y1="17" x2="944" y2="22" stroke="#8FA3B1"/>
+<line x1="976" y1="17" x2="976" y2="22" stroke="#8FA3B1"/>
+<line x1="1008" y1="17" x2="1008" y2="22" stroke="#8FA3B1"/>
+<line x1="1040" y1="8" x2="1040" y2="22" stroke="#526575"/><text x="1043" y="14" font-size="10" fill="#526575">30 m</text>
+<line x1="1072" y1="17" x2="1072" y2="22" stroke="#8FA3B1"/>
+</svg></div>
+<div style="position:absolute;left:0;top:0;width:22px;height:800px;background:#fff;border-right:1px solid #D9E2E8"><svg width="22" height="800">
+<line x1="8" y1="160" x2="22" y2="160" stroke="#526575"/><text x="2" y="171" font-size="9" fill="#526575">0</text>
+<line x1="17" y1="192" x2="22" y2="192" stroke="#8FA3B1"/>
+<line x1="17" y1="224" x2="22" y2="224" stroke="#8FA3B1"/>
+<line x1="17" y1="256" x2="22" y2="256" stroke="#8FA3B1"/>
+<line x1="17" y1="288" x2="22" y2="288" stroke="#8FA3B1"/>
+<line x1="8" y1="320" x2="22" y2="320" stroke="#526575"/><text x="2" y="331" font-size="9" fill="#526575">5</text>
+<line x1="17" y1="352" x2="22" y2="352" stroke="#8FA3B1"/>
+<line x1="17" y1="384" x2="22" y2="384" stroke="#8FA3B1"/>
+<line x1="17" y1="416" x2="22" y2="416" stroke="#8FA3B1"/>
+<line x1="17" y1="448" x2="22" y2="448" stroke="#8FA3B1"/>
+<line x1="8" y1="480" x2="22" y2="480" stroke="#526575"/><text x="2" y="491" font-size="9" fill="#526575">10</text>
+<line x1="17" y1="512" x2="22" y2="512" stroke="#8FA3B1"/>
+<line x1="17" y1="544" x2="22" y2="544" stroke="#8FA3B1"/>
+<line x1="17" y1="576" x2="22" y2="576" stroke="#8FA3B1"/>
+<line x1="17" y1="608" x2="22" y2="608" stroke="#8FA3B1"/>
+<line x1="8" y1="640" x2="22" y2="640" stroke="#526575"/><text x="2" y="651" font-size="9" fill="#526575">15</text>
+<line x1="17" y1="672" x2="22" y2="672" stroke="#8FA3B1"/>
+<line x1="17" y1="704" x2="22" y2="704" stroke="#8FA3B1"/>
+<line x1="17" y1="736" x2="22" y2="736" stroke="#8FA3B1"/>
+<line x1="17" y1="768" x2="22" y2="768" stroke="#8FA3B1"/>
+</svg></div><div style="position:absolute;left:0;top:0;width:22px;height:22px;background:#fff;border-right:1px solid #D9E2E8;border-bottom:1px solid #D9E2E8"></div><div style="position:absolute;right:14px;bottom:14px;background:rgba(255,255,255,.92);border:1px solid #D9E2E8;border-radius:4px;padding:6px 10px;font-size:11px;color:#526575;display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:160px;height:6px;border:1px solid #172B3A;border-top:none"></span>5 m · zoom 100 %</div></div>
+<div style="position:absolute;left:1140px;top:48px;width:300px;height:800px;background:#fff;border-left:1px solid #D9E2E8;padding:16px 18px;">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:18px;font-weight:600">cinta_1</div><div style="font-size:12px;color:#526575">Cinta</div></div>
+<div class="lab">Largo (m)</div><div class="in num">8</div>
+<div class="lab">Velocidad (m/s)</div><div class="in num">0,5</div>
+<div class="lab">Espacio entre piezas (m)</div><div class="in num">1</div>
+<div style="margin-top:12px;font-weight:600">Recorrido 16 s · caben 9 piezas</div>
+<div class="lab">Envía a</div><div class="in">maquina</div>
+<div class="lab">Posición</div><div style="display:flex;gap:8px"><div class="in num" style="flex:1">X 10,0 m</div><div class="in num" style="flex:1">Y 3,5 m</div></div>
+</div>
+<div style="position:absolute;left:64px;top:848px;width:1376px;height:52px;background:#fff;border-top:1px solid #D9E2E8;display:flex;align-items:center;padding:0 18px;gap:34px">
+<div><div style="font-size:11px;color:#526575">Salidas</div><div class="num" style="font-size:16px;font-weight:600">164</div></div>
+<div><div style="font-size:11px;color:#526575">En el sistema</div><div class="num" style="font-size:16px;font-weight:600">30</div></div>
+<div><div style="font-size:11px;color:#526575">Permanencia media</div><div class="num" style="font-size:16px;font-weight:600">84,8 s</div></div>
+<div><div style="font-size:11px;color:#526575">Espera media</div><div class="num" style="font-size:16px;font-weight:600">34,6 s</div></div>
+<div><div style="font-size:11px;color:#526575">maquina</div><div class="num" style="font-size:16px;font-weight:600">98,4 %</div></div>
+<div><div style="font-size:11px;color:#526575">cinta_1</div><div class="num" style="font-size:16px;font-weight:600">Llena</div></div>
+<div style="flex:1"></div><span style="font-size:12px;color:#526575">Simulado 1.003 s</span><span class="btn">Ver resultados</span></div></body></html>

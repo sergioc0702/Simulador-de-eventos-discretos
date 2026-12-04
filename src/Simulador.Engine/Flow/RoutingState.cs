@@ -1,17 +1,39 @@
+using Simulador.Engine.Randomness;
 using Simulador.Model;
 
 namespace Simulador.Engine.Flow;
 
-internal sealed class RoutingState(RoutingDefinition definition, NodeState[] targets, int seed)
+internal sealed class RoutingState(string nodeId, RoutingDefinition definition, NodeState[] targets, ulong seed, Func<string, int> attributeSlot)
 {
-    private readonly Random? _random = definition.Rule == RoutingRule.Weighted ? new Random(seed) : null;
+    // By-attribute routing: each route's condition with the slot it reads (slot −1 for the route without one).
+    private readonly (AttributeCondition? Condition, int Slot)[]? _conditions = definition.Rule == RoutingRule.ByAttribute
+        ? definition.Routes.Select(route => (route.Condition, route.Condition is { } condition ? attributeSlot(condition.Attribute) : -1)).ToArray()
+        : null;
+    // By-type routing: route index per entity type, and the route for every other type (or -1).
+    private readonly Dictionary<int, int>? _byType = definition.Rule == RoutingRule.ByType
+        ? definition.Routes.Select((route, index) => (route.Type, index)).Where(pair => pair.Type is not null)
+            .ToDictionary(pair => pair.Type!.Value, pair => pair.index)
+        : null;
+    private readonly int _otherTypes = definition.Routes.Select((route, index) => (route.Type, index))
+        .Where(pair => definition.Rule == RoutingRule.ByType && pair.Type is null).Select(pair => pair.index).DefaultIfEmpty(-1).First();
+    // Only weighted routing draws numbers; the field is mutated in place (never copied).
+    private readonly bool _weighted = definition.Rule == RoutingRule.Weighted;
+    private RandomStream _random = new(seed);
     private readonly double _totalWeight = definition.Routes.Sum(route => route.Weight);
     private int _next;
 
-    // Pin weighted choices to entities so priority-queue reorders cannot change a blocked choice.
-    internal int Preselect()
+    // Pin weighted and by-type choices to entities so priority-queue reorders cannot change a blocked choice.
+    internal int Preselect(FlowEntity entity)
     {
-        if (_random is null) return -1;
+        if (_conditions is not null) return ByAttribute(entity);
+        if (_byType is not null)
+        {
+            if (_byType.TryGetValue(entity.Type, out var index)) return index;
+            if (_otherTypes >= 0) return _otherTypes;
+            throw new InvalidOperationException(
+                $"La entidad de tipo {entity.Type} llegó a '{nodeId}', que no tiene una ruta para ese tipo ni una ruta para los demás tipos.");
+        }
+        if (!_weighted) return -1;
         var value = _random.NextDouble() * _totalWeight;
         var cumulative = 0d;
         var lastPositive = -1;
@@ -28,23 +50,38 @@ internal sealed class RoutingState(RoutingDefinition definition, NodeState[] tar
 
     internal int Select(FlowEntity entity)
     {
-        if (definition.Rule == RoutingRule.Fixed) return targets[0].CanReceive ? 0 : -1;
-        if (definition.Rule == RoutingRule.Weighted)
-            return targets[entity.PreferredDestination].CanReceive ? entity.PreferredDestination : -1;
+        if (definition.Rule == RoutingRule.Fixed) return targets[0].Accepts(entity) ? 0 : -1;
+        if (definition.Rule is RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute)
+            return targets[entity.PreferredDestination].Accepts(entity) ? entity.PreferredDestination : -1;
         if (definition.Rule == RoutingRule.RoundRobin)
         {
             for (var offset = 0; offset < targets.Length; offset++)
             {
                 var index = (_next + offset) % targets.Length;
-                if (targets[index].CanReceive) return index;
+                if (targets[index].Accepts(entity)) return index;
             }
             return -1;
         }
         var selected = -1;
         for (var i = 0; i < targets.Length; i++)
-            if (targets[i].CanReceive && (selected < 0 || targets[i].Content < targets[selected].Content))
+            if (targets[i].Accepts(entity) && (selected < 0 || targets[i].Content < targets[selected].Content))
                 selected = i;
         return selected;
+    }
+
+    /// <summary>The first route whose condition holds, or the route without one.</summary>
+    private int ByAttribute(in FlowEntity entity)
+    {
+        var otherwise = -1;
+        for (var i = 0; i < _conditions!.Length; i++)
+        {
+            var (condition, slot) = _conditions[i];
+            if (condition is null) otherwise = i;
+            else if (condition.Holds(entity.Attribute(slot))) return i;
+        }
+        if (otherwise >= 0) return otherwise;
+        throw new InvalidOperationException(
+            $"La entidad {entity.Id} (tipo {entity.Type}) llegó a '{nodeId}' y no cumple ninguna condición de sus conexiones, y no hay una conexión para «en otro caso».");
     }
 
     internal NodeState Target(int index) => targets[index];

@@ -10,11 +10,27 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     private StateDuration _empty = new(initiallyActive: true);
     private StateDuration _full;
     private StateDuration _blocked;
+    private StateDuration _transportWait;
+    private TransportTrip? _pendingTrip;
     protected NetworkRun Run { get; } = run;
+    /// <summary>Assembly and retyping split machines choose the route of what they make, not of what arrives.</summary>
+    private protected bool ChoosesRouteOnRelease { get; init; }
     internal string Id => definition.Id;
     internal RoutingState Routing { get; set; } = null!;
     internal List<NodeState> Incoming { get; } = new();
     internal bool QueuedForTransfer { get; set; }
+    /// <summary>Places promised to entities on their way here with a transporter; they count as occupied.</summary>
+    internal int Reserved { get; private set; }
+    /// <summary>The transport requested for this element's front entity, until a vehicle loads it.</summary>
+    internal TransportTrip? PendingTrip
+    {
+        get => _pendingTrip;
+        set { _pendingTrip = value; _transportWait.Set(Run.Now, value is not null); }
+    }
+    /// <summary>The group that carries what this element sends, or null.</summary>
+    internal TransporterPoolState? Transporter { get; set; }
+    internal virtual void Reserve(in FlowEntity entity) => Reserved++;
+    internal virtual void Unreserve(in FlowEntity entity) => Reserved--;
     internal bool IsBlocked
     {
         get => _blocked.IsActive;
@@ -26,22 +42,52 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     protected long? LastDepartedEntityId { get; private set; }
     internal abstract int Content { get; }
     internal abstract bool CanReceive { get; }
+    /// <summary>Whether this node takes <paramref name="entity"/> now; assembly machines also check the recipe.</summary>
+    internal virtual bool Accepts(in FlowEntity entity) => CanReceive;
     protected virtual bool IsFull => false;
     internal abstract FlowEntity? Peek();
     protected abstract void Store(FlowEntity entity);
     protected abstract FlowEntity Remove();
 
-    internal void Accept(FlowEntity entity)
+    /// <param name="from">The element that sends it (the origin of a vehicle's trip); synchronize blocks need it.</param>
+    internal void Accept(FlowEntity entity, NodeState? from = null)
     {
         ReceivedCount++;
         LastReceivedEntityId = entity.Id;
-        Store(entity with { PreferredDestination = Routing.Preselect() });
+        Store(ChoosesRouteOnRelease ? entity : entity with { PreferredDestination = Routing.Preselect(entity) }, from);
         ObserveContent();
     }
 
-    internal FlowEntity Take()
+    protected virtual void Store(FlowEntity entity, NodeState? from) => Store(entity);
+
+    /// <summary>
+    /// Whether the front entity, whose destination has room, may leave now. Logic blocks check their
+    /// condition here and commit to it: a true answer is always followed by the transfer (or the transport request).
+    /// </summary>
+    internal virtual bool MayRelease(in FlowEntity entity) => true;
+
+    /// <summary>The front entity has no room ahead.</summary>
+    internal virtual void OnBlocked() { }
+
+    /// <summary>Logic blocks: the front entity waits for its condition, free units or its partners.</summary>
+    protected virtual bool WaitsCondition => false;
+
+    /// <summary>Wait blocks that watch this element's content.</summary>
+    internal List<NodeState>? Watchers { get; set; }
+
+    internal FlowEntity Take() => Departed(Remove());
+
+    /// <summary>Whether <paramref name="entity"/> can leave now; elements that may reorder override this.</summary>
+    internal virtual bool CanRelease(in FlowEntity entity) => Peek()?.Id == entity.Id;
+
+    /// <summary>Removes the entity a transporter was called for, even if another one is now at the front.</summary>
+    internal FlowEntity TakeReserved(in FlowEntity entity) => Peek()?.Id == entity.Id ? Take() : Departed(RemoveSpecific(entity));
+
+    protected virtual FlowEntity RemoveSpecific(in FlowEntity entity) =>
+        throw new InvalidOperationException($"'{Id}' cannot release entity {entity.Id} out of order.");
+
+    private FlowEntity Departed(FlowEntity entity)
     {
-        var entity = Remove();
         ObserveContent();
         DepartedCount++;
         LastDepartedEntityId = entity.Id;
@@ -52,17 +98,26 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal virtual void AfterTransfer()
     {
         if (Peek().HasValue) Run.RequestTransfer(this);
+        NotifyUpstream();
+    }
+
+    /// <summary>Asks the nodes that feed this one to try a transfer, e.g. after space frees up.</summary>
+    protected void NotifyUpstream()
+    {
         // Rotate notifications at a shared destination rather than always privileging declaration order.
         for (var offset = 0; offset < Incoming.Count; offset++)
             Run.RequestTransfer(Incoming[(_nextUpstream + offset) % Incoming.Count]);
         if (Incoming.Count > 1) _nextUpstream = (_nextUpstream + 1) % Incoming.Count;
+        Run.NotifyDeliveries();
     }
 
-    private void ObserveContent()
+    protected void ObserveContent()
     {
         _content.Set(Run.Now, Content);
         _empty.Set(Run.Now, Content == 0);
         _full.Set(Run.Now, IsFull);
+        if (Watchers is not null)
+            foreach (var watcher in Watchers) Run.RequestTransfer(watcher);
     }
 
     internal virtual NodeSnapshot Snapshot() => new(Id, kind, Content, false, IsBlocked,
@@ -72,6 +127,10 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
         MaxContent = (int)_content.Maximum,
         EmptyTime = _empty.TimeAt(Run.Now),
         FullTime = _full.TimeAt(Run.Now),
-        BlockedTime = _blocked.TimeAt(Run.Now)
+        IsFull = IsFull,
+        BlockedTime = _blocked.TimeAt(Run.Now),
+        IsWaitingTransport = _pendingTrip is not null,
+        IsWaitingCondition = WaitsCondition,
+        TransportWaitTime = _transportWait.TimeAt(Run.Now)
     };
 }

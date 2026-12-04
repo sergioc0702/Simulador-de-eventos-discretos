@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Simulador.Application;
+using Simulador.Infrastructure.Projects;
 
 namespace Simulador.Desktop;
 
@@ -13,8 +15,10 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         try
         {
-            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" ? e.Args[1] : null;
-            var window = new MainWindow { CaptureMode = capture is not null };
+            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-logic" or "--capture-logic-build" or "--capture-3d" or "--capture-3d-large" ? e.Args[1] : null;
+            // Composition root: the only place that chooses concrete infrastructure.
+            var projects = new ProjectService(new JsonProjectStore());
+            var window = new MainWindow(projects) { CaptureMode = capture is not null };
             if (capture is null)
             {
                 window.Width = Math.Max(1000, Math.Min(1360, SystemParameters.WorkArea.Width - 48));
@@ -30,6 +34,31 @@ public partial class App : System.Windows.Application
                     {
                         if (e.Args[0] == "--capture-result") await window.PrepareCaptureAsync();
                         if (e.Args[0] is "--capture-group" or "--capture-compact") await window.PrepareGroupCaptureAsync();
+                        if (e.Args[0] == "--capture-types") await window.PrepareTypesCaptureAsync();
+                        if (e.Args[0] == "--capture-breakdowns") await window.PrepareBreakdownsCaptureAsync();
+                        if (e.Args[0] == "--capture-setup") await window.PrepareSetupCaptureAsync();
+                        if (e.Args[0] == "--capture-batch") await window.PrepareBatchCaptureAsync();
+                        if (e.Args[0] == "--capture-assembly") await window.PrepareAssemblyCaptureAsync();
+                        if (e.Args[0] == "--capture-replications") await window.PrepareReplicationsCaptureAsync();
+                        if (e.Args[0] == "--capture-operators") await window.PrepareOperatorsCaptureAsync();
+                        if (e.Args[0] == "--capture-conveyor") await window.PrepareConveyorCaptureAsync();
+                        if (e.Args[0] == "--capture-analyze") await window.PrepareAnalyzeCaptureAsync();
+                        if (e.Args[0] == "--capture-build") await window.PrepareBuildCaptureAsync();
+                        if (e.Args[0] == "--capture-transporters") await window.PrepareTransportersCaptureAsync();
+                        if (e.Args[0] == "--capture-paused") await window.PreparePausedCaptureAsync();
+                        if (e.Args[0] == "--capture-motion") await window.PrepareMotionCaptureAsync();
+                        if (e.Args[0] == "--capture-walking") await window.PrepareWalkingCaptureAsync();
+                        if (e.Args[0] == "--capture-paths") await window.PreparePathsCaptureAsync();
+                        if (e.Args[0] == "--capture-storage") await window.PrepareStorageCaptureAsync();
+                        if (e.Args[0] == "--capture-shifts") await window.PrepareShiftsCaptureAsync();
+                        if (e.Args[0] == "--capture-arrivals") await window.PrepareArrivalsCaptureAsync();
+                        if (e.Args[0] == "--capture-attributes") await window.PrepareAttributesCaptureAsync();
+                        if (e.Args[0] == "--capture-series") await window.PrepareSeriesCaptureAsync();
+                        if (e.Args[0] == "--capture-scenarios") await window.PrepareScenariosCaptureAsync();
+                        if (e.Args[0] == "--capture-logic") await window.PrepareLogicCaptureAsync();
+                        if (e.Args[0] == "--capture-logic-build") await window.PrepareLogicBuildCaptureAsync();
+                        if (e.Args[0] == "--capture-3d") await window.Prepare3DCaptureAsync();
+                        if (e.Args[0] == "--capture-3d-large") await window.PrepareLarge3DCaptureAsync();
                         window.UpdateLayout();
                         var visual = (FrameworkElement)window.Content;
                         var bitmap = new RenderTargetBitmap((int)visual.ActualWidth, (int)visual.ActualHeight, 96, 96, PixelFormats.Pbgra32);

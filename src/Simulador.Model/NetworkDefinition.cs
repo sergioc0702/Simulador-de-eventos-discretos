@@ -5,7 +5,13 @@ namespace Simulador.Model;
 /// <summary>Frozen ordered node collection; all node definitions and routes are immutable.</summary>
 public sealed class NetworkDefinition
 {
+    /// <summary>Distinct attribute names a plant may use.</summary>
+    public const int MaxAttributes = 32;
+    private readonly ReadOnlyCollection<EntityTypeDefinition> _types = Array.AsReadOnly(Array.Empty<EntityTypeDefinition>());
+
     public ReadOnlyCollection<FlowNodeDefinition> Nodes { get; }
+    /// <summary>Names, colours and priorities of entity types; types not listed have none.</summary>
+    public IReadOnlyList<EntityTypeDefinition> Types { get => _types; init => _types = Array.AsReadOnly((value ?? []).ToArray()); }
 
     public NetworkDefinition(params FlowNodeDefinition[] nodes)
     {
@@ -13,8 +19,26 @@ public sealed class NetworkDefinition
         Nodes = Array.AsReadOnly((FlowNodeDefinition[])nodes.Clone());
     }
 
+    /// <summary>
+    /// Attribute names the sources give or the assign blocks change, in ordinal order: the slots of an
+    /// entity's attributes.
+    /// </summary>
+    public IReadOnlyList<string> AttributeNames => Nodes.OfType<SourceNodeDefinition>()
+        .SelectMany(source => source.Source?.Attributes ?? []).Where(attribute => attribute is not null).Select(attribute => attribute.Name)
+        .Concat(Nodes.OfType<AssignNodeDefinition>().SelectMany(assign => assign.Assign?.Changes ?? []).Where(change => change is not null)
+            .Select(change => change.Name))
+        .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+
     public void Validate()
     {
+        foreach (var type in _types)
+        {
+            if (type is null) throw new ArgumentException("Type definitions cannot be null.", nameof(Types));
+            type.Validate();
+        }
+        TypedList.Unique(_types.Select(type => type.Type), nameof(Types));
+        if (_types.GroupBy(type => type.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1) is { } named)
+            throw new ArgumentException($"Two types are called '{named.Key}'.", nameof(Types));
         var byId = new Dictionary<string, FlowNodeDefinition>(StringComparer.Ordinal);
         foreach (var node in Nodes)
         {
@@ -36,22 +60,75 @@ public sealed class NetworkDefinition
                     ArgumentNullException.ThrowIfNull(processor.Processor);
                     processor.Processor.Validate();
                     break;
-                case SinkNodeDefinition:
+                case StorageNodeDefinition storage:
+                    ArgumentNullException.ThrowIfNull(storage.Storage);
+                    storage.Storage.Validate();
+                    break;
+                case ConveyorNodeDefinition conveyor:
+                    ArgumentNullException.ThrowIfNull(conveyor.Conveyor);
+                    conveyor.Conveyor.Validate();
+                    break;
+                case SinkNodeDefinition or WaypointNodeDefinition:
+                    break;
+                case OperatorPoolNodeDefinition pool:
+                    ArgumentNullException.ThrowIfNull(pool.Pool);
+                    pool.Pool.Validate();
+                    break;
+                case TransporterPoolNodeDefinition fleet:
+                    ArgumentNullException.ThrowIfNull(fleet.Fleet);
+                    fleet.Fleet.Validate();
+                    break;
+                case AssignNodeDefinition assign:
+                    ArgumentNullException.ThrowIfNull(assign.Assign);
+                    assign.Assign.Validate();
+                    break;
+                case WaitNodeDefinition wait:
+                    ArgumentNullException.ThrowIfNull(wait.Wait);
+                    wait.Wait.Validate();
+                    break;
+                case ResourceNodeDefinition resource:
+                    ArgumentNullException.ThrowIfNull(resource.Resource);
+                    resource.Resource.Validate();
+                    break;
+                case AcquireNodeDefinition acquire:
+                    ArgumentNullException.ThrowIfNull(acquire.Acquire);
+                    acquire.Acquire.Validate();
+                    break;
+                case ReleaseNodeDefinition release:
+                    ArgumentNullException.ThrowIfNull(release.Release);
+                    break;
+                case SynchronizeNodeDefinition synchronize:
+                    ArgumentNullException.ThrowIfNull(synchronize.Synchronize);
                     break;
                 default:
                     throw new ArgumentException("Unsupported node definition.");
             }
         }
 
+        var attributes = new HashSet<string>(AttributeNames, StringComparer.Ordinal);
+        if (attributes.Count > MaxAttributes)
+            throw new ArgumentException($"A plant uses at most {MaxAttributes} different attributes.");
         foreach (var node in Nodes)
         {
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
-            if (node is SinkNodeDefinition)
+            if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)
+                RequireAttribute(timeAttribute, attributes, $"the machine '{timed.Id}'");
+            if (node is ProcessorNodeDefinition { Processor.Operators: { } use } machine) ValidateOperators(machine, use, byId);
+            ValidateLogic(node, byId, attributes);
+            if (node is WaypointNodeDefinition)
             {
-                if (routing.Routes.Count != 0) throw new ArgumentException("Sinks cannot have outgoing routes.");
+                ValidateAisles(node, byId);
                 continue;
             }
+            if (node is SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition)
+            {
+                if (routing.Routes.Count != 0 || routing.TransporterId is not null)
+                    throw new ArgumentException($"'{node.Id}' cannot send entities: sinks, operator groups, transporter groups and resources do not.");
+                continue;
+            }
+            if (routing.TransporterId is { } fleetId && (!byId.TryGetValue(fleetId, out var fleetNode) || fleetNode is not TransporterPoolNodeDefinition))
+                throw new ArgumentException($"'{node.Id}' uses a transporter group that does not exist.");
             if (routing.Routes.Count == 0 || (routing.Rule == RoutingRule.Fixed && routing.Routes.Count != 1))
                 throw new ArgumentException("Every non-sink needs routes; fixed routing requires exactly one.");
             var destinations = new HashSet<string>(StringComparer.Ordinal);
@@ -63,6 +140,10 @@ public sealed class NetworkDefinition
                     throw new ArgumentException($"Unknown destination from '{node.Id}'.");
                 if (target is SourceNodeDefinition || target.Id == node.Id || !destinations.Add(target.Id))
                     throw new ArgumentException("Routes cannot target a source, self, or duplicate destination.");
+                if (target is OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition)
+                    throw new ArgumentException($"'{node.Id}' cannot send entities to the group '{target.Id}'.");
+                if (target is WaypointNodeDefinition)
+                    throw new ArgumentException($"'{node.Id}' cannot send entities to the waypoint '{target.Id}'.");
                 if (routing.Rule == RoutingRule.ShortestQueue && target is not QueueNodeDefinition)
                     throw new ArgumentException("Shortest-queue routing requires queue destinations.");
                 if (!double.IsFinite(route.Weight) || route.Weight < 0)
@@ -71,6 +152,118 @@ public sealed class NetworkDefinition
             }
             if (routing.Rule == RoutingRule.Weighted && (!double.IsFinite(weightSum) || weightSum <= 0))
                 throw new ArgumentException("Weighted routing needs a positive finite total weight.");
+            ValidateTypes(node.Id, routing);
+            ValidateConditions(node.Id, routing, attributes);
         }
+    }
+
+    private static void ValidateConditions(string nodeId, RoutingDefinition routing, HashSet<string> attributes)
+    {
+        if (routing.Rule != RoutingRule.ByAttribute)
+        {
+            if (routing.Routes.Any(route => route.Condition is not null))
+                throw new ArgumentException($"Routes from '{nodeId}' only carry a condition with by-attribute routing.");
+            return;
+        }
+        foreach (var condition in routing.Routes.Select(route => route.Condition).OfType<AttributeCondition>())
+        {
+            condition.Validate();
+            RequireAttribute(condition.Attribute, attributes, $"the routes of '{nodeId}'");
+        }
+        if (routing.Routes.Count(route => route.Condition is null) > 1)
+            throw new ArgumentException($"By-attribute routing from '{nodeId}' allows only one route without a condition.");
+    }
+
+    /// <summary>An attribute is read somewhere: some source must give it, so a misspelt name is caught.</summary>
+    private static void RequireAttribute(string name, HashSet<string> attributes, string user)
+    {
+        AttributeAssignment.ValidName(name);
+        if (!attributes.Contains(name))
+            throw new ArgumentException($"The attribute '{name}' used by {user} is not given by any source or assign block.");
+    }
+
+    /// <summary>Elements whose content a wait block may watch: those that hold parts.</summary>
+    public static bool HoldsParts(FlowNodeDefinition node) =>
+        node is not (SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or WaypointNodeDefinition or ResourceNodeDefinition);
+
+    private void ValidateLogic(FlowNodeDefinition node, Dictionary<string, FlowNodeDefinition> byId, HashSet<string> attributes)
+    {
+        ResourceDefinition Resource(string? id, string block) =>
+            id is not null && byId.TryGetValue(id, out var target) && target is ResourceNodeDefinition resource
+                ? resource.Resource
+                : throw new ArgumentException($"The block '{block}' uses a resource that does not exist: '{id}'.");
+        switch (node)
+        {
+            case WaitNodeDefinition { Wait: var wait }:
+                if (wait.Rule == WaitRule.Batch)
+                {
+                    if (wait.WatchedId is not null) throw new ArgumentException($"The wait block '{node.Id}' groups parts and watches no element.");
+                    break;
+                }
+                if (wait.WatchedId is null || !byId.TryGetValue(wait.WatchedId, out var watched))
+                    throw new ArgumentException($"The wait block '{node.Id}' watches an element that does not exist: '{wait.WatchedId}'.");
+                if (watched.Id == node.Id || !HoldsParts(watched))
+                    throw new ArgumentException($"The wait block '{node.Id}' must watch another element that holds parts, not '{watched.Id}'.");
+                break;
+            case AcquireNodeDefinition { Acquire: var acquire }:
+                var units = Resource(acquire.ResourceId, node.Id).Count;
+                if (acquire.Units < 1 || acquire.Units > units)
+                    throw new ArgumentOutOfRangeException(nameof(acquire.Units), acquire.Units,
+                        $"The block '{node.Id}' must take between 1 and {units} units of '{acquire.ResourceId}'.");
+                if (node.Routing.TransporterId is not null)
+                    throw new ArgumentException($"The block '{node.Id}' takes resources and cannot send with transporters: put a queue after it.");
+                break;
+            case ReleaseNodeDefinition { Release: var release }:
+                Resource(release.ResourceId, node.Id);
+                break;
+            case SynchronizeNodeDefinition { Synchronize: var synchronize }:
+                var inputs = Nodes.Count(other => other is not WaypointNodeDefinition && other.Routing.Routes.Any(route => route?.TargetId == node.Id));
+                if (inputs < 2) throw new ArgumentException($"The synchronize block '{node.Id}' needs at least two inputs.");
+                if (synchronize.MatchAttribute is { } match) RequireAttribute(match, attributes, $"the synchronize block '{node.Id}'");
+                break;
+        }
+    }
+
+    /// <summary>A waypoint's routes are aisles to other waypoints, each once.</summary>
+    private static void ValidateAisles(FlowNodeDefinition waypoint, Dictionary<string, FlowNodeDefinition> byId)
+    {
+        if (waypoint.Routing.TransporterId is not null) throw new ArgumentException($"The waypoint '{waypoint.Id}' cannot use transporters.");
+        var joined = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var route in waypoint.Routing.Routes)
+        {
+            ArgumentNullException.ThrowIfNull(route);
+            if (route.TargetId is null || !byId.TryGetValue(route.TargetId, out var target) || target is not WaypointNodeDefinition)
+                throw new ArgumentException($"The aisles of '{waypoint.Id}' must join other waypoints.");
+            if (route.Condition is not null) throw new ArgumentException($"The aisles of '{waypoint.Id}' cannot carry conditions.");
+            if (target.Id == waypoint.Id || !joined.Add(target.Id))
+                throw new ArgumentException($"The waypoint '{waypoint.Id}' has an aisle to itself or a repeated one.");
+        }
+    }
+
+    private static void ValidateOperators(ProcessorNodeDefinition machine, OperatorUse use, Dictionary<string, FlowNodeDefinition> byId)
+    {
+        if (use.PoolId is null || !byId.TryGetValue(use.PoolId, out var target) || target is not OperatorPoolNodeDefinition pool)
+            throw new ArgumentException($"Machine '{machine.Id}' uses an operator group that does not exist.");
+        if (use.Count < 1 || use.Count > pool.Pool.Count)
+            throw new ArgumentOutOfRangeException(nameof(use.Count), use.Count,
+                $"Machine '{machine.Id}' must ask for between 1 and {pool.Pool.Count} operators of '{pool.Id}'.");
+        if (!Enum.IsDefined(use.Mode)) throw new ArgumentOutOfRangeException(nameof(use.Mode));
+        if (use.Mode == OperatorMode.Setup && machine.Processor.Setup is null)
+            throw new ArgumentException($"Machine '{machine.Id}' uses operators only for setup but never prepares.");
+    }
+
+    private static void ValidateTypes(string nodeId, RoutingDefinition routing)
+    {
+        if (routing.Rule != RoutingRule.ByType)
+        {
+            if (routing.Routes.Any(route => route.Type is not null))
+                throw new ArgumentException($"Routes from '{nodeId}' only carry a type with by-type routing.");
+            return;
+        }
+        var typed = routing.Routes.Where(route => route.Type is not null).Select(route => route.Type!.Value).ToArray();
+        foreach (var type in typed) TypedList.ValidType(type, nameof(RouteDefinition.Type));
+        TypedList.Unique(typed, nameof(RouteDefinition.Type));
+        if (routing.Routes.Count - typed.Length > 1)
+            throw new ArgumentException($"By-type routing from '{nodeId}' allows only one route for every other type.");
     }
 }

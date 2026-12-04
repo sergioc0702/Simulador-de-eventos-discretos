@@ -9,6 +9,8 @@ internal interface IWindowDialogs
     string? Open();
     string? Save(string? currentPath);
     SaveChoice Unsaved();
+    /// <summary>Where to export the results: the tables go next to it as «name-elementos.csv» and so on.</summary>
+    string? Export() => null;
 }
 
 internal sealed class WindowDialogs(Window owner) : IWindowDialogs
@@ -22,6 +24,15 @@ internal sealed class WindowDialogs(Window owner) : IWindowDialogs
     public string? Save(string? currentPath)
     {
         var dialog = new SaveFileDialog { Filter = Filter, Title = "Guardar proyecto", DefaultExt = ".sim.json", FileName = currentPath ?? "planta.sim.json", AddExtension = true };
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+    public string? Export()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Tablas CSV (*.csv)|*.csv", Title = "Exportar resultados: un archivo .csv por tabla", DefaultExt = ".csv",
+            FileName = "resultados.csv", AddExtension = true, OverwritePrompt = false
+        };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
     public SaveChoice Unsaved() => MessageBox.Show(owner, "Hay cambios sin guardar. ¿Quieres guardarlos antes de continuar?", "Cambios del proyecto",

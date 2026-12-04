@@ -15,9 +15,130 @@ referencia produce cuatro salidas, permanencia media 4 s y WIP medio 0,4 al hori
 La ruta de Open-Project se interpreta respecto al directorio desde el que se invoca el script.
 
 El proyecto guarda nombre, red, orden de nodos/rutas, tiempos, capacidades, prioridades, pesos,
-semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable; CreateRun crea
+semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable; cada ejecución de ProjectRunner crea
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
-del modelo con la misma versión del motor/runtime, semilla y orden declarado.
+del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
+
+## Formato v5: bloques de lógica
+
+Desde el incremento 29 el escritor genera v5: igual que v4 más seis tipos de nodo. Se leen v1 a v5.
+
+- `kind: "assign"` con `assign: {changes, newType}` y `routing`. `changes` es un array de hasta 100
+  `{name, operation, type, value}`: `operation` `set` o `add`, `type` opcional (solo las piezas de ese
+  tipo) y `value` una distribución v3. `newType` es opcional; sin ninguno queda `"assign": {}`.
+- `kind: "wait"` con `wait: {rule, count, watched, capacity}` y `routing`: `rule` `untilBelow` (con
+  `watched`, el id de otro elemento que guarda piezas) o `batch` (sin `watched`); `count` de 1 a
+  100 000; `capacity` opcional y, con `batch`, al menos `count`.
+- `kind: "resource"` con `resource: {count}` (de 1 a 10 000) y sin `routing`; ninguna ruta lo apunta.
+- `kind: "acquire"` con `acquire: {resource, units, capacity}` y `routing` sin `transporter`: `resource`
+  es el id de un recurso, `units` entre 1 y sus unidades, `capacity` opcional.
+- `kind: "release"` con `release: {resource}` y `routing`.
+- `kind: "synchronize"` con `synchronize: {matchAttribute}` (opcional; si no, `{}`) y `routing`; el
+  bloque necesita al menos dos entradas.
+- Cada bloque lleva solo su campo, y ese campo no se admite en otro tipo de nodo. Los atributos que fija
+  un `assign` cuentan para `condition`, `timeAttribute` y `matchAttribute`.
+
+Ejemplo: `{"id": "tomar", "kind": "acquire", "acquire": {"resource": "tarjetas", "units": 2, "capacity": 5},
+"routing": {"rule": "fixed", "routes": [{"targetId": "maquina", "weight": 1}]}}`. Un archivo v1–v4 con
+uno de estos tipos de nodo se rechaza nombrando `$.nodes[i].kind` y pidiendo la versión 5; una palabra
+desconocida en `rule` u `operation` es JSON inválido.
+
+## Formato v4: tipos de entidad, averías, preparación, lotes, ensamblaje y separación
+
+Desde los incrementos 10 a 14 el escritor genera v4: igual que v3 más campos opcionales, que se omiten
+cuando no se usan.
+
+- `source.types`: array de `{type, weight}`; tipos enteros ≥ 1 sin repetir, pesos finitos ≥ 0 con
+  suma positiva. Sin el campo, todas las entidades son tipo 1.
+- `routing.rule` admite `byType`; cada ruta puede llevar `type` (entero ≥ 1). Con `byType` cada tipo
+  aparece una vez y como máximo una ruta queda sin tipo («los demás tipos»). Con otra regla, `type`
+  no se admite.
+- `processor.timesByType`: array de `{type, time}`, donde `time` es una distribución v3.
+- `processor.breakdowns`: `{timeBetweenFailures, repairTime}`, ambas distribuciones v3. Un tiempo
+  entre averías constante debe ser mayor que cero.
+- `processor.setup`: `{mode, time}`; `mode` es `typeChange` (al cambiar de tipo) o `always`, y `time`
+  una distribución v3.
+- `processor.batch`: `{size, maxWait}`; `size` entero ≥ 1 y `maxWait` opcional (segundos ≥ 0).
+- `processor.assembly`: `{outputType, parts}`; `parts` es un array no vacío de `{type, count}` con
+  tipos ≥ 1 sin repetir y cantidades ≥ 1 (100 000 piezas como máximo en total).
+- `processor.split`: `{count, outputType}`; `count` entero entre 1 y 100 000 y `outputType` opcional.
+- `batch`, `assembly` y `split` se excluyen: una máquina lleva como máximo uno.
+- Nodo `kind: "operators"` con `operators: {count, walkSpeed, returnHome}` (entero de 1 a 10 000;
+  `walkSpeed` en m/s, finito y > 0, opcional: se omite cuando no caminan; `returnHome: true` solo si
+  caminan, y se omite cuando es falso) y sin `routing`; y
+  `processor.operators: {poolId, count, mode}` con `mode` `processing`, `setup` o
+  `setupAndProcessing`. El grupo debe existir y tener al menos `count` operarios.
+- Nodo `kind: "conveyor"` con `conveyor: {length, speed, spacing}` (metros y metros por segundo,
+  finitos y mayores que cero, `spacing` ≤ `length`, a lo sumo 100 000 piezas) y `routing` como una cola.
+- Nodo `kind: "transporters"` con `transporters: {count, speed, loadTime, unloadTime, returnHome, capacity}`
+  (entero de 1 a 1000; velocidad en m/s finita y > 0; tiempos en segundos finitos y ≥ 0;
+  `returnHome: true` o se omite; `capacity`, piezas por viaje de 1 a 1000, se omite cuando es 1) y
+  sin `routing`; y
+  `routing.transporter` con el id de un grupo de transportadores en el elemento que envía. Se omite
+  cuando entrega directamente. No se admiten rutas hacia un grupo de operarios o de transportadores.
+- Nodo `kind: "waypoint"` (punto de paso) con `routing` obligatorio: sus `routes` son los tramos de
+  pasillo hacia otros puntos de paso (sin repetir, sin `transporter`; la regla se guarda pero no se
+  usa). Ninguna otra ruta puede apuntar a un punto de paso.
+- Nodo `kind: "storage"` (almacén) con `storage: {bays, levels, minimumStay}` (enteros de 1 a 1000 y
+  de 1 a 100; `minimumStay` es una distribución v3 opcional que se omite sin estancia mínima) y
+  `routing` como una cola. El campo `storage` en otro tipo de nodo se rechaza.
+- `source.schedule`: `{cycle, periods}` como `processor.shifts`, sin `atEnd`: los periodos en que
+  llegan piezas. `source.table`: `{rows, cycle}`; `rows` es un array de 1 a 10 000 `{time, quantity,
+  type}` en orden de `time` (segundos ≥ 0, antes de `cycle` si lo hay), `quantity` entero de 1 a
+  100 000 y `type` opcional (se omite cuando la pieza toma el reparto de tipos); `cycle` se omite si la
+  tabla no se repite. `schedule` y `table` se excluyen. Ejemplo:
+  `{"rows": [{"time": 21600, "quantity": 20}, {"time": 36000, "quantity": 15, "type": 2}], "cycle": 86400}`.
+- `processor.capacity`: piezas a la vez, entero de 1 a 1000; se omite cuando es 1 y no se combina con
+  `batch`, `assembly` ni `split`.
+- `processor.shifts`: `{cycle, periods, atEnd}`; `cycle` en segundos (> 0, hasta 366 días), `periods`
+  un array de 1 a 1000 `{start, end}` en segundos dentro del ciclo, ordenados y sin solaparse
+  (`start` < `end` ≤ `cycle`), y `atEnd` `pause` o se omite (termina la pieza en curso). Ejemplo:
+  `{"cycle": 86400, "periods": [{"start": 21600, "end": 50400}, {"start": 52200, "end": 79200}], "atEnd": "pause"}`.
+- `layout`: cada `{nodeId, x, y}` es el **centro del elemento en metros** (entre 0 y 1.000.000). Al
+  abrir un v2 o v3, cuyas posiciones eran la esquina superior izquierda de la caja de 152 × 84 px,
+  se convierten: centro = ((x + 76) / 20, (y + 42) / 20), es decir 1 m = 20 px de antes. Así la
+  línea de referencia conserva su orden y queda con 10 m entre elementos.
+- `run.warmUp` (segundos, ≥ 0 y menor que el horizonte) y `run.replications` (entero de 1 a 1000);
+  se omiten con sus valores por defecto, 0 y 1.
+- `types` (en la raíz, entre `run` y `nodes`): el catálogo de tipos de producto, un array de
+  `{type, name, color, priority}`; `type` entero ≥ 1 sin repetir, `name` de 1 a 40 caracteres sin
+  espacios al inicio o al final y sin repetir (sin distinguir mayúsculas), `color` `#RRGGBB` opcional
+  y `priority` entero opcional. Se omite cuando no hay tipos con nombre. Ejemplo:
+  `"types": [{"type": 1, "name": "Tornillo", "color": "#B03A2E", "priority": 2}, {"type": 2, "name": "Tuerca"}]`.
+- `source.attributes`: array de `{name, type, value}`; `name` empieza con una letra y usa letras,
+  números o `_` (hasta 40), `type` opcional (solo las piezas de ese tipo) y `value` una distribución v3.
+  El mismo nombre con el mismo tipo no se repite y la planta usa hasta 32 nombres. Ejemplo:
+  `"attributes": [{"name": "peso", "value": {"type": "uniform", "min": 5, "max": 10}}, {"name": "largo", "type": 2, "value": {"type": "constant", "value": 3}}]`.
+- `routing.rule` admite `byAttribute`; cada ruta puede llevar `condition: {attribute, comparison, value}`
+  con `comparison` `less`, `lessOrEqual`, `greater`, `greaterOrEqual`, `equal` o `notEqual` y `value`
+  finito. A lo sumo una ruta queda sin condición («en otro caso»); con otra regla, `condition` no se
+  admite. Ejemplo: `{"targetId": "pesadas", "weight": 1, "condition": {"attribute": "peso", "comparison": "greater", "value": 7.5}}`.
+- `processor.timeAttribute`: nombre del atributo por el que se multiplica el tiempo; se omite cuando no
+  se usa. Un atributo de una condición o de `timeAttribute` que ninguna entrada fija se rechaza.
+
+Ejemplo: `"types": [{"type": 1, "weight": 3}, {"type": 2, "weight": 1}]`. Un archivo v1–v3 que
+contenga cualquiera de estos campos (incluidos `breakdowns`, `setup`, `batch`, `assembly`, `split`, `operators`, `capacity`, `shifts`, `schedule`, `table`, `types` en la raíz, `attributes`, `timeAttribute`, `condition`, `warmUp` y `replications`, `routing.transporter` y los tipos de nodo `operators`, `conveyor`, `transporters`, `waypoint` y `storage`) o las reglas `byType` y `byAttribute` se rechaza como proyecto inválido.
+
+## Formato v3: distribuciones
+
+Desde el incremento 9 el escritor genera v3. Igual que v2 (layout obligatorio), pero
+`arrivalInterval` y `processingTime` son objetos con `type` y sus parámetros exactos:
+
+| type | Parámetros |
+|---|---|
+| `constant` | value |
+| `uniform` | min, max |
+| `exponential` | mean |
+| `triangular` | min, mode, max |
+| `normal` | mean, stdDev (truncada en 0 repitiendo el sorteo) |
+| `empirical` | points: array de `{value, weight}` |
+
+Ejemplo: `"processingTime": {"type": "triangular", "min": 1, "mode": 2, "max": 6}`.
+En v1/v2 esos campos son números y se leen como constantes. Se rechazan: un número en v3, un objeto
+en v1/v2, tipos desconocidos (incluidas variantes de mayúsculas), parámetros ausentes o ajenos al
+tipo, propiedades desconocidas o duplicadas, null y valores no numéricos. La validez de los
+parámetros (por ejemplo mínimo ≤ máximo o media > 0) la comprueba el modelo. Un DistributionDocument
+con conversor propio implementa estas reglas; el resto del documento sigue usando el serializador.
 
 ## Formatos v1 y v2
 
@@ -32,7 +153,7 @@ El ejemplo completo está en `samples/projects/reference.sim.json`. La envoltura
 | Campo | Contenido |
 |---|---|
 | format | Literal exacto `simulador-project`. |
-| version | Entero 1 o 2; el escritor genera 2. |
+| version | Entero 1, 2 o 3; el escritor genera 3. |
 | name | Nombre no vacío del proyecto, Unicode. |
 | run | horizon, seed, maxEventsAtSameTime, maxTransfersAtSameTime. |
 | nodes | Array ordenado de nodos y su configuración. |
@@ -45,10 +166,10 @@ Cada nodo tiene id y kind. Los valores de kind son `source`, `queue`, `processor
 Cada fuente/cola/procesador lleva su configuración con el mismo nombre y routing. Una salida
 solo lleva id/kind. Configuraciones ajenas al tipo deben estar ausentes o ser null.
 
-- Source: firstArrivalTime, arrivalInterval, count, priority.
+- Source: firstArrivalTime, arrivalInterval, count, priority. arrivalInterval es una distribución.
 - Queue: capacity y discipline; capacity=null significa ilimitada y se escribe explícitamente.
   Capacidad finita positiva; discipline es `fifo` o `priority`.
-- Processor: processingTime.
+- Processor: processingTime, una distribución.
 - Routing: rule y routes. rule es `fixed`, `roundRobin`, `shortestQueue` o `weighted`.
   Cada ruta lleva targetId y weight, preservados en su orden.
 

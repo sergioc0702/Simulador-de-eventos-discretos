@@ -1,5 +1,535 @@
 # Registro de desarrollo
 
+## Incremento 30: vista 3D
+
+- Especificación: docs/superpowers/specs/2026-12-04-plant-3d-view-design.md; plan:
+  docs/superpowers/plans/2026-12-04-plant-3d-view.md. Elegido por el usuario: el 3D que trae WPF, sin
+  paquetes, y modelos gratuitos CC0 de Kenney donde encajen.
+- Application: `PlantScene` (`Fixtures`, `Contents`, `Bounds`, `Volume`, `Height`) con `SceneObject`,
+  `SceneKind`, `MachineLight`, `SceneBounds` y `SceneHeadings` (hacia dónde miran carros y operarios).
+  Sin tipos de WPF; probada sin ventanas.
+- Desktop/Rendering: `ObjReader` (OBJ y MTL: polígonos, índices negativos, color y textura, V invertida,
+  errores con número de línea), `ModelCatalog` (archivo por tipo de elemento, giro, tramo repetido,
+  caché y respaldo con el motivo en `Problems`), `ScenePalette` y `SceneModelBuilder` (una malla por
+  material con el elemento de cada caja, instancias de modelo con su propia pieza para el clic, suelo
+  con cuadrícula). `Controls/PlantView3D` (cámara orbital, clic que selecciona, tarjeta con el estado
+  del plano: `GraphSurface.Status` pasa a ser estático). `MainViewModel.Is3D`, `ToggleViewCommand`,
+  «Conectar» desactivado en 3D. Capturas `--capture-3d` y `--capture-3d-large`.
+- Modelos: Factory Kit 3.0 de Kenney (CC0; el antiguo «Conveyor Kit»), descargado con permiso del
+  usuario (kenney_factory-kit_3.0.zip, 4,3 MB). Van en src/Simulador.Desktop/Models, copiados junto a la
+  aplicación: hopper-square (entrada), machine-window (máquina), box-large (salida),
+  conveyor-long-sides (cinta, repetido), Textures/colormap.png y CREDITOS.txt. Las texturas usan
+  coordenadas absolutas (si no, WPF estira la paleta a cada malla) y se muestran sin suavizar.
+- Medido con `--capture-3d-large` (20 líneas, 120 elementos, 1.900 piezas y balizas a los 600 s, con
+  modelos): escena fija 11 ms, contenido de un refresco 23 ms, todo de nuevo 34 ms, un cuadro dibujado
+  por software 176 ms (en pantalla dibuja la tarjeta gráfica). Los tiempos quedan en
+  artifacts/desktop-3d-large.txt y un acercamiento en artifacts/desktop-3d-large-close.png.
+- Ajustado al mirar las capturas: las piezas de las colas iban en columnas de cuatro capas; ahora van a
+  0,45 m (18 por capa en una cola, dos capas para 32).
+- Comprobado en la captura (línea con almacén a los 150 s): la máquina procesando con baliza verde y una
+  pieza encima, el almacén con piezas listas y pálidas por bahía desde abajo, los carros con su carga y
+  la cola con sus piezas, en las mismas posiciones que el plano.
+- Cierre: 953 pruebas aprobadas (288 motor, 208 aplicación, 245 persistencia, 212 escritorio), sin
+  advertencias.
+
+## Incremento 29: lógica visual con bloques
+
+- Especificación: docs/superpowers/specs/2026-12-04-visual-logic-blocks-design.md; plan:
+  docs/superpowers/plans/2026-12-04-visual-logic-blocks.md.
+- Model: `LogicBlocks.cs` (`AssignDefinition` con `AttributeChange` y `ChangeOperation`, `WaitDefinition`
+  con `WaitRule`, `ResourceDefinition`, `AcquireDefinition`, `ReleaseDefinition`, `SynchronizeDefinition`)
+  y sus seis nodos; `AttributeNames` incluye lo que fijan los Asignar; `NetworkDefinition.HoldsParts`.
+- Engine: `LogicStates.cs` (`PassState` para Asignar y Soltar, `LineState` para Esperar y Tomar,
+  `ResourceState`, `SynchronizeState`, interfaz `IWaitingLine` para dibujar lo que espera). El traslado
+  pregunta `MayRelease` después de elegir el destino; un sí compromete (crédito del grupo o unidades
+  prestadas). `FlowEntity.Held` (copia al escribir) se devuelve al salir o consumirse; `Retype` cuenta la
+  pieza como consumida y creada y conserva atributos y recursos. `NodeSnapshot.IsWaitingCondition`.
+- Persistencia v5 (escribe siempre v5, lee v1–v5). Application: `NodeKinds` (utilización, contenido,
+  salidas y nombre por tipo, usado por resultados, series, CSV, escenarios y el escritorio), nombres y
+  valores iniciales de los bloques, `PlantGeometry` (1,5 × 1,5 m; recurso 3 × 1,5 m), mensajes de
+  validación en español y copiar/pegar que lleva el recurso cuando se copia junto.
+- Desktop: grupo «Lógica» en la paleta, `InspectorViewModel.Logic.cs` (partial, con `ChangeViewModel`),
+  símbolos y colores (índigo #4A55A2 para los bloques, carmesí #A33B4C para el recurso), líneas
+  discontinuas del recurso a sus bloques, piezas en espera en todos los bloques que las guardan (el
+  símbolo sube sobre ellas) y estados en la planta y en Analizar. `GraphSurface.Kind`/`RoleName`
+  quedan reemplazados por `NodeKinds`. Capturas `--capture-logic` y `--capture-logic-build`.
+- Corregido de paso: un «Aplicar» correcto después de un error dejaba el mensaje rojo; ahora dice
+  «Propiedades aplicadas.».
+- Comprobado a mano: dos tarjetas, llegadas cada 1 s de 0 a 9 y máquina de 3 s → las piezas tienen
+  tarjeta en [0, 3], [1, 6] y luego ocho tramos de 6 s hasta [24, 30]: 56 unidad·s / (2 × 40 s) = 0,7 de
+  utilización, como dan el motor, el experimento y la tabla. En la captura (tres tarjetas, llegadas
+  exponenciales de 4 s, máquina de 6 s) a los 150 s: 3 de 3 en uso, 10 piezas esperando unidades,
+  24 salidas.
+- Cierre: 916 pruebas aprobadas (288 motor, 191 aplicación, 245 persistencia, 192 escritorio), sin
+  advertencias.
+
+## Incremento 28: series, exportación y escenarios
+
+- Especificación: docs/superpowers/specs/2026-12-04-analysis-series-export-scenarios-design.md; plan:
+  docs/superpowers/plans/2026-12-04-analysis-series-export-scenarios.md.
+- Application: `RunSeries` (200 intervalos, `SeriesKind`, `SeriesMeasure`), grabada por `SeriesRecorder`
+  (`MoveTo` en vez de `RunUntil`, límites k·H/200); `ProjectRunner` suma las réplicas terminadas en
+  orden (`SeriesSum`) y deja `ExperimentResult.Series`; `RunSession.Series` sigue a la réplica 1 al
+  correr, al dar pasos, al llegar al calentamiento y al terminar. Las pruebas de sesión que comparan el
+  experimento en JSON comprueban también que la serie de la sesión es la de una corrida seguida.
+  Nuevo `Application.Analysis`: `ResultsCsv` (elementos, tipos, réplicas, series, escenarios; cultura,
+  comillas, BOM) y `ScenarioComparison` (pareada o Welch, «clara»).
+- Desktop: pestañas «Series» (`SeriesChart`: línea, calentamiento sombreado, lectura con ratón o
+  flechas) y «Escenarios» (`ScenariosViewModel`, Δ ± IC bajo cada cifra, base y medida de elemento a
+  elegir, hasta 10, borrados con el proyecto); «Guardar como escenario» y «Exportar…» (diálogo nuevo
+  en `IWindowDialogs.Export`, con implementación por defecto para no tocar los dobles de prueba).
+  `BindingProxy` lleva el contexto al encabezado de la columna del elemento. Capturas
+  `--capture-series` y `--capture-scenarios` (la línea de réplicas: 10 réplicas, calentamiento 2.000 s;
+  escenarios con máquina de 8, 7 y 9 s).
+- Corregido de paso: con réplicas idénticas (modelo determinista) el semiancho era ruido de redondeo y
+  la tabla mostraba «40,000000000000 % ± 0,000000000000 %»; ahora un semiancho menor que 1e-12 de la
+  media se muestra como 0.
+- Comprobado a mano: llegadas a 0, 10, 20 y 30 s con máquina de 4 s → utilización 1 en [0; 0,2), 0 en
+  [4; 4,2) y 18.000 salidas por hora en ese intervalo; en CSV español la fila de la máquina es
+  `maquina;Máquina;4;;0,4;;40;;0;;0;;0;`. La misma línea con máquina de 1 s y 3 réplicas: utilización
+  40 % → 10 %, Δ −30 % ± 0 pareada y clara; las salidas no cambian (4) y no es clara.
+- Cierre: 883 pruebas aprobadas (270 motor, 186 aplicación, 240 persistencia, 187 escritorio), sin
+  advertencias.
+
+## Incremento 27: atributos de producto
+
+- Especificación: docs/superpowers/specs/2026-12-03-product-attributes-design.md; plan:
+  docs/superpowers/plans/2026-12-03-product-attributes.md.
+- Model: `NetworkDefinition.Types` (`EntityTypeDefinition` con nombre, color y prioridad),
+  `SourceDefinition.Attributes` (`AttributeAssignment`), `RoutingRule.ByAttribute` con
+  `RouteDefinition.Condition` (`AttributeCondition`, `Comparison`) y `ProcessorDefinition.TimeAttribute`;
+  la validación exige que cada atributo usado lo fije alguna entrada y limita la planta a 32 nombres.
+- Engine: `FlowEntity.Attributes` (arreglo compartido, null sin atributos), prioridad del tipo al crear
+  y al derivar, generador propio `Attribute` por entrada, `RoutingState.ByAttribute` con mensaje en
+  español si ninguna condición sirve, y tiempo × atributo (primera pieza del lote, más antigua del
+  ensamblaje). `PlantMotion.Waiting`, `BeltMotion.Types` y `PlantMotion.Cargo` dan los tipos para
+  dibujar; `CargoMotion` va aparte de `VehicleMotion` para no cambiar la igualdad de los vehículos (tres
+  pruebas anteriores la comparan). Sin catálogo ni atributos, las 254 pruebas anteriores del motor pasan
+  sin cambios.
+- Persistencia v4: `types` en la raíz, `source.attributes`, `byAttribute`, `route.condition` y
+  `processor.timeAttribute`; un v1–v3 con ellos se rechaza nombrando el campo. Application:
+  `TypeCatalogText` (paleta de 8 colores con nombre) y `ConditionText`, con errores en español;
+  `EditorDocument.SetTypes` (deshacible) y mensajes en español para atributos sin fijar o dos rutas
+  sin condición. Corregido de paso: los cambios de elementos ya no pierden el catálogo de tipos.
+- Desktop: «Tipos de producto» en la pestaña Proyecto; «Atributos» en la entrada (filas con tipo y
+  distribución); «Según atributo» con «Condiciones, en orden»; «Multiplicar el tiempo por un atributo»
+  con la lista de atributos de la planta; piezas pintadas con el color de su tipo en colas, cintas y
+  vehículos (`PartColors`); «1 · Tornillo» en la tabla de tipos. Captura `--capture-attributes` (tres
+  tipos de color con peso uniforme de 1 a 12 kg: las de más de 6 kg a la máquina, a 0,5 s por kg, y las
+  demás a una cinta; parada a los 300 s con la cola seleccionada).
+- Comprobado a mano: peso 5 y 2 s por kg → 10 s por pieza (dos piezas que llegan juntas salen a los 10 y
+  20 s, media 15 s); ensamblaje de una pieza de 4 kg y otra de 9 kg → producto de 4 kg que tarda 2 s × 4; tipo con
+  prioridad 0 en una cola por prioridad pasa a segundo lugar (permanencia 18,5 s en vez de 28,5 s).
+- Cierre: 857 pruebas aprobadas (270 motor, 166 aplicación, 240 persistencia, 181 escritorio), sin
+  advertencias.
+
+## Incremento 26: horarios y tablas de llegadas
+
+- Especificación: docs/superpowers/specs/2026-12-03-arrival-schedules-and-tables-design.md; plan:
+  docs/superpowers/plans/2026-12-03-arrival-schedules-and-tables.md.
+- Model: `SourceDefinition.Schedule` (un `ShiftDefinition` que no puede detenerse) y
+  `SourceDefinition.Table` (`ArrivalTable`, `ArrivalRow`), que se excluyen. Engine: `WorkClock` (hora ↔
+  tiempo dentro del horario, con búsqueda binaria); `SourceState` guarda varias piezas en una cola,
+  programa por el reloj de trabajo con horario y crea las filas de la tabla juntas; NodeSnapshot
+  `IsOffShift`/`OffShiftTime` también en entradas. Sin horario ni tabla, la entrada programa igual que
+  antes (las 243 pruebas anteriores del motor sin cambios).
+- Decisión de la hoja de ruta: el intervalo sigue contando desde la salida de la entrada.
+- Persistencia v4: `source.schedule` y `source.table`. Application: `ArrivalTableText` («hora cantidad
+  [tipo N]» con errores en español), `ShiftText.Parse` con el nombre del campo, y `OffShiftFraction`
+  también para entradas en experimentos.
+- Desktop: «Llegadas» (cada cierto tiempo / según una tabla) en el inspector de la entrada, «Solo dentro
+  de un horario», tabla de varias líneas con «Repetir cada ciclo» y resúmenes; en la planta «por tabla»,
+  «con horario», «N esperando» y gris claro fuera de horario; estado «Fuera de horario» en resultados.
+  Captura `--capture-arrivals` (tabla diaria de 6:00 20, 10:00 15 tipo 2 y 14:00 20, cola de 5, máquina
+  de 5 min, parada a las 6:10 con 13 piezas esperando en la entrada).
+- Comprobado a mano: cada hora de 8:00 a 17:00 → llegadas a las 8, 9, …, 16 y 8:00 del día siguiente;
+  [0, 50) de 100 s cada 30 s → 0, 30, 110, 140 y 220 s; 35 s de intervalo en [0, 10) de 100 s → 0, 305,
+  700 y 1005 s; tabla de 10 s ×3 tipo 2 y 25 s ×1 → 10, 10, 10 y 25 s; repitiendo cada 100 s con
+  máximo 7 → 10, 10, 60, 110, 110, 160 y 210 s.
+- Corregido de paso: el estado de la entrada en la planta contaba como «creadas» las que ya habían
+  salido; ahora cuenta las creadas, que incluyen las que esperan.
+- Cierre: 768 pruebas aprobadas (254 motor, 131 aplicación, 216 persistencia, 167 escritorio), sin
+  advertencias.
+
+## Incremento 25: máquinas con varias piezas a la vez y turnos
+
+- Especificación: docs/superpowers/specs/2026-12-03-parallel-machines-and-shifts-design.md; plan:
+  docs/superpowers/plans/2026-12-03-parallel-machines-and-shifts.md.
+- Model: `ProcessorDefinition.Capacity` (1 a 1000, excluye lote, ensamblar y separar) y
+  `ProcessorDefinition.Shifts` (`ShiftDefinition(Cycle, Periods)` con `WorkPeriod` y `AtEnd`
+  `ShiftEnd.Finish | Pause`). Engine: `ProcessorState` reescrito con puestos (`Station`), cola de
+  terminadas por orden de fin, operarios prestados por puesto mediante `IOperatorClient` y
+  `OperatorPoolState.Cancel`, eventos de turno con prioridad −2 y congelación con +1;
+  NodeSnapshot `IsOffShift`, `OffShiftTime`; `WorkMotion.Place`. Con capacidad 1 y sin turnos, el
+  orden de eventos y los resultados son los de antes (las 227 pruebas anteriores del motor sin cambios).
+- Persistencia v4: `processor.capacity` (se omite si es 1) y `processor.shifts`. Application:
+  `ShiftText` (horario «6:00-14:00; 14:30-22:00» con errores en español) y
+  `NodeWindow/NodeSummary.OffShiftFraction` en experimentos.
+- Desktop: «Piezas a la vez» y «Trabaja por turnos» (ciclo, horario, al terminar el turno, resumen)
+  en el inspector; máquina gris claro fuera de turno, una barra por puesto y «N de M»; estado
+  «Fuera de turno» y columna «Fuera de turno» en resultados. Captura `--capture-shifts` (4 puestos,
+  100 s por pieza, llegadas exponenciales de media 30 s desde las 6:00, parada a las 14:10 en el
+  descanso con tres piezas congeladas).
+- Comprobado a mano: 3 puestos de 10 s con 5 piezas → salen a 10, 10, 10, 20 y 20 s y utilización
+  50/3/100; turno [0, 50) de cada 100 s con 30 s por pieza → salidas a 30, 60 y 130 s terminando la
+  pieza en curso, o a 30, 110 y 140 s si se detiene; avería a los 45 s reparada a los 65 s, fuera de
+  turno → sale a 103 s si se detiene y a 68 s si termina.
+- Al preparar la captura, la primera versión (30 s por pieza, llegadas cada 9 s) mostraba la máquina
+  vacía en el descanso: no había llegado ninguna pieza en los 30 s anteriores a las 14:00, así que todo
+  terminó a tiempo. Se cambió el caso para que el descanso encuentre trabajo a medias.
+- Cierre: 724 pruebas aprobadas (243 motor, 117 aplicación, 204 persistencia, 160 escritorio), sin
+  advertencias.
+
+## Incremento 24: varias piezas por viaje y almacenes
+
+- Especificación: docs/superpowers/specs/2026-12-03-multi-load-and-storage-design.md; plan:
+  docs/superpowers/plans/2026-12-03-multi-load-and-storage.md.
+- Model: `TransporterPoolDefinition.Capacity` (1 a 1000) y `StorageNodeDefinition` /
+  `StorageDefinition(Bays, Levels, MinimumStay)` (`FlowNodeKind.Storage`). Engine: carga por vehículo
+  en `TransporterPoolState` (un pedido del mismo origen se suma mientras carga, paradas por orden de
+  carga agrupando destinos), `StorageState` (huecos, estancia mínima con generador propio
+  `StreamPurpose.Stay`, salida por orden de quedar lista); NodeSnapshot `CarriedCount`, `ReadyCount`,
+  `MeanStayTime`; `VehicleMotion.Load` en lugar de `Loaded`. Con capacidad 1 y sin almacenes, todo
+  igual que antes.
+- Persistencia v4: `transporters.capacity` (se omite si es 1) y `kind: "storage"`. Application:
+  prefijo «almacen», 4 × 3 al crearlo, huella de bahías × 1,2 m.
+- Desktop: «Almacén» en la biblioteca con su glifo y color, rejilla de bahías × niveles que se llena
+  (más clara mientras cumple la estancia), inspector con bahías, niveles, estancia mínima y «Piezas
+  por viaje», hasta tres piezas dentro del vehículo, «viajes · piezas» en resultados. Captura
+  `--capture-storage`.
+- Comprobado a mano: cinco piezas listas en el origen, capacidad 3, 10 m a 1 m/s con 1 s de carga y
+  de descarga → entregas a 13, 14, 15, 38 y 39 s, 2 viajes, 5 piezas y 30 m recorridos; estancia
+  mínima de 5 s con piezas que llegan a 0 y 1 s → salen a 5 y 6 s aunque la salida esté libre.
+- Corregido de paso: en NETWORK.md el título «Transferencias, notificaciones y equidad» había quedado
+  pegado al final de la sección de pasillos.
+- Cierre: 671 pruebas aprobadas (227 motor, 99 aplicación, 195 persistencia, 150 escritorio), sin
+  advertencias.
+
+## Incremento 23: caminos y vuelta a la base
+
+- Especificación: docs/superpowers/specs/2026-12-03-paths-and-home-design.md; plan:
+  docs/superpowers/plans/2026-12-03-paths-and-home.md.
+- Model: `WaypointNodeDefinition` (`FlowNodeKind.Waypoint`, rutas = tramos entre puntos de paso) y
+  `ReturnHome` en transportadores y en operarios que caminan. Engine: `PlantPaths` (acceso por el
+  punto de paso más cercano, Dijkstra por destino, entrada por el mejor extremo del tramo donde se
+  está), `PlantRoute` (polilínea), `Traveller` (posición, viaje y su interrupción); transportadores y
+  operarios viajan por la ruta y vuelven a la base; NodeSnapshot `ReturnTime`; comprobación de que
+  cada grupo y sus elementos estén unidos por pasillos. Sin puntos de paso ni base, todo igual que
+  antes (las pruebas anteriores no cambian).
+- Persistencia v4: `kind: "waypoint"`, `transporters.returnHome` y `operators.returnHome`.
+  Application: prefijo «paso», huella 1 × 1 m, conectar solo entre puntos de paso y una vez por par,
+  `PlantGeometry.Unjoined` avisa al validar.
+- Desktop: «Punto de paso» en la biblioteca, pasillos grises de 1 m con su largo, inspector con tramos
+  y casillas «Vuelven a la base», resultados sin puntos de paso. Captura `--capture-paths`.
+- Comprobado a mano: entrada (0,0) → p1 (0,5) → p2 (10,5) → p3 (20,5) → salida (20,0) = 30 m en
+  lugar de 28,3 por el desvío; regreso interrumpido a 5 m de casa → 5 m hasta el origen; vehículo
+  detenido en (15,2) sobre el tramo a–b vuelve por b (7 m) y no por el punto c, más cercano en recta.
+- Corregido de paso: un operario que llegó antes que sus compañeros y cuya máquina se avería ya no
+  suma como caminando el tiempo que esperó allí.
+- Cierre: 651 pruebas aprobadas (218 motor, 98 aplicación, 188 persistencia, 147 escritorio), sin
+  advertencias.
+
+## Incremento 22: operarios que caminan
+
+- Especificación: docs/superpowers/specs/2026-12-03-walking-operators-design.md; plan:
+  docs/superpowers/plans/2026-12-03-walking-operators.md.
+- Model: `OperatorPoolDefinition.WalkSpeed` opcional. Engine: OperatorPoolState con operarios
+  identificados (posición, salida y llegada), elige los libres más cercanos, la máquina empieza al
+  llegar el último, `Release(máquina)`, retirada con avería a mitad de camino; NodeSnapshot
+  `IsOperatorComing` y `WalkTime`; `PlantMotion.Operators`. Sin velocidad, todo igual que antes.
+- Persistencia v4: `operators.walkSpeed` opcional. Application: `PlantGeometry.UsesDistances` decide
+  si se pasan posiciones al motor y si mover descarta la corrida.
+- Desktop: «Caminan hasta la máquina» y velocidad en el inspector; «operario en camino»; metros
+  caminados en el grupo; operarios dibujados junto a la máquina. Captura `--capture-walking`.
+- Comprobado a mano: 10 m a 1 m/s → la pieza sale a 14 y la siguiente, con el operario ya allí,
+  tarda 4; dos operarios a 6 m y 16,4 m → empieza al llegar el segundo; avería a los 3 s con el
+  operario a 6 m → queda libre allí, vuelve a pedir a los 13 y llega a los 15.
+- Cierre: 629 pruebas aprobadas (210 motor, 95 aplicación, 180 persistencia, 144 escritorio), sin
+  advertencias.
+
+## Incremento 21: observación 2D
+
+- Especificación: docs/superpowers/specs/2026-12-03-plant-observation-design.md; plan:
+  docs/superpowers/plans/2026-12-03-plant-observation.md.
+- Engine: `NetworkRun.GetMotion()` → PlantMotion (BeltMotion, VehicleMotion, WorkMotion); posiciones
+  en forma cerrada de las piezas en la cinta, vehículos interpolados entre centros y avance del
+  trabajo de cada máquina (congelado en avería). Application: RunSession.Speed, Publishes,
+  RunAsync(pausa, pararEn) y Picture (instantánea y movimiento del mismo instante).
+- Desktop: lista Velocidad y campo Parar en; la planta usa PlantSnapshot/PlantMotion (cada cuadro)
+  y las tablas se refrescan como mucho cada 200 ms; piezas en cintas y colas, vehículos y barra de
+  trabajo. Captura `--capture-motion`.
+- Comprobado: mover el reloj cada 1/7 s durante 3000 s da la misma corrida; cinta 10 m a 1 m/s →
+  piezas en 5,5/4,5/3,5 y, bloqueada, 10 y 9; máquina de 10 s con avería a los 4 s queda en 40 %
+  durante la reparación; carro a 1 m/s en (5, 0) a los 5 s y cargado en (10, 0) a los 22 s; a
+  20 000× y con paradas en 100 y 700,25 s el resultado es el mismo JSON que ProjectRunner.
+- Cierre: 614 pruebas aprobadas (205 motor, 94 aplicación, 175 persistencia, 140 escritorio), sin
+  advertencias.
+
+## Incremento 20: control de corrida
+
+- Especificación: docs/superpowers/specs/2026-12-03-run-control-design.md; plan:
+  docs/superpowers/plans/2026-12-03-run-control.md.
+- Engine: `Simulation.Advance(horizonte, máximo)` y `NextEventTime`; `NetworkRun.Advance`,
+  `NextEventTime` y `EventCount`. Application: RunSession (Ready, Paused, Running, Finished,
+  Faulted) con RunAsync(pausa), StepAsync y FinishAsync; ProjectRunner acepta la réplica 1 ya corrida.
+- Desktop: Ejecutar/Continuar (F5), Pausar (F6), Paso (F10), Reiniciar (Ctrl+Mayús+F5), barra de
+  avance y reloj; refresco cada 200 ms. Pausar reemplaza a Detener. Editar descarta la corrida;
+  mover la conserva salvo con transportadores (antes, con transportadores, mover dejaba resultados
+  que ya no correspondían). Captura `--capture-paused`.
+- Comprobado: corrida por pasos, con pausa y por tramos da el mismo JSON de instantánea y
+  experimento que ProjectRunner (con y sin calentamiento, 1 y 4 réplicas); un paso al horizonte
+  termina exactamente en él; un modelo que falla informa el mismo error.
+- Cierre: 600 pruebas aprobadas (201 motor, 89 aplicación, 175 persistencia, 135 escritorio), sin
+  advertencias.
+
+## Incremento 19: transportadores (Nivel 2, tercera pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-03-transporters-design.md; plan:
+  docs/superpowers/plans/2026-12-03-transporters.md.
+- Model: TransporterPoolNodeDefinition, TransporterPoolDefinition(Count, Speed, LoadTime,
+  UnloadTime), `RoutingDefinition.TransporterId`, PlantPoint. Engine: TransporterPoolState (pedidos
+  FIFO, vehículo libre más cercano, viaje vacío, carga, viaje cargado, entrega y descarga) y reservas
+  en NodeState que cuentan para la capacidad de colas, cintas y máquinas (por tipo en ensamblaje).
+- Persistencia v4: nodo `transporters` y `routing.transporter`; rechazados en v1–v3. Application:
+  PlantGeometry.CompleteLayout/Points y posiciones al motor. Desktop: biblioteca, inspector, casilla
+  «Usar transportador», carro en la planta, conexiones discontinuas con su distancia, estados
+  «esperando transporte» y columna de viajes; captura `--capture-transporters`.
+- Comprobado a mano: 10 m vacío + 2 s carga + 10 m cargado + 1 s descarga a 1 m/s = 23 s; con un
+  vehículo, la media de la línea de prueba es 35 s porque vuelve vacío entre viajes. En la captura
+  (dos carros, cola a 20,9 m de la máquina) solo uno trabaja: la máquina tiene capacidad 1 y su sitio
+  ya está reservado para la pieza en camino, así que la cola queda bloqueada por el destino.
+- Cierre: 584 pruebas aprobadas (198 motor, 81 aplicación, 175 persistencia, 130 escritorio), sin
+  advertencias.
+
+## Incremento 18: interfaz por modos y planta en metros
+
+- Especificación: docs/superpowers/specs/2026-12-02-plant-in-metres-ui-design.md; plan:
+  docs/superpowers/plans/2026-12-02-plant-in-metres-ui.md. Dirección elegida entre tres prototipos
+  (.impeccable/mocks/decision/).
+- Application: PlantGeometry (huellas, conversión de posiciones antiguas, hueco entre huellas,
+  ajuste a 0,5 m y posiciones por defecto cada 10 m). Persistencia: las posiciones v4 son centros en
+  metros; v2–v3 se convierten al abrir con centro = (x + 76, y + 42) / 20.
+- Desktop: GraphSurface dibuja en pantalla a partir de metros (24 px/m · zoom) con reglas,
+  cuadrícula adaptable, huellas reales, rodillos y piezas en la cinta, conexiones de borde a borde,
+  cotas del seleccionado y barra de escala; arrastre con ajuste, coordenadas del cursor y modo solo
+  lectura. MainViewModel gana Mode (Construir/Ejecutar/Analizar), posición X/Y editable, lista «En
+  la planta», texto de guardado y ajuste a la cuadrícula. MainWindow se reorganiza por modos.
+- Capturas nuevas: `--capture-build` (cinta seleccionada con sus cotas) y `--capture-analyze`;
+  `--capture-types` y `--capture-replications` muestran ahora Analizar.
+- Comprobado en la app: la línea de referencia queda con 10 m entre elementos; la cinta de 8 m
+  muestra «8,0 m» y huecos de 4,5 m y 4,8 m hasta la cola y la máquina; Ejecutar deja la planta a
+  todo lo ancho con la franja (164 salidas, 30 en sistema) y Analizar las tablas.
+- Cierre: 550 pruebas aprobadas (189 motor, 76 aplicación, 163 persistencia, 122 escritorio), sin
+  advertencias. El motor no cambia.
+
+## Incremento 17: cintas transportadoras (Nivel 2, segunda pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-conveyors-design.md; plan:
+  docs/superpowers/plans/2026-12-02-conveyors.md.
+- Model: ConveyorNodeDefinition y ConveyorDefinition(Length, Speed, Spacing) con Capacity
+  (⌊L/s⌋ + 1) y TravelTime. Engine: ConveyorState calcula en forma cerrada cuándo llega el frente al
+  final y cuándo hay sitio al principio, y programa ambos instantes; NodeSnapshot gana `IsFull`.
+- Comprobado a mano: 10 m a 1 m/s → 10 s y espera 0; tres piezas juntas salen a 10, 11 y 12; 9 m a
+  3 m/s con 2 m → una pieza cada 2/3 s; cinta de 4 m bloqueada se llena con 5 piezas, la fuente
+  queda bloqueada y, al salir el frente en 104, la siguiente entra en 105; espacio = largo → 2 piezas.
+  Corrida de 20 000 s con dos cintas, averías y azar: contenido ≤ capacidad, WIP = suma de
+  contenidos y salidas ≤ v/s · tiempo. En la app (llegadas exponenciales cada 5 s, cinta de 8 m a
+  0,5 m/s, máquina de 6 s): la cinta se llena (9 de 9) y la máquina trabaja el 98,4 %.
+- Formato v4 (aún sin publicar): `kind: "conveyor"` con `conveyor {length, speed, spacing}`.
+  Editor: botón «Cinta», inspector con largo, velocidad, espacio y «Recorrido 10 s · caben 11
+  piezas»; la planta muestra «Llena/Bloqueada/Moviendo/Vacía · n de N» y los resultados el mismo
+  estado. Captura: `--capture-conveyor <png>`.
+- Rendimiento L1 (línea sin cintas, 15 corridas): 4,21 M ev/s frente a 3,07 M de la medición del
+  incremento 16. La cinta no toca el camino caliente de la línea (solo se añade `IsFull` a la
+  instantánea), así que la diferencia es variación de la máquina, no una mejora; no hay regresión.
+- Cierre: 532 pruebas aprobadas (189 motor, 69 aplicación, 160 persistencia, 114 escritorio), sin advertencias.
+
+## Incremento 16: operarios (Nivel 2, primera pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-operators-design.md.
+- Model: nuevo elemento OperatorPoolNodeDefinition (FlowNodeKind.Operators, sin rutas) y
+  ProcessorDefinition.Operators = OperatorUse(PoolId, Count, Mode) con modos Processing, Setup y
+  SetupAndProcessing. Engine: OperatorPoolState atiende en orden de llegada estricto; la máquina
+  pide los operarios antes del tramo que los necesita y espera en el estado nuevo «esperando
+  operario» (OperatorWaitTime, IsWaitingOperator). Una avería al trabajar conserva los operarios;
+  una avería mientras espera retira la petición y la repite al repararse.
+- Comprobado a mano: dos máquinas y un operario → la segunda espera 3 s y el grupo trabaja el 70 %;
+  solo para preparar → 30 %; orden estricto (una petición de 2 bloquea a las de 1) → espera de 12 s;
+  avería esperando y avería trabajando como dice la especificación. Corrida larga con azar, averías
+  y preparación: los estados de cada máquina suman el tiempo y nunca hay más ocupados que operarios.
+  En la app (M/D/1 al 80 % con un operario compartido): utilización 38,7 % de la máquina, 194
+  salidas, permanencia 10,1 s.
+- Formato v4 (aún sin publicar): nodo `kind: "operators"` con `operators.count` y
+  `processor.operators {poolId, count, mode}`. Editor: botón «Operarios» en la paleta, línea
+  discontinua del grupo a cada máquina, «Ocupados n de N», sección «Necesita operario» en el
+  inspector; pegar reasigna el grupo y borrarlo quita el uso de las máquinas en el mismo cambio.
+  Captura: `--capture-operators <png>`.
+- Rendimiento L1 (línea, 15 corridas intercaladas): 3,07 M ev/s frente a 3,40 M de HEAD (−10 %),
+  que incluye los incrementos 14–16; sin operarios el camino caliente solo añade una comprobación
+  de nulo, así que la diferencia viene sobre todo de ensamblar y separar y del ruido de la máquina.
+- Cierre: 505 pruebas aprobadas (181 motor, 66 aplicación, 151 persistencia, 107 escritorio), sin advertencias.
+
+## Incremento 15: réplicas y calentamiento (Nivel 1, sexta pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-replications-warmup-design.md.
+- Application: RunSettings.WarmUp y Replications; ProjectRunner ejecuta las réplicas en paralelo
+  (semilla Seed + k − 1) y devuelve ExperimentResult con la ventana medida de cada una
+  (WindowStatistics por diferencia de instantáneas) y el resumen con Estimate y StudentT. El motor
+  no cambia, así que su rendimiento tampoco: no se repitió la medición L1.
+- Comprobado a mano: línea de referencia medida de 12 a 40 s → 3 salidas, permanencia 4 s,
+  utilización y WIP medio 10/28 (una pieza a medio proceso al empezar). Réplica k igual a una corrida
+  suelta con su semilla; resultados idénticos entre ejecuciones. M/M/1 al 50 % con 20 réplicas y en
+  la app M/M/1 al 80 % con 10 réplicas: los intervalos contienen permanencia, WIP y utilización
+  teóricas (38,6 ± 5,9 s frente a 40; 3,86 ± 0,61 frente a 4; 79,1 % ± 2,2 % frente a 80 %).
+- Formato v4 (aún sin publicar) incorpora `run.warmUp` y `run.replications`. Editor: «Calentamiento
+  (s)» y «Réplicas» en Proyecto; tarjetas y tablas en «media ± semiancho», pestaña «Réplicas».
+  Las columnas de conteo de las tablas pasan a texto. Captura: `--capture-replications <png>`.
+- Cierre: 471 pruebas aprobadas (172 motor, 61 aplicación, 139 persistencia, 99 escritorio), sin advertencias.
+
+## Incremento 14: ensamblar y separar (Nivel 1, quinta pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-assembly-split-design.md.
+- Model: PartCount, AssemblyDefinition(outputType, parts), SplitDefinition(count, outputType);
+  lote, ensamblaje y separación se excluyen. Engine: `NodeState.Accepts(entity)` deja que el
+  ensamblador rechace piezas que la receta ya tiene; `NetworkRun` separa Ids, entradas
+  (`CreatedCount`), generadas y consumidas; las máquinas que ensamblan o cambian el tipo eligen la
+  ruta al entregar. Se corrigió además la codificación de RoutingState.cs (Windows-1252 → UTF-8),
+  que mostraba mal las tildes del mensaje «llegó … demás tipos».
+- Comprobado a mano: sillas de 1 asiento + 4 patas → salidas en 5 y 12, permanencia 6,5, 10
+  consumidas y 2 generadas; con tiempo por tipo y preparación → 10,5; separación en 3 con bloqueo
+  de 8 s aguas abajo. Corrida de 20 000 s con ensamblaje, separación, averías y rutas: creadas +
+  generadas − completadas − consumidas = WIP = suma de contenidos = suma por tipo, y los estados de
+  ambas máquinas suman el tiempo. En la app: receta 1:3 con llegadas cada 10 s y proceso 4 → 6
+  productos, 2 piezas juntándose y permanencia 24 s.
+- Formato v4 (aún sin publicar) incorpora `processor.assembly` y `processor.split`. Editor:
+  «Ensambla piezas» (receta tipo:cantidad y tipo resultante), «Separa piezas» (piezas que salen y
+  tipo resultante opcional), estado «Juntando piezas» y columna «Consumidas» en Tipos. Captura:
+  `--capture-assembly <png>`.
+- Rendimiento L1 intercalado con el último commit (15 corridas cada uno, equipo con más ruido que en
+  el incremento 13): medianas 3,13·10⁶ frente a 3,27·10⁶ eventos/s (≈4 %, frente al ≈3 % anterior).
+- Cierre: 435 pruebas aprobadas (172 motor, 52 aplicación, 128 persistencia, 83 escritorio), sin advertencias.
+
+## Incremento 13: máquinas por lotes (Nivel 1, cuarta pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-batch-machines-design.md.
+- Model: BatchDefinition(Size, MaxWait). Engine: la máquina guarda sus entidades en un búfer lineal;
+  fases juntar → preparar → procesar → entregar; plazo de espera con descarte de plazos obsoletos;
+  IsCollecting/CollectingTime/BatchCount. Un lote de uno reproduce exactamente el comportamiento
+  anterior: todas las pruebas previas pasaron sin cambios.
+- Comprobado a mano: lotes de 3 con proceso 5 → salidas en 7 y 12 y permanencia media 7; plazo
+  máximo desde la primera entidad; entrega retenida y bloqueo de 10 s; plazo vencido durante una
+  avería → arranque al repararse. En la app, lotes de 3 cada 30 s con proceso 12 → permanencia 22 s.
+- Formato v4 (aún sin publicar) incorpora `processor.batch`. Editor: «Procesa por lotes», «Piezas por
+  lote», «Espera máxima (s)» y estado «Juntando lote». Captura: `--capture-batch <png>`.
+- Rendimiento L1 intercalado con el último commit: medianas 3,46·10⁶ frente a 3,57·10⁶ eventos/s (≈3 %,
+  igual que antes de los lotes).
+- Cierre: 388 pruebas aprobadas (162 motor, 52 aplicación, 109 persistencia, 65 escritorio), sin advertencias.
+
+## Incremento 12: tiempos de preparación (Nivel 1, tercera pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-setup-times-design.md.
+- Model: SetupDefinition(Time, Mode) con SetupMode OnTypeChange (predeterminado) o Always.
+- Engine: fase de preparación antes del proceso con flujo propio; la avería la interrumpe y reanuda;
+  SetupTime/SetupCount/IsSettingUp; cinco estados excluyentes que suman el reloj.
+- Comprobado a mano: cambios de tipo en 5 y 10 (no en 20, mismo tipo) → 2 preparaciones y 6 s;
+  avería durante la preparación → salida en 11; las llegadas no cambian al activar la preparación.
+  En la app, 100 entidades al 50 % entre dos tipos dieron 51 cambios y permanencia 4 + 0,765 s.
+- Formato v4 (aún sin publicar) incorpora `processor.setup`. Editor: «Tiene preparación», «Cuándo se
+  prepara», estado «Preparando» y columna «Preparación · tiempo». Captura: `--capture-setup <png>`.
+- Rendimiento: tras añadir averías y preparación, L1 intercalada con el último commit (que no tiene
+  distribuciones, tipos, averías ni preparación) quedaba ~10 % más lenta. Se recortó el camino caliente
+  de la máquina (solo el tipo en vez de la entidad, una lectura del reloj, comprobación de preparación
+  solo si existe): 15 corridas por lado, medianas 3,43·10⁶ frente a 3,55·10⁶ eventos/s (≈3 %).
+- Cierre: 367 pruebas aprobadas (155 motor, 52 aplicación, 101 persistencia, 59 escritorio), sin advertencias.
+
+## Incremento 11: averías de máquinas (Nivel 1, segunda pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-breakdowns-design.md. Sin tiempos de preparación.
+- Model: BreakdownDefinition(TimeBetweenFailures, RepairTime) en ProcessorDefinition.Breakdowns.
+- Engine: avería por reloj, interrupción y reanudación del trabajo restante; eventos de fin obsoletos
+  descartados por estado y hora; estados excluyentes y DownTime/FailureCount/IsDown.
+- Comprobado con tiempos constantes calculados a mano (caídas [4,7) y [11,14) → salida en 16), entrega
+  retenida hasta la reparación, suma de estados = reloj, disponibilidad ≈ 90 % con MTBF 90/MTTR 10 en
+  2·10⁶ s, y llegadas idénticas con y sin averías. El horizonte de RunUntil es exclusivo.
+- Formato v4 (aún sin publicar) incorpora `processor.breakdowns`. Editor: casilla «Tiene averías»,
+  columna «Averías · tiempo» y estado «En avería». Captura: `--capture-breakdowns <png>`.
+- Cierre: 352 pruebas aprobadas (149 motor, 52 aplicación, 94 persistencia, 57 escritorio), sin advertencias.
+
+## Incremento 10: tipos de entidad (Nivel 1, primera pieza)
+
+- Especificación: docs/superpowers/specs/2026-12-02-entity-types-design.md.
+- Model: TypeShare/TypeTime; SourceDefinition.Types y ProcessorDefinition.TimesByType como listas
+  opcionales con igualdad por valor (lista vacía = no configurado); RouteDefinition.Type y regla ByType.
+- Engine: FlowEntity.Type; sorteo de tipos con flujo propio; destino por tipo fijado al entrar al nodo;
+  tiempos por tipo; acumuladores por tipo con caché del último usado (sin objetos por evento).
+- Persistencia v4 con campos opcionales; v1–v3 siguen leyéndose y rechazan campos de tipo.
+- Editor: campo «Tipos de entidad», regla «Según tipo» con columna Tipo, «Tiempos por tipo» en la
+  máquina y pestaña «Tipos» en resultados. Captura: `Simulador.Desktop.exe --capture-types <png>`.
+- Comprobado: proporciones 3:1 convergen (≈0,75 con 4 000 y 40 000 entidades); sumas por tipo igualan
+  los totales; un modelo sin tipos da estadísticas idénticas a antes.
+- Cierre: 334 pruebas aprobadas (141 motor, 52 aplicación, 87 persistencia, 54 escritorio), sin advertencias.
+- Rendimiento: línea L1 intercalada contra el último commit en la misma sesión, medianas ≈3,4·10⁶ eventos/s en ambos.
+
+## Incremento 9: distribuciones de llegadas y de proceso
+
+- Especificación: docs/superpowers/specs/2026-12-02-distributions-design.md.
+- Model: Distribution (constante, uniforme, exponencial, triangular, normal truncada, empírica) con
+  validación propia. SourceDefinition.ArrivalInterval y ProcessorDefinition.ProcessingTime son
+  Distribution; la conversión implícita desde double mantiene el código y las pruebas existentes.
+- Engine: DistributionSampler y flujos Arrival/Service por nodo. Camino directo para constantes.
+- Archivo v3 con objetos de distribución; v1/v2 se siguen leyendo como constantes.
+- Editor: selector de distribución en Entrada y Máquina con parámetros sugeridos y errores en español.
+- RED: las pruebas de muestreo, red estocástica, formato y editor se escribieron antes del código y
+  fallaron por compilación (tipos inexistentes). Un fallo propio de prueba (helper que sustituía null)
+  se corrigió en la prueba.
+- Validación estadística: M/M/1 (λ = 0,8, μ = 1) durante 500.000 s con tres semillas:
+  utilización 0,799/0,800/0,799 (teoría 0,8); W 4,973/5,001/5,020 (teoría 5); Lq 3,170/3,207/3,219
+  (teoría 3,2). La prueba usa ±10 % en W y Lq por la autocorrelación de una corrida con ρ = 0,8.
+- Rendimiento con tiempos constantes (línea L1 y BL1), 8 corridas intercaladas contra HEAD en la
+  misma máquina: mediana 4,47 M frente a 4,66 M eventos/s (−4 %) y 3,66 M frente a 3,91 M (−6 %).
+  La dispersión entre corridas fue mayor (3,5–4,8 M). Mismas asignaciones (504 bytes en fase medida)
+  y sin recolecciones. La máquina rindió menos que en la medición de referencia del 27-11 (6,8 M),
+  también con HEAD, por eso no se regeneraron los JSON de docs/benchmarks.
+- Verify.ps1: 287 pruebas aprobadas (119 Engine, 52 Application, 75 Persistence, 41 Desktop).
+
+## Incremento 8: flujos aleatorios reproducibles
+
+- Especificación: docs/superpowers/specs/2026-12-02-random-streams-design.md. Paso previo a las
+  distribuciones; sin cambios de interfaz, formato JSON ni API pública.
+- RandomStream (xoshiro256**, sembrado con SplitMix64) sustituye a System.Random en el reparto por
+  pesos. StreamSeed deriva la semilla por semilla maestra, Id del nodo (FNV-1a 64 sobre UTF-8) y
+  propósito. Antes era `seed * 397 ^ índice`: reordenar nodos cambiaba resultados de nodos intactos.
+- RED: RandomStreamTests usa vectores calculados con una implementación independiente de los
+  algoritmos de referencia (coinciden con los publicados: SplitMix64(0) = 0xE220A8397B1DCDAF y
+  xoshiro256** {1,2,3,4} = 11520, 0, ...). La prueba de red nueva falló con las semillas por índice
+  ("Strings differ") antes de conectar el generador; después pasa.
+- Cambio de resultados: los modelos con reparto por pesos eligen otros destinos que antes con la
+  misma semilla. Ninguna prueba ni medición de referencia dependía de valores de System.Random;
+  ningún benchmark ni el proyecto de ejemplo usa reparto por pesos, por eso no se regeneraron.
+- Verify.ps1 con SDK 10.0.404: 206 pruebas aprobadas (85 Engine, 52 Application, 46 Persistence,
+  23 Desktop), build Release sin advertencias.
+
+## Incremento 7, tercera entrega: limpieza de arquitectura
+
+- Motivo: revisión de arquitectura antes de añadir distribuciones. Las capas y dependencias eran
+  correctas; se corrigieron cuatro puntos para que no crezcan con las siguientes entregas.
+- Raíz de composición: App.xaml.cs crea ProjectService(JsonProjectStore) y lo pasa a MainWindow y
+  MainViewModel. Desktop ya no instancia infraestructura en el ViewModel. CompositionTests verifica
+  que abrir usa el IProjectStore inyectado y que los servicios son obligatorios.
+- ProjectService deja de exponer CreateRun (devolvía un NetworkRun mutable). Pruebas de persistencia
+  y el ejemplo usan ProjectRunner. Dos pruebas nuevas de ProjectRunner cubren el límite de eventos
+  simultáneos (estado Faulted con diagnóstico) y que cada ejecución parte de una corrida nueva.
+- ProductionLineRun/Snapshot/Definition salen de Engine/Model y pasan a tests/Shared, enlazados en
+  Simulador.Engine.Tests y Simulador.Benchmarks. SourceDefinition, QueueDefinition y
+  ProcessorDefinition se movieron sin cambios a Model/NodeSettings.cs. El ejemplo de consola usa NetworkRun.
+- ResultsViewModel extrae del MainViewModel la presentación de resultados (métricas, filas, textos);
+  XAML enlaza Results.*. ResultsViewModelTests cubre estado vacío, filas, estadísticas inválidas y Clear.
+- Verificación: 199 pruebas aprobadas (78 Engine, 46 Persistence, 52 Application, 23 Desktop), build
+  Release sin advertencias. El SDK 10.0.404 de global.json no estaba instalado en el equipo, así que
+  se verificó en una copia temporal con SDK 11 y DOTNET_ROLL_FORWARD=Major, sin cambiar global.json.
+  Captura --capture-result revisada: métricas, tabla y contadores del plano iguales a la referencia.
+  Ejemplo de consola (línea y persistencia) con los mismos resultados. Benchmarks no re-medidos.
+
 ## Incremento 7, segunda entrega: selección y grupos
 
 - Autorización: avanzar en la hoja de ruta paso a paso. Se entrega selección múltiple, portapapeles

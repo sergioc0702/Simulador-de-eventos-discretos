@@ -1,0 +1,236 @@
+using System.IO;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using Simulador.Application;
+using Simulador.Desktop.Rendering;
+using Simulador.Desktop.Services;
+using Simulador.Desktop.ViewModels;
+using Simulador.Model;
+using Xunit;
+
+namespace Simulador.Desktop.Tests;
+
+public sealed class Plant3DTests
+{
+    private static readonly RoutingDefinition Out = RoutingDefinition.To("salida");
+
+    private static SimulationProject Project(params (FlowNodeDefinition Node, double X, double Y)[] nodes) => new("planta",
+        new NetworkDefinition(nodes.Select(pair => pair.Node).ToArray()), new RunSettings(),
+        new ProjectLayout(nodes.Select(pair => KeyValuePair.Create(pair.Node.Id, new NodePosition(pair.X, pair.Y)))));
+
+    private static SimulationProject Machine() => Project((new ProcessorNodeDefinition("maquina", new ProcessorDefinition(1), Out), 10, 4));
+
+    private static GeometryModel3D[] Geometries(Model3D model) => model switch
+    {
+        GeometryModel3D geometry => [geometry],
+        Model3DGroup group => group.Children.SelectMany(Geometries).ToArray(),
+        _ => []
+    };
+
+    private static Color ColorOf(GeometryModel3D model) => ((SolidColorBrush)((DiffuseMaterial)model.Material).Brush).Color;
+
+    private static SceneObject Part(string id, double x) => new(SceneKind.Part, id, x, 5, 0, 0.4, 0.4, 0.4);
+
+    /// <summary>A cube of 1 m from the origin up, as a modelling program would write it.</summary>
+    private static string Cube(double width = 1, double height = 1, double depth = 1) => $"""
+        v 0 0 0
+        v {width} 0 0
+        v {width} {height} 0
+        v 0 {height} 0
+        v 0 0 {depth}
+        v {width} 0 {depth}
+        v {width} {height} {depth}
+        v 0 {height} {depth}
+        f 1 2 3 4
+        f 5 6 7 8
+        f 1 2 6 5
+        f 4 3 7 8
+        f 1 4 8 5
+        f 2 3 7 6
+        """.Replace(',', '.');
+
+    private static string Folder(params (string Name, string Text)[] files)
+    {
+        var folder = Directory.CreateTempSubdirectory("modelos-").FullName;
+        foreach (var (name, text) in files) File.WriteAllText(Path.Combine(folder, name), text);
+        return folder;
+    }
+
+    [Fact]
+    public void Boxes_of_one_material_share_a_mesh_and_remember_their_element()
+    {
+        var scene = new SceneModelBuilder().Contents([Part("a", 1), Part("b", 2), Part("c", 3)]);
+        var mesh = Assert.Single(Geometries(scene.Model));
+        var geometry = (MeshGeometry3D)mesh.Geometry;
+        Assert.Equal((72, 108), (geometry.Positions.Count, geometry.TriangleIndices.Count));
+        Assert.Equal(("a", "b", "c"), (scene.Owner(mesh, 0), scene.Owner(mesh, 30), scene.Owner(mesh, 71)));
+        Assert.True(geometry.IsFrozen);
+    }
+
+    [Fact]
+    public void Faces_look_outwards()
+    {
+        var mesh = (MeshGeometry3D)Assert.Single(Geometries(new SceneModelBuilder().Contents([Part("a", 0)]).Model)).Geometry;
+        for (var i = 0; i < mesh.TriangleIndices.Count; i += 3)
+        {
+            var (a, b, c) = (mesh.Positions[mesh.TriangleIndices[i]], mesh.Positions[mesh.TriangleIndices[i + 1]], mesh.Positions[mesh.TriangleIndices[i + 2]]);
+            var normal = Vector3D.CrossProduct(b - a, c - a);
+            var outwards = new Point3D((a.X + b.X + c.X) / 3, (a.Y + b.Y + c.Y) / 3, (a.Z + b.Z + c.Z) / 3) - new Point3D(0, 0.2, 5);
+            Assert.True(Vector3D.DotProduct(normal, outwards) > 0, $"El triángulo {i / 3} mira hacia dentro.");
+        }
+    }
+
+    [Fact]
+    public void A_body_is_grey_with_its_role_colour_on_top_on_its_footprint()
+    {
+        var scene = new SceneModelBuilder().Fixtures(Machine());
+        var parts = Geometries(scene.Model);
+        Assert.Equal(2, parts.Length);
+        Assert.Contains(parts, part => ColorOf(part) == ScenePalette.Role(FlowNodeKind.Processor));
+        Assert.Contains(parts, part => ColorOf(part) == ScenePalette.Body);
+        // Plan (x, y) becomes (x, height, y): 2,5 × 2 m around (10, 4), 1,2 m tall.
+        Assert.Equal(new Rect3D(8.75, 0, 3, 2.5, 1.2, 2), Rounded(scene.Model.Bounds));
+        Assert.All(parts, part => Assert.Equal("maquina", scene.Owner(part, 0)));
+    }
+
+    [Fact]
+    public void Turned_things_turn_about_their_centre()
+    {
+        var cart = new SceneObject(SceneKind.Vehicle, "carros", 10, 5, 0, 1.2, 0.8, 0.45) { Angle = 90 };
+        var bounds = Rounded(new SceneModelBuilder().Contents([cart]).Model.Bounds);
+        Assert.Equal(new Rect3D(9.6, 0, 4.4, 0.8, 0.45, 1.2), bounds);
+    }
+
+    [Fact]
+    public void A_model_replaces_the_simple_shape_without_deforming_and_lifts_what_sits_on_it()
+    {
+        var folder = Folder(("maquina.obj", Cube()));
+        try
+        {
+            var catalog = new ModelCatalog(folder, new Dictionary<ModelSlot, ModelEntry> { [ModelSlot.Machine] = new("maquina.obj") });
+            var builder = new SceneModelBuilder(catalog);
+            var scene = builder.Fixtures(Machine());
+            // The 1 m cube grows to the 2 m side of the 2,5 × 2 m footprint, as tall as it is wide.
+            Assert.Equal(new Rect3D(9, 0, 3, 2, 2, 2), Rounded(scene.Model.Bounds));
+            Assert.All(Geometries(scene.Model), part => Assert.Equal("maquina", scene.Owner(part, 0)));
+            Assert.Empty(catalog.Problems);
+
+            // The light and the parts on top of the machine stand on the model.
+            var light = new SceneObject(SceneKind.Light, "maquina", 10.95, 3.3, 1.2, 0.3, 0.3, 0.35) { Light = MachineLight.Working };
+            Assert.Equal(2, Rounded(builder.Contents([light]).Model.Bounds).Y);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void A_missing_or_broken_model_falls_back_to_the_simple_shape_and_is_reported_once()
+    {
+        var folder = Folder(("roto.obj", "v 0 0 0\nf 1 2 3\n"));
+        try
+        {
+            var catalog = new ModelCatalog(folder, new Dictionary<ModelSlot, ModelEntry>
+            {
+                [ModelSlot.Machine] = new("no-esta.obj"), [ModelSlot.Sink] = new("roto.obj")
+            });
+            var builder = new SceneModelBuilder(catalog);
+            var project = Project((new ProcessorNodeDefinition("maquina", new ProcessorDefinition(1), Out), 10, 4), (new SinkNodeDefinition("salida"), 20, 4));
+            // Both simple shapes: the grey bodies share one mesh, each band has its role colour.
+            var parts = Geometries(builder.Fixtures(project).Model);
+            Assert.Equal(3, parts.Length);
+            Assert.Equal(2, ((MeshGeometry3D)parts.Single(part => ColorOf(part) == ScenePalette.Body).Geometry).Positions.Count / 24);
+            builder.Fixtures(project);
+            Assert.Equal(2, catalog.Problems.Count);
+            Assert.Contains(catalog.Problems, problem => problem.Contains("no-esta.obj"));
+            Assert.Contains(catalog.Problems, problem => problem.Contains("roto.obj") && problem.Contains("Línea 2"));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void A_belt_model_repeats_its_stretch_along_the_belt()
+    {
+        var folder = Folder(("tramo.obj", Cube(width: 1, height: 0.5, depth: 1)));
+        try
+        {
+            var catalog = new ModelCatalog(folder, new Dictionary<ModelSlot, ModelEntry> { [ModelSlot.Conveyor] = new("tramo.obj", Repeat: true) });
+            var scene = new SceneModelBuilder(catalog).Fixtures(Project((new ConveyorNodeDefinition("cinta", new ConveyorDefinition(8, 1, 0.5), Out), 10, 5)));
+            Assert.Equal(8, Geometries(scene.Model).Length);
+            Assert.Equal(new Rect3D(6, 0, 4.5, 8, 0.5, 1), Rounded(scene.Model.Bounds));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void A_model_can_be_turned_to_face_along_the_plan()
+    {
+        var folder = Folder(("larga.obj", Cube(width: 2, height: 1, depth: 1)));
+        try
+        {
+            var catalog = new ModelCatalog(folder, new Dictionary<ModelSlot, ModelEntry> { [ModelSlot.Machine] = new("larga.obj", Turn: 90) });
+            var placed = catalog.For(ModelSlot.Machine);
+            Assert.NotNull(placed);
+            Assert.Equal((1d, 2d, 1d), (Math.Round(placed!.Width, 6), Math.Round(placed.Depth, 6), Math.Round(placed.Height, 6)));
+            Assert.Same(placed, catalog.For(ModelSlot.Machine));
+            Assert.Null(catalog.For(ModelSlot.Queue));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void The_models_that_come_with_the_application_load_with_their_colours()
+    {
+        var catalog = new ModelCatalog(Path.Combine(AppContext.BaseDirectory, "Models"), ModelCatalog.Bundled);
+        foreach (var slot in ModelCatalog.Bundled.Keys)
+        {
+            var placed = catalog.For(slot);
+            Assert.NotNull(placed);
+            Assert.All(placed!.Pieces, piece => Assert.True(piece.Geometry.Bounds.SizeY > 0));
+            // The kit paints with one image of colours: its pieces carry it, not a plain grey.
+            Assert.Contains(placed.Pieces, piece => piece.Material is DiffuseMaterial { Brush: ImageBrush });
+        }
+        Assert.Empty(catalog.Problems);
+        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "Models", "CREDITOS.txt")));
+    }
+
+    [Fact]
+    public void Logic_tokens_wear_their_symbol_on_top()
+    {
+        var scene = new SceneModelBuilder().Fixtures(Project((new WaitNodeDefinition("esperar", new WaitDefinition(WaitRule.Batch, 2), Out), 4, 4)));
+        var parts = Geometries(scene.Model);
+        Assert.Contains(parts, part => part.Material is DiffuseMaterial { Brush: DrawingBrush });
+        Assert.All(parts, part => Assert.Equal("esperar", scene.Owner(part, 0)));
+    }
+
+    [Fact]
+    public void Looking_in_3D_stops_connecting_but_the_selection_works_as_always()
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        vm.ConnectCommand.Execute(null);
+        Assert.True(vm.IsConnecting);
+
+        vm.ToggleViewCommand.Execute(null);
+        Assert.Equal((true, false, false), (vm.Is3D, vm.Is2D, vm.IsConnecting));
+        Assert.False(vm.ConnectCommand.CanExecute(null));
+        Assert.Equal(("Ver en 2D", "Arrastrar: girar · Botón derecho: mover · Rueda: zoom"), (vm.ViewLabel, vm.ViewHint));
+        Assert.StartsWith("Vista 3D", vm.Status);
+
+        Assert.True(vm.SelectNode("cola"));
+        vm.DeleteCommand.Execute(null);
+        Assert.DoesNotContain(vm.Project.Network.Nodes, node => node.Id == "cola");
+        vm.UndoCommand.Execute(null);
+        Assert.Contains(vm.Project.Network.Nodes, node => node.Id == "cola");
+
+        vm.ToggleViewCommand.Execute(null);
+        Assert.Equal((false, "Ver en 3D", "Rueda: zoom"), (vm.Is3D, vm.ViewLabel, vm.ViewHint));
+        Assert.True(vm.ConnectCommand.CanExecute(null));
+    }
+
+    private sealed class Dialogs : IWindowDialogs
+    {
+        public string? Open() => null;
+        public string? Save(string? currentPath) => null;
+        public SaveChoice Unsaved() => SaveChoice.Cancel;
+    }
+
+    private static Rect3D Rounded(Rect3D r) => new(Math.Round(r.X, 6), Math.Round(r.Y, 6), Math.Round(r.Z, 6), Math.Round(r.SizeX, 6), Math.Round(r.SizeY, 6), Math.Round(r.SizeZ, 6));
+}

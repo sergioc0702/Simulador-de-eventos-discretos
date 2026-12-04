@@ -44,7 +44,7 @@ Esperar en fuente o máquina bloqueada se incluye en permanencia, pero no en esp
 Las medias de completadas excluyen trabajos pendientes; los promedios temporales sí los incluyen.
 No se fuerza la ley de Little usando solo completadas en una ventana truncada con trabajos vivos.
 
-ProductionLineSnapshot añade MeanWaitingCount, MaxWaitingCount, MeanWorkInProcess, MaxWorkInProcess,
+ProductionLineSnapshot (hoy utilidad de pruebas en tests/Shared) añade MeanWaitingCount, MaxWaitingCount, MeanWorkInProcess, MaxWorkInProcess,
 Throughput, IdleTime, QueueEmptyTime, QueueFullTime, SourceBlockedTime, StatisticsAreValid y
 ThroughputOverflowed. Los resultados proceden del mismo núcleo. Se conservan campos anteriores.
 
@@ -72,6 +72,47 @@ IsValid también es false ante fallo del motor; los valores solo sirven para dia
 adaptador se llama StatisticsAreValid. Un estancamiento puede tener estadísticas válidas: IsStalled
 informa del bloqueo sin eventos futuros. Validez no significa que todas las entidades terminaron.
 
+## Réplicas y calentamiento
+
+`RunSettings.WarmUp` y `RunSettings.Replications` (incremento 15) se resuelven en la capa de
+aplicación sin tocar el motor. Cada réplica k usa la semilla `Seed + k − 1`, corre hasta el fin del
+calentamiento, guarda su instantánea, sigue hasta el horizonte y resta: las sumas de tiempo y los
+conteos se restan; las medias temporales, como diferencia de integrales m·t; las medias por entidad,
+como (m₂·n₂ − m₁·n₁)/(n₂ − n₁), es decir, de las entidades que salieron en el periodo medido. El
+calentamiento no vacía la planta: lo que estaba en proceso sigue y su parte posterior cuenta. Los
+máximos no se pueden restar y no se informan en este modo.
+
+`ExperimentResult.Summary` da para cada medida la media de las réplicas en que existe y el semiancho
+t₀,₉₇₅(n − 1)·s/√n (tabla de Student hasta 30 grados de libertad, Cornish-Fisher después). Las
+réplicas corren en paralelo y los resultados no dependen del orden. Con una réplica y sin
+calentamiento la corrida es la de siempre. La interfaz muestra el semiancho con dos cifras
+significativas y la media redondeada al mismo decimal (un semiancho que es solo ruido de redondeo,
+menor que 1e-12 de la media, se muestra como 0).
+
+## Series, exportación y escenarios
+
+`SeriesRecorder` (incremento 28) parte cada corrida en 200 intervalos iguales de 0 al horizonte
+(límites k·H/200, el último exactamente H) y mide cada uno con `WindowStatistics.Between` entre las
+instantáneas de sus extremos: «En el sistema» y contenido medio como medias ponderadas por tiempo,
+salidas por hora y utilización de máquinas, operarios y transportadores. El reloj se detiene en cada
+límite con `RunUntil`, sin agregar eventos: medir no cambia ningún resultado y la media de los 200
+valores es la del periodo completo. La memoria es fija, 200 valores por medida y réplica.
+
+Con réplicas la serie es la media por intervalo de las réplicas terminadas (el método de Welch para ver
+dónde termina el transitorio). Se suman en orden de réplica, de modo que el resultado no depende de
+cuáles terminan antes; solo esperan en memoria las que terminan fuera de orden. `RunSession.Series`
+da la réplica 1 hasta el último límite pasado: pausar, avanzar por eventos o parar en un tiempo dejan
+la misma serie que una corrida seguida.
+
+`ResultsCsv` escribe las tablas con el separador de lista y la marca decimal de la cultura (`;` y coma
+en español), 15 cifras significativas sin separador de miles, media y semiancho en columnas separadas
+y porcentajes en %; lo que no existe queda vacío y un infinito se escribe «fuera de rango».
+`ScenarioComparison` compara escenarios medida por medida. Con las mismas semillas y réplicas la
+diferencia es pareada: media y semiancho de las diferencias réplica a réplica, donde los números
+aleatorios comunes quitan buena parte del ruido. Si no, intervalo de Welch con los grados de libertad
+de Welch–Satterthwaite redondeados hacia abajo. Una diferencia es clara cuando su intervalo no contiene
+el 0; con una réplica no hay intervalo y ninguna lo es.
+
 ## Evidencia
 
 - Cola 0 en [0,2), 4 en [2,5), 2 en [5,10): media 2,2, máximo 4, vacía 2 s, llena 3 s,
@@ -81,6 +122,11 @@ informa del bloqueo sin eventos futuros. Validez no significa que todas las enti
 - Ocupación de 1 s observada hasta 1e17 conserva media 1e-17; una carga breve de mil entidades
   conserva aproximadamente 5e-323 al observar hasta 1e308.
 - Tiempos grandes finitos, t=0, lecturas repetidas, cancelación, estancamiento y fallos con banderas.
+- Series, llegadas a 0, 10, 20 y 30 s con máquina de 4 s y horizonte 40 s: utilización 1 en [0; 0,2) y
+  0 en [4; 4,2); la salida de los 4 s da 18.000 por hora en su intervalo. La media de los intervalos
+  coincide con la del periodo hasta 9 decimales.
+- Diferencias pareadas [1, 1, 2]: 1,33 ± 1,43, no clara. Las mismas muestras con otras semillas: Welch,
+  3,8 grados de libertad tomados como 3, semiancho 3,182·√(31/9).
 
 Los benchmarks L1/BL1 verifican WIP, contenido de colas, tasas, máximos e inactividad. Se guardan
 nuevos JSON sin sustituir la historia. Todavía no hay series gráficas, percentiles, varianzas,

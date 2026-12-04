@@ -10,7 +10,7 @@ public sealed class GroupEditingCommandTests
     [Fact]
     public void ToggleSelectionShowsGroupAndDoesNotModifyTheDocument()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectNode("entrada");
         vm.SelectNode("maquina", toggle: true);
         Assert.Equal(2, vm.SelectedNodeIds.Count);
@@ -24,7 +24,7 @@ public sealed class GroupEditingCommandTests
     [Fact]
     public async Task SelectAllCopyAndPasteProduceAWorkingIndependentLine()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         Assert.False(vm.PasteCommand.CanExecute(null));
         vm.SelectAllCommand.Execute(null);
         vm.CopyCommand.Execute(null);
@@ -34,7 +34,7 @@ public sealed class GroupEditingCommandTests
         Assert.Equal(4, vm.SelectedNodeIds.Count);
         Assert.All(vm.SelectedNodeIds, id => Assert.Contains("copia", id));
         await vm.RunForCaptureAsync();
-        Assert.Equal(8, vm.Result!.CompletedCount);
+        Assert.Equal(8, vm.Results.Snapshot!.CompletedCount);
         vm.UndoCommand.Execute(null);
         Assert.Equal(4, vm.Project.Network.Nodes.Count);
         Assert.Empty(vm.SelectedNodeIds);
@@ -46,7 +46,7 @@ public sealed class GroupEditingCommandTests
     [Fact]
     public void GroupDeleteAndMoveAreEachOneUndoStep()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SetSelectedNodes(["cola", "maquina"]);
         var before = vm.Project;
         vm.MoveNodes(new Dictionary<string, NodePosition> { ["cola"] = new(10, 50), ["maquina"] = new(200, 50) });
@@ -62,7 +62,7 @@ public sealed class GroupEditingCommandTests
     [Fact]
     public void InvalidPropertiesKeepSelectionAndExistingClipboard()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectNode("salida");
         vm.CopyCommand.Execute(null);
         vm.SelectNode("maquina");
@@ -81,7 +81,7 @@ public sealed class GroupEditingCommandTests
     [Fact]
     public async Task ClipboardSurvivesNewProjectAndSelectionIsReset()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectAllCommand.Execute(null);
         vm.CopyCommand.Execute(null);
         vm.NewCommand.Execute(null);
@@ -90,13 +90,13 @@ public sealed class GroupEditingCommandTests
         vm.PasteCommand.Execute(null);
         Assert.Equal(4, vm.Project.Network.Nodes.Count);
         await vm.RunForCaptureAsync();
-        Assert.Equal(4, vm.Result!.CompletedCount);
+        Assert.Equal(4, vm.Results.Snapshot!.CompletedCount);
     }
 
     [Fact]
     public void PreservingSelectionOnDragDoesNotCollapseTheGroup()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SetSelectedNodes(["cola", "maquina"]);
         Assert.True(vm.SelectNode("cola", preserveExisting: true));
         Assert.Equal(2, vm.SelectedNodeIds.Count);

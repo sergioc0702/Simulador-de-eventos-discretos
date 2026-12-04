@@ -6,7 +6,7 @@ namespace Simulador.Infrastructure.Projects;
 internal static class ProjectDocumentMapper
 {
     internal const string Format = "simulador-project";
-    internal const int Version = 2;
+    internal const int Version = 5;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -26,8 +26,14 @@ internal static class ProjectDocumentMapper
                 Horizon = project.Run.Horizon,
                 Seed = project.Run.Seed,
                 MaxEventsAtSameTime = project.Run.MaxEventsAtSameTime,
-                MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime
+                MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime,
+                WarmUp = project.Run.WarmUp == 0 ? null : project.Run.WarmUp,
+                Replications = project.Run.Replications == 1 ? null : project.Run.Replications
             },
+            Types = project.Network.Types.Count == 0 ? null : project.Network.Types.Select(type => new EntityTypeDocument
+            {
+                Type = type.Type, Name = type.Name, Color = type.Color, Priority = type.Priority
+            }).ToArray(),
             Nodes = nodes,
             Layout = project.Network.Nodes.Where(node => project.Layout?.Positions.ContainsKey(node.Id) == true)
                 .Select(node => new LayoutDocument
@@ -46,14 +52,80 @@ internal static class ProjectDocumentMapper
             QueueNodeDefinition => FlowNodeKind.Queue,
             ProcessorNodeDefinition => FlowNodeKind.Processor,
             SinkNodeDefinition => FlowNodeKind.Sink,
+            OperatorPoolNodeDefinition => FlowNodeKind.Operators,
+            ConveyorNodeDefinition => FlowNodeKind.Conveyor,
+            TransporterPoolNodeDefinition => FlowNodeKind.Transporters,
+            WaypointNodeDefinition => FlowNodeKind.Waypoint,
+            StorageNodeDefinition => FlowNodeKind.Storage,
+            AssignNodeDefinition => FlowNodeKind.Assign,
+            WaitNodeDefinition => FlowNodeKind.Wait,
+            AcquireNodeDefinition => FlowNodeKind.Acquire,
+            ReleaseNodeDefinition => FlowNodeKind.Release,
+            SynchronizeNodeDefinition => FlowNodeKind.Synchronize,
+            ResourceNodeDefinition => FlowNodeKind.Resource,
             _ => throw new ArgumentException("Unsupported node definition.")
         },
+        Assign = node is AssignNodeDefinition assign ? new AssignDocument
+        {
+            Changes = assign.Assign.Changes?.Select(change => new ChangeDocument
+            {
+                Name = change.Name, Operation = change.Operation, Type = change.Type, Value = ToDocument(change.Value)
+            }).ToArray(),
+            NewType = assign.Assign.NewType
+        } : null,
+        Wait = node is WaitNodeDefinition wait
+            ? new WaitDocument { Rule = wait.Wait.Rule, Count = wait.Wait.Count, Watched = wait.Wait.WatchedId, Capacity = wait.Wait.Capacity } : null,
+        Resource = node is ResourceNodeDefinition resource ? new ResourceDocument { Count = resource.Resource.Count } : null,
+        Acquire = node is AcquireNodeDefinition acquire
+            ? new AcquireDocument { Resource = acquire.Acquire.ResourceId, Units = acquire.Acquire.Units, Capacity = acquire.Acquire.Capacity } : null,
+        Release = node is ReleaseNodeDefinition release ? new ReleaseDocument { Resource = release.Release.ResourceId } : null,
+        Synchronize = node is SynchronizeNodeDefinition synchronize ? new SynchronizeDocument { MatchAttribute = synchronize.Synchronize.MatchAttribute } : null,
+        Operators = node is OperatorPoolNodeDefinition pool ? new OperatorPoolDocument
+        {
+            Count = pool.Pool.Count, WalkSpeed = pool.Pool.WalkSpeed, ReturnHome = pool.Pool.ReturnHome ? true : null
+        } : null,
+        Transporters = node is TransporterPoolNodeDefinition fleet ? new TransporterPoolDocument
+        {
+            Count = fleet.Fleet.Count,
+            Speed = fleet.Fleet.Speed,
+            LoadTime = fleet.Fleet.LoadTime,
+            UnloadTime = fleet.Fleet.UnloadTime,
+            ReturnHome = fleet.Fleet.ReturnHome ? true : null,
+            Capacity = fleet.Fleet.Capacity == 1 ? null : fleet.Fleet.Capacity
+        } : null,
+        Storage = node is StorageNodeDefinition storage ? new StorageDocument
+        {
+            Bays = storage.Storage.Bays,
+            Levels = storage.Storage.Levels,
+            MinimumStay = storage.Storage.MinimumStay is { } stay ? ToDocument(stay) : null
+        } : null,
+        Conveyor = node is ConveyorNodeDefinition conveyor ? new ConveyorDocument
+        {
+            Length = conveyor.Conveyor.Length,
+            Speed = conveyor.Conveyor.Speed,
+            Spacing = conveyor.Conveyor.Spacing
+        } : null,
         Source = node is SourceNodeDefinition source ? new SourceDocument
         {
             FirstArrivalTime = source.Source.FirstArrivalTime,
-            ArrivalInterval = source.Source.ArrivalInterval,
+            ArrivalInterval = ToDocument(source.Source.ArrivalInterval),
             Count = source.Source.Count,
-            Priority = source.Source.Priority
+            Priority = source.Source.Priority,
+            Types = source.Source.Types?.Select(share => new TypeShareDocument { Type = share.Type, Weight = share.Weight }).ToArray(),
+            Schedule = source.Source.Schedule is { } schedule ? new ScheduleDocument
+            {
+                Cycle = schedule.Cycle,
+                Periods = schedule.Periods.Select(period => new WorkPeriodDocument { Start = period.Start, End = period.End }).ToArray()
+            } : null,
+            Table = source.Source.Table is { } table ? new ArrivalTableDocument
+            {
+                Rows = table.Rows.Select(row => new ArrivalRowDocument { Time = row.Time, Quantity = row.Quantity, Type = row.Type }).ToArray(),
+                Cycle = table.Cycle
+            } : null,
+            Attributes = source.Source.Attributes?.Select(attribute => new AttributeDocument
+            {
+                Name = attribute.Name, Type = attribute.Type, Value = ToDocument(attribute.Value)
+            }).ToArray()
         } : null,
         Queue = node is QueueNodeDefinition queue ? new QueueDocument
         {
@@ -62,15 +134,46 @@ internal static class ProjectDocumentMapper
         } : null,
         Processor = node is ProcessorNodeDefinition processor ? new ProcessorDocument
         {
-            ProcessingTime = processor.Processor.ProcessingTime
+            ProcessingTime = ToDocument(processor.Processor.ProcessingTime),
+            TimesByType = processor.Processor.TimesByType?.Select(time => new TypeTimeDocument
+            {
+                Type = time.Type, Time = ToDocument(time.Time)
+            }).ToArray(),
+            Breakdowns = processor.Processor.Breakdowns is { } breakdowns ? new BreakdownDocument
+            {
+                TimeBetweenFailures = ToDocument(breakdowns.TimeBetweenFailures),
+                RepairTime = ToDocument(breakdowns.RepairTime)
+            } : null,
+            Setup = processor.Processor.Setup is { } setup ? new SetupDocument { Mode = setup.Mode, Time = ToDocument(setup.Time) } : null,
+            Batch = processor.Processor.Batch is { } batch ? new BatchDocument { Size = batch.Size, MaxWait = batch.MaxWait } : null,
+            Assembly = processor.Processor.Assembly is { } assembly ? new AssemblyDocument
+            {
+                OutputType = assembly.OutputType,
+                Parts = assembly.Parts.Select(part => new PartCountDocument { Type = part.Type, Count = part.Count }).ToArray()
+            } : null,
+            Split = processor.Processor.Split is { } split ? new SplitDocument { Count = split.Count, OutputType = split.OutputType } : null,
+            Operators = processor.Processor.Operators is { } use
+                ? new OperatorUseDocument { PoolId = use.PoolId, Count = use.Count, Mode = use.Mode } : null,
+            Capacity = processor.Processor.Capacity == 1 ? null : processor.Processor.Capacity,
+            Shifts = processor.Processor.Shifts is { } shifts ? new ShiftsDocument
+            {
+                Cycle = shifts.Cycle,
+                Periods = shifts.Periods.Select(period => new WorkPeriodDocument { Start = period.Start, End = period.End }).ToArray(),
+                AtEnd = shifts.AtEnd == ShiftEnd.Finish ? null : shifts.AtEnd
+            } : null,
+            TimeAttribute = processor.Processor.TimeAttribute
         } : null,
-        Routing = node is SinkNodeDefinition ? null : new RoutingDocument
+        Routing = node is SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition ? null : new RoutingDocument
         {
             Rule = node.Routing.Rule,
+            Transporter = node.Routing.TransporterId,
             Routes = node.Routing.Routes.Select(route => new RouteDocument
             {
                 TargetId = route.TargetId,
-                Weight = route.Weight
+                Weight = route.Weight,
+                Type = route.Type,
+                Condition = route.Condition is { } condition
+                    ? new ConditionDocument { Attribute = condition.Attribute, Comparison = condition.Comparison, Value = condition.Value } : null
             }).ToArray()
         }
     };
@@ -79,29 +182,101 @@ internal static class ProjectDocumentMapper
     {
         if (document.Format != Format)
             throw new ProjectFormatException("El archivo no es un proyecto de Simulador.", ProjectFormatError.InvalidProject, "$.format");
-        if (document.Version is not (1 or 2))
-            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten 1 y 2.",
+        if (document.Version is not (1 or 2 or 3 or 4 or 5))
+            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la 5.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
-        if ((document.Version == 1 && document.Layout is not null) || (document.Version == 2 && document.Layout is null))
+        if ((document.Version == 1 && document.Layout is not null) || (document.Version >= 2 && document.Layout is null))
             throw new ProjectFormatException("La distribución no corresponde a la versión del proyecto.", ProjectFormatError.InvalidProject, "$.layout");
 
+        if (document.Version < 4 && (document.Run.WarmUp is not null || document.Run.Replications is not null))
+            throw new ProjectFormatException($"El calentamiento y las réplicas requieren la versión 4; este archivo es versión {document.Version}.",
+                ProjectFormatError.InvalidProject, document.Run.WarmUp is not null ? "$.run.warmUp" : "$.run.replications");
+        if (document.Version < 4 && document.Types is not null) throw RequiresVersion4(document.Version, "$.types");
+        var types = document.Types?.Select((type, i) => type is null
+            ? throw new ProjectFormatException("Un tipo de producto no puede ser null.", ProjectFormatError.InvalidProject, $"$.types[{i}]")
+            : new EntityTypeDefinition(type.Type, type.Name) { Color = type.Color, Priority = type.Priority }).ToArray() ?? [];
         var nodes = new FlowNodeDefinition[document.Nodes.Length];
         for (var i = 0; i < nodes.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var node = document.Nodes[i];
             if (node is null) throw InvalidNode(i);
+            if (document.Version < 4) RejectTypeFields(node, i, document.Version);
+            if (document.Version < 5) RejectLogicFields(node, i, document.Version);
             var routing = ReadRouting(node.Routing, i);
+            if (node.Operators is not null && node.Kind != FlowNodeKind.Operators) throw InvalidNode(i);
+            if (node.Conveyor is not null && node.Kind != FlowNodeKind.Conveyor) throw InvalidNode(i);
+            if (node.Transporters is not null && node.Kind != FlowNodeKind.Transporters) throw InvalidNode(i);
+            if (node.Storage is not null && node.Kind != FlowNodeKind.Storage) throw InvalidNode(i);
+            if ((node.Assign is not null && node.Kind != FlowNodeKind.Assign) || (node.Wait is not null && node.Kind != FlowNodeKind.Wait)
+                || (node.Resource is not null && node.Kind != FlowNodeKind.Resource) || (node.Acquire is not null && node.Kind != FlowNodeKind.Acquire)
+                || (node.Release is not null && node.Kind != FlowNodeKind.Release) || (node.Synchronize is not null && node.Kind != FlowNodeKind.Synchronize))
+                throw InvalidNode(i);
+            // The settings of a logic block are its only ones.
+            var plain = node.Source is null && node.Queue is null && node.Processor is null;
             nodes[i] = node.Kind switch
             {
                 FlowNodeKind.Source when node.Source is { } s && node.Queue is null && node.Processor is null && routing is not null =>
-                    new SourceNodeDefinition(node.Id, new SourceDefinition(s.FirstArrivalTime, s.ArrivalInterval, s.Count, s.Priority), routing),
+                    new SourceNodeDefinition(node.Id, new SourceDefinition(s.FirstArrivalTime,
+                        ReadDistribution(s.ArrivalInterval, document.Version, $"$.nodes[{i}].source.arrivalInterval"), s.Count, s.Priority)
+                        {
+                            Types = ReadShares(s.Types, i),
+                            Schedule = s.Schedule is { } schedule
+                                ? new ShiftDefinition(schedule.Cycle, ReadPeriods(schedule.Periods, $"$.nodes[{i}].source.schedule.periods")) : null,
+                            Table = s.Table is { } table ? new ArrivalTable(ReadRows(table.Rows, i)) { Cycle = table.Cycle } : null,
+                            Attributes = ReadAttributes(s.Attributes, i, document.Version)
+                        }, routing),
                 FlowNodeKind.Queue when node.Queue is { } q && node.Source is null && node.Processor is null && routing is not null =>
                     new QueueNodeDefinition(node.Id, new QueueDefinition(q.Capacity, q.Discipline), routing),
                 FlowNodeKind.Processor when node.Processor is { } p && node.Source is null && node.Queue is null && routing is not null =>
-                    new ProcessorNodeDefinition(node.Id, new ProcessorDefinition(p.ProcessingTime), routing),
+                    new ProcessorNodeDefinition(node.Id, new ProcessorDefinition(
+                        ReadDistribution(p.ProcessingTime, document.Version, $"$.nodes[{i}].processor.processingTime"))
+                        {
+                            TimesByType = ReadTimes(p.TimesByType, i, document.Version),
+                            Breakdowns = p.Breakdowns is { } b ? new BreakdownDefinition(
+                                ReadDistribution(b.TimeBetweenFailures, document.Version, $"$.nodes[{i}].processor.breakdowns.timeBetweenFailures"),
+                                ReadDistribution(b.RepairTime, document.Version, $"$.nodes[{i}].processor.breakdowns.repairTime")) : null,
+                            Setup = p.Setup is { } setup ? new SetupDefinition(
+                                ReadDistribution(setup.Time, document.Version, $"$.nodes[{i}].processor.setup.time"), setup.Mode) : null,
+                            Batch = p.Batch is { } batch ? new BatchDefinition(batch.Size, batch.MaxWait) : null,
+                            Assembly = p.Assembly is { } assembly ? new AssemblyDefinition(assembly.OutputType, ReadParts(assembly.Parts, i)) : null,
+                            Split = p.Split is { } split ? new SplitDefinition(split.Count, split.OutputType) : null,
+                            Operators = p.Operators is { } use ? new OperatorUse(use.PoolId, use.Count, use.Mode) : null,
+                            Capacity = p.Capacity ?? 1,
+                            Shifts = p.Shifts is { } shifts ? new ShiftDefinition(shifts.Cycle, ReadPeriods(shifts.Periods, $"$.nodes[{i}].processor.shifts.periods"))
+                                { AtEnd = shifts.AtEnd ?? ShiftEnd.Finish } : null,
+                            TimeAttribute = p.TimeAttribute
+                        }, routing),
                 FlowNodeKind.Sink when node.Source is null && node.Queue is null && node.Processor is null && routing is null =>
                     new SinkNodeDefinition(node.Id),
+                FlowNodeKind.Operators when node.Operators is { } o && node.Source is null && node.Queue is null && node.Processor is null
+                    && routing is null =>
+                    new OperatorPoolNodeDefinition(node.Id, new OperatorPoolDefinition(o.Count, o.WalkSpeed) { ReturnHome = o.ReturnHome ?? false }),
+                FlowNodeKind.Conveyor when node.Conveyor is { } c && node.Source is null && node.Queue is null && node.Processor is null
+                    && routing is not null =>
+                    new ConveyorNodeDefinition(node.Id, new ConveyorDefinition(c.Length, c.Speed, c.Spacing), routing),
+                FlowNodeKind.Transporters when node.Transporters is { } t && node.Source is null && node.Queue is null && node.Processor is null
+                    && routing is null =>
+                    new TransporterPoolNodeDefinition(node.Id, new TransporterPoolDefinition(t.Count, t.Speed, t.LoadTime, t.UnloadTime)
+                        { ReturnHome = t.ReturnHome ?? false, Capacity = t.Capacity ?? 1 }),
+                FlowNodeKind.Storage when node.Storage is { } st && node.Source is null && node.Queue is null && node.Processor is null
+                    && routing is not null =>
+                    new StorageNodeDefinition(node.Id, new StorageDefinition(st.Bays, st.Levels,
+                        st.MinimumStay is { } stay ? ReadDistribution(stay, document.Version, $"$.nodes[{i}].storage.minimumStay") : null), routing),
+                FlowNodeKind.Waypoint when node.Source is null && node.Queue is null && node.Processor is null && routing is not null =>
+                    new WaypointNodeDefinition(node.Id, routing),
+                FlowNodeKind.Assign when node.Assign is { } a && plain && routing is not null =>
+                    new AssignNodeDefinition(node.Id, new AssignDefinition { Changes = ReadChanges(a.Changes, i, document.Version), NewType = a.NewType }, routing),
+                FlowNodeKind.Wait when node.Wait is { } w && plain && routing is not null =>
+                    new WaitNodeDefinition(node.Id, new WaitDefinition(w.Rule, w.Count, w.Watched, w.Capacity), routing),
+                FlowNodeKind.Resource when node.Resource is { } r && plain && routing is null =>
+                    new ResourceNodeDefinition(node.Id, new ResourceDefinition(r.Count)),
+                FlowNodeKind.Acquire when node.Acquire is { } t && plain && routing is not null =>
+                    new AcquireNodeDefinition(node.Id, new AcquireDefinition(t.Resource, t.Units, t.Capacity), routing),
+                FlowNodeKind.Release when node.Release is { } g && plain && routing is not null =>
+                    new ReleaseNodeDefinition(node.Id, new ReleaseDefinition(g.Resource), routing),
+                FlowNodeKind.Synchronize when node.Synchronize is { } y && plain && routing is not null =>
+                    new SynchronizeNodeDefinition(node.Id, new SynchronizeDefinition(y.MatchAttribute), routing),
                 _ => throw InvalidNode(i)
             };
         }
@@ -113,12 +288,19 @@ internal static class ProjectDocumentMapper
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var entry = entries[i] ?? throw new ProjectFormatException("Posición inválida.", ProjectFormatError.InvalidProject, $"$.layout[{i}]");
-                positions.Add(new(entry.NodeId, new(entry.X, entry.Y)));
+                var position = new NodePosition(entry.X, entry.Y);
+                position.Validate();
+                // Versions 2–3 kept the top-left corner of the old card in pixels; version 4 keeps centres in metres.
+                positions.Add(new(entry.NodeId, document.Version < 4 ? PlantGeometry.FromLegacyPixels(position) : position));
             }
             layout = new ProjectLayout(positions);
         }
-        return new SimulationProject(document.Name, new NetworkDefinition(nodes), new RunSettings(document.Run.Horizon,
-            document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime), layout);
+        return new SimulationProject(document.Name, new NetworkDefinition(nodes) { Types = types }, new RunSettings(document.Run.Horizon,
+            document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime)
+        {
+            WarmUp = document.Run.WarmUp ?? 0,
+            Replications = document.Run.Replications ?? 1
+        }, layout);
     }
 
     private static RoutingDefinition? ReadRouting(RoutingDocument? routing, int nodeIndex)
@@ -131,9 +313,153 @@ internal static class ProjectDocumentMapper
             if (route is null)
                 throw new ProjectFormatException("Una ruta no puede ser null.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{nodeIndex}].routing.routes[{i}]");
-            routes[i] = new RouteDefinition(route.TargetId, route.Weight);
+            routes[i] = new RouteDefinition(route.TargetId, route.Weight, route.Type)
+            {
+                Condition = route.Condition is { } condition ? new AttributeCondition(condition.Attribute, condition.Comparison, condition.Value) : null
+            };
         }
-        return new RoutingDefinition(routing.Rule, routes);
+        return new RoutingDefinition(routing.Rule, routes) { TransporterId = routing.Transporter };
+    }
+
+    private static void RejectTypeFields(NodeDocument node, int index, int version)
+    {
+        string? path = node.Source?.Types is not null ? $"$.nodes[{index}].source.types"
+            : node.Source?.Schedule is not null ? $"$.nodes[{index}].source.schedule"
+            : node.Source?.Table is not null ? $"$.nodes[{index}].source.table"
+            : node.Processor?.TimesByType is not null ? $"$.nodes[{index}].processor.timesByType"
+            : node.Processor?.Breakdowns is not null ? $"$.nodes[{index}].processor.breakdowns"
+            : node.Processor?.Setup is not null ? $"$.nodes[{index}].processor.setup"
+            : node.Processor?.Batch is not null ? $"$.nodes[{index}].processor.batch"
+            : node.Processor?.Assembly is not null ? $"$.nodes[{index}].processor.assembly"
+            : node.Processor?.Split is not null ? $"$.nodes[{index}].processor.split"
+            : node.Processor?.Operators is not null ? $"$.nodes[{index}].processor.operators"
+            : node.Processor?.Capacity is not null ? $"$.nodes[{index}].processor.capacity"
+            : node.Processor?.Shifts is not null ? $"$.nodes[{index}].processor.shifts"
+            : node.Source?.Attributes is not null ? $"$.nodes[{index}].source.attributes"
+            : node.Processor?.TimeAttribute is not null ? $"$.nodes[{index}].processor.timeAttribute"
+            : node.Kind is FlowNodeKind.Operators or FlowNodeKind.Conveyor or FlowNodeKind.Transporters or FlowNodeKind.Waypoint or FlowNodeKind.Storage ? $"$.nodes[{index}].kind"
+            : node.Routing?.Transporter is not null ? $"$.nodes[{index}].routing.transporter"
+            : node.Routing?.Rule is RoutingRule.ByType or RoutingRule.ByAttribute ? $"$.nodes[{index}].routing.rule"
+            : node.Routing?.Routes.Any(route => route?.Type is not null || route?.Condition is not null) == true ? $"$.nodes[{index}].routing.routes"
+            : null;
+        if (path is not null) throw RequiresVersion4(version, path);
+    }
+
+    private static void RejectLogicFields(NodeDocument node, int index, int version)
+    {
+        string? path = node.Kind is FlowNodeKind.Assign or FlowNodeKind.Wait or FlowNodeKind.Acquire or FlowNodeKind.Release
+                or FlowNodeKind.Synchronize or FlowNodeKind.Resource ? $"$.nodes[{index}].kind"
+            : node.Assign is not null ? $"$.nodes[{index}].assign"
+            : node.Wait is not null ? $"$.nodes[{index}].wait"
+            : node.Resource is not null ? $"$.nodes[{index}].resource"
+            : node.Acquire is not null ? $"$.nodes[{index}].acquire"
+            : node.Release is not null ? $"$.nodes[{index}].release"
+            : node.Synchronize is not null ? $"$.nodes[{index}].synchronize"
+            : null;
+        if (path is not null)
+            throw new ProjectFormatException(
+                $"Los bloques de lógica (asignar, esperar, tomar y soltar recurso, sincronizar) y los recursos requieren la versión 5; este archivo es versión {version}.",
+                ProjectFormatError.InvalidProject, path);
+    }
+
+    private static AttributeChange[]? ReadChanges(ChangeDocument[]? changes, int nodeIndex, int version) => changes?.Select((change, i) =>
+    {
+        var path = $"$.nodes[{nodeIndex}].assign.changes[{i}]";
+        if (change is null) throw new ProjectFormatException("Un cambio de atributo no puede ser null.", ProjectFormatError.InvalidProject, path);
+        return new AttributeChange(change.Name, change.Operation, ReadDistribution(change.Value, version, path + ".value")) { Type = change.Type };
+    }).ToArray();
+
+    private static ProjectFormatException RequiresVersion4(int version, string path) => new(
+        $"Los tipos de entidad, las averías, la preparación, los lotes, el ensamblaje, la separación, los operarios, las cintas, los transportadores, los puntos de paso, los almacenes, las máquinas con varias piezas a la vez, los turnos, los horarios y tablas de llegadas, el catálogo de tipos y los atributos requieren la versión 4; este archivo es versión {version}.",
+        ProjectFormatError.InvalidProject, path);
+
+    private static AttributeAssignment[]? ReadAttributes(AttributeDocument[]? attributes, int nodeIndex, int version) => attributes?.Select((attribute, i) =>
+    {
+        var path = $"$.nodes[{nodeIndex}].source.attributes[{i}]";
+        if (attribute is null) throw new ProjectFormatException("Un atributo no puede ser null.", ProjectFormatError.InvalidProject, path);
+        return new AttributeAssignment(attribute.Name, ReadDistribution(attribute.Value, version, path + ".value")) { Type = attribute.Type };
+    }).ToArray();
+
+    private static TypeShare[]? ReadShares(TypeShareDocument[]? shares, int nodeIndex) => shares?.Select((share, i) =>
+        share is null
+            ? throw new ProjectFormatException("Un tipo no puede ser null.", ProjectFormatError.InvalidProject, $"$.nodes[{nodeIndex}].source.types[{i}]")
+            : new TypeShare(share.Type, share.Weight)).ToArray();
+
+    private static WorkPeriod[] ReadPeriods(WorkPeriodDocument[] periods, string path) => periods.Select((period, i) =>
+        period is null
+            ? throw new ProjectFormatException("Un periodo de trabajo no puede ser null.", ProjectFormatError.InvalidProject, $"{path}[{i}]")
+            : new WorkPeriod(period.Start, period.End)).ToArray();
+
+    private static ArrivalRow[] ReadRows(ArrivalRowDocument[] rows, int nodeIndex) => rows.Select((row, i) =>
+        row is null
+            ? throw new ProjectFormatException("Una fila de la tabla de llegadas no puede ser null.", ProjectFormatError.InvalidProject,
+                $"$.nodes[{nodeIndex}].source.table.rows[{i}]")
+            : new ArrivalRow(row.Time, row.Quantity, row.Type)).ToArray();
+
+    private static PartCount[] ReadParts(PartCountDocument[] parts, int nodeIndex) => parts.Select((part, i) =>
+        part is null
+            ? throw new ProjectFormatException("Una pieza de la receta no puede ser null.", ProjectFormatError.InvalidProject,
+                $"$.nodes[{nodeIndex}].processor.assembly.parts[{i}]")
+            : new PartCount(part.Type, part.Count)).ToArray();
+
+    private static TypeTime[]? ReadTimes(TypeTimeDocument[]? times, int nodeIndex, int version) => times?.Select((time, i) =>
+    {
+        var path = $"$.nodes[{nodeIndex}].processor.timesByType[{i}]";
+        if (time is null) throw new ProjectFormatException("Un tiempo por tipo no puede ser null.", ProjectFormatError.InvalidProject, path);
+        return new TypeTime(time.Type, ReadDistribution(time.Time, version, path + ".time"));
+    }).ToArray();
+
+    private static DistributionDocument ToDocument(Distribution distribution) => distribution switch
+    {
+        ConstantDistribution c => new() { Type = DistributionKind.Constant, Value = c.Value },
+        UniformDistribution u => new() { Type = DistributionKind.Uniform, Min = u.Minimum, Max = u.Maximum },
+        ExponentialDistribution e => new() { Type = DistributionKind.Exponential, Mean = e.Mean },
+        TriangularDistribution t => new() { Type = DistributionKind.Triangular, Min = t.Minimum, Mode = t.Mode, Max = t.Maximum },
+        NormalDistribution n => new() { Type = DistributionKind.Normal, Mean = n.Mean, StdDev = n.StandardDeviation },
+        EmpiricalDistribution x => new()
+        {
+            Type = DistributionKind.Empirical,
+            Points = x.Points.Select(point => new PointDocument(point.Value, point.Weight)).ToArray()
+        },
+        _ => throw new ArgumentException("Distribución sin representación en el formato.")
+    };
+
+    private static Distribution ReadDistribution(DistributionDocument document, int version, string path)
+    {
+        if (version < 3)
+        {
+            if (!document.IsBareNumber)
+                throw new ProjectFormatException($"En la versión {version} el tiempo es un número; las distribuciones requieren la versión 3.",
+                    ProjectFormatError.InvalidProject, path);
+            return new ConstantDistribution(document.Value!.Value);
+        }
+        if (document.IsBareNumber)
+            throw new ProjectFormatException("En la versión 3 el tiempo es un objeto con type, por ejemplo {\"type\":\"constant\",\"value\":4}.",
+                ProjectFormatError.InvalidProject, path);
+        if (document.Type is not { } type)
+            throw new ProjectFormatException("La distribución necesita la propiedad type.", ProjectFormatError.InvalidProject, path);
+        var expected = type switch
+        {
+            DistributionKind.Constant => new[] { "value" },
+            DistributionKind.Uniform => ["min", "max"],
+            DistributionKind.Exponential => ["mean"],
+            DistributionKind.Triangular => ["min", "mode", "max"],
+            DistributionKind.Normal => ["mean", "stdDev"],
+            _ => ["points"]
+        };
+        if (!document.Present.SetEquals(expected))
+            throw new ProjectFormatException(
+                $"Una distribución {DistributionDocumentConverter.Literal(type)} lleva exactamente: {string.Join(", ", expected)}.",
+                ProjectFormatError.InvalidProject, path);
+        return type switch
+        {
+            DistributionKind.Constant => new ConstantDistribution(document.Value!.Value),
+            DistributionKind.Uniform => new UniformDistribution(document.Min!.Value, document.Max!.Value),
+            DistributionKind.Exponential => new ExponentialDistribution(document.Mean!.Value),
+            DistributionKind.Triangular => new TriangularDistribution(document.Min!.Value, document.Mode!.Value, document.Max!.Value),
+            DistributionKind.Normal => new NormalDistribution(document.Mean!.Value, document.StdDev!.Value),
+            _ => new EmpiricalDistribution(document.Points!.Select(point => new EmpiricalPoint(point.Value, point.Weight)).ToArray())
+        };
     }
 
     private static ProjectFormatException InvalidNode(int index) => new(

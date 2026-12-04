@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Testing;
 using Xunit;
 
 namespace Simulador.Engine.Tests;

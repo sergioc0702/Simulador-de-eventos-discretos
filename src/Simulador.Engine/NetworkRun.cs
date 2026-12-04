@@ -1,5 +1,6 @@
 using Simulador.Model;
 using Simulador.Engine.Flow;
+using Simulador.Engine.Randomness;
 using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine;
@@ -9,69 +10,242 @@ public sealed class NetworkRun
     private readonly NodeState[] _nodes;
     private readonly Dictionary<string, NodeState> _byId;
     private readonly Queue<NodeState> _ready = new();
+    private readonly TransporterPoolState[] _fleets;
+    private readonly ResourceState[] _resources;
+    private readonly IReadOnlyDictionary<string, PlantPoint>? _positions;
     private readonly int _maxTransfersAtSameTime;
     private double _lastTransferTime = double.NegativeInfinity;
     private int _transfersAtSameTime;
     private TimeWeightedCount _workInProcess;
     private double _meanCompletedWaitingTime;
     private double _meanCompletedTimeInSystem;
+    // Per-type accumulators; most models have one type, so the last one used is cached.
+    private readonly SortedDictionary<int, TypeAccumulator> _types = new();
+    private TypeAccumulator? _lastType;
+    private long _lastEntityId;
+    private readonly Dictionary<int, int>? _typePriorities;
+    private readonly Dictionary<string, int> _attributeSlots;
     internal Simulation Calendar { get; }
+    /// <summary>The aisles, or null when trips go in a straight line.</summary>
+    private PlantPaths? Paths { get; }
+    /// <summary>Master seed: each node derives its own streams from it and its Id.</summary>
+    internal int Seed { get; }
 
-    public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null)
+    /// <param name="positions">
+    /// Centres of the elements in metres; required for transporter groups, walking operators, the elements
+    /// they serve and the waypoints, whose aisles they then follow.
+    /// </param>
+    public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null, IReadOnlyDictionary<string, PlantPoint>? positions = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         definition.Validate();
+        _positions = positions;
         Calendar = new Simulation(options);
+        Seed = seed;
         _maxTransfersAtSameTime = (options ?? new SimulationOptions()).MaxTransfersAtSameTime;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(_maxTransfersAtSameTime);
+        _typePriorities = definition.Types.Any(type => type.Priority is not null)
+            ? definition.Types.Where(type => type.Priority is not null).ToDictionary(type => type.Type, type => type.Priority!.Value)
+            : null;
+        _attributeSlots = definition.AttributeNames.Select((name, slot) => (name, slot)).ToDictionary(pair => pair.name, pair => pair.slot, StringComparer.Ordinal);
+        var waypoints = definition.Nodes.OfType<WaypointNodeDefinition>().ToArray();
+        if (waypoints.Length > 0 && positions is not null) Paths = new PlantPaths(waypoints, Position);
         _nodes = definition.Nodes.Select(CreateNode).ToArray();
         _byId = _nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        _fleets = _nodes.OfType<TransporterPoolState>().ToArray();
+        _resources = _nodes.OfType<ResourceState>().ToArray();
+        for (var i = 0; i < _resources.Length; i++) _resources[i].Index = i;
+        foreach (var node in _nodes)
+            switch (node)
+            {
+                case AcquireState take: take.Resource = (ResourceState)_byId[take.ResourceId]; break;
+                case ReleaseState give: give.Resource = (ResourceState)_byId[give.ResourceId]; break;
+            }
+        foreach (var wait in definition.Nodes.OfType<WaitNodeDefinition>())
+        {
+            if (wait.Wait.WatchedId is not { } watchedId) continue;
+            var (gate, watched) = ((WaitState)_byId[wait.Id], _byId[watchedId]);
+            gate.Watched = watched;
+            (watched.Watchers ??= []).Add(gate);
+        }
+        // Each group with the places it travels between: its centre and the elements it serves.
+        var served = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        void Serve(string group, string id)
+        {
+            if (!served.TryGetValue(group, out var places)) served.Add(group, places = [group]);
+            places.Add(id);
+        }
         for (var i = 0; i < _nodes.Length; i++)
         {
             var node = _nodes[i];
-            var routing = definition.Nodes[i].Routing;
+            // A waypoint's routes are aisles, not ways for entities.
+            var routing = definition.Nodes[i] is WaypointNodeDefinition ? RoutingDefinition.None : definition.Nodes[i].Routing;
             var targets = routing.Routes.Select(route => _byId[route.TargetId]).ToArray();
-            node.Routing = new RoutingState(routing, targets, unchecked(seed * 397 ^ i));
+            node.Routing = new RoutingState(node.Id, routing, targets, StreamSeed.Derive(seed, node.Id, StreamPurpose.Routing), AttributeSlot);
             foreach (var target in targets) target.Incoming.Add(node);
+            if (routing.TransporterId is { } fleet)
+            {
+                node.Transporter = (TransporterPoolState)_byId[fleet];
+                Serve(fleet, node.Id);
+                foreach (var target in targets) Serve(fleet, target.Id);
+            }
         }
+        foreach (var machine in definition.Nodes.OfType<ProcessorNodeDefinition>())
+            if (machine.Processor.Operators is { } use && _byId[use.PoolId] is OperatorPoolState { Walks: true }) Serve(use.PoolId, machine.Id);
+        foreach (var places in served.Values)
+        {
+            var points = places.Select(id => (id, Position(id))).ToArray();
+            Paths?.CheckJoined(points);
+        }
+        foreach (var synchronize in _nodes.OfType<SynchronizeState>()) synchronize.Start();
+        foreach (var processor in _nodes.OfType<ProcessorState>()) processor.Start(id => (OperatorPoolState)_byId[id]);
         foreach (var source in _nodes.OfType<SourceState>()) source.Start();
     }
 
     public double Now => Calendar.Now;
     public long CreatedCount { get; private set; }
     public long CompletedCount { get; private set; }
+    /// <summary>Entities that appeared inside the network by assembling or splitting.</summary>
+    public long GeneratedCount { get; private set; }
+    /// <summary>Entities absorbed by assembling or splitting.</summary>
+    public long ConsumedCount { get; private set; }
+    public long WorkInProcess => CreatedCount + GeneratedCount - CompletedCount - ConsumedCount;
     public bool IsFaulted => Calendar.IsFaulted;
-    public bool IsStalled => !IsFaulted && PendingEventCount == 0 && CreatedCount != CompletedCount;
+    public bool IsStalled => !IsFaulted && PendingEventCount == 0 && WorkInProcess != 0;
     public int PendingEventCount => Calendar.PendingCount;
     public bool Step(CancellationToken cancellationToken = default) => Calendar.Step(cancellationToken);
     public long RunUntil(double horizon, CancellationToken cancellationToken = default) => Calendar.RunUntil(horizon, cancellationToken);
+    /// <inheritdoc cref="Simulation.Advance"/>
+    public long Advance(double horizon, long maxEvents, CancellationToken cancellationToken = default) => Calendar.Advance(horizon, maxEvents, cancellationToken);
+    /// <inheritdoc cref="Simulation.NextEventTime"/>
+    public double NextEventTime => Calendar.NextEventTime;
+    /// <summary>Events executed so far.</summary>
+    public long EventCount => Calendar.ProcessedCount;
     public NodeSnapshot GetNodeSnapshot(string id) => _byId[id].Snapshot();
     public NetworkStatistics GetStatistics()
     {
         var throughput = Now == 0 ? 0 : CompletedCount / Now;
         var overflowed = !double.IsFinite(throughput);
-        return new NetworkStatistics(Now, CreatedCount - CompletedCount,
+        return new NetworkStatistics(Now, WorkInProcess,
             _workInProcess.Maximum, _workInProcess.MeanAt(Now), throughput,
             _meanCompletedWaitingTime, _meanCompletedTimeInSystem, !IsFaulted && !overflowed)
         { ThroughputOverflowed = overflowed };
     }
     public NetworkSnapshot GetSnapshot() => new(Now, CreatedCount, CompletedCount,
         Array.AsReadOnly(_nodes.Select(node => node.Snapshot()).ToArray()), IsStalled)
-    { Statistics = GetStatistics(), IsFaulted = IsFaulted };
-
-    internal FlowEntity CreateEntity(int priority)
     {
-        var entity = new FlowEntity(++CreatedCount, Now, priority);
-        _workInProcess.Set(Now, CreatedCount - CompletedCount);
+        Statistics = GetStatistics(), IsFaulted = IsFaulted, Types = GetTypeStatistics(),
+        GeneratedCount = GeneratedCount, ConsumedCount = ConsumedCount
+    };
+
+    /// <summary>What moves on the plant now: belt parts, vehicles and machine progress.</summary>
+    public PlantMotion GetMotion()
+    {
+        var belts = new List<BeltMotion>();
+        var vehicles = new List<VehicleMotion>();
+        var work = new List<WorkMotion>();
+        var people = new List<OperatorMotion>();
+        var waiting = new List<WaitingMotion>();
+        var cargo = new List<CargoMotion>();
+        foreach (var node in _nodes)
+            switch (node)
+            {
+                case ConveyorState belt: belts.Add(belt.Motion()); break;
+                case IWaitingLine line when node.Content > 0: waiting.Add(new WaitingMotion(node.Id, line.WaitingTypes(WaitingMotion.MaxShown))); break;
+                case ProcessorState machine: work.AddRange(machine.Motion()); break;
+                case TransporterPoolState fleet: vehicles.AddRange(fleet.Motion()); cargo.AddRange(fleet.Cargo()); break;
+                case OperatorPoolState { Walks: true } pool: people.AddRange(pool.Motion()); break;
+            }
+        return new PlantMotion(Now, belts.AsReadOnly(), vehicles.AsReadOnly(), work.AsReadOnly()) { Operators = people.AsReadOnly(), Waiting = waiting.AsReadOnly(), Cargo = cargo.AsReadOnly() };
+    }
+
+    /// <summary>One entry per entity type created so far, in ascending type order.</summary>
+    public IReadOnlyList<TypeStatistics> GetTypeStatistics() =>
+        Array.AsReadOnly(_types.Values.Select(type => type.ToStatistics()).ToArray());
+
+    /// <summary>The slot of an attribute some source gives; see <see cref="FlowEntity.Attributes"/>.</summary>
+    internal int AttributeSlot(string name) => _attributeSlots[name];
+    internal int AttributeCount => _attributeSlots.Count;
+
+    /// <summary>The priority of the type in the catalog, or <paramref name="otherwise"/>.</summary>
+    private int PriorityOf(int type, int otherwise) => _typePriorities is not null && _typePriorities.TryGetValue(type, out var priority) ? priority : otherwise;
+
+    internal FlowEntity CreateEntity(int priority, int type = 1, double[]? attributes = null)
+    {
+        CreatedCount++;
+        var entity = new FlowEntity(++_lastEntityId, Now, PriorityOf(type, priority), type, Attributes: attributes);
+        TypeOf(type).CreatedCount++;
+        _workInProcess.Set(Now, WorkInProcess);
         return entity;
+    }
+
+    /// <summary>
+    /// A new entity made from <paramref name="template"/>: same creation time, waiting time, priority and
+    /// attributes, without the template's resource units.
+    /// </summary>
+    internal FlowEntity CreateDerived(in FlowEntity template, int type)
+    {
+        GeneratedCount++;
+        TypeOf(type).CreatedCount++;
+        _workInProcess.Set(Now, WorkInProcess);
+        return template with { Id = ++_lastEntityId, Type = type, PreferredDestination = -1, Priority = PriorityOf(type, template.Priority), Held = null };
+    }
+
+    /// <summary>The entity is absorbed: it gives back its resource units.</summary>
+    internal void RecordConsumed(in FlowEntity entity)
+    {
+        ConsumedCount++;
+        TypeOf(entity.Type).ConsumedCount++;
+        _workInProcess.Set(Now, WorkInProcess);
+        GiveBackAll(entity);
+    }
+
+    /// <summary>
+    /// An assign block changes the type: the entity counts as consumed and one of <paramref name="type"/> as
+    /// made, which keeps its creation and waiting time, attributes and resource units.
+    /// </summary>
+    internal FlowEntity Retype(in FlowEntity entity, int type)
+    {
+        ConsumedCount++;
+        TypeOf(entity.Type).ConsumedCount++;
+        GeneratedCount++;
+        TypeOf(type).CreatedCount++;
+        return entity with { Id = ++_lastEntityId, Type = type, Priority = PriorityOf(type, entity.Priority) };
+    }
+
+    /// <summary>The entity takes <paramref name="units"/> more units of <paramref name="resource"/> (already lent).</summary>
+    internal FlowEntity Hold(in FlowEntity entity, ResourceState resource, int units)
+    {
+        var held = entity.Held is { } current ? (int[])current.Clone() : new int[_resources.Length];
+        held[resource.Index] += units;
+        return entity with { Held = held };
+    }
+
+    /// <summary>The entity gives back every unit of <paramref name="resource"/> it holds.</summary>
+    internal FlowEntity GiveBack(in FlowEntity entity, ResourceState resource)
+    {
+        if (entity.Held is not { } current || current[resource.Index] == 0) return entity;
+        resource.Give(current[resource.Index]);
+        var held = (int[])current.Clone();
+        held[resource.Index] = 0;
+        return entity with { Held = held.Any(units => units > 0) ? held : null };
+    }
+
+    private void GiveBackAll(in FlowEntity entity)
+    {
+        if (entity.Held is not { } held) return;
+        for (var i = 0; i < held.Length; i++)
+            if (held[i] > 0) _resources[i].Give(held[i]);
     }
 
     internal void RecordExit(FlowEntity entity)
     {
+        GiveBackAll(entity);
         CompletedCount++;
         _meanCompletedWaitingTime += (entity.WaitingTime - _meanCompletedWaitingTime) / CompletedCount;
         _meanCompletedTimeInSystem += ((Now - entity.CreatedAt) - _meanCompletedTimeInSystem) / CompletedCount;
-        _workInProcess.Set(Now, CreatedCount - CompletedCount);
+        TypeOf(entity.Type).RecordExit(entity.WaitingTime, Now - entity.CreatedAt);
+        _workInProcess.Set(Now, WorkInProcess);
     }
 
     internal double AfterDelay(double delay)
@@ -79,6 +253,19 @@ public sealed class NetworkRun
         var time = Now + delay;
         if (!double.IsFinite(time) || (delay > 0 && time <= Now))
             throw new InvalidOperationException($"Delay {delay:R} cannot advance from {Now:R} seconds.");
+        return time;
+    }
+
+    /// <summary>
+    /// For randomly drawn delays: a positive draw too small to advance the clock is rounded to Now.
+    /// A constant delay with that property would never advance, so it keeps the stricter check.
+    /// </summary>
+    internal double AfterSampledDelay(Distribution distribution, ref RandomStream random)
+    {
+        if (distribution is ConstantDistribution constant) return AfterDelay(constant.Value);
+        var time = Now + DistributionSampler.Sample(distribution, ref random);
+        if (!double.IsFinite(time))
+            throw new InvalidOperationException($"A sampled delay cannot advance from {Now:R} seconds.");
         return time;
     }
 
@@ -95,11 +282,29 @@ public sealed class NetworkRun
         while (_ready.TryDequeue(out var node))
         {
             node.QueuedForTransfer = false;
+            if (node is TransporterPoolState fleet) { fleet.RetryDeliveries(); continue; }
+            if (node.PendingTrip is { } trip) { trip.Pool.TryLoad(trip); continue; }
             if (node.Peek() is not { } entity) continue;
             var selected = node.Routing.Select(entity);
             if (selected < 0)
             {
                 node.IsBlocked = true;
+                node.OnBlocked();
+                continue;
+            }
+            if (!node.MayRelease(entity))
+            {
+                node.IsBlocked = false;
+                continue;
+            }
+            if (node.Transporter is { } transporter)
+            {
+                // The entity waits here for a vehicle; its place at the destination is kept for it.
+                var target = node.Routing.Target(selected);
+                target.Reserve(entity);
+                node.Routing.Commit(selected);
+                node.IsBlocked = false;
+                transporter.Request(node, target, entity);
                 continue;
             }
             if (_lastTransferTime != Now)
@@ -111,18 +316,72 @@ public sealed class NetworkRun
                 throw new InvalidOperationException($"Exceeded {_maxTransfersAtSameTime} instantaneous transfers at {Now:R} seconds.");
             _transfersAtSameTime++;
             var moving = node.Take();
-            node.Routing.Target(selected).Accept(moving);
+            node.Routing.Target(selected).Accept(moving, node);
             node.Routing.Commit(selected);
             node.AfterTransfer();
         }
+    }
+
+    /// <summary>Room may have opened somewhere: vehicles waiting to deliver try again.</summary>
+    internal void NotifyDeliveries()
+    {
+        foreach (var fleet in _fleets)
+            if (fleet.HasWaitingDeliveries) RequestTransfer(fleet);
+    }
+
+    /// <summary>The way from <paramref name="from"/> to <paramref name="to"/>: by the aisles if there are any.</summary>
+    internal PlantRoute Route(PlantSpot from, PlantPoint to) => Paths?.Route(from, to) ?? PlantRoute.Straight(from.Point, to);
+
+    /// <summary>The metres of <see cref="Route"/>, without building it.</summary>
+    internal double TravelLength(PlantSpot from, PlantPoint to) => Paths?.Length(from, to) ?? from.Point.DistanceTo(to);
+
+    internal PlantPoint Position(string id) => _positions is not null && _positions.TryGetValue(id, out var point)
+        ? point : throw new ArgumentException($"'{id}' needs a position on the plant (transporters or walking operators use the distances).");
+
+    private TypeAccumulator TypeOf(int type)
+    {
+        if (_lastType?.Type == type) return _lastType;
+        if (!_types.TryGetValue(type, out var accumulator)) _types.Add(type, accumulator = new TypeAccumulator(type));
+        return _lastType = accumulator;
+    }
+
+    private sealed class TypeAccumulator(int type)
+    {
+        private double _meanWaitingTime, _meanTimeInSystem;
+        internal int Type => type;
+        internal long CreatedCount { get; set; }
+        internal long ConsumedCount { get; set; }
+        private long CompletedCount { get; set; }
+
+        internal void RecordExit(double waitingTime, double timeInSystem)
+        {
+            CompletedCount++;
+            _meanWaitingTime += (waitingTime - _meanWaitingTime) / CompletedCount;
+            _meanTimeInSystem += (timeInSystem - _meanTimeInSystem) / CompletedCount;
+        }
+
+        internal TypeStatistics ToStatistics() =>
+            new(type, CreatedCount, CompletedCount, CreatedCount - CompletedCount - ConsumedCount, _meanTimeInSystem, _meanWaitingTime)
+            { ConsumedCount = ConsumedCount };
     }
 
     private NodeState CreateNode(FlowNodeDefinition definition) => definition switch
     {
         SourceNodeDefinition source => new SourceState(this, source),
         QueueNodeDefinition queue => new QueueState(this, queue),
+        ConveyorNodeDefinition conveyor => new ConveyorState(this, conveyor),
         ProcessorNodeDefinition processor => new ProcessorState(this, processor),
         SinkNodeDefinition sink => new SinkState(this, sink),
+        OperatorPoolNodeDefinition pool => new OperatorPoolState(this, pool, Position),
+        TransporterPoolNodeDefinition fleet => new TransporterPoolState(this, fleet, Position),
+        WaypointNodeDefinition waypoint => new WaypointState(this, waypoint),
+        StorageNodeDefinition storage => new StorageState(this, storage),
+        AssignNodeDefinition assign => new AssignState(this, assign),
+        WaitNodeDefinition wait => new WaitState(this, wait),
+        ResourceNodeDefinition resource => new ResourceState(this, resource),
+        AcquireNodeDefinition acquire => new AcquireState(this, acquire),
+        ReleaseNodeDefinition release => new ReleaseState(this, release),
+        SynchronizeNodeDefinition synchronize => new SynchronizeState(this, synchronize),
         _ => throw new ArgumentException("Unsupported node definition.")
     };
 }

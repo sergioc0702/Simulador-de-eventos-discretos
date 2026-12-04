@@ -2,13 +2,27 @@ using System.Collections.ObjectModel;
 
 namespace Simulador.Model;
 
-public enum RoutingRule { Fixed, RoundRobin, ShortestQueue, Weighted }
-public sealed record RouteDefinition(string TargetId, double Weight = 1);
+public enum RoutingRule { Fixed, RoundRobin, ShortestQueue, Weighted, ByType, ByAttribute }
+
+/// <summary>
+/// <paramref name="Type"/> is only used by <see cref="RoutingRule.ByType"/>: the entity type this
+/// route accepts, or null for "every other type".
+/// </summary>
+public sealed record RouteDefinition(string TargetId, double Weight = 1, int? Type = null)
+{
+    /// <summary>
+    /// Only with <see cref="RoutingRule.ByAttribute"/>: the first route, in order, whose condition holds
+    /// takes the entity; a route without one takes those no condition matched.
+    /// </summary>
+    public AttributeCondition? Condition { get; init; }
+}
 
 public sealed class RoutingDefinition
 {
     public RoutingRule Rule { get; }
     public ReadOnlyCollection<RouteDefinition> Routes { get; }
+    /// <summary>The transporter group that carries every entity this element sends, or null to hand them over directly.</summary>
+    public string? TransporterId { get; init; }
 
     public RoutingDefinition(RoutingRule rule, params RouteDefinition[] routes)
     {
@@ -16,6 +30,9 @@ public sealed class RoutingDefinition
         Rule = rule;
         Routes = Array.AsReadOnly((RouteDefinition[])routes.Clone());
     }
+
+    /// <summary>The same element's routing with other routes, keeping its transporter.</summary>
+    public RoutingDefinition With(RoutingRule rule, IEnumerable<RouteDefinition> routes) => new(rule, routes.ToArray()) { TransporterId = TransporterId };
 
     public static RoutingDefinition To(string targetId) => new(RoutingRule.Fixed, new RouteDefinition(targetId));
     public static RoutingDefinition None { get; } = new(RoutingRule.Fixed);

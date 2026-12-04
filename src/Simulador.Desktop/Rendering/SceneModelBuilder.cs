@@ -1,0 +1,332 @@
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using Simulador.Application;
+using Simulador.Desktop.Controls;
+using Simulador.Model;
+
+namespace Simulador.Desktop.Rendering;
+
+/// <summary>A built part of the 3D view and the element behind each of its pieces, for selecting with a click.</summary>
+public sealed class SceneModel(Model3DGroup model, IReadOnlyDictionary<GeometryModel3D, (int Stride, IReadOnlyList<string?> Owners)> owners)
+{
+    public Model3DGroup Model { get; } = model;
+
+    /// <summary>The element of the piece that holds <paramref name="vertex"/> of <paramref name="model"/>; null for none.</summary>
+    public string? Owner(GeometryModel3D model, int vertex) =>
+        owners.TryGetValue(model, out var entry) && vertex >= 0 && vertex / entry.Stride < entry.Owners.Count ? entry.Owners[vertex / entry.Stride] : null;
+}
+
+/// <summary>
+/// Turns the scene into WPF 3D: plan (x, y) becomes (x, height, y) with y up. Boxes of the same material go
+/// into one mesh (few meshes draw fast), remembering the element of each box. An element with a model in the
+/// catalog gets the model, scaled without deforming to its footprint; what sits on it rises or drops with it.
+/// </summary>
+public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
+{
+    private const int BoxVertices = 24, QuadVertices = 4;
+    private static readonly Dictionary<string, Material> Materials = [];
+    private static readonly object MaterialsLock = new();
+    // Per modelled element: the height of the simple shape and how much higher the model's top is.
+    private readonly Dictionary<string, (double Top, double Lift)> _lifts = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _fleets = new(StringComparer.Ordinal);
+
+    /// <summary>What the project alone decides. Call it again after each change to the project.</summary>
+    public SceneModel Fixtures(SimulationProject project)
+    {
+        _lifts.Clear();
+        _fleets.Clear();
+        var builder = new Builder();
+        var positions = PlantGeometry.CompleteLayout(project).Positions;
+        var modelled = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var node in project.Network.Nodes)
+        {
+            if (node is TransporterPoolNodeDefinition) _fleets.Add(node.Id);
+            if (SlotOf(node) is not { } slot || catalog?.For(slot) is not { } placed) continue;
+            var at = positions[node.Id];
+            var (width, depth) = PlantGeometry.Footprint(node);
+            double top;
+            if (placed.Repeat)
+            {
+                var scale = depth / placed.Depth;
+                var count = Math.Max(1, (int)Math.Round(width / (placed.Width * scale)));
+                var stretch = width / (count * placed.Width);
+                for (var i = 0; i < count; i++)
+                    builder.Instance(placed, node.Id, Placement(stretch, scale, 0, at.X - width / 2 + (i + 0.5) * width / count, 0, at.Y));
+                top = placed.Height * scale;
+            }
+            else
+            {
+                var scale = Math.Min(width / placed.Width, depth / placed.Depth);
+                builder.Instance(placed, node.Id, Placement(scale, scale, 0, at.X, 0, at.Y));
+                top = placed.Height * scale;
+            }
+            var height = PlantScene.Height(node);
+            _lifts[node.Id] = (height, top - height);
+            modelled.Add(node.Id);
+        }
+        foreach (var item in PlantScene.Fixtures(project))
+            if (item.NodeId is null || !modelled.Contains(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
+                builder.Add(item, null);
+        return builder.Build();
+    }
+
+    /// <summary>What the run changes: parts, lights, vehicles and operators. Uses the models of the last <see cref="Fixtures"/>.</summary>
+    public SceneModel Contents(IReadOnlyList<SceneObject> objects, IReadOnlyDictionary<int, Brush>? partBrushes = null)
+    {
+        var builder = new Builder();
+        var vehicle = catalog?.For(ModelSlot.Vehicle);
+        foreach (var source in objects)
+        {
+            var item = source;
+            if (item.NodeId is { } id && item.Kind is SceneKind.Part or SceneKind.Light && _lifts.TryGetValue(id, out var lift) && item.Z >= lift.Top - 1e-6)
+                item = item with { Z = item.Z + lift.Lift };
+            if (vehicle is not null && item.Kind == SceneKind.Vehicle)
+            {
+                var scale = Math.Min(item.Width / vehicle.Width, item.Depth / vehicle.Depth);
+                builder.Instance(vehicle, item.NodeId, Placement(scale, scale, item.Angle, item.X, item.Z, item.Y));
+                continue;
+            }
+            if (vehicle is not null && item.Kind == SceneKind.Part && item.NodeId is { } pool && _fleets.Contains(pool))
+                item = item with { Z = item.Z + vehicle.Height * Math.Min(1.2 / vehicle.Width, 0.8 / vehicle.Depth) - PlantScene.VehicleHeight };
+            builder.Add(item, partBrushes);
+        }
+        return builder.Build();
+    }
+
+    /// <summary>A translucent blue volume around the selected element.</summary>
+    public static Model3DGroup Selection(SceneObject volume)
+    {
+        var builder = new Builder();
+        builder.Box(Paint(ScenePalette.Selection), null, volume.X, volume.Y, volume.Z - 0.02, volume.Width + 0.2, volume.Depth + 0.2, volume.Height + 0.12, volume.Angle);
+        return builder.Build().Model;
+    }
+
+    /// <summary>The floor: paper with a line every metre and a stronger one every 5 m, as on the plan.</summary>
+    public static Model3DGroup Floor(double minX, double minY, double maxX, double maxY)
+    {
+        var builder = new Builder();
+        var (width, depth, centreX, centreY) = (maxX - minX, maxY - minY, (minX + maxX) / 2, (minY + maxY) / 2);
+        builder.Box(Paint(ScenePalette.Paper), null, centreX, centreY, -0.012, width, depth, 0.008, 0);
+        // Very large plants keep only the 5 m lines.
+        var minor = width <= 400 && depth <= 400;
+        for (var x = Math.Ceiling(minX); x <= maxX + 1e-9; x++)
+            if (Math.Abs(x % 5) < 1e-9) builder.Box(Paint(ScenePalette.MajorGrid), null, x, centreY, -0.0035, 0.08, depth, 0.002, 0);
+            else if (minor) builder.Box(Paint(ScenePalette.MinorGrid), null, x, centreY, -0.004, 0.04, depth, 0.002, 0);
+        for (var y = Math.Ceiling(minY); y <= maxY + 1e-9; y++)
+            if (Math.Abs(y % 5) < 1e-9) builder.Box(Paint(ScenePalette.MajorGrid), null, centreX, y, -0.0035, width, 0.08, 0.002, 0);
+            else if (minor) builder.Box(Paint(ScenePalette.MinorGrid), null, centreX, y, -0.004, width, 0.04, 0.002, 0);
+        return builder.Build().Model;
+    }
+
+    private static ModelSlot? SlotOf(FlowNodeDefinition node) => node switch
+    {
+        SourceNodeDefinition => ModelSlot.Source,
+        QueueNodeDefinition => ModelSlot.Queue,
+        ProcessorNodeDefinition => ModelSlot.Machine,
+        SinkNodeDefinition => ModelSlot.Sink,
+        ConveyorNodeDefinition => ModelSlot.Conveyor,
+        _ => null
+    };
+
+    /// <summary>Scale, then turn by the plan angle (from x towards y), then move to the plan point at that height.</summary>
+    private static Transform3D Placement(double scaleX, double scale, double angle, double x, double height, double y)
+    {
+        var placement = new Transform3DGroup();
+        placement.Children.Add(new ScaleTransform3D(scaleX, scale, scale));
+        if (angle != 0) placement.Children.Add(new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), -angle)));
+        placement.Children.Add(new TranslateTransform3D(x, height, y));
+        placement.Freeze();
+        return placement;
+    }
+
+    private static Material Paint(Color colour, bool glowing = false)
+    {
+        var key = $"{colour}{(glowing ? "*" : "")}";
+        lock (MaterialsLock)
+        {
+            if (Materials.TryGetValue(key, out var known)) return known;
+            Material material = new DiffuseMaterial(new SolidColorBrush(colour));
+            if (glowing)
+                material = new MaterialGroup { Children = { material, new EmissiveMaterial(new SolidColorBrush(ScenePalette.Mix(Colors.Black, colour, 0.55))) } };
+            material.Freeze();
+            return Materials[key] = material;
+        }
+    }
+
+    /// <summary>The top of a logic block or resource: a white card with the element's symbol, as on the plan.</summary>
+    private static Material Glyph(FlowNodeKind kind)
+    {
+        var key = $"glyph:{kind}";
+        lock (MaterialsLock)
+        {
+            if (Materials.TryGetValue(key, out var known)) return known;
+            var drawing = new DrawingGroup();
+            using (var dc = drawing.Open())
+            {
+                dc.DrawRoundedRectangle(Brushes.White, null, new Rect(0, 0, 64, 64), 8, 8);
+                GraphSurface.DrawGlyph(dc, kind, new Point(32, 32), 44);
+            }
+            var material = new DiffuseMaterial(new DrawingBrush(drawing) { Stretch = Stretch.Fill });
+            material.Freeze();
+            return Materials[key] = material;
+        }
+    }
+
+    private sealed class Builder
+    {
+        private readonly Dictionary<Material, Batch> _batches = [];
+        private readonly List<GeometryModel3D> _instances = [];
+        private readonly Dictionary<GeometryModel3D, (int, IReadOnlyList<string?>)> _owners = [];
+
+        public void Add(SceneObject item, IReadOnlyDictionary<int, Brush>? partBrushes)
+        {
+            var (x, y, z, w, d, h, angle, owner) = (item.X, item.Y, item.Z, item.Width, item.Depth, item.Height, item.Angle, item.NodeId);
+            switch (item.Kind)
+            {
+                case SceneKind.Body:
+                    var band = Math.Min(0.1, h * 0.25);
+                    Box(Paint(ScenePalette.Body), owner, x, y, z, w, d, h - band, angle);
+                    Box(Paint(ScenePalette.Role(item.Role)), owner, x, y, z + h - band, w, d, band, angle);
+                    break;
+                case SceneKind.Pad:
+                    Box(Paint(item.Role == FlowNodeKind.Waypoint ? ScenePalette.Role(item.Role) : ScenePalette.Painted(item.Role)), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Token:
+                    Box(Paint(ScenePalette.Role(item.Role)), owner, x, y, z, w, d, h, angle);
+                    var card = Math.Min(w, d) * 0.8;
+                    Top(Glyph(item.Role), owner, x, y, z + h + 0.003, card);
+                    break;
+                case SceneKind.Belt:
+                    Box(Paint(ScenePalette.Belt), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Leg:
+                    Box(Paint(item.Role == FlowNodeKind.Storage ? ScenePalette.Role(FlowNodeKind.Storage) : ScenePalette.Leg), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Shelf:
+                    Box(Paint(ScenePalette.Shelf), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Aisle:
+                    Box(Paint(ScenePalette.Aisle), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Part:
+                    var colour = item.Pale ? ScenePalette.Staying
+                        : item.PartType is { } type && partBrushes?.GetValueOrDefault(type) is SolidColorBrush brush ? brush.Color : ScenePalette.Item;
+                    Box(Paint(colour), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Vehicle:
+                    Box(Paint(ScenePalette.Role(FlowNodeKind.Transporters)), owner, x, y, z, w, d, h, angle);
+                    break;
+                case SceneKind.Operator:
+                    // A body in the operators' colour and a white helmet.
+                    const double head = 0.26;
+                    Box(Paint(ScenePalette.Role(FlowNodeKind.Operators)), owner, x, y, z, w, d, h - head - 0.02, angle);
+                    Box(Paint(ScenePalette.Head), owner, x, y, z + h - head, head, head, head, angle);
+                    break;
+                case SceneKind.Light:
+                    Box(Paint(ScenePalette.Light(item.Light), glowing: true), owner, x, y, z, w, d, h, angle);
+                    break;
+            }
+        }
+
+        /// <summary>A model instance: its own pieces (sharing the model's frozen geometry), so a click finds the element.</summary>
+        public void Instance(PlacedModel model, string? owner, Transform3D placement)
+        {
+            foreach (var piece in model.Pieces)
+            {
+                var transform = new Transform3DGroup();
+                transform.Children.Add(piece.Transform);
+                transform.Children.Add(placement);
+                var copy = new GeometryModel3D(piece.Geometry, piece.Material) { BackMaterial = piece.BackMaterial, Transform = transform };
+                copy.Freeze();
+                _instances.Add(copy);
+                _owners[copy] = (int.MaxValue, [owner]);
+            }
+        }
+
+        public void Box(Material material, string? owner, double x, double y, double z, double width, double depth, double height, double angle)
+        {
+            var batch = BatchOf(material, BoxVertices);
+            var (cos, sin) = angle == 0 ? (1d, 0d) : (Math.Cos(angle * Math.PI / 180), Math.Sin(angle * Math.PI / 180));
+            Point3D Corner(double along, double across, double up) =>
+                new(x + along * cos - across * sin, z + up, y + along * sin + across * cos);
+            var (a, c, top) = (width / 2, depth / 2, height);
+            var (ax, az) = (new Vector3D(cos, 0, sin), new Vector3D(-sin, 0, cos));
+            batch.Quad(Corner(-a, -c, top), Corner(a, -c, top), Corner(a, c, top), Corner(-a, c, top), new Vector3D(0, 1, 0));
+            batch.Quad(Corner(-a, -c, 0), Corner(a, -c, 0), Corner(a, c, 0), Corner(-a, c, 0), new Vector3D(0, -1, 0));
+            batch.Quad(Corner(a, -c, 0), Corner(a, c, 0), Corner(a, c, top), Corner(a, -c, top), ax);
+            batch.Quad(Corner(-a, -c, 0), Corner(-a, c, 0), Corner(-a, c, top), Corner(-a, -c, top), -ax);
+            batch.Quad(Corner(-a, c, 0), Corner(a, c, 0), Corner(a, c, top), Corner(-a, c, top), az);
+            batch.Quad(Corner(-a, -c, 0), Corner(a, -c, 0), Corner(a, -c, top), Corner(-a, -c, top), -az);
+            batch.Owners.Add(owner);
+        }
+
+        /// <summary>A square facing up, with the whole image of its material on it.</summary>
+        private void Top(Material material, string? owner, double x, double y, double z, double size)
+        {
+            var batch = BatchOf(material, QuadVertices);
+            var half = size / 2;
+            batch.Quad(new Point3D(x - half, z, y - half), new Point3D(x + half, z, y - half), new Point3D(x + half, z, y + half), new Point3D(x - half, z, y + half),
+                new Vector3D(0, 1, 0), [new Point(0, 0), new Point(1, 0), new Point(1, 1), new Point(0, 1)]);
+            batch.Owners.Add(owner);
+        }
+
+        private Batch BatchOf(Material material, int stride)
+        {
+            if (!_batches.TryGetValue(material, out var batch)) _batches[material] = batch = new Batch(stride);
+            return batch;
+        }
+
+        public SceneModel Build()
+        {
+            var group = new Model3DGroup();
+            foreach (var (material, batch) in _batches)
+            {
+                var model = new GeometryModel3D(batch.Mesh(), material);
+                model.Freeze();
+                group.Children.Add(model);
+                _owners[model] = (batch.Stride, batch.Owners);
+            }
+            foreach (var instance in _instances) group.Children.Add(instance);
+            group.Freeze();
+            return new SceneModel(group, _owners);
+        }
+    }
+
+    private sealed class Batch(int stride)
+    {
+        private readonly Point3DCollection _positions = [];
+        private readonly Vector3DCollection _normals = [];
+        private readonly PointCollection _textures = [];
+        private readonly Int32Collection _indices = [];
+        public int Stride { get; } = stride;
+        public List<string?> Owners { get; } = [];
+
+        /// <summary>Four corners in order around the face; the triangles are wound to face <paramref name="normal"/>.</summary>
+        public void Quad(Point3D p0, Point3D p1, Point3D p2, Point3D p3, Vector3D normal, Point[]? texture = null)
+        {
+            var swap = Vector3D.DotProduct(Vector3D.CrossProduct(p1 - p0, p2 - p0), normal) < 0;
+            if (swap) (p1, p3) = (p3, p1);
+            var first = _positions.Count;
+            _positions.Add(p0); _positions.Add(p1); _positions.Add(p2); _positions.Add(p3);
+            for (var i = 0; i < 4; i++) _normals.Add(normal);
+            if (texture is not null)
+            {
+                _textures.Add(texture[0]);
+                _textures.Add(texture[swap ? 3 : 1]);
+                _textures.Add(texture[2]);
+                _textures.Add(texture[swap ? 1 : 3]);
+            }
+            _indices.Add(first); _indices.Add(first + 1); _indices.Add(first + 2);
+            _indices.Add(first); _indices.Add(first + 2); _indices.Add(first + 3);
+        }
+
+        public MeshGeometry3D Mesh()
+        {
+            var mesh = new MeshGeometry3D { Positions = _positions, Normals = _normals, TriangleIndices = _indices };
+            if (_textures.Count > 0) mesh.TextureCoordinates = _textures;
+            mesh.Freeze();
+            return mesh;
+        }
+    }
+}

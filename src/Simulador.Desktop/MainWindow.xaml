@@ -3,13 +3,84 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  xmlns:model="clr-namespace:Simulador.Model;assembly=Simulador.Model"
+ xmlns:vm="clr-namespace:Simulador.Desktop.ViewModels"
  Title="{Binding Title}" Width="1360" Height="820" MinWidth="1000" MinHeight="620" WindowStartupLocation="CenterScreen"
  PreviewKeyDown="WindowKeyDown" Closing="WindowClosing">
+ <Window.Resources>
+  <controls:BindingProxy x:Key="Root" Data="{Binding}" />
+  <!-- A figure of a scenario with its difference to the base below; clear differences in the ink colour. -->
+  <DataTemplate DataType="{x:Type vm:ScenarioCell}">
+   <StackPanel VerticalAlignment="Center" Margin="2,0">
+    <TextBlock Text="{Binding Value}" />
+    <TextBlock Text="{Binding Delta}" FontSize="11">
+     <TextBlock.Style>
+      <Style TargetType="TextBlock">
+       <Setter Property="Foreground" Value="{StaticResource MutedInk}" />
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding IsClear}" Value="True"><Setter Property="Foreground" Value="{StaticResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger>
+        <DataTrigger Binding="{Binding Delta}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </TextBlock.Style>
+    </TextBlock>
+   </StackPanel>
+  </DataTemplate>
+  <!-- One editor for any duration: distribution type plus the parameters that type needs. -->
+  <DataTemplate DataType="{x:Type vm:DistributionEditorViewModel}">
+   <StackPanel>
+    <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type}" DisplayMemberPath="Label" AutomationProperties.Name="Tipo de distribución" />
+    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+    <StackPanel Visibility="{Binding ShowFirst, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="{Binding FirstLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FirstLabel}" />
+    </StackPanel>
+    <StackPanel Visibility="{Binding ShowSecond, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="{Binding SecondLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Second, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SecondLabel}" />
+    </StackPanel>
+    <StackPanel Visibility="{Binding ShowThird, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="{Binding ThirdLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Third, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ThirdLabel}" />
+    </StackPanel>
+    <StackPanel Visibility="{Binding ShowPoints, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="Valores y pesos" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
+    </StackPanel>
+   </StackPanel>
+  </DataTemplate>
+  <!-- Segmented mode selector: the chosen mode is a raised white tab. -->
+  <Style x:Key="ModeButton" TargetType="RadioButton">
+   <Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+    <Border x:Name="Tab" Background="Transparent" CornerRadius="4" Padding="22,6" BorderThickness="1" BorderBrush="Transparent">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="#E3EAEF" /></Trigger>
+     <Trigger Property="IsChecked" Value="True">
+      <Setter TargetName="Tab" Property="Background" Value="White" /><Setter TargetName="Tab" Property="BorderBrush" Value="#D2DCE3" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" />
+     </Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="#176B91" /></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="PaletteButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
+   <Setter Property="HorizontalContentAlignment" Value="Left" /><Setter Property="Padding" Value="8,7" /><Setter Property="MinHeight" Value="34" /><Setter Property="Margin" Value="0,0,0,2" />
+  </Style>
+  <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Padding" Value="9,4" /><Setter Property="MinHeight" Value="28" /><Setter Property="Margin" Value="0,0,5,0" />
+  </Style>
+  <Style x:Key="PanelHeading" TargetType="TextBlock"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="Margin" Value="0,0,0,8" /></Style>
+  <Style x:Key="KpiLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /></Style>
+  <Style x:Key="KpiValue" TargetType="TextBlock"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Typography.NumeralAlignment" Value="Tabular" /></Style>
+  <Style x:Key="StatusText" TargetType="TextBlock"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+ </Window.Resources>
  <Window.InputBindings>
   <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
   <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenCommand}" />
   <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
   <KeyBinding Key="F5" Command="{Binding RunCommand}" />
+  <KeyBinding Key="F6" Command="{Binding PauseCommand}" />
+  <KeyBinding Key="F10" Command="{Binding StepCommand}" />
+  <KeyBinding Key="F5" Modifiers="Control+Shift" Command="{Binding RestartCommand}" />
   <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
   <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
   <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding RedoCommand}" />
@@ -18,79 +89,268 @@
   <KeyBinding Key="A" Modifiers="Control" Command="{Binding SelectAllCommand}" />
  </Window.InputBindings>
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="70" /><RowDefinition Height="*" /><RowDefinition Height="5" /><RowDefinition Height="218" MinHeight="130" /><RowDefinition Height="28" /></Grid.RowDefinitions>
-  <Border Background="White" BorderBrush="#D8E2E9" BorderThickness="0,0,0,1" Padding="20,12">
-   <DockPanel LastChildFill="True">
-    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+  <Grid.RowDefinitions><RowDefinition Height="56" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
+  <!-- Top bar: project, mode, file and run. -->
+  <Border Background="White" BorderBrush="#D9E2E8" BorderThickness="0,0,0,1" Padding="16,0">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+     <TextBlock Text="{Binding Project.Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+     <TextBlock Text="{Binding SaveText}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,1,0,0" />
+    </StackPanel>
+    <Border Grid.Column="1" Background="#EEF2F5" CornerRadius="6" Padding="3" VerticalAlignment="Center">
+     <StackPanel Orientation="Horizontal">
+      <RadioButton Content="Construir" GroupName="Mode" IsChecked="{Binding IsBuildMode}" Style="{StaticResource ModeButton}" ToolTip="Dibujar y configurar la planta" />
+      <RadioButton Content="Ejecutar" GroupName="Mode" IsChecked="{Binding IsRunMode}" Style="{StaticResource ModeButton}" ToolTip="Correr el modelo y ver el estado de la planta" />
+      <RadioButton Content="Analizar" GroupName="Mode" IsChecked="{Binding IsAnalyzeMode}" Style="{StaticResource ModeButton}" ToolTip="Resultados de la última corrida" />
+     </StackPanel>
+    </Border>
+    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
      <Button Content="Nuevo" Command="{Binding NewCommand}" Margin="0,0,6,0" ToolTip="Nuevo proyecto · Ctrl+N" />
      <Button Content="Abrir" Command="{Binding OpenCommand}" Margin="0,0,6,0" ToolTip="Abrir proyecto · Ctrl+O" />
      <Button Content="Guardar" Command="{Binding SaveCommand}" Margin="0,0,6,0" ToolTip="Guardar · Ctrl+S" />
-     <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Margin="0,0,18,0" />
-     <Button Content="Ejecutar" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" MinWidth="104" ToolTip="Ejecutar hasta el horizonte · F5" />
-     <Button Content="Detener" Command="{Binding StopCommand}" />
+     <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Margin="0,0,14,0" />
+     <Button Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" MinWidth="104" ToolTip="Ejecutar o continuar hasta el horizonte · F5" AutomationProperties.Name="{Binding RunLabel}">
+      <StackPanel Orientation="Horizontal"><Path Data="M0,0 L0,10 L8,5 Z" Fill="White" Margin="0,0,7,0" VerticalAlignment="Center" /><TextBlock Text="{Binding RunLabel}" FontWeight="SemiBold" /></StackPanel>
+     </Button>
     </StackPanel>
-    <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
-     <TextBlock Text="{Binding Project.Name}" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-     <TextBlock Text="Simulador · Editor de planta 2D" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,3,0,0" />
-    </StackPanel>
-   </DockPanel>
+   </Grid>
   </Border>
+
   <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="186" MinWidth="160" /><ColumnDefinition Width="*" /><ColumnDefinition Width="286" MinWidth="250" /></Grid.ColumnDefinitions>
-   <Border Background="White" BorderBrush="#D8E2E9" BorderThickness="0,0,1,0" Padding="16" IsEnabled="{Binding IsEditable}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-     <StackPanel>
-     <StackPanel>
-      <TextBlock Text="Elementos" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,18" />
-      <Button Tag="{x:Static model:FlowNodeKind.Source}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12" Margin="0,0,0,9">
-       <StackPanel><TextBlock Text="Entrada" FontWeight="SemiBold" /><TextBlock Text="Genera entidades" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+   <!-- Construir: elements to add and elements on the plant. -->
+   <Border Width="200" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,0,1,0" IsEnabled="{Binding IsEditable}" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
+    <DockPanel Margin="12,14,12,10">
+     <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Elementos" Style="{StaticResource PanelHeading}" />
+      <Button Tag="{x:Static model:FlowNodeKind.Source}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar entrada">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Source}" Margin="0,0,10,0" /><TextBlock Text="Entrada" VerticalAlignment="Center" /></StackPanel>
       </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Queue}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12" Margin="0,0,0,9">
-       <StackPanel><TextBlock Text="Cola" FontWeight="SemiBold" /><TextBlock Text="Almacena y ordena" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      <Button Tag="{x:Static model:FlowNodeKind.Queue}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar cola">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Queue}" Margin="0,0,10,0" /><TextBlock Text="Cola" VerticalAlignment="Center" /></StackPanel>
       </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Processor}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12" Margin="0,0,0,9">
-       <StackPanel><TextBlock Text="Máquina" FontWeight="SemiBold" /><TextBlock Text="Procesa una entidad" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      <Button Tag="{x:Static model:FlowNodeKind.Storage}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar almacén" ToolTip="Estantería con bahías y niveles">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Storage}" Margin="0,0,10,0" /><TextBlock Text="Almacén" VerticalAlignment="Center" /></StackPanel>
       </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Sink}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" HorizontalContentAlignment="Left" Padding="12">
-       <StackPanel><TextBlock Text="Salida" FontWeight="SemiBold" /><TextBlock Text="Retira y contabiliza" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" /></StackPanel>
+      <Button Tag="{x:Static model:FlowNodeKind.Conveyor}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar cinta">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Conveyor}" Margin="0,0,10,0" /><TextBlock Text="Cinta" VerticalAlignment="Center" /></StackPanel>
       </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Processor}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar máquina">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Processor}" Margin="0,0,10,0" /><TextBlock Text="Máquina" VerticalAlignment="Center" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Sink}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar salida">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Sink}" Margin="0,0,10,0" /><TextBlock Text="Salida" VerticalAlignment="Center" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Operators}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar operarios">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Operators}" Margin="0,0,10,0" /><TextBlock Text="Operarios" VerticalAlignment="Center" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Transporters}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar transportadores">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Transporters}" Margin="0,0,10,0" /><TextBlock Text="Transportadores" VerticalAlignment="Center" /></StackPanel>
+      </Button>
+      <Button Tag="{x:Static model:FlowNodeKind.Waypoint}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar punto de paso" ToolTip="Une puntos de paso con «Conectar» para trazar pasillos">
+       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Waypoint}" Margin="0,0,10,0" /><TextBlock Text="Punto de paso" VerticalAlignment="Center" /></StackPanel>
+      </Button>
+      <Expander x:Name="LogicPalette" Header="Lógica" Margin="0,8,0,0" FontWeight="SemiBold" AutomationProperties.Name="Bloques de lógica" ToolTip="Bloques para asignar atributos, esperar, tomar y soltar recursos y sincronizar">
+       <StackPanel TextElement.FontWeight="Normal" Margin="0,4,0,0">
+        <Button Tag="{x:Static model:FlowNodeKind.Assign}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Asignar" ToolTip="Fija o suma atributos y cambia el tipo de las piezas que pasan">
+         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Assign}" Margin="0,0,10,0" /><TextBlock Text="Asignar" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Tag="{x:Static model:FlowNodeKind.Wait}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Esperar" ToolTip="Retiene piezas hasta que otro elemento tenga lugar, o las junta en grupos">
+         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Wait}" Margin="0,0,10,0" /><TextBlock Text="Esperar" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Tag="{x:Static model:FlowNodeKind.Acquire}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Tomar recurso" ToolTip="Las piezas esperan unidades de un recurso y se las llevan">
+         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Acquire}" Margin="0,0,10,0" /><TextBlock Text="Tomar recurso" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Tag="{x:Static model:FlowNodeKind.Release}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Soltar recurso" ToolTip="Las piezas devuelven las unidades de un recurso">
+         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Release}" Margin="0,0,10,0" /><TextBlock Text="Soltar recurso" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Tag="{x:Static model:FlowNodeKind.Synchronize}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Sincronizar" ToolTip="Espera una pieza de cada entrada y las deja salir juntas">
+         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Synchronize}" Margin="0,0,10,0" /><TextBlock Text="Sincronizar" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <Button Tag="{x:Static model:FlowNodeKind.Resource}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar recurso" ToolTip="Tarjetas, pallets o útiles que las piezas toman y devuelven">
+         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Resource}" Margin="0,0,10,0" /><TextBlock Text="Recurso" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+       </StackPanel>
+      </Expander>
+      <TextBlock Text="Clic agrega al centro de la vista; arrastra para colocarlo." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="8,6,0,0" />
+      <TextBlock Text="En la planta" Style="{StaticResource PanelHeading}" Margin="0,20,0,6" />
      </StackPanel>
-     <StackPanel>
-      <TextBlock Text="Construye tu modelo" FontWeight="SemiBold" Margin="0,18,0,6" />
-      <TextBlock Text="Clic o arrastre agrega elementos. Ctrl+clic agrupa. Mayús+arrastrar el fondo selecciona un área." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" />
-     </StackPanel>
-     </StackPanel>
-    </ScrollViewer>
+     <ListBox ItemsSource="{Binding PlantItems}" SelectedValuePath="Id" SelectedValue="{Binding ListSelection}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Elementos en la planta">
+      <ListBox.ItemTemplate><DataTemplate>
+       <DockPanel ToolTip="{Binding Role}"><controls:ElementGlyph Kind="{Binding Kind}" Width="14" Height="14" Margin="0,0,8,0" /><TextBlock Text="{Binding Id}" FontSize="12" TextTrimming="CharacterEllipsis" /></DockPanel>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
    </Border>
+
+   <!-- The plant: shared by Construir and Ejecutar. -->
    <Grid Grid.Column="1">
-    <Grid.RowDefinitions><RowDefinition Height="Auto" MinHeight="48" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-    <Border Background="#F3F6F8" BorderBrush="#D8E2E9" BorderThickness="0,0,0,1" Padding="12,6">
+    <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Border Background="#F3F6F8" BorderBrush="#D9E2E8" BorderThickness="0,0,0,1" Padding="10,5">
      <DockPanel>
-      <TextBlock DockPanel.Dock="Right" Text="Rueda: zoom" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <WrapPanel VerticalAlignment="Center">
-       <Button Content="Seleccionar" Command="{Binding SelectCommand}" Margin="0,0,5,0" Padding="9,5" />
-       <Button Content="Conectar" Command="{Binding ConnectCommand}" Margin="0,0,5,0" Padding="9,5">
-        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="#D5EAF3" /><Setter Property="BorderBrush" Value="#176B91" /></DataTrigger></Style.Triggers></Style></Button.Style>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock Text="{Binding ViewHint}" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="8,0,8,0" />
+       <Button Content="{Binding ViewLabel}" Command="{Binding ToggleViewCommand}" Style="{StaticResource ToolButton}" ToolTip="Ver la misma planta en 2D o en 3D. En 3D se mira y se selecciona; mover y conectar se hace en 2D." AutomationProperties.Name="Cambiar entre vista 2D y 3D" />
+       <Button Content="Ajustar vista" Command="{Binding FitCommand}" Style="{StaticResource ToolButton}" ToolTip="Mostrar toda la planta" />
+      </StackPanel>
+      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
+       <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
+       <Button Content="Conectar" Command="{Binding ConnectCommand}">
+        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="#D5EAF3" /><Setter Property="BorderBrush" Value="#176B91" /></DataTrigger></Style.Triggers></Style></Button.Style>
        </Button>
-       <Button Content="Eliminar" Command="{Binding DeleteCommand}" Margin="0,0,5,0" Padding="9,5" />
-       <Button Content="Ajustar" Command="{Binding FitCommand}" Padding="9,5" Margin="0,0,12,0" />
-       <Button Content="Deshacer" Command="{Binding UndoCommand}" Padding="9,5" Margin="0,0,5,0" ToolTip="Deshacer · Ctrl+Z · hasta 100 pasos" />
-       <Button Content="Rehacer" Command="{Binding RedoCommand}" Padding="9,5" ToolTip="Rehacer · Ctrl+Y o Ctrl+Mayús+Z" />
-       <Button Content="Copiar" Command="{Binding CopyCommand}" Padding="9,5" Margin="12,0,5,0" ToolTip="Copiar selección · Ctrl+C · portapapeles interno" />
-       <Button Content="Pegar" Command="{Binding PasteCommand}" Padding="9,5" Margin="0,0,5,0" ToolTip="Pegar grupo · Ctrl+V" />
-       <Button Content="Todo" Command="{Binding SelectAllCommand}" Padding="9,5" ToolTip="Seleccionar todos · Ctrl+A" />
+       <Button Content="Eliminar" Command="{Binding DeleteCommand}" Style="{StaticResource ToolButton}" Margin="0,0,12,0" />
+       <Button Content="Deshacer" Command="{Binding UndoCommand}" Style="{StaticResource ToolButton}" ToolTip="Deshacer · Ctrl+Z · hasta 100 pasos" />
+       <Button Content="Rehacer" Command="{Binding RedoCommand}" Style="{StaticResource ToolButton}" Margin="0,0,12,0" ToolTip="Rehacer · Ctrl+Y o Ctrl+Mayús+Z" />
+       <Button Content="Copiar" Command="{Binding CopyCommand}" Style="{StaticResource ToolButton}" ToolTip="Copiar selección · Ctrl+C · portapapeles interno" />
+       <Button Content="Pegar" Command="{Binding PasteCommand}" Style="{StaticResource ToolButton}" ToolTip="Pegar grupo · Ctrl+V" />
+       <Button Content="Todo" Command="{Binding SelectAllCommand}" Style="{StaticResource ToolButton}" ToolTip="Seleccionar todos · Ctrl+A" />
       </WrapPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+       <Button Content="{Binding RunLabel}" Command="{Binding RunCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar o continuar hasta el horizonte · F5" />
+       <Button Content="Pausar" Command="{Binding PauseCommand}" Style="{StaticResource ToolButton}" ToolTip="Detener entre dos eventos para mirar la planta · F6" />
+       <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar el siguiente evento · F10" />
+       <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource ToolButton}" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
+       <TextBlock Text="Velocidad" Style="{StaticResource StatusText}" Margin="10,0,6,0" />
+       <ComboBox ItemsSource="{Binding SpeedOptions}" SelectedItem="{Binding Speed}" DisplayMemberPath="Label" MinWidth="86" VerticalAlignment="Center" AutomationProperties.Name="Velocidad de la simulación" ToolTip="Segundos simulados por segundo real. Se puede cambiar mientras corre." />
+       <TextBlock Text="Parar en (s)" Style="{StaticResource StatusText}" Margin="10,0,6,0" />
+       <TextBox Text="{Binding StopAt, UpdateSourceTrigger=PropertyChanged}" Width="64" VerticalAlignment="Center" AutomationProperties.Name="Parar en el tiempo simulado" ToolTip="La corrida se pausa sola en este tiempo. Vacío: sin parada." />
+       <ProgressBar Value="{Binding RunProgress, Mode=OneWay}" Maximum="1" Width="120" Height="6" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Avance hasta el horizonte" />
+       <TextBlock Text="{Binding ClockText}" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="10,0,0,0" Typography.NumeralAlignment="Tabular" />
+      </StackPanel>
      </DockPanel>
     </Border>
-    <controls:GraphSurface x:Name="Surface" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding Result}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" IsEnabled="{Binding IsEditable}" />
-    <Border Grid.Row="2" Padding="14,10" BorderThickness="0,1,0,0" BorderBrush="#D8E2E9">
-     <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF3F7" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="#FFF0F0" /></DataTrigger></Style.Triggers></Style></Border.Style>
-     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" MaxHeight="70">
-      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#314E61" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-     </TextBlock>
+    <controls:GraphSurface x:Name="Surface" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" AllowEditing="{Binding CanEditPlant}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
+    <controls:PlantView3D x:Name="View3D" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
+    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+    <!-- Ejecutar: the four indicators of the run under the plant. -->
+    <Border Grid.Row="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,1,0,0" Padding="20,10" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="{Binding Results.OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel Grid.Column="1"><TextBlock Text="{Binding Results.WipLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Espera media completadas" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel Grid.Column="3"><TextBlock Text="Permanencia media" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <Button Grid.Column="4" Content="Ver análisis" Click="ShowAnalysis" VerticalAlignment="Center" ToolTip="Resultados por elemento, por tipo y por réplica" />
+     </Grid>
     </Border>
    </Grid>
-   <Border Grid.Column="2" Background="White" BorderBrush="#D8E2E9" BorderThickness="1,0,0,0" IsEnabled="{Binding IsEditable}">
+
+   <!-- Analizar: results across the whole window. -->
+   <Border Grid.Column="1" Background="White" Padding="24,16,24,8" Visibility="{Binding IsAnalyzeMode, Converter={StaticResource VisibleWhenTrue}}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBox Text="{Binding Scenarios.NewName, UpdateSourceTrigger=PropertyChanged}" Width="150" VerticalAlignment="Center" AutomationProperties.Name="Nombre del escenario" ToolTip="Nombre con que se guarda la corrida terminada" />
+       <Button Content="Guardar como escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo (hasta 10)" />
+       <Button Content="Exportar…" Command="{Binding ExportCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Al terminar una corrida: escribe las tablas en archivos .csv para una planilla" />
+      </StackPanel>
+      <TextBlock Text="Resultados" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding Results.TimeText}" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" Margin="14,0,12,0" TextTrimming="CharacterEllipsis" />
+     </DockPanel>
+     <Grid Grid.Row="1" Margin="0,14,0,14"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <StackPanel><TextBlock Text="{Binding Results.OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel Grid.Column="1"><TextBlock Text="{Binding Results.WipLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel Grid.Column="2"><TextBlock Text="Espera media completadas" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel Grid.Column="3"><TextBlock Text="Permanencia media" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
+     </Grid>
+    <TabControl x:Name="ResultTabs" Grid.Row="2" BorderThickness="0" Padding="0">
+     <TabItem Header="Elementos">
+    <DataGrid ItemsSource="{Binding Results.Rows}" IsReadOnly="True">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Elemento" Binding="{Binding Element}" Width="*" />
+      <DataGridTextColumn Header="Estado" Binding="{Binding State}" Width="140" />
+      <DataGridTextColumn Header="Contenido" Binding="{Binding Content}" Width="100" />
+      <DataGridTextColumn Header="Transferidas" Binding="{Binding Outputs}" Width="110" />
+      <DataGridTextColumn Header="Contenido medio" Binding="{Binding MeanContent}" Width="135" />
+      <DataGridTextColumn Header="Utilización" Binding="{Binding Utilization}" Width="100" />
+      <DataGridTextColumn Header="Averías · tiempo" Binding="{Binding Failures}" Width="130" />
+      <DataGridTextColumn Header="Preparación · tiempo" Binding="{Binding Setups}" Width="150" />
+      <DataGridTextColumn Header="Fuera de turno" Binding="{Binding OffShift}" Width="120" />
+     </DataGrid.Columns>
+    </DataGrid>
+     </TabItem>
+     <TabItem Header="Tipos">
+      <DataGrid ItemsSource="{Binding Results.TypeRows}" IsReadOnly="True">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="*" />
+        <DataGridTextColumn Header="Creadas" Binding="{Binding Created}" Width="100" />
+        <DataGridTextColumn Header="Completadas" Binding="{Binding Completed}" Width="115" />
+        <DataGridTextColumn Header="Consumidas" Binding="{Binding Consumed}" Width="110" />
+        <DataGridTextColumn Header="En el sistema" Binding="{Binding InSystem}" Width="115" />
+        <DataGridTextColumn Header="Permanencia media" Binding="{Binding MeanTimeInSystem}" Width="145" />
+        <DataGridTextColumn Header="Espera media en colas" Binding="{Binding MeanWaitingTime}" Width="160" />
+       </DataGrid.Columns>
+      </DataGrid>
+     </TabItem>
+     <TabItem Header="Réplicas" Visibility="{Binding Results.IsExperiment, Converter={StaticResource VisibleWhenTrue}}">
+      <DataGrid ItemsSource="{Binding Results.ReplicationRows}" IsReadOnly="True">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Réplica" Binding="{Binding Number}" Width="80" />
+        <DataGridTextColumn Header="Semilla" Binding="{Binding Seed}" Width="100" />
+        <DataGridTextColumn Header="Salidas" Binding="{Binding Completed}" Width="100" />
+        <DataGridTextColumn Header="En el sistema (medio)" Binding="{Binding MeanWorkInProcess}" Width="160" />
+        <DataGridTextColumn Header="Espera media" Binding="{Binding MeanWaitingTime}" Width="130" />
+        <DataGridTextColumn Header="Permanencia media" Binding="{Binding MeanTimeInSystem}" Width="*" />
+       </DataGrid.Columns>
+      </DataGrid>
+     </TabItem>
+     <TabItem Header="Series">
+      <DockPanel Margin="0,12,0,0">
+       <DockPanel DockPanel.Dock="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+         <TextBlock Text="Medida" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+         <ComboBox ItemsSource="{Binding Results.SeriesMeasures}" SelectedItem="{Binding Results.SeriesMeasure}" DisplayMemberPath="Label" MinWidth="220" AutomationProperties.Name="Medida de la serie" />
+        </StackPanel>
+        <StackPanel>
+         <TextBlock Text="{Binding Results.SeriesTitle}" FontSize="15" FontWeight="SemiBold" />
+         <TextBlock Text="{Binding Results.SeriesNote}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+       </DockPanel>
+       <controls:SeriesChart x:Name="Chart" Series="{Binding Results.Series}" MeasureIndex="{Binding Results.SeriesIndex}" WarmUp="{Binding Results.SeriesWarmUp}" Margin="0,10,0,4" AutomationProperties.Name="{Binding Results.SeriesTitle}" />
+      </DockPanel>
+     </TabItem>
+     <TabItem Header="Escenarios">
+      <DockPanel Margin="0,12,0,0">
+       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <TextBlock Text="Comparar con" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+        <ComboBox ItemsSource="{Binding Scenarios.BaseOptions}" SelectedIndex="{Binding Scenarios.BaseIndex}" MinWidth="150" AutomationProperties.Name="Escenario base de la comparación" />
+        <TextBlock Text="Medida del elemento" Style="{StaticResource StatusText}" Margin="18,0,8,0" />
+        <ComboBox ItemsSource="{Binding Scenarios.ElementOptions}" SelectedItem="{Binding Scenarios.ElementMeasure}" DisplayMemberPath="Label" MinWidth="200" AutomationProperties.Name="Medida del elemento en la tabla de escenarios" />
+       </WrapPanel>
+       <TextBlock DockPanel.Dock="Bottom" Text="{Binding Scenarios.Summary}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
+       <DataGrid ItemsSource="{Binding Scenarios.Rows}" IsReadOnly="True" RowHeight="NaN" MinRowHeight="46">
+        <DataGrid.Columns>
+         <DataGridTextColumn Header="Escenario" Binding="{Binding Name}" Width="170"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="2,0" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+         <DataGridTextColumn Header="Réplicas" Binding="{Binding Replications}" Width="75"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="2,0" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+        <DataGridTemplateColumn Header="Salidas por hora" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Outputs}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="En el sistema" Width="135"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding WorkInProcess}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Espera media" Width="140"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Waiting}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Permanencia media" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Residence}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+         <DataGridTemplateColumn Width="170" Header="{Binding Data.Scenarios.ElementHeader, Source={StaticResource Root}}">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Element}" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+         <DataGridTemplateColumn Header="Diferencias claras" Width="*" MinWidth="220">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Clear}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,6" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+         <DataGridTemplateColumn Width="80">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Quitar" Command="{Binding RemoveCommand}" Style="{StaticResource ToolButton}" VerticalAlignment="Center" AutomationProperties.Name="Quitar escenario" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+        </DataGrid.Columns>
+       </DataGrid>
+      </DockPanel>
+     </TabItem>
+    </TabControl>
+    <TextBlock Grid.Row="2" Text="Ejecuta el modelo para ver sus indicadores." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" IsHitTestVisible="False">
+     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Results.Snapshot}" Value="{x:Null}" /><Condition Binding="{Binding Scenarios.HasScenarios}" Value="False" /></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+    </Grid>
+   </Border>
+
+   <!-- Construir: properties of the selection and of the project. -->
+   <Border Grid.Column="2" Width="300" Background="White" BorderBrush="#D9E2E8" BorderThickness="1,0,0,0" IsEnabled="{Binding IsEditable}" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
     <TabControl Margin="8,8,8,0" BorderThickness="0" Background="White">
      <TabItem Header="Elemento">
       <DockPanel>
@@ -98,15 +358,69 @@
         <Button Content="Aplicar propiedades" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
         <TextBlock Text="Los cambios también se aplican al seleccionar otro elemento, guardar o ejecutar." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
        </StackPanel>
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,10,10,16">
+      <ScrollViewer x:Name="InspectorScroll" VerticalScrollBarVisibility="Auto" Padding="10,10,10,16">
        <StackPanel>
         <TextBlock Text="{Binding SelectionTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" Margin="0,4,0,6" TextWrapping="Wrap" />
+        <Grid Visibility="{Binding HasPosition, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,0,4">
+         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+         <StackPanel><TextBlock Text="X (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionX, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición X del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
+         <StackPanel Grid.Column="2"><TextBlock Text="Y (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionY, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición Y del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
+        </Grid>
         <StackPanel Visibility="{Binding Inspector.IsSource, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Primera llegada (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
-         <TextBlock Text="Intervalo entre llegadas (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Interval, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Intervalo entre llegadas" />
+         <TextBlock Text="Llegadas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.ArrivalModeOptions}" SelectedItem="{Binding Inspector.ArrivalModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Cómo llegan las piezas" />
+         <StackPanel Visibility="{Binding Inspector.IsIntervalArrival, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Primera llegada (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
+          <TextBlock Text="Intervalo entre llegadas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Arrival}" Focusable="False" />
+          <TextBlock Text="Cuenta desde que la entidad anterior sale de la entrada; para no perder llegadas cuando lo de adelante está lleno, pon una cola sin límite después." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <CheckBox Content="Solo dentro de un horario" IsChecked="{Binding Inspector.HasArrivalSchedule}" Margin="0,12,0,0" />
+          <StackPanel Visibility="{Binding Inspector.HasArrivalSchedule, Converter={StaticResource VisibleWhenTrue}}">
+           <TextBlock Text="Ciclo (h)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalCycle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración del ciclo del horario de llegadas en horas" />
+           <TextBlock Text="Horario de llegadas" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalPeriods, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Periodos en que llegan piezas" />
+           <TextBlock Text="{Binding Inspector.ArrivalScheduleSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+           <TextBlock Text="Periodos como 8:00-12:00; 13:00-17:00, desde las 0:00 de la corrida. El intervalo solo corre dentro del horario: lo que faltaba al cerrar sigue al abrir. Una primera llegada fuera del horario llega al abrir." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          </StackPanel>
+         </StackPanel>
+         <StackPanel Visibility="{Binding Inspector.IsTableArrival, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Tabla de llegadas" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalRows, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Tabla de llegadas, una por línea: hora, cantidad y tipo opcional" />
+          <TextBlock Text="Una llegada por línea: hora y cantidad, y el tipo si quieres otro (10:00 15 tipo 2). Sin tipo, se usa el reparto de tipos de abajo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <CheckBox Content="Repetir cada ciclo" IsChecked="{Binding Inspector.RepeatsTable}" Margin="0,12,0,0" />
+          <StackPanel Visibility="{Binding Inspector.RepeatsTable, Converter={StaticResource VisibleWhenTrue}}">
+           <TextBlock Text="Repetir cada (h)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.TableCycle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horas tras las que se repite la tabla" />
+          </StackPanel>
+          <TextBlock Text="{Binding Inspector.ArrivalTableSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+          <TextBlock Text="Las piezas de una fila llegan juntas y esperan en la entrada, en orden, si no pueden salir. Sin repetir, las horas cuentan desde el inicio de la corrida y pueden pasar de 24." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
          <TextBlock Text="Cantidad de entidades" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Count, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de entidades" />
          <TextBlock Text="Prioridad (menor primero)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Priority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad" />
+         <TextBlock Text="Tipos de entidad" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.EntityTypes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipos de entidad" />
+         <TextBlock Text="tipo:peso separados por punto y coma, por ejemplo 1:3; 2:1. Vacío = todas tipo 1." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Atributos" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <TextBlock Text="Cada pieza saca su valor al crearse y lo conserva. Un atributo que una pieza no recibe vale 0." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+         <ItemsControl ItemsSource="{Binding Inspector.Attributes}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <Border BorderBrush="#D8E2E9" BorderThickness="0,1,0,0" Padding="0,8,0,4" Margin="0,8,0,0">
+             <StackPanel>
+              <DockPanel>
+               <Button DockPanel.Dock="Right" Content="Quitar" Command="{Binding RemoveCommand}" FontSize="11" Padding="8,3" MinHeight="26" AutomationProperties.Name="{Binding Name, StringFormat='Quitar el atributo {0}'}" />
+               <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+              <DockPanel Margin="0,6,0,0">
+               <TextBox DockPanel.Dock="Right" Width="56" Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name, StringFormat='Solo el tipo que recibe {0}; vacío para todas'}" />
+               <TextBlock Text="Solo el tipo (vacío = todas)" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+              </DockPanel>
+              <ContentControl Content="{Binding Editor}" Focusable="False" Margin="0,6,0,0" />
+             </StackPanel>
+            </Border>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+         <DockPanel Margin="0,8,0,0">
+          <Button DockPanel.Dock="Right" Content="Agregar atributo" Command="{Binding Inspector.AddAttributeCommand}" Padding="9,5" Margin="6,0,0,0" />
+          <TextBox Text="{Binding Inspector.NewAttributeName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del atributo para agregar" />
+         </DockPanel>
+         <TextBlock Text="{Binding Inspector.AttributeError}" Foreground="#A32932" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsQueue, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
@@ -116,17 +430,237 @@
          </TextBox>
          <TextBlock Text="Orden de atención" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.DisciplineOptions}" SelectedItem="{Binding Inspector.DisciplineChoice}" DisplayMemberPath="Label" />
         </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsConveyor, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Largo (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BeltLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Largo de la cinta en metros" />
+         <TextBlock Text="Velocidad (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BeltSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad de la cinta en metros por segundo" />
+         <TextBlock Text="Espacio entre piezas (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BeltSpacing, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Espacio mínimo entre piezas en metros" />
+         <TextBlock Text="{Binding Inspector.BeltSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+         <TextBlock Text="Si la pieza del frente no puede salir, las demás se juntan detrás; cuando la cinta se llena, detiene lo que le envía." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsOperators, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Cantidad de operarios" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.OperatorCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de operarios" />
+         <TextBlock Text="Personas intercambiables que atienden las máquinas que las piden. No reciben piezas: se asignan desde cada máquina con «Necesita operario»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <CheckBox Content="Caminan hasta la máquina" IsChecked="{Binding Inspector.OperatorsWalk}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Los operarios caminan hasta la máquina" />
+         <StackPanel Visibility="{Binding Inspector.OperatorsWalk, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Velocidad al caminar (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.WalkSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad al caminar en metros por segundo" />
+          <TextBlock Text="Va el operario libre más cercano, por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro); la máquina empieza cuando llega." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.OperatorsReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los operarios vuelven a la base al quedar libres" />
+          <TextBlock Text="Sin marcar, se quedan donde trabajaron. Si otra máquina los llama mientras vuelven, salen desde donde están." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsTransporters, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Cantidad de vehículos" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.FleetCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de vehículos" />
+         <TextBlock Text="Velocidad (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad de los vehículos en metros por segundo" />
+         <TextBlock Text="Tiempo de carga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetLoad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de carga en segundos" />
+         <TextBlock Text="Tiempo de descarga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetUnload, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de descarga en segundos" />
+         <TextBlock Text="Piezas por viaje" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que lleva cada vehículo por viaje" />
+         <TextBlock Text="{Binding Inspector.FleetSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+         <TextBlock Text="Viajan por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro). No reciben piezas: se asignan desde quien envía con «Usar transportador». Va el vehículo libre más cercano." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Con más de una pieza por viaje, el vehículo no espera a llenarse: mientras carga, sube también lo que esté listo en el mismo lugar, y entrega en el orden en que cargó, juntando las del mismo destino." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.FleetReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los vehículos vuelven a la base al quedar libres" />
+         <TextBlock Text="Sin marcar, cada vehículo queda donde descargó. El regreso no cuenta como ocupado; si llega un pedido mientras vuelve, sale desde donde está." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Bahías" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.StorageBays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bahías del almacén" />
+         <TextBlock Text="Niveles" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.StorageLevels, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Niveles del almacén" />
+         <TextBlock Text="{Binding Inspector.StorageSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+         <TextBlock Text="Cada bahía mide 1 m de frente y 1,2 m de fondo. Las piezas salen en el orden en que quedan listas; cuando no queda lugar, detiene lo que le envía." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <CheckBox Content="Estancia mínima" IsChecked="{Binding Inspector.HasMinimumStay}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Las piezas se quedan un tiempo mínimo" />
+         <StackPanel Visibility="{Binding Inspector.HasMinimumStay, Converter={StaticResource VisibleWhenTrue}}">
+          <ContentControl Content="{Binding Inspector.MinimumStay}" Focusable="False" />
+          <TextBlock Text="Una pieza no puede salir antes de cumplir este tiempo (por ejemplo, secado o curado). Cada pieza toma su propio valor." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsAssign, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Cambios, en orden" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <TextBlock Text="Cada pieza que pasa recibe los cambios al instante, en este orden. «Suma» parte del valor que ya trae, 0 si no lo tiene." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <ItemsControl ItemsSource="{Binding Inspector.Changes}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <Border BorderBrush="#D8E2E9" BorderThickness="0,1,0,0" Padding="0,8,0,4" Margin="0,8,0,0">
+             <StackPanel>
+              <DockPanel>
+               <Button DockPanel.Dock="Right" Content="Quitar" Command="{Binding RemoveCommand}" FontSize="11" Padding="8,3" MinHeight="26" AutomationProperties.Name="{Binding Name, StringFormat='Quitar el cambio de {0}'}" />
+               <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+              <ComboBox ItemsSource="{Binding OperationOptions}" SelectedItem="{Binding OperationChoice}" DisplayMemberPath="Label" Margin="0,6,0,0" AutomationProperties.Name="{Binding Name, StringFormat='Cómo cambia {0}'}" />
+              <DockPanel Margin="0,6,0,0">
+               <TextBox DockPanel.Dock="Right" Width="56" Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name, StringFormat='Solo el tipo al que cambia {0}; vacío para todas'}" />
+               <TextBlock Text="Solo el tipo (vacío = todas)" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+              </DockPanel>
+              <ContentControl Content="{Binding Editor}" Focusable="False" Margin="0,6,0,0" />
+             </StackPanel>
+            </Border>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+         <DockPanel Margin="0,8,0,0">
+          <Button DockPanel.Dock="Right" Content="Agregar cambio" Command="{Binding Inspector.AddChangeCommand}" Padding="9,5" Margin="6,0,0,0" />
+          <ComboBox IsEditable="True" ItemsSource="{Binding Inspector.KnownAttributes}" Text="{Binding Inspector.NewChangeName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo del cambio para agregar" />
+         </DockPanel>
+         <TextBlock Text="{Binding Inspector.ChangeError}" Foreground="#A32932" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+         <CheckBox Content="Cambiar el tipo de la pieza" IsChecked="{Binding Inspector.HasNewType}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasNewType, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Tipo nuevo" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.NewType, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo nuevo de la pieza" />
+          <TextBlock Text="Se aplica después de los cambios. La pieza conserva sus atributos y cuenta como consumida de su tipo y creada del nuevo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsWait, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Deja salir" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.WaitRuleOptions}" SelectedItem="{Binding Inspector.WaitRuleChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Cuándo deja salir las piezas" />
+         <StackPanel Visibility="{Binding Inspector.IsUntilBelow, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Elemento vigilado" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.WatchableElements}" SelectedItem="{Binding Inspector.WaitWatched}" AutomationProperties.Name="Elemento cuyas piezas cuenta" />
+         </StackPanel>
+         <TextBlock Text="{Binding Inspector.WaitCountLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.WaitCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Inspector.WaitCountLabel}" />
+         <TextBlock Text="{Binding Inspector.WaitSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0" />
+         <TextBlock Text="{Binding Inspector.WaitHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
+         <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
+         <TextBox Text="{Binding Inspector.Capacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capacidad del bloque Esperar">
+          <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Style.Triggers><DataTrigger Binding="{Binding Inspector.Unlimited}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers></Style></TextBox.Style>
+         </TextBox>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsAcquire, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Recurso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.Resources}" SelectedItem="{Binding Inspector.ResourceChoice}" AutomationProperties.Name="Recurso del que toma unidades" />
+         <TextBlock Text="Unidades que toma" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AcquireUnits, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unidades que toma cada pieza" />
+         <TextBlock Text="Cada pieza espera aquí hasta que hay unidades libres y se las lleva; las devuelve en «Soltar recurso» o al salir de la planta. Si varios bloques piden el mismo recurso, va primero la pieza que lleva más tiempo esperando." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
+         <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
+         <TextBox Text="{Binding Inspector.Capacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capacidad del bloque Tomar recurso">
+          <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Style.Triggers><DataTrigger Binding="{Binding Inspector.Unlimited}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers></Style></TextBox.Style>
+         </TextBox>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsRelease, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Recurso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.Resources}" SelectedItem="{Binding Inspector.ResourceChoice}" AutomationProperties.Name="Recurso que devuelve" />
+         <TextBlock Text="Cada pieza que pasa devuelve todas las unidades que lleva de este recurso, al instante; la que no lleva pasa igual." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsSynchronize, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Espera una pieza de cada entrada y las deja salir juntas, en el orden de las entradas. Necesita al menos dos conexiones que lleguen a él." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,8,0,0" />
+         <CheckBox Content="Emparejar por atributo" IsChecked="{Binding Inspector.HasMatchAttribute}" Margin="0,12,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasMatchAttribute, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Atributo" Style="{StaticResource FieldLabel}" /><ComboBox IsEditable="True" ItemsSource="{Binding Inspector.KnownAttributes}" Text="{Binding Inspector.MatchAttribute, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo por el que se emparejan las piezas" />
+          <TextBlock Text="Solo salen juntas las piezas con el mismo valor, por ejemplo el mismo número de pedido." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsResource, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Unidades" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.ResourceUnits, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unidades del recurso" />
+         <TextBlock Text="Tarjetas, pallets o útiles que las piezas toman en «Tomar recurso» y devuelven en «Soltar recurso». No recibe piezas ni tiene conexiones." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsWaypoint, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Tramos de pasillo" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="45" MaxHeight="135" SelectionMode="Single" AutomationProperties.Name="Tramos de pasillo">
+          <DataGrid.Columns><DataGridTextColumn Header="Hasta" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" /></DataGrid.Columns>
+         </DataGrid>
+         <Button Content="Quitar tramo seleccionado" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
+         <TextBlock Text="Con «Conectar», une este punto con otro: cada tramo sirve en los dos sentidos. Aquí aparecen los tramos trazados desde este punto. Vehículos y operarios que caminan entran por el punto de paso más cercano a cada elemento y siguen el camino más corto." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+        </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Tiempo de proceso (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ProcessingTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de proceso" />
-         <TextBlock Text="Una entidad en proceso a la vez. Conserva la entidad terminada si su destino está lleno." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" />
+         <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Service}" Focusable="False" />
+         <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
+         <TextBlock Text="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <CheckBox Content="Necesita operario" IsChecked="{Binding Inspector.HasOperators}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasOperators, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Grupo de operarios" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorGroups}" SelectedItem="{Binding Inspector.OperatorGroup}" AutomationProperties.Name="Grupo de operarios" />
+          <TextBlock Text="Operarios que necesita" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.OperatorsNeeded, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Operarios que necesita" />
+          <TextBlock Text="Para qué" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorModeOptions}" SelectedItem="{Binding Inspector.OperatorModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Para qué necesita operario" />
+          <TextBlock Text="Si están ocupados, la máquina espera. Se atienden por orden de llegada." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Procesa por lotes" IsChecked="{Binding Inspector.HasBatch}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasBatch, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Piezas por lote" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BatchSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas por lote" />
+          <TextBlock Text="Espera máxima (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BatchMaxWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Espera máxima del lote" />
+          <TextBlock Text="Vacío: espera a completar el lote. Con valor, arranca incompleto ese tiempo después de la primera pieza. Un solo tiempo de proceso por lote." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Ensambla piezas" IsChecked="{Binding Inspector.HasAssembly}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasAssembly, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Receta (tipo:cantidad)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AssemblyRecipe, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Receta de ensamblaje" />
+          <TextBlock Text="Tipo resultante" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AssemblyOutput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo del producto ensamblado" />
+          <TextBlock Text="Ejemplo 1:1; 2:4 = una pieza tipo 1 y cuatro tipo 2 forman un producto. Recibe solo lo que la receta aún necesita: pon una cola por cada tipo de pieza." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Separa piezas" IsChecked="{Binding Inspector.HasSplit}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasSplit, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Piezas que salen" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.SplitCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que salen por cada una" />
+          <TextBlock Text="Tipo resultante" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.SplitOutput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo de las piezas separadas" />
+          <TextBlock Text="Vacío: sale la original más copias del mismo tipo. Con tipo: la original se consume y salen piezas nuevas de ese tipo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Tiene preparación" IsChecked="{Binding Inspector.HasSetup}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasSetup, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Cuándo se prepara" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.SetupModeOptions}" SelectedItem="{Binding Inspector.SetupModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Cuándo se prepara" />
+          <TextBlock Text="Tiempo de preparación" Style="{StaticResource FieldLabel}" /><ContentControl Content="{Binding Inspector.SetupTime}" Focusable="False" />
+          <TextBlock Text="La entidad ocupa la máquina mientras se prepara. La primera entidad no se prepara al cambiar de tipo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Tiene averías" IsChecked="{Binding Inspector.HasBreakdowns}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasBreakdowns, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Tiempo entre averías" Style="{StaticResource FieldLabel}" /><ContentControl Content="{Binding Inspector.Failures}" Focusable="False" />
+          <TextBlock Text="Cuenta en tiempo de reloj desde que termina la reparación anterior." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Tiempo de reparación" Style="{StaticResource FieldLabel}" /><ContentControl Content="{Binding Inspector.Repair}" Focusable="False" />
+          <TextBlock Text="Una avería interrumpe el proceso; al repararse continúa con el tiempo que faltaba." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Trabaja por turnos" IsChecked="{Binding Inspector.HasShifts}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasShifts, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Ciclo (h)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ShiftCycle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración del ciclo de turnos en horas" />
+          <TextBlock Text="Horario de trabajo" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ShiftPeriods, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Periodos de trabajo dentro del ciclo" />
+          <TextBlock Text="Al terminar el turno" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.ShiftEndOptions}" SelectedItem="{Binding Inspector.ShiftEndChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Qué hace al terminar el turno" />
+          <TextBlock Text="{Binding Inspector.ShiftSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+          <TextBlock Text="Periodos como 6:00-14:00; 14:30-22:00. El ciclo empieza en el tiempo 0 de la corrida (las 0:00) y se repite; con 168 h es una semana y las horas pasan de 24. Fuera de turno no recibe piezas ni empieza trabajo nuevo; las averías siguen contando." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <TextBlock Text="Tiempos por tipo" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <TextBlock Text="Los tipos sin tiempo propio usan el tiempo de proceso de arriba." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+         <ItemsControl ItemsSource="{Binding Inspector.TypeTimes}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <Border BorderBrush="#D8E2E9" BorderThickness="0,1,0,0" Padding="0,8,0,4" Margin="0,8,0,0">
+             <StackPanel>
+              <DockPanel>
+               <Button DockPanel.Dock="Right" Content="Quitar" Command="{Binding RemoveCommand}" FontSize="11" Padding="8,3" MinHeight="26" AutomationProperties.Name="{Binding Label, StringFormat='Quitar tiempo del {0}'}" />
+               <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+              <ContentControl Content="{Binding Editor}" Focusable="False" Margin="0,6,0,0" />
+             </StackPanel>
+            </Border>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+         <DockPanel Margin="0,8,0,0">
+          <Button DockPanel.Dock="Right" Content="Agregar tipo" Command="{Binding Inspector.AddTypeTimeCommand}" Padding="9,5" Margin="6,0,0,0" />
+          <TextBox Text="{Binding Inspector.NewTimeType, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo para agregar tiempo propio" />
+         </DockPanel>
+         <TextBlock Text="{Binding Inspector.TypeTimeError}" Foreground="#A32932" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+         <CheckBox Content="Multiplicar el tiempo por un atributo" IsChecked="{Binding Inspector.HasTimeAttribute}" Margin="0,14,0,0" FontWeight="SemiBold" />
+         <StackPanel Visibility="{Binding Inspector.HasTimeAttribute, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Atributo" Style="{StaticResource FieldLabel}" /><ComboBox IsEditable="True" ItemsSource="{Binding Inspector.KnownAttributes}" Text="{Binding Inspector.TimeAttribute, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo por el que se multiplica el tiempo" />
+          <TextBlock Text="El tiempo sorteado (o el de su tipo) se multiplica por el atributo de la pieza: con 2 s y una pieza de 5 kg, tarda 10 s. En lotes usa la primera pieza; al ensamblar, la más antigua." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <TextBlock Text="Sin lotes procesa una entidad a la vez. Conserva lo terminado si su destino está lleno." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" />
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" />
          <TextBlock Text="Conexiones" Style="{StaticResource FieldLabel}" />
          <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
-          <DataGrid.Columns><DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" /><DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="62" /></DataGrid.Columns>
+          <DataGrid.Columns><DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" /><DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="52" /><DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" /></DataGrid.Columns>
          </DataGrid>
+         <TextBlock Text="Tipo solo se usa con «Según tipo»; vacío = los demás tipos." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <StackPanel Visibility="{Binding Inspector.IsByAttribute, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Condiciones, en orden" Style="{StaticResource FieldLabel}" />
+          <ItemsControl ItemsSource="{Binding Inspector.Routes}" Focusable="False">
+           <ItemsControl.ItemTemplate>
+            <DataTemplate>
+             <DockPanel Margin="0,0,0,4">
+              <TextBlock DockPanel.Dock="Left" Width="86" Text="{Binding TargetId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding TargetId}" />
+              <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding TargetId, StringFormat='Condición de la conexión a {0}'}" />
+             </DockPanel>
+            </DataTemplate>
+           </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Atributo, operador y número: peso &gt; 10, largo &lt;= 2,5. Cada pieza va por la primera que se cumple; la que queda vacía es «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" />
+         </StackPanel>
          <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
+         <StackPanel Visibility="{Binding Inspector.CanUseTransporter, Converter={StaticResource VisibleWhenTrue}}">
+          <CheckBox Content="Usar transportador" IsChecked="{Binding Inspector.UsesTransporter}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Usar transportador" />
+          <StackPanel Visibility="{Binding Inspector.UsesTransporter, Converter={StaticResource VisibleWhenTrue}}">
+           <TextBlock Text="Grupo de transportadores" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.TransporterGroups}" SelectedItem="{Binding Inspector.Transporter}" AutomationProperties.Name="Grupo de transportadores" />
+           <TextBlock Text="La pieza espera aquí hasta que la cargan; su sitio en el destino queda reservado." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          </StackPanel>
+         </StackPanel>
         </StackPanel>
        </StackPanel>
       </ScrollViewer>
@@ -139,6 +673,13 @@
         <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del proyecto" />
         <TextBlock Text="Horizonte de simulación (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
         <TextBlock Text="Semilla aleatoria" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Seed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Semilla aleatoria" />
+        <TextBlock Text="Calentamiento (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding WarmUp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calentamiento" />
+        <TextBlock Text="Tiempo que corre sin medir, para no contar el arranque con la planta vacía." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" />
+        <TextBlock Text="Réplicas" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Replications, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Réplicas" />
+        <TextBlock Text="Corridas independientes con semillas consecutivas. Con varias, los resultados se dan como media ± intervalo de confianza del 95 %." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" />
+        <TextBlock Text="Tipos de producto" FontSize="16" FontWeight="SemiBold" Margin="0,22,0,0" />
+        <TextBox Text="{Binding ProductTypes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="200" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Margin="0,8,0,0" AutomationProperties.Name="Tipos de producto, uno por línea: número, nombre, color y prioridad opcionales" />
+        <TextBlock Text="Uno por línea: número, nombre y, si quieres, color y prioridad: 1 Tornillo rojo · 2 Tuerca #1F6FB2 prioridad 1. Colores: rojo, naranja, amarillo, verde, turquesa, azul, morado, gris o #RRGGBB. La prioridad del tipo reemplaza la de la entrada." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
         <Button Content="Aplicar configuración" Command="{Binding ApplyProjectCommand}" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" />
         <TextBlock Text="Cada ejecución comienza desde cero. Con el mismo modelo y semilla se reproducen los resultados." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,18,0,0" />
        </StackPanel>
@@ -147,35 +688,23 @@
     </TabControl>
    </Border>
   </Grid>
-  <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="#D8E2E9" ResizeDirection="Rows" />
-  <Border Grid.Row="3" Background="White" Padding="20,10,20,0">
-   <Grid>
-    <Grid.RowDefinitions><RowDefinition Height="25" /><RowDefinition Height="53" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-    <DockPanel><TextBlock Text="Resultados" FontSize="16" FontWeight="SemiBold" /><TextBlock Text="{Binding TimeText}" HorizontalAlignment="Right" Foreground="{StaticResource MutedInk}" /></DockPanel>
-    <ProgressBar Grid.Row="0" IsIndeterminate="True" Height="3" VerticalAlignment="Bottom" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
-    <Grid Grid.Row="1" Margin="0,4,0,4"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-     <StackPanel><TextBlock Text="Salidas" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding OutputsText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
-     <StackPanel Grid.Column="1"><TextBlock Text="En el sistema" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding WipText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
-     <StackPanel Grid.Column="2"><TextBlock Text="Espera media completadas" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding WaitText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
-     <StackPanel Grid.Column="3"><TextBlock Text="Permanencia media" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding ResidenceText}" FontSize="20" FontWeight="SemiBold" /></StackPanel>
-    </Grid>
-    <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" IsReadOnly="True">
-     <DataGrid.Columns>
-      <DataGridTextColumn Header="Elemento" Binding="{Binding Element}" Width="*" />
-      <DataGridTextColumn Header="Estado" Binding="{Binding State}" Width="140" />
-      <DataGridTextColumn Header="Contenido" Binding="{Binding Content}" Width="100" />
-      <DataGridTextColumn Header="Transferidas" Binding="{Binding Outputs}" Width="110" />
-      <DataGridTextColumn Header="Contenido medio" Binding="{Binding MeanContent}" Width="135" />
-      <DataGridTextColumn Header="Utilización" Binding="{Binding Utilization}" Width="100" />
-     </DataGrid.Columns>
-    </DataGrid>
-    <TextBlock Grid.Row="2" Text="Ejecuta el modelo para ver sus indicadores." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" IsHitTestVisible="False">
-     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Result}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-    </TextBlock>
-   </Grid>
+
+  <!-- Messages from the editor and the run. -->
+  <Border Grid.Row="2" Padding="16,7" BorderThickness="0,1,0,0" BorderBrush="#D9E2E8">
+   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF3F7" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="#FFF0F0" /></DataTrigger></Style.Triggers></Style></Border.Style>
+   <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" MaxHeight="54">
+    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#314E61" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+   </TextBlock>
   </Border>
-  <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="#D8E2E9" Padding="16,4" Background="#F3F6F8">
-   <DockPanel><TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Text="100 %" Foreground="{StaticResource MutedInk}" FontSize="11" /><TextBlock Text="{Binding ElementsText}" Foreground="{StaticResource MutedInk}" FontSize="11" /></DockPanel>
+  <!-- Status bar: where the pointer is, the grid and the size of the model. -->
+  <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="#D9E2E8" Padding="16,0" Background="White">
+   <DockPanel VerticalAlignment="Center">
+    <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Text="100 %" Style="{StaticResource StatusText}" Margin="16,0,0,0" ToolTip="Zoom de la planta" />
+    <TextBlock DockPanel.Dock="Right" Text="{Binding ElementsText}" Style="{StaticResource StatusText}" />
+    <TextBlock Text="{Binding CursorText}" Style="{StaticResource StatusText}" MinWidth="150" />
+    <TextBlock Text="Cuadrícula 1 m" Style="{StaticResource StatusText}" Margin="16,0" />
+    <CheckBox Content="Ajustar a la cuadrícula (0,5 m)" IsChecked="{Binding SnapToGrid}" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+   </DockPanel>
   </Border>
  </Grid>
 </Window>

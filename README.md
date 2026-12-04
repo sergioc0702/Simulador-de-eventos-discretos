@@ -17,8 +17,8 @@ Para reconstruir la versión portátil: `./scripts/Publish-Desktop.ps1`.
 ## Ejecutar las comprobaciones
 
 Requiere el SDK .NET indicado en `global.json` y acceso a NuGet para la primera restauración.
-Se preparó una instalación local en `../../work/dotnet`, sin modificar PATH ni instalar globalmente.
-Los scripts la usan si existe; al mover el repositorio, usan `dotnet` del PATH.
+Los scripts usan una instalación local en `../../work/dotnet` si existe; si no, el `dotnet` del PATH
+(el SDK 10.0.404 está instalado en el sistema).
 
 Desde esta carpeta, en PowerShell:
 
@@ -26,6 +26,7 @@ Desde esta carpeta, en PowerShell:
 ./scripts/Verify.ps1
 ./scripts/Run-Example.ps1
 ./scripts/Run-Example.ps1 -Scenario network
+./scripts/Run-Example.ps1 -Scenario stochastic
 ./scripts/Run-Example.ps1 -Scenario persistence
 ./scripts/Open-Project.ps1 -Path samples/projects/reference.sim.json
 ./scripts/Measure.ps1 -Repetitions 5
@@ -98,15 +99,18 @@ de pruebas. Consulta `docs/ARCHITECTURE.md` y `docs/DEVELOPMENT.md`.
 
 ## Línea básica disponible
 
-`ProductionLineDefinition` combina cuatro definiciones inmutables. `ProductionLineRun` crea
-estado propio y usa el calendario existente. Admite Step, RunUntil, cancelación y GetSnapshot.
-No expone el calendario interno: el consumidor no puede alterar el reloj a espaldas de la línea.
-
-ProductionLineRun es un adaptador del mismo NetworkRun utilizado para redes generales.
+Una línea es una `NetworkDefinition` de cuatro nodos (entrada → cola → máquina → salida) ejecutada
+con `NetworkRun`, el mismo motor de las redes generales. `NetworkRun` crea estado propio y usa el
+calendario existente. Admite Step, RunUntil, cancelación y GetSnapshot. No expone el calendario
+interno: el consumidor no puede alterar el reloj a espaldas del modelo. El adaptador histórico
+`ProductionLineRun` ya no forma parte del producto; queda en `tests/Shared` como utilidad de pruebas.
 La línea de referencia tiene llegadas en 0, 10, 20 y 30 segundos, proceso de 4 y horizonte 40:
 cuatro salidas, espera cero, permanencia media de 4 y utilización del 40 %. Ejecuta Run-Example.ps1
-para verla. Los tiempos son constantes, la cola es ilimitada por defecto y el procesador atiende una entidad
-a la vez. Terminar servicio tiene precedencia sobre nuevas llegadas en el mismo instante.
+para verla. La cola es ilimitada por defecto y el procesador atiende una entidad a la vez.
+El intervalo entre llegadas y el tiempo de proceso son distribuciones: constante, uniforme,
+exponencial, triangular, normal truncada en 0 o empírica (valores con peso). Cada entrada y cada
+máquina tienen su propio flujo aleatorio, así que cambiar el servicio no cambia las llegadas.
+`Run-Example.ps1 -Scenario stochastic` compara una cola M/M/1 con la teoría. Terminar servicio tiene precedencia sobre nuevas llegadas en el mismo instante.
 
 Las medias de espera y permanencia incluyen solo entidades completadas. La utilización incluye
 servicio parcial hasta el reloj actual e inactividad desde t=0. La instantánea conserva contadores
@@ -133,7 +137,7 @@ los promedios temporales también incluyen las pendientes. Ver `docs/STATISTICS.
 
 ## Proyectos disponibles
 
-Se escriben proyectos JSON v2 y se leen v1/v2 con nombre, red y configuración de corrida (semilla, horizonte
+Se escriben proyectos JSON v4 y se leen v1 a v4 con nombre, red y configuración de corrida (semilla, horizonte
 y límites). V2 añade posiciones visuales, independientes de la simulación. La carga conserva orden y parámetros, valida antes de devolver el proyecto y crea
 corridas nuevas. El guardado utiliza un temporal en la misma carpeta y reemplaza al final; un fallo
 previo conserva el archivo anterior. Ver `docs/PERSISTENCE.md` para formato y garantías.

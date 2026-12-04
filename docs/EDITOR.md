@@ -11,11 +11,238 @@ Al abrir aparece una entrada, cola ilimitada, máquina y salida. Ejecutar (F5) h
 4 salidas, espera media 0 s, permanencia media 4 s y utilización de máquina 40 %.
 Cambiar el proceso a 6 s produce permanencia 6 s y utilización 60 %.
 
+Intervalo entre llegadas y tiempo de proceso tienen un selector de distribución. Al cambiar el
+tipo se proponen parámetros alrededor del valor actual (por ejemplo, de una constante 4 a una
+triangular 2 · 4 · 6). La empírica se escribe como `valor:peso; valor:peso`. Los errores se
+explican antes de aplicar y el cambio se deshace como cualquier otra propiedad.
+
+## Llegadas por horario o por tabla
+
+En el inspector de una entrada, «Llegadas» elige «Cada cierto tiempo» (primera llegada e intervalo,
+como siempre) o «Según una tabla». Con intervalo, «Solo dentro de un horario» abre el ciclo en horas y
+el «Horario de llegadas», con el mismo formato que los turnos (`8:00-12:00; 13:00-17:00`), y un resumen
+de cuántas horas llegan piezas de cada ciclo: el intervalo solo corre dentro del horario. La «Tabla de
+llegadas» se escribe una llegada por línea, hora y cantidad, y el tipo si se quiere otro:
+
+```
+6:00 20
+10:00 15 tipo 2
+14:00 20
+```
+
+Se puede pegar desde una planilla (columnas separadas por espacios o tabuladores) y las filas se
+ordenan por hora. «Repetir cada ciclo» con «Repetir cada (h)» la repite (24 h por defecto); sin
+repetir, las horas cuentan desde el inicio de la corrida y pueden pasar de 24. Debajo, un resumen dice
+cuántas piezas y llegadas trae cada pasada. «Cantidad de entidades» sigue siendo el máximo en los dos
+modos. Mientras la entrada llega por tabla, la primera llegada y el intervalo, ocultos, conservan lo
+guardado. Antes de ejecutar la entrada dice «por tabla cada 24 h» o «con horario»; durante la corrida,
+«N esperando» si guarda piezas de la tabla, y gris claro con «fuera de horario» si está cerrada. En
+resultados, su estado es «Fuera de horario» y la columna «Fuera de turno» muestra el % del tiempo
+cerrada.
+
+## Tipos de producto y atributos
+
+En la pestaña Proyecto, «Tipos de producto» lleva una línea por tipo: número, nombre y, si se quiere,
+color y prioridad.
+
+```
+1 Tornillo rojo
+2 Tuerca #1F6FB2 prioridad 1
+3 Arandela verde
+```
+
+Los colores con nombre son rojo, naranja, amarillo, verde, turquesa, azul, morado y gris (tonos oscuros
+que se leen sobre el plano), o cualquier `#RRGGBB`; un nombre de color al final es el color solo si
+queda un nombre antes, así que un tipo puede llamarse «Verde». «Aplicar configuración» guarda los tipos
+ordenados por número y escribe los colores de la paleta con su nombre. Durante la corrida, las piezas
+de un tipo con color se pintan de ese color en las colas, las cintas y los vehículos; los demás tipos
+siguen en ocre. La tabla «Tipos» de los resultados muestra «1 · Tornillo». La prioridad del tipo
+reemplaza la de la entrada.
+
+En el inspector de una entrada, «Atributos» agrega un atributo por nombre (`peso`, `largo_cm`). Cada
+uno tiene «Solo el tipo» (vacío: todas las piezas) y su distribución, como los tiempos por tipo de una
+máquina. Cada pieza saca su valor al crearse; las que no lo reciben valen 0.
+
+La regla de salida «Según atributo» abre «Condiciones, en orden»: una caja por conexión, con
+`peso > 10`, `largo <= 2,5` o `lote != 3` (también `≤`, `≥`, `≠`). Cada pieza va por la primera que
+se cumple, y la que queda vacía es «en otro caso» (solo una puede quedar vacía). En una máquina,
+«Multiplicar el tiempo por un atributo» elige el atributo de una lista con los de la planta (o se
+escribe): con 2 s y una pieza de 5 kg, tarda 10 s. Al ejecutar, una condición o una máquina que usa un
+atributo que ninguna entrada ni bloque Asignar fija se informa como «maquina: ninguna entrada ni
+bloque Asignar fija el atributo «pso».».
+
+## Bloques de lógica
+
+El grupo «Lógica» de la paleta (plegado al abrir) agrega Asignar, Esperar, Tomar recurso, Soltar
+recurso, Sincronizar y Recurso. Se unen con «Conectar» como cualquier elemento, salvo el recurso, que
+no recibe ni envía piezas: se elige en los bloques Tomar y Soltar, y el plano lo une a ellos con una
+línea discontinua carmesí. Los nombres nuevos son asignar_1, esperar_1, tomar_1, soltar_1,
+sincronizar_1 y recurso_1; Tomar y Soltar empiezan con el primer recurso de la planta. Todos los
+bloques, menos el recurso, reparten con la regla de salida de siempre: un Asignar sin cambios sirve
+para decidir.
+
+- Asignar: «Cambios, en orden», cada uno con «Fija el valor (=)» o «Suma al valor (+=)», «Solo el
+  tipo» y su distribución; «Agregar cambio» con el nombre del atributo (de la lista o escrito) y
+  «Cambiar el tipo de la pieza».
+- Esperar: «Hasta que otro elemento tenga menos de…», con el elemento vigilado (solo los que guardan
+  piezas), o «Juntar grupos de…»; la cantidad, la capacidad y un resumen («Deja pasar una pieza cuando
+  «maquina» tiene menos de 2.»).
+- Tomar recurso: recurso, unidades que toma y capacidad; no ofrece «Usar transportador».
+- Soltar recurso: el recurso que devuelve. Sincronizar: «Emparejar por atributo». Recurso: unidades.
+
+El inspector rechaza valores imposibles con su campo («Unidades que toma: pides 3 y «tarjetas» solo
+tiene 2.», «Capacidad: con grupos de 4, deja lugar para al menos 4 piezas.»); al aplicar bien después,
+la barra de estado dice «Propiedades aplicadas.» en vez de dejar el error. Al ejecutar, la validación
+avisa lo que falta («esperar_1: elige qué elemento vigila.», «sincronizar_1: necesita al menos dos
+entradas; une otra conexión a él.», «tomar_1: elige el recurso del que toma unidades.»). Al copiar un
+bloque junto con su recurso, la copia usa la copia del recurso; copiado solo, sigue con el original.
+
+En Ejecutar los bloques muestran las piezas que esperan y su estado («Tomar recurso · 10 esperando
+unidades», «Recurso · en uso 3 de 3 · 1 en espera»). En Analizar cada bloque tiene su fila («Esperando
+unidades», «Esperando condición», «Esperando piezas»), el recurso su utilización y ninguna salida, y las
+series ofrecen el contenido de Esperar, Tomar y Sincronizar y la utilización de los recursos. Capturas
+`--capture-logic` (la línea de referencia como lazo de tres tarjetas: llegadas exponenciales de 4 s y
+máquina de 6 s, parada a los 150 s) y `--capture-logic-build` (la misma en Construir, con el grupo
+«Lógica» abierto y «tomar_1» en el inspector).
+
+## Modos
+
+La barra superior cambia entre tres pantallas. **Construir**: lista de elementos y lista «En la
+planta» a la izquierda, planta al centro e inspector (con la posición X/Y del centro en metros) a la
+derecha. **Ejecutar**: la planta a todo lo ancho con el estado de cada elemento, los controles de corrida y
+la franja de salidas, en sistema, espera y permanencia; ahí la planta solo se mira (seleccionar y
+moverse por ella, sin mover elementos). **Analizar**: indicadores y pestañas Elementos, Tipos,
+Réplicas, Series y Escenarios a pantalla completa, con «Guardar como escenario» y «Exportar…». Ejecutar
+(botón o F5) pasa a Ejecutar. Salir de Construir aplica el inspector; si un valor es inválido se queda
+en Construir y muestra el error.
+
+## Series, exportación y escenarios
+
+- **Series**: la gráfica muestra la medida elegida (en el sistema, salidas por hora, contenido de cada
+  elemento o utilización) en los 200 intervalos de la corrida, con el calentamiento sombreado. El ratón
+  o las flechas (Inicio, Fin, Esc) leen cada intervalo. En pausa llega hasta donde va la réplica 1; al
+  terminar, con réplicas, es la media de todas. La medida elegida se conserva entre corridas.
+- **Exportar…**: con la corrida terminada se elige un nombre (`resultados.csv`) y se escriben
+  `resultados-elementos.csv`, `-tipos.csv`, `-replicas.csv`, `-series.csv` y, si hay escenarios,
+  `-escenarios.csv` en la misma carpeta; los archivos con esos nombres se reemplazan. Formato para Excel
+  en español: `;`, coma decimal, UTF-8 con BOM.
+- **Guardar como escenario**: con la corrida terminada guarda su resultado con el nombre de la caja
+  («Escenario N» por defecto). Hasta 10, sin nombres repetidos ni el mismo resultado dos veces; «Quitar»
+  en cada fila. Se borran al abrir o crear otro proyecto y no van al archivo (son resultados, no modelo).
+  La pestaña Escenarios da réplicas, salidas por hora, en el sistema, espera, permanencia y una medida
+  de elemento a elegir; debajo de cada cifra, la diferencia con la base («Comparar con») como
+  Δ ± IC 95 %, en negrita cuando es clara, y la columna «Diferencias claras» con ↑ o ↓. Pareada con
+  las mismas semillas y réplicas; de Welch si no.
+
+## La planta en metros
+
+Las posiciones son el centro de cada elemento en metros y cada elemento ocupa su tamaño real:
+entrada 2 × 2, cola 3 × 1,5, máquina 2,5 × 2, salida 2 × 2, operarios 3,5 × 1,5, transportadores 3 × 2 y cinta su
+largo × 1. Reglas arriba y a la izquierda, cuadrícula de 1 m marcada cada 5 m (se espacia sola al
+alejarse) y barra de escala con el zoom. Al seleccionar un elemento se ven su largo y el hueco libre
+hasta cada elemento conectado. «Ajustar a la cuadrícula» (barra de estado, activo por defecto)
+deja el centro en múltiplos de 0,5 m al mover o soltar; la barra de estado muestra también las
+coordenadas del cursor. Pegar coloca la copia 2 m a la derecha y abajo.
+
+## Operarios que caminan
+
+En el inspector de un grupo de operarios, «Caminan hasta la máquina» y su velocidad (m/s, 1 al
+activarlo). Va el operario libre más cercano, en línea recta de centro a centro, y la máquina empieza
+cuando llega («operario en camino»); se queda donde trabajó. En la planta los operarios se dibujan
+como círculos en el color del grupo, a la izquierda de donde están para no tapar la máquina, y el
+grupo muestra los metros caminados. Mover elementos descarta la corrida, porque cambia las distancias.
+«Vuelven a la base al quedar libres» (solo con «Caminan») los hace volver al centro del grupo; si
+otra máquina los llama por el camino, salen desde donde están.
+
+## Transportadores
+
+Transportadores (biblioteca) agrega un grupo de vehículos: cantidad, velocidad (m/s) y tiempos de
+carga y descarga; el inspector muestra cuánto tarda un viaje de 10 m cargado. En la sección de salida
+de una entrada, cola, cinta o máquina, «Usar transportador» y la lista eligen el grupo (si solo hay
+uno, queda elegido). Las conexiones de ese elemento se dibujan discontinuas en el color de los
+transportadores con su distancia en metros, que es la que recorre el vehículo: acomodar la planta
+cambia los tiempos. No se puede conectar nada hacia un grupo. Borrar el grupo quita la casilla de
+quienes lo usaban; copiar y pegar el grupo junto con sus usuarios conserva el vínculo con la copia.
+«Vuelven a la base al quedar libres» hace que cada vehículo sin pedidos regrese al centro del grupo;
+el regreso no cuenta como ocupado y un pedido que llega por el camino lo saca desde donde está. Si la
+planta tiene pasillos, las conexiones no muestran la distancia recta, que ya no es la del viaje.
+«Piezas por viaje» (1 por defecto) permite que cada vehículo lleve varias: no espera a llenarse, sube
+lo que esté listo en el mismo lugar mientras carga y entrega en el orden en que cargó, juntando las
+del mismo destino. Durante la corrida cada vehículo muestra hasta tres piezas, el grupo dice cuántas
+llevó y los resultados muestran «viajes · piezas».
+
+## Almacenes
+
+«Almacén» (biblioteca) agrega una estantería de 4 bahías × 3 niveles, que ocupa 1 m por bahía y
+1,2 m de fondo. El inspector pide bahías, niveles y, opcional, una «Estancia mínima» con su
+distribución; debajo resume cuántas piezas caben. Se conecta como una cola (destinos, regla y
+transportador). En la planta se dibuja como una rejilla de bahías × niveles que se llena durante la
+corrida, con las piezas que aún cumplen su estancia en un tono más claro; el estado dice cuántas
+guarda, cuántas están listas y si está lleno o bloqueado.
+
+## Máquinas con varias piezas a la vez y turnos
+
+En el inspector de una máquina, «Piezas a la vez» (1 por defecto, hasta 1000) le da varios puestos que
+trabajan cada uno su pieza; no se combina con lote, ensamblar ni separar. «Trabaja por turnos» abre
+el ciclo en horas (24 por defecto; 168 para una semana), el «Horario de trabajo» y qué hacer «Al
+terminar el turno»: «Termina la pieza en curso» o «Se detiene y sigue en el próximo turno». El
+horario se escribe como periodos inicio-fin separados por punto y coma, en horas, horas:minutos u
+horas:minutos:segundos desde el inicio del ciclo, que es el tiempo 0 de la corrida:
+`6:00-14:00; 14:30-22:00`. Las horas pueden pasar de 24 si el ciclo es más largo, y para cruzar la
+medianoche se divide el periodo: `22:00-24:00; 0:00-6:00`. Debajo, un resumen dice cuántas horas
+trabaja de cada ciclo. Durante la corrida una máquina fuera de turno se pinta gris claro y su estado
+dice «fuera de turno»; con varios puestos muestra una barra de progreso por puesto (hasta cuatro) y
+el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno» (% del tiempo).
+
+## Pasillos
+
+«Punto de paso» (biblioteca) agrega un punto de 1 × 1 m. Con «Conectar» entre dos puntos de paso se
+traza un tramo de pasillo, que sirve en los dos sentidos (no se puede repetir ni en sentido
+contrario); un punto de paso solo se une con otros. En la planta los tramos se dibujan como bandas
+grises de 1 m con su largo en Construir y los puntos como círculos pequeños con su nombre. Vehículos y
+operarios que caminan entran al pasillo por el punto de paso más cercano a cada elemento y siguen el
+camino más corto; sin puntos de paso, van en línea recta. El inspector del punto lista los tramos
+trazados desde él y «Quitar tramo seleccionado»; borrar un punto quita sus tramos. Antes de ejecutar
+se avisa si un grupo y un elemento al que va no están unidos por pasillos. Los puntos de paso no
+aparecen en las tablas de resultados.
+
+## Vista 3D
+
+«Ver en 3D» (barra de la planta, en Construir y en Ejecutar) muestra la misma planta en tres
+dimensiones, con el mismo modelo, el mismo motor y la misma corrida; «Ver en 2D» vuelve al plano. En 3D
+se mira y se selecciona: un clic elige el elemento (Ctrl+clic agrega o quita de la selección), el
+inspector y la lista lo siguen, y una tarjeta arriba a la izquierda dice su nombre, tipo y estado.
+Eliminar, copiar, pegar y deshacer actúan sobre la selección como siempre; mover, agregar
+arrastrando y «Conectar» se hacen en 2D («Conectar» se desactiva en 3D; el botón de la paleta agrega
+igual, en el hueco que elegiría el plano).
+
+Cámara: arrastrar con el botón izquierdo gira alrededor de la planta, con el derecho o el central la
+desplaza y la rueda acerca; con el foco en la vista, las flechas giran y + y − acercan. «Ajustar vista»
+vuelve a mirar la planta entera desde delante y arriba. La cámara no se guarda en el archivo.
+
+Cada elemento ocupa su huella del plano con una altura propia: entrada 1 m, salida 0,6 m, máquina
+1,2 m con una baliza de estado (verde trabajando, ámbar preparando, naranja bloqueada, rojo en avería,
+gris libre, gris claro fuera de turno), cola sobre una plataforma de 0,15 m, cinta a 0,8 m sobre patas,
+almacén con un estante por nivel (1 m por nivel), bases de operarios y transportadores pintadas en el
+suelo, y bloques y recursos como fichas con su símbolo. Durante la corrida se ven las piezas (cubos de
+0,4 m del color de su tipo) en colas, cintas, almacenes, bloques, encima de las máquinas y en los
+carros, y los operarios que caminan; mientras se construye, los carros esperan en su base y los
+operarios de pie sobre ella. Para que una planta grande siga ágil se dibujan como mucho 4.000 piezas
+por elemento (32 en una cola, 12 en un bloque) y las cajas del mismo color van en una sola malla.
+
+Modelos: la aplicación trae en su carpeta Models cuatro modelos del Factory Kit de Kenney (CC0, créditos
+en Models/CREDITOS.txt): tolva para las entradas, máquina, caja para las salidas y tramo de cinta. Cada
+uno se escala sin deformar a la huella del elemento (la cinta repite su tramo a lo largo) y lo que va
+encima sube o baja con él. Si un archivo falta o no se puede leer, se dibuja la forma simple. Colas,
+almacenes, bloques, grupos, carros y operarios usan formas simples; el catálogo admite también colas y
+carros si algún día se agrega un modelo.
+
 ## Construir una planta
 
 1. Nuevo (Ctrl+N) crea una planta vacía, previa resolución de cambios sin guardar.
 2. Haz clic en Entrada, Cola, Máquina o Salida, o arrastra desde la biblioteca al plano.
-3. Arrastra nodos para posicionarlos. Arrastra el fondo para desplazar; rueda para zoom; Ajustar encuadra.
+3. Arrastra elementos para posicionarlos, o escribe X e Y en el inspector. Arrastra el fondo para
+   desplazar; rueda para zoom; Ajustar vista encuadra.
 4. Conectar: pulsa el origen y después el destino. Escape termina el modo. No se admiten conexiones
    duplicadas, hacia entradas, desde salidas ni un nodo consigo mismo. La segunda salida cambia
    destino fijo a turnos. Otras reglas se eligen en propiedades.
@@ -25,7 +252,7 @@ Cambiar el proceso a 6 s produce permanencia 6 s y utilización 60 %.
    esos campos como un paso. Los decimales aceptan punto o coma,
    sin separadores de miles. Pesos positivos, capacidades positivas o ilimitadas.
 7. Guarda (Ctrl+S) o abre (Ctrl+O) un archivo `.sim.json`. Se conservan las posiciones del plano.
-8. Ejecuta. Detener solicita cancelación entre eventos y muestra la instantánea parcial.
+8. Ejecuta. Los controles de corrida (abajo) permiten pausar, avanzar por eventos y reiniciar.
 
 Eliminar retira los elementos seleccionados y sus conexiones; Deshacer permite restaurarlos.
 El guardado exige un modelo válido: las entradas, colas y máquinas deben tener destinos;
@@ -71,12 +298,35 @@ Deshacer hasta la revisión guardada quita la marca de cambios pendientes, inclu
 el grafo. Restaurar historial limpia resultados y cancela el modo Conectar; la selección se conserva
 si el nodo todavía existe. Rehacer no recupera resultados de una corrida anterior.
 
+## Controles de corrida
+
+En Ejecutar: **Ejecutar/Continuar** (F5) corre hasta el horizonte refrescando planta y resultados
+como mucho cada 200 ms; en pausa el mismo botón dice Continuar. **Pausar** (F6) detiene entre dos
+eventos y muestra ese instante. **Paso** (F10) ejecuta el siguiente evento del calendario (sin
+corrida, empieza una en t = 0). **Reiniciar** (Ctrl+Mayús+F5) vuelve a t = 0. La barra muestra el
+avance, «t = … de … s» y los eventos ejecutados. En pausa se puede guardar, cambiar de modo y mirar;
+cambiar el modelo o la configuración descarta la corrida y la siguiente empieza de cero (mover
+elementos la conserva, salvo que haya transportadores, porque usan las distancias). Al llegar al
+horizonte se corren las demás réplicas como antes; Pausar las detiene y muestra las terminadas.
+Pausas y pasos no cambian el resultado: es el mismo que corriendo de una vez.
+
+**Velocidad**: 1×, 2×, 5×, 10×, 30×, 100×, 1000× (segundos simulados por segundo real), Máxima (lo
+más rápido, refrescando cada 200 ms) y Máxima sin gráficos (solo se ve al pausar o terminar). Se
+puede cambiar mientras corre y sigue desde donde está. **Parar en (s)**: la corrida se pausa sola
+exactamente en ese tiempo si es mayor que el actual y menor que el horizonte. Con una velocidad
+elegida la planta se dibuja unas 30 veces por segundo: piezas en su posición real sobre las cintas,
+vehículos de transporte viajando (con su pieza si van cargados; quedan donde descargaron), una barra
+con el avance del trabajo en cada máquina (ámbar al preparar, quieta en avería) y las piezas en
+espera de cada cola como cuadritos. Las tablas se refrescan como mucho cada 200 ms. Ni la velocidad
+ni la parada cambian los resultados.
+
 ## Separación y memoria
 
-EditorDocument (Application) conserva definiciones inmutables y posiciones. ProjectRunner crea
-una corrida independiente dentro de un trabajador; la ventana solo recibe su instantánea final.
-La edición queda bloqueada durante ejecución y E/S. No hay acceso concurrente al motor.
-Cambiar parámetros borra resultados anteriores; mover una figura conserva los resultados.
+EditorDocument (Application) conserva definiciones inmutables y posiciones. RunSession es dueña de
+la réplica 1 y la avanza en segundo plano por tramos; la ventana recibe instantáneas inmutables.
+La edición queda bloqueada mientras corre y durante E/S. No hay acceso concurrente al motor.
+Cambiar parámetros borra resultados anteriores; mover una figura los conserva (salvo con
+transportadores).
 Abrir un archivo fallido conserva el proyecto actual. Los cambios pendientes requieren guardar,
 descartar o cancelar antes de reemplazar/cerrar.
 
@@ -93,7 +343,8 @@ No se promete una cifra universal de RAM: se mide por escenario y se conserva el
 ## Límites del incremento
 
 La vista muestra posiciones y estado final, sin animar entidades. No incluye pausa/paso en interfaz,
-alineación automática, renombrar identificadores, recursos, transporte, 3D ni réplicas. El motor mantiene
+alineación automática, renombrar identificadores, recursos, transporte ni réplicas (la vista 3D llegó en
+el incremento 30). El motor mantiene
 sus APIs de ejecución por eventos. Los controles nativos tienen navegación de teclado; el plano
 se opera con ratón y todavía necesita navegación y exposición accesible de nodos.
 

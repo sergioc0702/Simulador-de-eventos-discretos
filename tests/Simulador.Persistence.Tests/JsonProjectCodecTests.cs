@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Simulador.Application;
+using Simulador.Application.Execution;
 using Simulador.Infrastructure.Projects;
 using Simulador.Model;
 using Xunit;
@@ -23,7 +24,7 @@ public sealed class JsonProjectCodecTests
         Assert.True(buffer.CanWrite);
         var firstBytes = buffer.ToArray();
         var json = Encoding.UTF8.GetString(firstBytes);
-        Assert.Contains("\"version\": 2", json);
+        Assert.Contains("\"version\": 5", json);
         Assert.DoesNotContain("$type", json);
         Assert.DoesNotContain("statistics", json);
         buffer.Position = 0;
@@ -36,13 +37,11 @@ public sealed class JsonProjectCodecTests
         await codec.WriteAsync(second, loaded);
         Assert.Equal(firstBytes, second.ToArray());
 
-        var service = new ProjectService(new JsonProjectStore());
-        var controlRun = service.CreateRun(original);
-        var restoredRun = service.CreateRun(loaded);
-        controlRun.RunUntil(original.Run.Horizon);
-        restoredRun.RunUntil(loaded.Run.Horizon);
-        Assert.Equal(controlRun.GetStatistics(), restoredRun.GetStatistics());
-        Assert.Equal(controlRun.GetSnapshot().Nodes, restoredRun.GetSnapshot().Nodes);
+        var runner = new ProjectRunner();
+        var control = (await runner.RunAsync(original)).Snapshot;
+        var restored = (await runner.RunAsync(loaded)).Snapshot;
+        Assert.Equal(control.Statistics, restored.Statistics);
+        Assert.Equal(control.Nodes, restored.Nodes);
     }
 
     [Fact]
@@ -139,9 +138,8 @@ public sealed class JsonProjectCodecTests
         stream.Position = 0;
         var loaded = await codec.ReadAsync(stream);
         Assert.Equal(2002, loaded.Network.Nodes.Count);
-        var run = new ProjectService(new JsonProjectStore()).CreateRun(loaded);
-        run.RunUntil(1);
-        Assert.Equal(1, run.CompletedCount);
+        var result = await new ProjectRunner().RunAsync(loaded);
+        Assert.Equal(1, result.Snapshot.CompletedCount);
     }
 
     [Theory]

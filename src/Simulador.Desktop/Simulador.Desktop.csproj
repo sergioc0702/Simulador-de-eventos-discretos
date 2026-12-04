@@ -5,6 +5,10 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <!-- 3D models (Kenney Factory Kit, CC0): copied beside the application; see Models/CREDITOS.txt. -->
+    <None Include="Models\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Simulador.Application/Simulador.Application.csproj" />
     <ProjectReference Include="../Simulador.Infrastructure/Simulador.Infrastructure.csproj" />
   </ItemGroup>

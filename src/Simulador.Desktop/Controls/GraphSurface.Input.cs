@@ -7,6 +7,8 @@ namespace Simulador.Desktop.Controls;
 
 public sealed partial class GraphSurface
 {
+    private double dragMinX, dragMaxX, dragMinY, dragMaxY;
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
@@ -37,12 +39,14 @@ public sealed partial class GraphSurface
             return;
         }
         if (toggle && id is not null) { e.Handled = true; return; }
-        if (id is not null)
+        if (id is not null && AllowEditing)
         {
             dragOrigins.Clear();
-            foreach (var selected in SelectedNodeIds ?? new HashSet<string> { id })
+            var group = SelectedNodeIds is { Count: > 0 } set && set.Contains(id) ? set : new HashSet<string> { id };
+            foreach (var selected in group)
                 if (positions.TryGetValue(selected, out var position)) dragOrigins.Add(selected, position);
             if (dragOrigins.Count == 0) { e.Handled = true; return; }
+            dragAnchor = dragOrigins.ContainsKey(id) ? id : dragOrigins.Keys.First();
             dragOffset = new Vector();
             dragMinX = dragOrigins.Values.Min(p => p.X);
             dragMaxX = dragOrigins.Values.Max(p => p.X);
@@ -58,17 +62,28 @@ public sealed partial class GraphSurface
     {
         base.OnMouseMove(e);
         pointer = e.GetPosition(this);
-        if (dragOrigins.Count > 0)
+        PointerMoved?.Invoke(pointer.X >= RulerSize && pointer.Y >= RulerSize ? Clamped(World(pointer)) : null);
+        if (dragOrigins.Count > 0 && dragAnchor is { } anchor)
         {
-            var delta = (pointer - pressed) / zoom;
-            // Clamp the common delta, preserving all distances within the group.
-            dragOffset = new Vector(Math.Clamp(delta.X, -dragMinX, NodePosition.MaxCoordinate - dragMaxX),
-                Math.Clamp(delta.Y, -dragMinY, NodePosition.MaxCoordinate - dragMaxY));
+            // The anchor's centre lands on the grid; the rest of the group keeps its distances to it.
+            var origin = dragOrigins[anchor];
+            var delta = (pointer - pressed) / Scale;
+            var target = Snapped(new Point(origin.X + delta.X, origin.Y + delta.Y));
+            dragOffset = new Vector(Math.Clamp(target.X - origin.X, -dragMinX, NodePosition.MaxCoordinate - dragMaxX),
+                Math.Clamp(target.Y - origin.Y, -dragMinY, NodePosition.MaxCoordinate - dragMaxY));
         }
         else if (panning) pan = originalPan + (pointer - pressed);
         else if (!selectingArea && connectionOrigin is null) return;
         InvalidateVisual();
     }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        PointerMoved?.Invoke(null);
+    }
+
+    private static NodePosition Clamped(Point world) => new(Math.Clamp(world.X, 0, NodePosition.MaxCoordinate), Math.Clamp(world.Y, 0, NodePosition.MaxCoordinate));
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
@@ -78,10 +93,10 @@ public sealed partial class GraphSurface
         if (selectingArea)
         {
             var area = new Rect(World(pressed), World(e.GetPosition(this)));
-            selected = positions.Where(pair => area.IntersectsWith(new Rect(pair.Value.X, pair.Value.Y, NodeWidth, NodeHeight))).Select(pair => pair.Key).ToArray();
+            selected = nodes.Keys.Where(id => area.IntersectsWith(Footprint(id))).ToArray();
         }
         else if (dragOrigins.Count > 0 && (e.GetPosition(this) - pressed).Length >= 3 && dragOffset.LengthSquared > 0)
-            moved = dragOrigins.ToDictionary(pair => pair.Key, pair => new NodePosition(pair.Value.X + dragOffset.X, pair.Value.Y + dragOffset.Y), StringComparer.Ordinal);
+            moved = dragOrigins.ToDictionary(pair => pair.Key, pair => new NodePosition(Math.Round(pair.Value.X + dragOffset.X, 9), Math.Round(pair.Value.Y + dragOffset.Y, 9)), StringComparer.Ordinal);
 
         CancelGesture();
         if (selected is not null) SelectionSetRequest?.Invoke(selected);
@@ -93,6 +108,7 @@ public sealed partial class GraphSurface
     {
         base.OnLostMouseCapture(e);
         dragOrigins.Clear();
+        dragAnchor = null;
         panning = selectingArea = false;
         Cursor = IsConnecting ? Cursors.Cross : Cursors.Arrow;
         InvalidateVisual();
@@ -101,6 +117,7 @@ public sealed partial class GraphSurface
     private void CancelGesture()
     {
         dragOrigins.Clear();
+        dragAnchor = null;
         panning = selectingArea = false;
         if (IsMouseCaptured) ReleaseMouseCapture();
         Cursor = IsConnecting ? Cursors.Cross : Cursors.Arrow;
@@ -113,8 +130,8 @@ public sealed partial class GraphSurface
         if (IsMouseCaptured) return;
         var cursor = e.GetPosition(this);
         var before = World(cursor);
-        zoom = Math.Clamp(zoom * Math.Pow(1.15, e.Delta / 120d), .1, 2.5);
-        pan = new Vector(cursor.X - before.X * zoom, cursor.Y - before.Y * zoom);
+        zoom = Math.Clamp(zoom * Math.Pow(1.15, e.Delta / 120d), MinZoom, MaxZoom);
+        pan = new Vector(cursor.X - before.X * Scale, cursor.Y - before.Y * Scale);
         ZoomChanged?.Invoke(zoom);
         InvalidateVisual();
         e.Handled = true;
@@ -133,16 +150,24 @@ public sealed partial class GraphSurface
     protected override void OnDragOver(DragEventArgs e)
     {
         base.OnDragOver(e);
-        e.Effects = e.Data.GetDataPresent(NodeDragFormat) && !IsConnecting ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = e.Data.GetDataPresent(NodeDragFormat) && !IsConnecting && AllowEditing ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     protected override void OnDrop(DragEventArgs e)
     {
         base.OnDrop(e);
-        if (!IsConnecting && e.Data.GetData(NodeDragFormat) is FlowNodeKind kind && Enum.IsDefined(kind))
-            AddRequested?.Invoke(kind, Clamp(World(e.GetPosition(this)) - new Vector(NodeWidth / 2, NodeHeight / 2)));
+        if (!IsConnecting && AllowEditing && e.Data.GetData(NodeDragFormat) is FlowNodeKind kind && Enum.IsDefined(kind))
+            AddRequested?.Invoke(kind, Snapped(World(e.GetPosition(this))));
         e.Handled = true;
+    }
+
+    /// <summary>Panels opening or closing keep the middle of the view on the same spot of the plant.</summary>
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        if (sizeInfo.PreviousSize.Width > 0 && sizeInfo.PreviousSize.Height > 0)
+            pan += new Vector((sizeInfo.NewSize.Width - sizeInfo.PreviousSize.Width) / 2, (sizeInfo.NewSize.Height - sizeInfo.PreviousSize.Height) / 2);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) { base.OnDpiChanged(oldDpi, newDpi); texts.Clear(); InvalidateVisual(); }

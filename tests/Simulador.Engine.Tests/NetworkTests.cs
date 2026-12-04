@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Testing;
 using Xunit;
 
 namespace Simulador.Engine.Tests;
@@ -125,6 +126,37 @@ public sealed class NetworkTests
             return trace.ToArray();
         }
         Assert.Equal(Trace(definition), Trace(definition));
+    }
+
+    [Fact]
+    public void Weighted_choices_depend_on_node_id_not_declaration_order()
+    {
+        var routing = new RoutingDefinition(RoutingRule.Weighted, new RouteDefinition("a", 1), new RouteDefinition("b", 1));
+        var split = new SourceNodeDefinition("split", new SourceDefinition(0, 1, 200), routing);
+        var unrelated = new SourceNodeDefinition("idle", new SourceDefinition(0, 1, 0), RoutingDefinition.To("idle-out"));
+        static string Destinations(params FlowNodeDefinition[] nodes)
+        {
+            var run = new NetworkRun(new NetworkDefinition(nodes), seed: 42);
+            var sequence = new System.Text.StringBuilder();
+            long a = 0, b = 0;
+            while (run.Step())
+            {
+                var nowA = run.GetNodeSnapshot("a").ReceivedCount;
+                var nowB = run.GetNodeSnapshot("b").ReceivedCount;
+                if (nowA > a) sequence.Append('a');
+                if (nowB > b) sequence.Append('b');
+                (a, b) = (nowA, nowB);
+            }
+            Assert.Equal(200, a + b);
+            return sequence.ToString();
+        }
+
+        var original = Destinations(split, new SinkNodeDefinition("a"), new SinkNodeDefinition("b"));
+        Assert.Contains('a', original);
+        Assert.Contains('b', original);
+        Assert.Equal(original, Destinations(new SinkNodeDefinition("b"), new SinkNodeDefinition("a"), split));
+        Assert.Equal(original, Destinations(unrelated, new SinkNodeDefinition("idle-out"),
+            new SinkNodeDefinition("a"), new SinkNodeDefinition("b"), split));
     }
 
     [Fact]

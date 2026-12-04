@@ -10,7 +10,7 @@ public sealed partial class EditorDocument
         if (ids.Count == 0) throw new ArgumentException("Selecciona al menos un elemento para copiar.");
         var nodes = Current.Network.Nodes.Where(node => ids.Contains(node.Id)).Select(node => node with
         {
-            Routing = new RoutingDefinition(node.Routing.Rule, node.Routing.Routes.Where(route => ids.Contains(route.TargetId)).ToArray())
+            Routing = node.Routing.With(node.Routing.Rule, node.Routing.Routes.Where(route => ids.Contains(route.TargetId)))
         }).ToArray();
         var origin = new NodePosition(ids.Min(id => Current.Layout!.Positions[id].X), ids.Min(id => Current.Layout!.Positions[id].Y));
         var positions = ids.ToDictionary(id => id, id => new NodePosition(Current.Layout!.Positions[id].X - origin.X, Current.Layout.Positions[id].Y - origin.Y), StringComparer.Ordinal);
@@ -42,7 +42,24 @@ public sealed partial class EditorDocument
             var copy = node with
             {
                 Id = mapping[node.Id],
-                Routing = new RoutingDefinition(node.Routing.Rule, node.Routing.Routes.Select(route => route with { TargetId = mapping[route.TargetId] }).ToArray())
+                Routing = node.Routing.With(node.Routing.Rule, node.Routing.Routes.Select(route => route with { TargetId = mapping[route.TargetId] }))
+            };
+            // Likewise a copied element sends with the copied transporter group when it was copied too.
+            if (copy.Routing.TransporterId is { } fleet && mapping.TryGetValue(fleet, out var copiedFleet))
+                copy = copy with { Routing = new RoutingDefinition(copy.Routing.Rule, copy.Routing.Routes.ToArray()) { TransporterId = copiedFleet } };
+            // A copied machine uses the copied group when the group was copied too, otherwise the original one.
+            if (copy is ProcessorNodeDefinition { Processor.Operators: { } use } machine && mapping.TryGetValue(use.PoolId, out var pool))
+                copy = machine with { Processor = machine.Processor with { Operators = use with { PoolId = pool } } };
+            // Logic blocks likewise take the copied resource and watch the copied element.
+            copy = copy switch
+            {
+                AcquireNodeDefinition take when mapping.TryGetValue(take.Acquire.ResourceId, out var resource) =>
+                    take with { Acquire = take.Acquire with { ResourceId = resource } },
+                ReleaseNodeDefinition give when mapping.TryGetValue(give.Release.ResourceId, out var resource) =>
+                    give with { Release = give.Release with { ResourceId = resource } },
+                WaitNodeDefinition { Wait.WatchedId: { } watched } wait when mapping.TryGetValue(watched, out var copied) =>
+                    wait with { Wait = wait.Wait with { WatchedId = copied } },
+                _ => copy
             };
             edits[i] = new NodeEdit(null, copy, Current.Network.Nodes.Count + i, AfterPosition: position);
         }
@@ -74,9 +91,21 @@ public sealed partial class EditorDocument
         for (var i = 0; i < Current.Network.Nodes.Count; i++)
         {
             var node = Current.Network.Nodes[i];
-            if (ids.Contains(node.Id)) edits.Add(new(node, null, i, BeforePosition: Current.Layout!.Positions[node.Id]));
-            else if (node.Routing.Routes.Any(route => ids.Contains(route.TargetId)))
-                incoming.Add(new(node, node with { Routing = new RoutingDefinition(node.Routing.Rule, node.Routing.Routes.Where(route => !ids.Contains(route.TargetId)).ToArray()) }));
+            if (ids.Contains(node.Id))
+            {
+                edits.Add(new(node, null, i, BeforePosition: Current.Layout!.Positions[node.Id]));
+                continue;
+            }
+            var updated = node;
+            if (node.Routing.Routes.Any(route => ids.Contains(route.TargetId)))
+                updated = updated with { Routing = node.Routing.With(node.Routing.Rule, node.Routing.Routes.Where(route => !ids.Contains(route.TargetId))) };
+            // Elements of a removed transporter group hand over directly again.
+            if (updated.Routing.TransporterId is { } fleet && ids.Contains(fleet))
+                updated = updated with { Routing = new RoutingDefinition(updated.Routing.Rule, updated.Routing.Routes.ToArray()) };
+            // Machines lose the operators of a removed group, so the plant stays runnable.
+            if (updated is ProcessorNodeDefinition { Processor.Operators: { } use } machine && ids.Contains(use.PoolId))
+                updated = machine with { Processor = machine.Processor with { Operators = null } };
+            if (!ReferenceEquals(updated, node)) incoming.Add(new(node, updated));
         }
         Current = _history.Execute(Current, new NodeChange(edits.ToArray(), incoming.ToArray()));
     }

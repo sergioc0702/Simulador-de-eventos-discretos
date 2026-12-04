@@ -51,14 +51,26 @@ internal sealed partial class MainViewModel
         _selectedIds = ids.ToFrozenSet(StringComparer.Ordinal);
         _selectedId = primary is not null && _selectedIds.Contains(primary) ? primary : Project.Network.Nodes.FirstOrDefault(node => _selectedIds.Contains(node.Id))?.Id;
         ReloadInspector();
+        RefreshPosition();
         Raise(nameof(SelectedNodeId));
         Raise(nameof(SelectedNodeIds));
         RefreshTitle();
     }
 
+    private void LoadInspector(FlowNodeDefinition? node)
+    {
+        Inspector.SetOperatorGroups(Project.Network.Nodes.OfType<OperatorPoolNodeDefinition>()
+            .ToDictionary(pool => pool.Id, pool => pool.Pool.Count, StringComparer.Ordinal));
+        Inspector.SetTransporterGroups(Project.Network.Nodes.OfType<TransporterPoolNodeDefinition>().Select(fleet => fleet.Id));
+        Inspector.SetKnownAttributes(Project.Network.AttributeNames);
+        Inspector.SetLogicChoices(Project.Network.Nodes.Where(NetworkDefinition.HoldsParts).Select(holder => holder.Id),
+            Project.Network.Nodes.OfType<ResourceNodeDefinition>().ToDictionary(resource => resource.Id, resource => resource.Resource.Count, StringComparer.Ordinal));
+        Inspector.Load(node);
+    }
+
     private void ReloadInspector()
     {
-        Inspector.Load(_selectedIds.Count == 1 ? Project.Network.Nodes.FirstOrDefault(node => node.Id == _selectedId) : null);
+        LoadInspector(_selectedIds.Count == 1 ? Project.Network.Nodes.FirstOrDefault(node => node.Id == _selectedId) : null);
         Raise(nameof(SelectionTitle));
         Raise(nameof(SelectionDescription));
     }
@@ -76,13 +88,16 @@ internal sealed partial class MainViewModel
         catch (ArgumentException error) { ShowError(error); }
     }
 
+    /// <summary>Each paste lands 2 m further right and down, so copies never cover the original.</summary>
+    private const double PasteStep = 2;
+
     private void PasteSelection()
     {
         if (IsBusy || _clipboard is null || !TryApplyInspector()) return;
         try
         {
             var number = _pasteNumber + 1;
-            var ids = _editor.Paste(_clipboard, new(_clipboard.Origin.X + number * 32d, _clipboard.Origin.Y + number * 32d));
+            var ids = _editor.Paste(_clipboard, new(_clipboard.Origin.X + number * PasteStep, _clipboard.Origin.Y + number * PasteStep));
             _pasteNumber = number;
             IsConnecting = false;
             UpdateSelection(ids);
@@ -114,7 +129,10 @@ internal sealed partial class MainViewModel
         {
             var before = Project;
             _editor.MoveNodes(positions);
-            if (!ReferenceEquals(before, Project)) { Raise(nameof(Project)); RefreshTitle(); }
+            if (ReferenceEquals(before, Project)) return;
+            // Transporters and walking operators travel the distances of the plant, so moving changes their run.
+            if (PlantGeometry.UsesDistances(Project.Network)) DiscardRun();
+            Raise(nameof(Project)); RefreshTitle(); RefreshPosition();
         }
         catch (ArgumentException error) { ShowError(error); }
     }
@@ -127,7 +145,9 @@ internal sealed partial class MainViewModel
             _editor.Connect(source, target);
             DocumentChanged();
             ReloadInspector();
-            Inform("Conexión creada. Con varias salidas, la regla inicial es alternancia.");
+            Inform(Project.Network.Nodes.Any(node => node.Id == source && node is WaypointNodeDefinition)
+                ? "Tramo de pasillo creado; sirve en los dos sentidos. Vehículos y operarios que caminan van por los pasillos."
+                : "Conexión creada. Con varias salidas, la regla inicial es alternancia.");
         }
         catch (ArgumentException error) { ShowError(error); }
     }
@@ -152,8 +172,10 @@ internal sealed partial class MainViewModel
                 var before = Project;
                 _editor.ReplaceNode(node);
                 if (!ReferenceEquals(before, Project)) DocumentChanged();
-                Inspector.Load(node);
+                LoadInspector(node);
             }
+            // A corrected value replaces the error it caused.
+            if (IsError) Inform("Propiedades aplicadas.");
             RefreshTitle();
             return true;
         }

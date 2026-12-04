@@ -20,10 +20,23 @@ public sealed class JsonProjectCodec
         Converters =
         {
             new LiteralEnumConverter<FlowNodeKind>(("source", FlowNodeKind.Source), ("queue", FlowNodeKind.Queue),
-                ("processor", FlowNodeKind.Processor), ("sink", FlowNodeKind.Sink)),
+                ("processor", FlowNodeKind.Processor), ("sink", FlowNodeKind.Sink), ("operators", FlowNodeKind.Operators),
+                ("conveyor", FlowNodeKind.Conveyor), ("transporters", FlowNodeKind.Transporters), ("waypoint", FlowNodeKind.Waypoint), ("storage", FlowNodeKind.Storage),
+                ("assign", FlowNodeKind.Assign), ("wait", FlowNodeKind.Wait), ("acquire", FlowNodeKind.Acquire), ("release", FlowNodeKind.Release),
+                ("synchronize", FlowNodeKind.Synchronize), ("resource", FlowNodeKind.Resource)),
+            new LiteralEnumConverter<ChangeOperation>(("set", ChangeOperation.Set), ("add", ChangeOperation.Add)),
+            new LiteralEnumConverter<WaitRule>(("untilBelow", WaitRule.UntilBelow), ("batch", WaitRule.Batch)),
+            new LiteralEnumConverter<OperatorMode>(("processing", OperatorMode.Processing), ("setup", OperatorMode.Setup),
+                ("setupAndProcessing", OperatorMode.SetupAndProcessing)),
             new LiteralEnumConverter<RoutingRule>(("fixed", RoutingRule.Fixed), ("roundRobin", RoutingRule.RoundRobin),
-                ("shortestQueue", RoutingRule.ShortestQueue), ("weighted", RoutingRule.Weighted)),
-            new LiteralEnumConverter<QueueDiscipline>(("fifo", QueueDiscipline.Fifo), ("priority", QueueDiscipline.Priority))
+                ("shortestQueue", RoutingRule.ShortestQueue), ("weighted", RoutingRule.Weighted), ("byType", RoutingRule.ByType),
+                ("byAttribute", RoutingRule.ByAttribute)),
+            new LiteralEnumConverter<Comparison>(("less", Comparison.Less), ("lessOrEqual", Comparison.LessOrEqual),
+                ("greater", Comparison.Greater), ("greaterOrEqual", Comparison.GreaterOrEqual), ("equal", Comparison.Equal),
+                ("notEqual", Comparison.NotEqual)),
+            new LiteralEnumConverter<QueueDiscipline>(("fifo", QueueDiscipline.Fifo), ("priority", QueueDiscipline.Priority)),
+            new LiteralEnumConverter<SetupMode>(("typeChange", SetupMode.OnTypeChange), ("always", SetupMode.Always)),
+            new LiteralEnumConverter<ShiftEnd>(("finish", ShiftEnd.Finish), ("pause", ShiftEnd.Pause))
         }
     };
 

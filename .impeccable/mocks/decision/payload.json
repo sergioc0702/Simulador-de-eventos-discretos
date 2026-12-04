@@ -1,0 +1,46 @@
+{
+  "title": "Nueva interfaz del editor de planta",
+  "question": "Tres maneras de dar casi toda la ventana a la planta en metros. Elige una para construirla, o pide otra tanda.",
+  "options": [
+    {
+      "id": "modos",
+      "kind": "assigned",
+      "label": "Tres modos: Construir · Ejecutar · Analizar",
+      "kicker": "THE ROLL",
+      "thesis": "Cada etapa del trabajo tiene su pantalla; la planta nunca comparte espacio con las tablas.",
+      "palette": ["#F8FAFC", "#172B3A", "#126A58", "#176B91"],
+      "materials": ["papel técnico", "reglas en metros", "cotas"],
+      "viewport": "Barra superior con los tres modos; en Construir, lista de elementos a la izquierda, planta con reglas en metros al centro e inspector a la derecha; los resultados viven solo en Analizar.",
+      "risk": "Ver resultados obliga a cambiar de modo; comparar plano y números a la vez cuesta un clic.",
+      "html": ".impeccable/mocks/decision/modos.html",
+      "comp": ".impeccable/mocks/decision/modos.webp"
+    },
+    {
+      "id": "rail",
+      "kind": "dealt",
+      "label": "Barra de iconos y franja de indicadores",
+      "thesis": "Herramientas en una barra fina, inspector solo al seleccionar y los números clave siempre a la vista abajo.",
+      "palette": ["#F8FAFC", "#172B3A", "#126A58", "#9A4A2F"],
+      "materials": ["papel técnico", "reglas en metros", "franja de indicadores"],
+      "viewport": "Barra vertical de 64 px con los elementos; planta a todo lo ancho; inspector a la derecha al seleccionar; franja inferior con salidas, en sistema, permanencia y utilización, que se despliega en la tabla completa.",
+      "risk": "Los iconos solos se aprenden; necesitan etiqueta al pasar el ratón y nombres en el inspector.",
+      "html": ".impeccable/mocks/decision/rail.html",
+      "comp": ".impeccable/mocks/decision/rail.webp"
+    },
+    {
+      "id": "flotante",
+      "kind": "dealt",
+      "label": "Planta a pantalla completa con paneles flotantes",
+      "thesis": "La planta ocupa toda la ventana y los paneles flotan encima donde hacen falta.",
+      "palette": ["#F8FAFC", "#172B3A", "#126A58", "#56606B"],
+      "materials": ["papel técnico", "paneles flotantes", "cajón de resultados"],
+      "viewport": "Barra superior fina; paleta horizontal flotante arriba a la izquierda; inspector flotante junto al elemento elegido; cajón de resultados que sube desde abajo al ejecutar.",
+      "risk": "Los paneles tapan parte del plano; hay que poder moverlos y ocultarlos rápido.",
+      "html": ".impeccable/mocks/decision/flotante.html",
+      "comp": ".impeccable/mocks/decision/flotante.webp"
+    }
+  ],
+  "reroll": true,
+  "steer": true,
+  "buildPath": { "value": "code" }
+}

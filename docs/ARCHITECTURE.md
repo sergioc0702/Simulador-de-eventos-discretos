@@ -9,7 +9,10 @@ El motor no conoce archivos, ventanas, gráficos, SQL ni controles WPF. Ningún 
 global. Model contiene definiciones inmutables de línea, red, elementos y rutas.
 SimulationOptions es configuración del motor, no del modelo.
 
-Desde el incremento 3, ProductionLineRun es un adaptador sobre NetworkRun. Los estados de nodos
+Desde el incremento 3 solo hay un motor de flujo: NetworkRun. El antiguo adaptador ProductionLineRun
+salió del producto y vive en tests/Shared/ProductionLineFixture.cs, enlazado solo en las pruebas del
+motor y en los benchmarks. Model conserva SourceDefinition, QueueDefinition y ProcessorDefinition
+en NodeSettings.cs porque los usan los nodos de red. Los estados de nodos
 en Engine/Flow separan almacenamiento, procesamiento y selección de destinos. No hay dos algoritmos
 de producción paralelos. Transferencias y notificaciones son iterativas y locales al grafo;
 ver NETWORK.md para capacidades, contrapresión, arbitraje y protección de ciclos instantáneos.
@@ -27,7 +30,28 @@ Application coordina proyectos y crea corridas; Infrastructure implementa su con
 Desktop envía comandos a EditorDocument y entrega una definición congelada a ProjectRunner.
 El incremento 6 añade WPF, sin referencias desde Model/Engine hacia gráficos. ProjectRunner crea,
 ejecuta y consulta el motor en un solo trabajador; Desktop recibe una instantánea al terminar.
-Infrastructure se compone en el host; los tipos de edición/ejecución no conocen JSON ni WPF.
+Infrastructure se compone en el host: App.xaml.cs es la raíz de composición y crea
+ProjectService(JsonProjectStore); MainWindow y MainViewModel lo reciben por constructor, de modo que
+las pruebas pueden inyectar otro IProjectStore. Los tipos de edición/ejecución no conocen JSON ni WPF.
+ProjectService solo abre y guarda: no entrega corridas mutables. Ejecutar es responsabilidad de
+ProjectRunner, que devuelve un ExecutionResult con la instantánea final. Desde el incremento 20 la
+ventana usa RunSession: avanza la réplica 1 por tramos de eventos (`NetworkRun.Advance`, que no
+mueve el reloj) o de a un evento, publica una instantánea como mucho cada 200 ms y atiende la pausa
+entre tramos; al horizonte delega en ProjectRunner las réplicas 2…n, de modo que el resultado es
+idéntico al de correr de una vez. Con una velocidad elegida (incremento 21) la sesión corre cada
+cuadro hasta inicio + velocidad × tiempo real y deja el reloj en ese instante con RunUntil: las
+estadísticas se actualizan en los eventos y solo se leen en las instantáneas, así que mover el reloj
+entre eventos no altera nada (lo comprueba una prueba). `NetworkRun.GetMotion()` da lo que se mueve
+en ese instante (piezas en cintas, vehículos, avance de máquinas) y se publica junto a la instantánea.
+Desde el incremento 28 ProjectRunner y RunSession detienen además el reloj en los 200 límites de la
+serie (`SeriesRecorder`, sin eventos nuevos); `Application.Analysis` arma las tablas CSV y compara
+escenarios sin conocer WPF ni el motor.
+Desde el incremento 30 `PlantScene` (Application) describe la planta en 3D como cajas en metros
+(`SceneObject`: qué es, dónde, cuánto mide, ángulo, rol, tipo de pieza y baliza) a partir del proyecto,
+la instantánea y el movimiento, sin tipos de WPF; `Desktop/Rendering` la convierte en mallas
+(`SceneModelBuilder`, una malla por material con el elemento de cada caja para la selección), lee
+modelos OBJ (`ObjReader`, `ModelCatalog` con respaldo) y `PlantView3D` la muestra. Cambiar de dibujante
+no toca la escena ni el motor.
 ProjectLayout vive en Application porque la posición visual no afecta el modelo de simulación.
 EditorHistory mantiene hasta 100 operaciones reversibles de edición (EditorChange), con revisiones
 para identificar el punto guardado. Las entradas retienen solo posiciones y definiciones afectadas;
@@ -37,10 +61,18 @@ El plano, inspector, comandos, diálogos y coordinación tienen archivos separad
 Las operaciones de grupo usan el mismo historial: NodeChange mezcla nodos por índices en una pasada,
 MoveChange actualiza el layout una vez por grupo. EditorFragment conserva una selección inmutable con
 rutas internas/posiciones relativas; Desktop retiene un solo fragmento como portapapeles interno.
-MainViewModel.Editing agrupa selección/comandos de edición; GraphSurface.Input agrupa gestos y
+ResultsViewModel presenta la última instantánea (métricas y filas) y MainViewModel solo le entrega
+o limpia el resultado. MainViewModel.Editing agrupa selección/comandos de edición; GraphSurface.Input agrupa gestos y
 captura de ratón, separado del dibujo. La selección FrozenSet pertenece a la vista y no al archivo.
-El estado de ejecución y las semillas de rutas pertenecen a cada corrida. Las distribuciones
-de llegadas se incorporarán por separado, manteniendo determinista el calendario.
+El estado de ejecución y las semillas de rutas pertenecen a cada corrida. Engine/Randomness contiene
+RandomStream (xoshiro256** sembrado con SplitMix64) y StreamSeed, que deriva un flujo por
+(semilla maestra, Id de nodo, propósito). Los propósitos Arrival y Service quedan reservados para las
+distribuciones, de modo que cada consumo tenga su propio flujo y no desplace los números de otro.
+Distribution (Model) solo describe parámetros; DistributionSampler (Engine/Randomness) muestrea con
+el RandomStream de cada nodo. Entrada usa el flujo Arrival y Máquina el flujo Service. Las constantes
+toman un camino directo sin despacho ni consumo de números. Un retraso muestreado demasiado pequeño
+para avanzar el reloj se redondea a Now; los constantes conservan la protección de AfterDelay.
+En el escritorio, DistributionEditorViewModel edita una duración y lo usan Entrada y Máquina.
 
 ## Contrato temporal
 
@@ -66,8 +98,9 @@ en la cola. Las capturas de lambdas del consumidor sí pueden asignar memoria.
 Una instancia tiene un único propietario y no es thread-safe. Los callbacks son síncronos, breves,
 y pueden programar eventos; no pueden llamar recursivamente Step o RunUntil.
 La cancelación se comprueba antes de cada extracción y antes de avanzar al horizonte, nunca
-dentro del callback. El consumidor puede continuar con otro token. La pausa futura utilizará
-este límite entre callbacks; no hace falta un segundo planificador.
+dentro del callback. El consumidor puede continuar con otro token. La pausa usa este límite:
+`Advance(horizonte, máximo)` ejecuta como mucho un número de eventos antes del horizonte sin mover
+el reloj, y `NextEventTime` dice cuándo es el siguiente; no hace falta un segundo planificador.
 
 Si falla un callback, se propaga la excepción original, Now queda en ese evento y IsFaulted pasa
 a true. Ese evento se considera intentado, no completado: ProcessedCount no lo incluye.

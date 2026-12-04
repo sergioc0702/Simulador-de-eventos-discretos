@@ -1,0 +1,325 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+using Simulador.Application;
+using Simulador.Desktop.Rendering;
+using Simulador.Engine;
+using Simulador.Model;
+
+namespace Simulador.Desktop.Controls;
+
+/// <summary>
+/// The plant in 3D, from the same project, state and motion as the plan. Only to look and select: the
+/// left button orbits, the right or middle one pans, the wheel zooms; arrows orbit and + and − zoom.
+/// A click selects the element under the pointer and a card in the corner says what it is doing.
+/// </summary>
+public sealed class PlantView3D : Grid
+{
+    public static readonly DependencyProperty ProjectProperty = DependencyProperty.Register(nameof(Project), typeof(SimulationProject), typeof(PlantView3D), new PropertyMetadata(null, ProjectChanged));
+    public static readonly DependencyProperty SnapshotProperty = DependencyProperty.Register(nameof(Snapshot), typeof(NetworkSnapshot), typeof(PlantView3D), new PropertyMetadata(null, StateChanged));
+    public static readonly DependencyProperty MotionProperty = DependencyProperty.Register(nameof(Motion), typeof(PlantMotion), typeof(PlantView3D), new PropertyMetadata(null, StateChanged));
+    public static readonly DependencyProperty SelectedNodeIdProperty = DependencyProperty.Register(nameof(SelectedNodeId), typeof(string), typeof(PlantView3D), new PropertyMetadata(null, SelectionChanged));
+    public SimulationProject? Project { get => (SimulationProject?)GetValue(ProjectProperty); set => SetValue(ProjectProperty, value); }
+    public NetworkSnapshot? Snapshot { get => (NetworkSnapshot?)GetValue(SnapshotProperty); set => SetValue(SnapshotProperty, value); }
+    public PlantMotion? Motion { get => (PlantMotion?)GetValue(MotionProperty); set => SetValue(MotionProperty, value); }
+    public string? SelectedNodeId { get => (string?)GetValue(SelectedNodeIdProperty); set => SetValue(SelectedNodeIdProperty, value); }
+    /// <summary>The element clicked (null: the floor), whether Ctrl was held, and false; as on the plan.</summary>
+    public Func<string?, bool, bool, bool>? SelectionRequest { get; set; }
+
+    private const double DefaultYaw = -20, DefaultPitch = 42;
+    private readonly Viewport3D _viewport = new() { ClipToBounds = true };
+    private readonly PerspectiveCamera _camera = new() { FieldOfView = 45, UpDirection = new Vector3D(0, 1, 0) };
+    private readonly ModelVisual3D _floor = new(), _fixtures = new(), _contents = new(), _selection = new();
+    private readonly Border _card;
+    private readonly TextBlock _cardName = new() { FontWeight = FontWeights.SemiBold, FontSize = 13, Foreground = Ink() };
+    private readonly TextBlock _cardStatus = new() { FontSize = 11, Foreground = Muted(), TextWrapping = TextWrapping.Wrap, MaxWidth = 300 };
+    private readonly SceneModelBuilder _builder = new(ModelCatalog.Default);
+    private readonly SceneHeadings _headings = new();
+    private SceneModel? _fixtureModel, _contentModel;
+    private IReadOnlyDictionary<int, Brush> _partBrushes = new Dictionary<int, Brush>();
+    private Rect _floorArea = Rect.Empty;
+    private Point3D _target = new(10, 0.5, 6);
+    private double _distance = 40, _yaw = DefaultYaw, _pitch = DefaultPitch, _lastTime = double.NaN;
+    private Point _pressed, _last;
+    private MouseButton? _dragging;
+    private bool _moved, _fixturesDirty = true, _contentsPending, _fitted;
+
+    /// <summary>How long the last builds took and how many things the run put on the plant, for measuring large plants.</summary>
+    public (TimeSpan Fixtures, TimeSpan Contents, int Things) LastBuild { get; private set; }
+
+    public PlantView3D()
+    {
+        Background = new SolidColorBrush(ScenePalette.Surround);
+        Focusable = true;
+        FocusVisualStyle = null;
+        ClipToBounds = true;
+        _viewport.Camera = _camera;
+        var lights = new Model3DGroup();
+        lights.Children.Add(new AmbientLight(Color.FromRgb(0x8C, 0x8C, 0x8C)));
+        lights.Children.Add(new DirectionalLight(Color.FromRgb(0x9E, 0x9E, 0x9E), new Vector3D(-0.45, -1, -0.6)));
+        lights.Children.Add(new DirectionalLight(Color.FromRgb(0x3C, 0x3C, 0x3C), new Vector3D(0.6, -0.5, 0.8)));
+        lights.Freeze();
+        _viewport.Children.Add(new ModelVisual3D { Content = lights });
+        foreach (var layer in new[] { _floor, _fixtures, _contents, _selection }) _viewport.Children.Add(layer);
+        Children.Add(_viewport);
+        var text = new StackPanel();
+        text.Children.Add(_cardName);
+        text.Children.Add(_cardStatus);
+        _card = new Border
+        {
+            Child = text, Background = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF)), BorderBrush = new SolidColorBrush(Color.FromRgb(0xD9, 0xE2, 0xE8)),
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 8), Margin = new Thickness(12),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed
+        };
+        Children.Add(_card);
+        System.Windows.Automation.AutomationProperties.SetName(this, "Vista 3D de la planta");
+        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); };
+        UpdateCamera();
+    }
+
+    /// <summary>The whole plant from the front and above, a little from the left, as close as it fits.</summary>
+    public void FitToContent() => FitTo(Project is null ? new SceneBounds(0, 0, 20, 12) : PlantScene.Bounds(Project));
+
+    /// <summary>A part of the plan (metres) seen from the front and above, as close as it fits.</summary>
+    public void FitTo(SceneBounds bounds)
+    {
+        _target = new Point3D(bounds.CentreX, 0, bounds.CentreY);
+        (_yaw, _pitch) = (DefaultYaw, DefaultPitch);
+        var (yaw, pitch) = (_yaw * Math.PI / 180, _pitch * Math.PI / 180);
+        var towards = new Vector3D(Math.Cos(pitch) * Math.Sin(yaw), Math.Sin(pitch), Math.Cos(pitch) * Math.Cos(yaw));
+        var right = new Vector3D(Math.Cos(yaw), 0, -Math.Sin(yaw));
+        var up = Vector3D.CrossProduct(right, -towards);
+        var aspect = ActualWidth > 0 && ActualHeight > 0 ? ActualWidth / ActualHeight : 1.6;
+        var across = Math.Tan(_camera.FieldOfView * Math.PI / 360) / 1.06;
+        var high = across / aspect;
+        // Each corner of the plant (up to 2 m tall) must be inside the view: far enough along the line of sight.
+        _distance = 4;
+        foreach (var x in new[] { bounds.MinX, bounds.MaxX })
+            foreach (var z in new[] { bounds.MinY, bounds.MaxY })
+                foreach (var height in new[] { 0d, 2d })
+                {
+                    var corner = new Point3D(x, height, z) - _target;
+                    var depth = Vector3D.DotProduct(corner, towards);
+                    _distance = Math.Max(_distance, Math.Max(Math.Abs(Vector3D.DotProduct(corner, right)) / across, Math.Abs(Vector3D.DotProduct(corner, up)) / high) + depth);
+                }
+        _distance = Math.Min(_distance, 5000);
+        _fitted = true;
+        UpdateCamera();
+    }
+
+    /// <summary>Builds everything now instead of at the next refresh; used by captures and measurements.</summary>
+    public void RebuildNow()
+    {
+        RebuildFixtures();
+        RebuildContents();
+        UpdateSelection();
+    }
+
+    private static void ProjectChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var view = (PlantView3D)d;
+        view._fixturesDirty = true;
+        if (view.IsVisible) view.Refresh();
+    }
+
+    private static void StateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PlantView3D)d).ScheduleContents();
+
+    private static void SelectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var view = (PlantView3D)d;
+        if (view.IsVisible) view.UpdateSelection();
+    }
+
+    private void Refresh()
+    {
+        if (_fixturesDirty) RebuildFixtures();
+        ScheduleContents();
+        UpdateSelection();
+        if (!_fitted) Dispatcher.BeginInvoke(FitToContent, DispatcherPriority.Loaded);
+    }
+
+    private void RebuildFixtures()
+    {
+        _fixturesDirty = false;
+        if (Project is not { } project) { _fixtures.Content = null; _fixtureModel = null; return; }
+        var clock = Stopwatch.StartNew();
+        _fixtureModel = _builder.Fixtures(project);
+        _fixtures.Content = _fixtureModel.Model;
+        _partBrushes = PartColors.From(project.Network.Types);
+        var bounds = PlantScene.Bounds(project);
+        var area = new Rect(new Point(Math.Floor((bounds.MinX - 10) / 5) * 5, Math.Floor((bounds.MinY - 10) / 5) * 5),
+            new Point(Math.Ceiling((bounds.MaxX + 10) / 5) * 5, Math.Ceiling((bounds.MaxY + 10) / 5) * 5));
+        if (area != _floorArea)
+        {
+            _floorArea = area;
+            _floor.Content = SceneModelBuilder.Floor(area.Left, area.Top, area.Right, area.Bottom);
+        }
+        LastBuild = (clock.Elapsed, LastBuild.Contents, LastBuild.Things);
+    }
+
+    private void ScheduleContents()
+    {
+        if (_contentsPending || !IsVisible) return;
+        _contentsPending = true;
+        Dispatcher.BeginInvoke(RebuildContents, DispatcherPriority.Render);
+    }
+
+    private void RebuildContents()
+    {
+        _contentsPending = false;
+        if (Project is not { } project) { _contents.Content = null; _contentModel = null; return; }
+        if (_fixturesDirty) RebuildFixtures();
+        var time = Snapshot?.Time ?? double.NaN;
+        // A new run (or none): vehicles and operators start facing along x again.
+        if (!(time >= _lastTime)) _headings.Clear();
+        _lastTime = time;
+        var clock = Stopwatch.StartNew();
+        var things = PlantScene.Contents(project, Snapshot, Snapshot is null ? null : Motion, _headings);
+        _contentModel = _builder.Contents(things, _partBrushes);
+        _contents.Content = _contentModel.Model;
+        LastBuild = (LastBuild.Fixtures, clock.Elapsed, things.Count);
+        UpdateCard();
+    }
+
+    private void UpdateSelection()
+    {
+        var volume = Project is { } project && SelectedNodeId is { } id ? PlantScene.Volume(project, id) : null;
+        _selection.Content = volume is { } box ? SceneModelBuilder.Selection(box) : null;
+        UpdateCard();
+    }
+
+    /// <summary>Name, kind and what it is doing, in the same words as the plan.</summary>
+    private void UpdateCard()
+    {
+        var node = Project?.Network.Nodes.FirstOrDefault(item => item.Id == SelectedNodeId);
+        if (node is null) { _card.Visibility = Visibility.Collapsed; return; }
+        var kind = NodeKinds.Of(node);
+        var state = Snapshot?.Nodes.FirstOrDefault(item => item.Id == node.Id);
+        _cardName.Text = node.Id;
+        _cardStatus.Text = $"{NodeKinds.Name(kind)} · {GraphSurface.Status(node, kind, state is { Id: not null } found ? found : null)}";
+        _card.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateCamera()
+    {
+        var (yaw, pitch) = (_yaw * Math.PI / 180, _pitch * Math.PI / 180);
+        var offset = new Vector3D(Math.Cos(pitch) * Math.Sin(yaw), Math.Sin(pitch), Math.Cos(pitch) * Math.Cos(yaw)) * _distance;
+        _camera.Position = _target + offset;
+        _camera.LookDirection = -offset;
+        _camera.NearPlaneDistance = Math.Max(0.05, _distance * 0.01);
+        _camera.FarPlaneDistance = _distance * 10 + 500;
+    }
+
+    private void Orbit(double yaw, double pitch)
+    {
+        _yaw = (_yaw + yaw) % 360;
+        _pitch = Math.Clamp(_pitch + pitch, 8, 89);
+        UpdateCamera();
+    }
+
+    private void Zoom(double factor)
+    {
+        _distance = Math.Clamp(_distance * factor, 1.5, 5000);
+        UpdateCamera();
+    }
+
+    /// <summary>Moves the point looked at along the floor, so the plant follows the pointer.</summary>
+    private void Pan(Vector drag)
+    {
+        var yaw = _yaw * Math.PI / 180;
+        var right = new Vector3D(Math.Cos(yaw), 0, -Math.Sin(yaw));
+        var forward = new Vector3D(-Math.Sin(yaw), 0, -Math.Cos(yaw));
+        var metres = 2 * _distance * Math.Tan(_camera.FieldOfView * Math.PI / 360) / Math.Max(1, ActualWidth);
+        _target += (-drag.X * right + drag.Y * forward / Math.Max(0.35, Math.Sin(_pitch * Math.PI / 180))) * metres;
+        UpdateCamera();
+    }
+
+    protected override void OnMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseDown(e);
+        Focus();
+        if (_dragging is not null) return;
+        _pressed = _last = e.GetPosition(this);
+        _dragging = e.ChangedButton;
+        _moved = false;
+        CaptureMouse();
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (_dragging is not { } button) return;
+        var point = e.GetPosition(this);
+        var drag = point - _last;
+        _last = point;
+        if ((point - _pressed).Length > 4) _moved = true;
+        if (!_moved) return;
+        if (button == MouseButton.Left) Orbit(-drag.X * 0.4, drag.Y * 0.3);
+        else Pan(drag);
+    }
+
+    protected override void OnMouseUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (_dragging != e.ChangedButton) return;
+        _dragging = null;
+        ReleaseMouseCapture();
+        if (!_moved && e.ChangedButton == MouseButton.Left)
+            SelectionRequest?.Invoke(ElementAt(e.GetPosition(_viewport)), Keyboard.Modifiers.HasFlag(ModifierKeys.Control), false);
+        e.Handled = true;
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        _dragging = null;
+    }
+
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnMouseWheel(e);
+        Zoom(Math.Pow(0.88, e.Delta / 120.0));
+        e.Handled = true;
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        switch (e.Key)
+        {
+            case Key.Left: Orbit(5, 0); break;
+            case Key.Right: Orbit(-5, 0); break;
+            case Key.Up: Orbit(0, 4); break;
+            case Key.Down: Orbit(0, -4); break;
+            case Key.Add or Key.OemPlus: Zoom(0.85); break;
+            case Key.Subtract or Key.OemMinus: Zoom(1 / 0.85); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    /// <summary>The element of the nearest thing under the point; null over the floor, an aisle or nothing.</summary>
+    private string? ElementAt(Point point)
+    {
+        string? owner = null;
+        VisualTreeHelper.HitTest(_viewport, null, result =>
+        {
+            if (result is RayMeshGeometry3DHitTestResult hit && hit.ModelHit is GeometryModel3D model)
+            {
+                var scene = hit.VisualHit == _fixtures ? _fixtureModel : hit.VisualHit == _contents ? _contentModel : null;
+                owner = scene?.Owner(model, hit.VertexIndex1);
+                if (owner is not null) return HitTestResultBehavior.Stop;
+            }
+            return HitTestResultBehavior.Continue;
+        }, new PointHitTestParameters(point));
+        return owner;
+    }
+
+    private static Brush Ink() => new SolidColorBrush(Color.FromRgb(0x17, 0x2B, 0x3A));
+    private static Brush Muted() => new SolidColorBrush(Color.FromRgb(0x52, 0x65, 0x75));
+}

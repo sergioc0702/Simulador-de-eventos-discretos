@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../Simulador.Model/Simulador.Model.csproj" />
+    <InternalsVisibleTo Include="Simulador.Engine.Tests" />
   </ItemGroup>
 </Project>

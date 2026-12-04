@@ -7,31 +7,28 @@ using Simulador.Application.Execution;
 using Simulador.Desktop.Commands;
 using Simulador.Desktop.Services;
 using Simulador.Engine;
-using Simulador.Infrastructure.Projects;
 using Simulador.Model;
 
 namespace Simulador.Desktop.ViewModels;
 
 internal sealed partial class MainViewModel : ObservableObject
 {
-    private readonly ProjectService _projects = new(new JsonProjectStore());
-    private readonly ProjectRunner _runner = new();
+    private readonly ProjectService _projects;
     private readonly IWindowDialogs _dialogs;
     private EditorDocument _editor;
     private string? _filePath;
     private string _status = "Selecciona un elemento para ver sus propiedades o ejecuta el ejemplo.";
     private bool _isError, _isBusy, _isRunning, _isConnecting;
-    private string _projectName = "", _horizon = "40", _seed = "42";
-    private NetworkSnapshot? _result;
-    private CancellationTokenSource? _runCancellation;
-    public MainViewModel(IWindowDialogs dialogs)
+    private string _projectName = "", _horizon = "40", _seed = "42", _warmUp = "0", _replications = "1", _productTypes = "";
+    public MainViewModel(IWindowDialogs dialogs, ProjectService projects)
     {
-        _dialogs = dialogs;
+        _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
+        _projects = projects ?? throw new ArgumentNullException(nameof(projects));
         _editor = new EditorDocument(ReferenceProject());
         Inspector.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName != nameof(Inspector.IsDirty)) return;
-            if (Inspector.IsDirty) ClearResult();
+            if (Inspector.IsDirty) DiscardRun();
             RefreshTitle();
         };
         ResetProjectFields();
@@ -40,7 +37,9 @@ internal sealed partial class MainViewModel : ObservableObject
         SaveCommand = new AsyncCommand(() => SaveAsync(false), () => !IsBusy, ShowError);
         SaveAsCommand = new AsyncCommand(() => SaveAsync(true), () => !IsBusy, ShowError);
         RunCommand = new AsyncCommand(RunAsync, () => !IsBusy, ShowError);
-        StopCommand = new RelayCommand(() => _runCancellation?.Cancel(), () => IsRunning);
+        PauseCommand = new RelayCommand(() => _runCancellation?.Cancel(), () => IsRunning);
+        StepCommand = new AsyncCommand(StepAsync, () => !IsBusy, ShowError);
+        RestartCommand = new RelayCommand(Restart, () => !IsBusy && _session is not null);
         DeleteCommand = new RelayCommand(DeleteSelected, () => !IsBusy && SelectedNodeId is not null);
         CopyCommand = new RelayCommand(CopySelection, () => !IsBusy && SelectedNodeIds.Count > 0);
         PasteCommand = new RelayCommand(PasteSelection, () => !IsBusy && _clipboard is not null);
@@ -51,37 +50,44 @@ internal sealed partial class MainViewModel : ObservableObject
         ApplyProjectCommand = new RelayCommand(() => TryApplyProjectSettings(), () => !IsBusy && SettingsChanged);
         RemoveRouteCommand = new RelayCommand(Inspector.RemoveSelectedRoute, () => !IsBusy && Inspector.SelectedRoute is not null);
         SelectCommand = new RelayCommand(() => IsConnecting = false, () => !IsBusy);
-        ConnectCommand = new RelayCommand(() => { if (TryApplyInspector()) IsConnecting = !IsConnecting; }, () => !IsBusy);
+        ConnectCommand = new RelayCommand(() => { if (TryApplyInspector()) IsConnecting = !IsConnecting; }, () => !IsBusy && !Is3D);
+        ToggleViewCommand = new RelayCommand(() => Is3D = !Is3D);
         FitCommand = new RelayCommand(() => FitRequested?.Invoke());
+        ExportCommand = new RelayCommand(Export, () => !IsBusy && _finished is not null);
+        SaveScenarioCommand = new RelayCommand(SaveScenario, () => !IsBusy && _finished is not null);
     }
     public InspectorViewModel Inspector { get; } = new();
     public SimulationProject Project => _editor.Current;
     public string Title => $"{Project.Name}{(HasUnsavedChanges ? " *" : "")} — Simulador";
     public bool HasUnsavedChanges => _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
-    private bool SettingsChanged => ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture);
+    private bool SettingsChanged => ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture)
+        || WarmUp != Project.Run.WarmUp.ToString("G", CultureInfo.InvariantCulture) || Replications != Project.Run.Replications.ToString(CultureInfo.InvariantCulture)
+        || ProductTypes != TypeCatalogText.Format(Project.Network.Types);
     public string ProjectName { get => _projectName; set { if (Set(ref _projectName, value)) RefreshTitle(); } }
-    public string Horizon { get => _horizon; set { if (Set(ref _horizon, value)) { ClearResult(); RefreshTitle(); } } }
-    public string Seed { get => _seed; set { if (Set(ref _seed, value)) { ClearResult(); RefreshTitle(); } } }
+    public string Horizon { get => _horizon; set { if (Set(ref _horizon, value)) { DiscardRun(); RefreshTitle(); } } }
+    public string Seed { get => _seed; set { if (Set(ref _seed, value)) { DiscardRun(); RefreshTitle(); } } }
+    /// <summary>Seconds run before measuring.</summary>
+    public string WarmUp { get => _warmUp; set { if (Set(ref _warmUp, value)) { DiscardRun(); RefreshTitle(); } } }
+    public string Replications { get => _replications; set { if (Set(ref _replications, value)) { DiscardRun(); RefreshTitle(); } } }
+    /// <summary>The product type catalog, one type per line: «1 Tornillo rojo prioridad 2».</summary>
+    public string ProductTypes { get => _productTypes; set { if (Set(ref _productTypes, value)) { DiscardRun(); RefreshTitle(); } } }
     public string Status { get => _status; private set => Set(ref _status, value); }
     public bool IsError { get => _isError; private set => Set(ref _isError, value); }
-    public bool IsBusy { get => _isBusy; private set { if (Set(ref _isBusy, value)) { Raise(nameof(IsEditable)); CommandManager.InvalidateRequerySuggested(); } } }
+    public bool IsBusy { get => _isBusy; private set { if (Set(ref _isBusy, value)) { Raise(nameof(IsEditable)); Raise(nameof(CanEditPlant)); CommandManager.InvalidateRequerySuggested(); } } }
     public bool IsEditable => !IsBusy;
     public bool IsRunning { get => _isRunning; private set { if (Set(ref _isRunning, value)) CommandManager.InvalidateRequerySuggested(); } }
     public bool IsConnecting { get => _isConnecting; set { if (Set(ref _isConnecting, value)) Inform(value ? "Conectar: elige primero el origen y luego el destino." : "Selecciona o arrastra un elemento. Arrastra el fondo para mover el plano."); } }
-    public NetworkSnapshot? Result => _result;
-    public IReadOnlyList<ResultRow> Rows { get; private set; } = [];
+    public ResultsViewModel Results { get; } = new();
+    public ScenariosViewModel Scenarios { get; } = new();
     public string ElementsText => $"{Project.Network.Nodes.Count} elementos · {Project.Network.Nodes.Sum(node => node.Routing.Routes.Count)} conexiones";
-    public string OutputsText => _result?.CompletedCount.ToString("N0") ?? "—";
-    public string WipText => _result?.Statistics.WorkInProcess.ToString("N0") ?? "—";
-    public string WaitText => _result is null || !_result.Statistics.IsValid ? "—" : Number(_result.Statistics.MeanCompletedWaitingTime) + " s";
-    public string ResidenceText => _result is null || !_result.Statistics.IsValid ? "—" : Number(_result.Statistics.MeanCompletedTimeInSystem) + " s";
-    public string TimeText => _result is null ? "Sin ejecutar" : $"Tiempo simulado: {Number(_result.Time)} s";
     public ICommand NewCommand { get; }
     public ICommand OpenCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand SaveAsCommand { get; }
     public ICommand RunCommand { get; }
-    public ICommand StopCommand { get; }
+    public ICommand PauseCommand { get; }
+    public ICommand StepCommand { get; }
+    public ICommand RestartCommand { get; }
     public ICommand DeleteCommand { get; }
     public ICommand UndoCommand { get; }
     public ICommand RedoCommand { get; }
@@ -91,6 +97,10 @@ internal sealed partial class MainViewModel : ObservableObject
     public ICommand SelectCommand { get; }
     public ICommand ConnectCommand { get; }
     public ICommand FitCommand { get; }
+    /// <summary>Between the 2D plan and the 3D view; the camera of each is kept while switching.</summary>
+    public ICommand ToggleViewCommand { get; }
+    public ICommand ExportCommand { get; }
+    public ICommand SaveScenarioCommand { get; }
     public event Action? FitRequested;
 
     public void Inform(string message, bool error = false) { Status = message; IsError = error; }
@@ -104,6 +114,7 @@ internal sealed partial class MainViewModel : ObservableObject
         {
             if (Inspector.IsDirty) _ = BuildInspectorNode();
             _ = ReadProjectSettings();
+            _ = TypeCatalogText.Parse(ProductTypes);
         }
         catch (ArgumentException error) { ShowError(error); return; }
         if (!TryApplyInspector() || !TryApplyProjectSettings()) return;
@@ -127,8 +138,10 @@ internal sealed partial class MainViewModel : ObservableObject
         try
         {
             var settings = ReadProjectSettings();
+            var types = TypeCatalogText.Parse(ProductTypes);
             var before = Project;
             _editor.SetProject(ProjectName, settings);
+            _editor.SetTypes(types);
             ResetProjectFields();
             if (!ReferenceEquals(before, Project)) DocumentChanged();
             return true;
@@ -139,7 +152,17 @@ internal sealed partial class MainViewModel : ObservableObject
     private RunSettings ReadProjectSettings()
     {
         if (string.IsNullOrWhiteSpace(ProjectName)) throw new ArgumentException("Escribe un nombre para el proyecto.");
-        var settings = Project.Run with { Horizon = EditorNumber.Time(Horizon, "Horizonte"), Seed = EditorNumber.Int(Seed, "Semilla") };
+        var horizon = EditorNumber.Time(Horizon, "Horizonte");
+        var warmUp = EditorNumber.Time(WarmUp, "Calentamiento");
+        if (warmUp > 0 && warmUp >= horizon)
+            throw new ArgumentException("Calentamiento: debe ser menor que el horizonte, o 0 para medir desde el inicio.");
+        if (!int.TryParse((Replications ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var replications)
+            || replications is < 1 or > RunSettings.MaxReplications)
+            throw new ArgumentException($"Réplicas: escribe un entero entre 1 y {RunSettings.MaxReplications:N0}.");
+        var settings = Project.Run with
+        {
+            Horizon = horizon, Seed = EditorNumber.Int(Seed, "Semilla"), WarmUp = warmUp, Replications = replications
+        };
         settings.Validate();
         return settings;
     }
@@ -150,31 +173,6 @@ internal sealed partial class MainViewModel : ObservableObject
         if (errors.Count > 0) { Inform(string.Join("\n", errors.Take(3)), true); return false; }
         return true;
     }
-    private async Task RunAsync()
-    {
-        if (!Prepare()) return;
-        IsConnecting = false;
-        ClearResult();
-        IsBusy = true;
-        IsRunning = true;
-        _runCancellation = new CancellationTokenSource();
-        Inform("Simulando en segundo plano… Puedes detener la corrida.");
-        try
-        {
-            var result = await _runner.RunAsync(Project, _runCancellation.Token);
-            SetResult(result.Snapshot);
-            Inform(result.Status switch
-            {
-                ExecutionStatus.Cancelled => "Corrida detenida. Se muestran los resultados parciales.",
-                ExecutionStatus.Stalled => "Modelo estancado: quedan entidades sin eventos futuros. Revisa las conexiones y capacidades.",
-                ExecutionStatus.Faulted => "La corrida se detuvo: " + result.Error,
-                _ => "Simulación finalizada al horizonte indicado. Los resultados incluyen el trabajo pendiente."
-            }, result.Status is ExecutionStatus.Stalled or ExecutionStatus.Faulted);
-        }
-        catch (OperationCanceledException) { Inform("Corrida detenida antes de iniciar."); }
-        finally { _runCancellation.Dispose(); _runCancellation = null; IsRunning = false; IsBusy = false; }
-    }
-    internal Task RunForCaptureAsync() => RunAsync();
     private async Task<bool> SaveAsync(bool saveAs)
     {
         if (!Prepare()) return false;
@@ -220,40 +218,38 @@ internal sealed partial class MainViewModel : ObservableObject
         if (!HasUnsavedChanges) return true;
         return _dialogs.Unsaved() switch { SaveChoice.Save => await SaveAsync(false), SaveChoice.Discard => true, _ => false };
     }
+    /// <summary>Captures only: work on a project built in code, as if it had been opened.</summary>
+    internal void AdoptForCapture(SimulationProject project) => Adopt(new EditorDocument(project), null);
     private void Adopt(EditorDocument editor, string? path)
     {
         IsConnecting = false;
         _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
+        // Scenarios compare variants of one plant: another project starts without them.
+        Scenarios.Clear();
         DocumentChanged();
         FitRequested?.Invoke();
     }
     private void DocumentChanged()
     {
-        Raise(nameof(Project)); Raise(nameof(ElementsText)); RefreshTitle(); SetResult(null);
+        Raise(nameof(Project)); Raise(nameof(ElementsText)); Raise(nameof(PlantItems)); RefreshTitle(); DiscardRun(); RefreshPosition();
     }
     private void ResetProjectFields()
     {
         ProjectName = Project.Name;
         Horizon = Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture);
         Seed = Project.Run.Seed.ToString(CultureInfo.InvariantCulture);
+        WarmUp = Project.Run.WarmUp.ToString("G", CultureInfo.InvariantCulture);
+        Replications = Project.Run.Replications.ToString(CultureInfo.InvariantCulture);
+        ProductTypes = TypeCatalogText.Format(Project.Network.Types);
         RefreshTitle();
     }
     private void RefreshTitle()
     {
         Raise(nameof(Title));
         Raise(nameof(HasUnsavedChanges));
+        Raise(nameof(SaveText));
         CommandManager.InvalidateRequerySuggested();
     }
-    private void ClearResult() { if (_result is not null) SetResult(null); }
-    private void SetResult(NetworkSnapshot? result)
-    {
-        _result = result;
-        Rows = result?.Nodes.Select(node => new ResultRow(node.Id, node.IsBlocked ? "Bloqueado" : node.IsProcessing ? "Procesando" : node.Content > 0 ? "En espera" : "Libre",
-            node.Content, node.Kind == FlowNodeKind.Sink ? node.ReceivedCount : node.DepartedCount,
-            result.Statistics.IsValid ? Number(node.MeanContent) : "—", result.Statistics.IsValid && node.Kind == FlowNodeKind.Processor ? node.Utilization.ToString("P1") : "—")).ToArray() ?? [];
-        foreach (var name in new[] { nameof(Result), nameof(Rows), nameof(OutputsText), nameof(WipText), nameof(WaitText), nameof(ResidenceText), nameof(TimeText) }) Raise(name);
-    }
-    private static string Number(double value) => double.IsFinite(value) ? value.ToString("G5", CultureInfo.CurrentCulture) : "Fuera de rango";
     private static SimulationProject ReferenceProject() => new("Línea de referencia", new NetworkDefinition(
         new SourceNodeDefinition("entrada", new SourceDefinition(0, 10, 4), RoutingDefinition.To("cola")),
         new QueueNodeDefinition("cola", new QueueDefinition(), RoutingDefinition.To("maquina")),
@@ -261,4 +257,3 @@ internal sealed partial class MainViewModel : ObservableObject
         new SinkNodeDefinition("salida")), new RunSettings(40));
 }
 
-internal sealed record ResultRow(string Element, string State, int Content, long Outputs, string MeanContent, string Utilization);

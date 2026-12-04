@@ -25,6 +25,8 @@ public sealed class Simulation
     /// <summary>Number of callbacks that completed successfully.</summary>
     public long ProcessedCount { get; private set; }
     public bool IsFaulted { get; private set; }
+    /// <summary>Time of the next pending event, or +∞ when the calendar is empty.</summary>
+    public double NextEventTime => _events.TryPeek(out _, out var next) ? next.Time : double.PositiveInfinity;
 
     /// <summary>Schedules an absolute time in seconds. Lower priority values run first.</summary>
     public void Schedule(double time, Action<Simulation> action, int priority = 0)
@@ -74,6 +76,34 @@ public sealed class Simulation
             }
             Now = horizon;
             return ProcessedCount - initialCount;
+        }
+        finally
+        {
+            _executing = false;
+        }
+    }
+
+    /// <summary>
+    /// Executes at most <paramref name="maxEvents"/> events strictly before horizon and leaves the clock
+    /// at the last one executed, so successive calls run exactly as one <see cref="RunUntil"/>. Use it to
+    /// run in slices (to observe or pause between them); RunUntil moves the clock to the horizon at the end.
+    /// </summary>
+    public long Advance(double horizon, long maxEvents, CancellationToken cancellationToken = default)
+    {
+        ValidateTime(horizon, nameof(horizon));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxEvents);
+        BeginExecution();
+        try
+        {
+            var executed = 0L;
+            while (executed < maxEvents)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_events.TryPeek(out _, out var next) || next.Time >= horizon) break;
+                ExecuteNext(next.Time);
+                executed++;
+            }
+            return executed;
         }
         finally
         {

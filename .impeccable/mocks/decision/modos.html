@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box} body{margin:0;width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#172B3A;background:#F3F6F8;font-size:13px}
+.btn{border:1px solid #AABAC5;background:#fff;border-radius:4px;padding:6px 12px;font-size:13px;color:#172B3A}
+.pri{background:#126A58;border-color:#126A58;color:#fff;font-weight:600}
+.lab{font-size:12px;color:#526575;margin:12px 0 4px} .in{border:1px solid #AABAC5;border-radius:3px;padding:6px 8px;background:#fff}
+.num{font-variant-numeric:tabular-nums}
+</style></head><body>
+<div style="position:absolute;left:0;top:0;width:1440px;height:56px;background:#fff;border-bottom:1px solid #D9E2E8;display:flex;align-items:center;padding:0 16px;gap:16px">
+<div style="width:230px"><div style="font-size:16px;font-weight:600">Línea de referencia</div><div style="font-size:11px;color:#526575">Guardado · 6 elementos</div></div>
+<div style="flex:1;display:flex;justify-content:center"><div style="display:flex;background:#EEF2F5;border-radius:6px;padding:3px">
+<div style="padding:7px 22px;background:#fff;border-radius:4px;font-weight:600;box-shadow:0 1px 3px rgba(23,43,58,.15)">Construir</div><div style="padding:7px 22px;color:#526575">Ejecutar</div><div style="padding:7px 22px;color:#526575">Analizar</div></div></div>
+<div style="display:flex;gap:8px"><span class="btn">Abrir</span><span class="btn">Guardar</span><span class="btn pri" style="display:flex;gap:6px;align-items:center"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z" fill="#fff"/></svg>Ejecutar</span></div></div>
+<div style="position:absolute;left:0;top:56px;width:200px;height:816px;background:#fff;border-right:1px solid #D9E2E8;padding:14px 12px"><div style="font-size:12px;font-weight:600;color:#526575;margin-bottom:8px">Elementos</div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:4px"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="none" stroke="#126A58" stroke-width="2"/><path d="M6 9h6M9 6v6" stroke="#126A58" stroke-width="2"/></svg><span>Entrada</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:4px"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="5" width="14" height="8" rx="1" fill="none" stroke="#735B19" stroke-width="2"/><path d="M7 5v8M11 5v8" stroke="#735B19" stroke-width="1.5"/></svg><span>Cola</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:4px"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="1" y="6" width="16" height="6" rx="3" fill="none" stroke="#56606B" stroke-width="2"/><circle cx="5" cy="9" r="1.2" fill="#56606B"/><circle cx="13" cy="9" r="1.2" fill="#56606B"/></svg><span>Cinta</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:4px"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="3" width="12" height="12" rx="2" fill="none" stroke="#176B91" stroke-width="2"/><circle cx="9" cy="9" r="2.5" fill="#176B91"/></svg><span>Máquina</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:4px"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 4h12l-4 6v5H7v-5z" fill="none" stroke="#654E87" stroke-width="2" stroke-linejoin="round"/></svg><span>Salida</span></div>
+<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:4px"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="5.5" r="3" fill="none" stroke="#9A4A2F" stroke-width="2"/><path d="M3 16c0-3.5 2.7-6 6-6s6 2.5 6 6" fill="none" stroke="#9A4A2F" stroke-width="2"/></svg><span>Operarios</span></div>
+<div style="font-size:12px;font-weight:600;color:#526575;margin:22px 0 8px">En la planta</div>
+<div style="padding:5px 8px;border-radius:4px;background:transparent;font-size:12px">entrada</div>
+<div style="padding:5px 8px;border-radius:4px;background:transparent;font-size:12px">cola</div>
+<div style="padding:5px 8px;border-radius:4px;background:#E3EEF4;font-size:12px">cinta_1</div>
+<div style="padding:5px 8px;border-radius:4px;background:transparent;font-size:12px">maquina</div>
+<div style="padding:5px 8px;border-radius:4px;background:transparent;font-size:12px">salida</div>
+<div style="padding:5px 8px;border-radius:4px;background:transparent;font-size:12px">operarios</div>
+</div>
+<div style="position:absolute;left:200px;top:56px;width:940px;height:816px;background:#F8FAFC;overflow:hidden"><svg width="940" height="816" style="position:absolute;left:0;top:0">
+<defs><pattern id="g" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#E4EBF0" stroke-width="1"/></pattern>
+<pattern id="G" width="150" height="150" patternUnits="userSpaceOnUse"><path d="M 150 0 L 0 0 0 150" fill="none" stroke="#CBD7DF" stroke-width="1"/></pattern>
+<marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#526575"/></marker>
+<marker id="t" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M4 0 L4 8" stroke="#176B91" stroke-width="1.4"/></marker></defs>
+<rect x="-80" y="-10" width="1240" height="1116" fill="url(#g)" transform="translate(10,20)" />
+<rect width="940" height="816" fill="url(#g)"/><rect x="0" y="0" width="940" height="816" fill="url(#G)" transform="translate(70,140)"/>
+<line x1="130" y1="260" x2="218" y2="260" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="310" y1="260" x2="368" y2="260" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="610" y1="260" x2="668" y2="260" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="745.0" y1="260" x2="833.0" y2="260" stroke="#526575" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="707.5" y1="358" x2="707.5" y2="314" stroke="#9A4A2F" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="70" y="230" width="60" height="60" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="70" y="230" width="60" height="4" rx="2" fill="#126A58"/>
+<g transform="translate(89.0,251.0) scale(1.2)"><circle cx="9" cy="9" r="6" fill="none" stroke="#126A58" stroke-width="2"/><path d="M6 9h6M9 6v6" stroke="#126A58" stroke-width="2"/></g>
+<text x="70" y="222" font-size="12" font-weight="600" fill="#172B3A">entrada</text>
+<text x="70" y="306" font-size="11" fill="#526575">Entrada · Llegadas cada 5 s</text>
+<rect x="220" y="237.5" width="90" height="45.0" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="220" y="237.5" width="90" height="4" rx="2" fill="#735B19"/>
+<g transform="translate(254.0,251.0) scale(1.2)"><rect x="2" y="5" width="14" height="8" rx="1" fill="none" stroke="#735B19" stroke-width="2"/><path d="M7 5v8M11 5v8" stroke="#735B19" stroke-width="1.5"/></g>
+<text x="220" y="229.5" font-size="12" font-weight="600" fill="#172B3A">cola</text>
+<text x="220" y="298.5" font-size="11" fill="#526575">Cola · Sin límite</text>
+<rect x="370" y="245.0" width="240" height="30" rx="3" fill="#E9EDF0" stroke="#176B91" stroke-width="2.5"/>
+<line x1="385.0" y1="248.0" x2="385.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="400.0" y1="248.0" x2="400.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="415.0" y1="248.0" x2="415.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="430.0" y1="248.0" x2="430.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="445.0" y1="248.0" x2="445.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="460.0" y1="248.0" x2="460.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="475.0" y1="248.0" x2="475.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="490.0" y1="248.0" x2="490.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="505.0" y1="248.0" x2="505.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="520.0" y1="248.0" x2="520.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="535.0" y1="248.0" x2="535.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="550.0" y1="248.0" x2="550.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="565.0" y1="248.0" x2="565.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="580.0" y1="248.0" x2="580.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<line x1="595.0" y1="248.0" x2="595.0" y2="272.0" stroke="#B7C2CA" stroke-width="1"/>
+<text x="370" y="237.0" font-size="12" font-weight="600" fill="#172B3A">cinta_1</text>
+<text x="370" y="291.0" font-size="11" fill="#526575">Cinta · 8 m · 0,5 m/s</text>
+<rect x="670" y="230" width="75.0" height="60" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="670" y="230" width="75.0" height="4" rx="2" fill="#176B91"/>
+<g transform="translate(696.5,251.0) scale(1.2)"><rect x="3" y="3" width="12" height="12" rx="2" fill="none" stroke="#176B91" stroke-width="2"/><circle cx="9" cy="9" r="2.5" fill="#176B91"/></g>
+<text x="670" y="222" font-size="12" font-weight="600" fill="#172B3A">maquina</text>
+<text x="670" y="306" font-size="11" fill="#526575">Máquina · 6 s por pieza</text>
+<rect x="835.0" y="230" width="60" height="60" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="835.0" y="230" width="60" height="4" rx="2" fill="#654E87"/>
+<g transform="translate(854.0,251.0) scale(1.2)"><path d="M3 4h12l-4 6v5H7v-5z" fill="none" stroke="#654E87" stroke-width="2" stroke-linejoin="round"/></g>
+<text x="835.0" y="222" font-size="12" font-weight="600" fill="#172B3A">salida</text>
+<text x="835.0" y="306" font-size="11" fill="#526575">Salida</text>
+<rect x="655.0" y="380" width="105.0" height="45.0" rx="4" fill="#FFFFFF" stroke="#8FA3B1" stroke-width="1.2"/>
+<rect x="655.0" y="380" width="105.0" height="4" rx="2" fill="#9A4A2F"/>
+<g transform="translate(696.5,393.5) scale(1.2)"><circle cx="9" cy="5.5" r="3" fill="none" stroke="#9A4A2F" stroke-width="2"/><path d="M3 16c0-3.5 2.7-6 6-6s6 2.5 6 6" fill="none" stroke="#9A4A2F" stroke-width="2"/></g>
+<text x="655.0" y="372" font-size="12" font-weight="600" fill="#172B3A">operarios</text>
+<text x="655.0" y="441.0" font-size="11" fill="#526575">Operarios · 1 operario</text>
+<line x1="370" y1="219.0" x2="610" y2="219.0" stroke="#176B91" stroke-width="1.2" marker-start="url(#t)" marker-end="url(#t)"/>
+<rect x="464" y="210.0" width="52" height="18" rx="9" fill="#176B91"/><text x="490" y="223.0" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">8,0 m</text>
+<line x1="310" y1="330.0" x2="370" y2="330.0" stroke="#176B91" stroke-width="1.2" marker-start="url(#t)" marker-end="url(#t)"/><text x="340" y="345.0" font-size="11" fill="#176B91" text-anchor="middle">2,0 m</text>
+<line x1="610" y1="330.0" x2="670" y2="330.0" stroke="#176B91" stroke-width="1.2" marker-start="url(#t)" marker-end="url(#t)"/><text x="640" y="345.0" font-size="11" fill="#176B91" text-anchor="middle">2,0 m</text>
+</svg><div style="position:absolute;left:0;top:0;width:940px;height:22px;background:#fff;border-bottom:1px solid #D9E2E8"><svg width="940" height="22">
+<line x1="70" y1="8" x2="70" y2="22" stroke="#526575"/><text x="73" y="14" font-size="10" fill="#526575">0 m</text>
+<line x1="100" y1="17" x2="100" y2="22" stroke="#8FA3B1"/>
+<line x1="130" y1="17" x2="130" y2="22" stroke="#8FA3B1"/>
+<line x1="160" y1="17" x2="160" y2="22" stroke="#8FA3B1"/>
+<line x1="190" y1="17" x2="190" y2="22" stroke="#8FA3B1"/>
+<line x1="220" y1="8" x2="220" y2="22" stroke="#526575"/><text x="223" y="14" font-size="10" fill="#526575">5 m</text>
+<line x1="250" y1="17" x2="250" y2="22" stroke="#8FA3B1"/>
+<line x1="280" y1="17" x2="280" y2="22" stroke="#8FA3B1"/>
+<line x1="310" y1="17" x2="310" y2="22" stroke="#8FA3B1"/>
+<line x1="340" y1="17" x2="340" y2="22" stroke="#8FA3B1"/>
+<line x1="370" y1="8" x2="370" y2="22" stroke="#526575"/><text x="373" y="14" font-size="10" fill="#526575">10 m</text>
+<line x1="400" y1="17" x2="400" y2="22" stroke="#8FA3B1"/>
+<line x1="430" y1="17" x2="430" y2="22" stroke="#8FA3B1"/>
+<line x1="460" y1="17" x2="460" y2="22" stroke="#8FA3B1"/>
+<line x1="490" y1="17" x2="490" y2="22" stroke="#8FA3B1"/>
+<line x1="520" y1="8" x2="520" y2="22" stroke="#526575"/><text x="523" y="14" font-size="10" fill="#526575">15 m</text>
+<line x1="550" y1="17" x2="550" y2="22" stroke="#8FA3B1"/>
+<line x1="580" y1="17" x2="580" y2="22" stroke="#8FA3B1"/>
+<line x1="610" y1="17" x2="610" y2="22" stroke="#8FA3B1"/>
+<line x1="640" y1="17" x2="640" y2="22" stroke="#8FA3B1"/>
+<line x1="670" y1="8" x2="670" y2="22" stroke="#526575"/><text x="673" y="14" font-size="10" fill="#526575">20 m</text>
+<line x1="700" y1="17" x2="700" y2="22" stroke="#8FA3B1"/>
+<line x1="730" y1="17" x2="730" y2="22" stroke="#8FA3B1"/>
+<line x1="760" y1="17" x2="760" y2="22" stroke="#8FA3B1"/>
+<line x1="790" y1="17" x2="790" y2="22" stroke="#8FA3B1"/>
+<line x1="820" y1="8" x2="820" y2="22" stroke="#526575"/><text x="823" y="14" font-size="10" fill="#526575">25 m</text>
+<line x1="850" y1="17" x2="850" y2="22" stroke="#8FA3B1"/>
+<line x1="880" y1="17" x2="880" y2="22" stroke="#8FA3B1"/>
+<line x1="910" y1="17" x2="910" y2="22" stroke="#8FA3B1"/>
+</svg></div>
+<div style="position:absolute;left:0;top:0;width:22px;height:816px;background:#fff;border-right:1px solid #D9E2E8"><svg width="22" height="816">
+<line x1="8" y1="140" x2="22" y2="140" stroke="#526575"/><text x="2" y="151" font-size="9" fill="#526575">0</text>
+<line x1="17" y1="170" x2="22" y2="170" stroke="#8FA3B1"/>
+<line x1="17" y1="200" x2="22" y2="200" stroke="#8FA3B1"/>
+<line x1="17" y1="230" x2="22" y2="230" stroke="#8FA3B1"/>
+<line x1="17" y1="260" x2="22" y2="260" stroke="#8FA3B1"/>
+<line x1="8" y1="290" x2="22" y2="290" stroke="#526575"/><text x="2" y="301" font-size="9" fill="#526575">5</text>
+<line x1="17" y1="320" x2="22" y2="320" stroke="#8FA3B1"/>
+<line x1="17" y1="350" x2="22" y2="350" stroke="#8FA3B1"/>
+<line x1="17" y1="380" x2="22" y2="380" stroke="#8FA3B1"/>
+<line x1="17" y1="410" x2="22" y2="410" stroke="#8FA3B1"/>
+<line x1="8" y1="440" x2="22" y2="440" stroke="#526575"/><text x="2" y="451" font-size="9" fill="#526575">10</text>
+<line x1="17" y1="470" x2="22" y2="470" stroke="#8FA3B1"/>
+<line x1="17" y1="500" x2="22" y2="500" stroke="#8FA3B1"/>
+<line x1="17" y1="530" x2="22" y2="530" stroke="#8FA3B1"/>
+<line x1="17" y1="560" x2="22" y2="560" stroke="#8FA3B1"/>
+<line x1="8" y1="590" x2="22" y2="590" stroke="#526575"/><text x="2" y="601" font-size="9" fill="#526575">15</text>
+<line x1="17" y1="620" x2="22" y2="620" stroke="#8FA3B1"/>
+<line x1="17" y1="650" x2="22" y2="650" stroke="#8FA3B1"/>
+<line x1="17" y1="680" x2="22" y2="680" stroke="#8FA3B1"/>
+<line x1="17" y1="710" x2="22" y2="710" stroke="#8FA3B1"/>
+<line x1="8" y1="740" x2="22" y2="740" stroke="#526575"/><text x="2" y="751" font-size="9" fill="#526575">20</text>
+<line x1="17" y1="770" x2="22" y2="770" stroke="#8FA3B1"/>
+<line x1="17" y1="800" x2="22" y2="800" stroke="#8FA3B1"/>
+</svg></div><div style="position:absolute;left:0;top:0;width:22px;height:22px;background:#fff;border-right:1px solid #D9E2E8;border-bottom:1px solid #D9E2E8"></div><div style="position:absolute;right:14px;bottom:14px;background:rgba(255,255,255,.92);border:1px solid #D9E2E8;border-radius:4px;padding:6px 10px;font-size:11px;color:#526575;display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:150px;height:6px;border:1px solid #172B3A;border-top:none"></span>5 m · zoom 100 %</div></div>
+<div style="position:absolute;left:1140px;top:56px;width:300px;height:816px;background:#fff;border-left:1px solid #D9E2E8;padding:16px 18px;">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:18px;font-weight:600">cinta_1</div><div style="font-size:12px;color:#526575">Cinta</div></div>
+<div class="lab">Largo (m)</div><div class="in num">8</div>
+<div class="lab">Velocidad (m/s)</div><div class="in num">0,5</div>
+<div class="lab">Espacio entre piezas (m)</div><div class="in num">1</div>
+<div style="margin-top:12px;font-weight:600">Recorrido 16 s · caben 9 piezas</div>
+<div class="lab">Envía a</div><div class="in">maquina</div>
+<div class="lab">Posición</div><div style="display:flex;gap:8px"><div class="in num" style="flex:1">X 10,0 m</div><div class="in num" style="flex:1">Y 3,5 m</div></div>
+</div>
+<div style="position:absolute;left:0;top:872px;width:1440px;height:28px;background:#fff;border-top:1px solid #D9E2E8;display:flex;gap:24px;align-items:center;padding:0 14px;font-size:12px;color:#526575"><span class="num">X 14,2 m · Y 3,9 m</span><span>Cuadrícula 1 m</span><span style="flex:1"></span><span>Ajustar a la cuadrícula: sí</span></div></body></html>

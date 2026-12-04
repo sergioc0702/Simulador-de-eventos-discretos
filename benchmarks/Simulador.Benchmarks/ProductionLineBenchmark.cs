@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Simulador.Engine;
 using Simulador.Model;
+using Simulador.Testing;
 
 internal static class ProductionLineBenchmark
 {

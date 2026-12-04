@@ -1,0 +1,16 @@
+Modelos 3D de la vista 3D
+=========================
+
+Factory Kit 3.0 (1 de mayo de 2026), de Kenney (www.kenney.nl).
+Licencia: Creative Commons Zero (CC0) — http://creativecommons.org/publicdomain/zero/1.0/
+Se pueden usar para fines personales, educativos y comerciales; el crédito no es obligatorio.
+
+Archivos usados (formato OBJ, sin cambios):
+- hopper-square.obj / .mtl        → entrada
+- machine-window.obj / .mtl       → máquina
+- box-large.obj / .mtl            → salida
+- conveyor-long-sides.obj / .mtl  → tramo de cinta (se repite a lo largo)
+- Textures/colormap.png           → colores de todos los modelos
+
+Descargado de https://kenney.nl/assets/factory-kit (antes «Conveyor Kit»).
+Las colas, almacenes, bloques, grupos, carros y operarios se dibujan con formas simples.

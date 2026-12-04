@@ -10,7 +10,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public void UndoNewNodeClearsSelectionAndRedoRestoresIt()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         Assert.False(vm.UndoCommand.CanExecute(null));
         vm.AddNode(FlowNodeKind.Sink, new(20, 20));
         var id = vm.SelectedNodeId;
@@ -28,7 +28,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public void UndoCommitsAndReversesPendingPropertiesBeforeEarlierEdits()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectNode("maquina");
         vm.Inspector.ProcessingTime = "6";
         Assert.True(vm.UndoCommand.CanExecute(null));
@@ -43,7 +43,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public void InvalidPendingPropertiesBlockHistoryWithoutLosingInput()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.AddNode(FlowNodeKind.Sink, new(20, 20));
         vm.SelectNode("maquina");
         vm.Inspector.ProcessingTime = "error";
@@ -57,7 +57,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public async Task HistoryClearsResultsAndRestoresProjectSettings()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         await vm.RunForCaptureAsync();
         vm.ProjectName = "Otra planta";
         vm.Horizon = "20";
@@ -68,7 +68,7 @@ public sealed class EditorHistoryCommandTests
         Assert.Equal("Línea de referencia", vm.ProjectName);
         Assert.Equal("40", vm.Horizon);
         Assert.Equal("42", vm.Seed);
-        Assert.Null(vm.Result);
+        Assert.Null(vm.Results.Snapshot);
         Assert.False(vm.HasUnsavedChanges);
         vm.RedoCommand.Execute(null);
         Assert.Equal("Otra planta", vm.ProjectName);
@@ -79,7 +79,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public void PendingNewEditDropsRedoInsteadOfOverwritingTheEdit()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectNode("maquina");
         vm.Inspector.ProcessingTime = "6";
         vm.ApplyCommand.Execute(null);
@@ -95,7 +95,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public void InvalidSettingsDoNotCommitInspectorOrDiscardRedo()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectNode("maquina");
         vm.Inspector.ProcessingTime = "6";
         vm.ApplyCommand.Execute(null);
@@ -114,7 +114,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public async Task HistoryCommandsAreDisabledWhileRunning()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.Horizon = "100000000";
         vm.ApplyProjectCommand.Execute(null);
         vm.SelectNode("entrada");
@@ -136,7 +136,7 @@ public sealed class EditorHistoryCommandTests
         }
         finally
         {
-            vm.StopCommand.Execute(null);
+            vm.PauseCommand.Execute(null);
             await running;
         }
         Assert.False(vm.IsBusy);
@@ -145,7 +145,7 @@ public sealed class EditorHistoryCommandTests
     [Fact]
     public void HistoryCancelsConnectingAndKeepsExistingSelection()
     {
-        var vm = new MainViewModel(new Dialogs());
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.SelectNode("maquina");
         vm.MoveNode("maquina", new(10, 10));
         vm.IsConnecting = true;

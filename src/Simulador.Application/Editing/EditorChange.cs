@@ -29,6 +29,14 @@ internal sealed record SettingsChange(string BeforeName, RunSettings BeforeRun, 
     };
 }
 
+internal sealed record TypesChange(EntityTypeDefinition[] Before, EntityTypeDefinition[] After) : EditorChange
+{
+    public override SimulationProject Apply(SimulationProject project, bool forward) => project with
+    {
+        Network = new NetworkDefinition([.. project.Network.Nodes]) { Types = forward ? After : Before }
+    };
+}
+
 internal sealed record NodeReplacement(FlowNodeDefinition Before, FlowNodeDefinition After);
 
 internal sealed record NodeEdit(
@@ -79,6 +87,6 @@ internal sealed record NodeChange(NodeEdit[] Edits, NodeReplacement[]? Incoming 
             }
             layout = new ProjectLayout(positions);
         }
-        return project with { Network = new NetworkDefinition(nodes), Layout = layout };
+        return project with { Network = new NetworkDefinition(nodes) { Types = project.Network.Types }, Layout = layout };
     }
 }

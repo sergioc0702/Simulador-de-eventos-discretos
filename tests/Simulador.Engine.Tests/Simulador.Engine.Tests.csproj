@@ -9,4 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <ProjectReference Include="../../src/Simulador.Engine/Simulador.Engine.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../tests/Shared/ProductionLineFixture.cs" Link="Shared/ProductionLineFixture.cs" />
+  </ItemGroup>
 </Project>
