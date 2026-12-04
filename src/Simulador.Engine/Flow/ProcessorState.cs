@@ -1,5 +1,7 @@
 using Simulador.Engine.Randomness;
 using Simulador.Model;
+using Simulador.Engine.Expressions;
+using Simulador.Model.Expressions;
 using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine.Flow;
@@ -53,6 +55,8 @@ internal sealed class ProcessorState : NodeState
     private const int ShiftPriority = -2, FreezePriority = 1;
 
     private readonly Distribution _processingTime;
+    private BoundExpression? _processingExpression;
+    private Dictionary<int, BoundExpression>? _timeExpressionsByType;
     private readonly double? _constantTime;
     private RandomStream _service;
     // Slot of the attribute that multiplies the processing time, or −1.
@@ -211,6 +215,11 @@ internal sealed class ProcessorState : NodeState
 
     internal void Start(Func<string, OperatorPoolState> pools)
     {
+        if (_processingTime is ExpressionDistribution expression) _processingExpression = BindTime(expression);
+        if (_timesByType is not null)
+            foreach (var (type, time) in _timesByType)
+                if (time is ExpressionDistribution typed)
+                    (_timeExpressionsByType ??= []).Add(type, BindTime(typed));
         if (_operatorUse is not null) _pool = pools(_operatorUse.PoolId);
         if (_breakdowns is not null) ScheduleNextFailure();
         if (_shifts is null) return;
@@ -331,7 +340,10 @@ internal sealed class ProcessorState : NodeState
     {
         place.SettingUp = false;
         place.StartedAt = now;
-        if (_timeSlot >= 0)
+        var expression = ProcessExpression(type);
+        if (expression is not null)
+            place.CompletionAt = AfterExpressionDelay(expression, TimeEntity(place));
+        else if (_timeSlot >= 0)
         {
             var drawn = _timesByType is not null && _timesByType.TryGetValue(type, out var time)
                 ? DistributionSampler.Sample(time, ref _service)
@@ -344,6 +356,28 @@ internal sealed class ProcessorState : NodeState
             place.CompletionAt = _constantTime is { } constant ? Run.AfterDelay(constant) : Run.AfterSampledDelay(_processingTime, ref _service);
         place.WorkDuration = place.CompletionAt - now;
         Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+    }
+
+    private BoundExpression BindTime(ExpressionDistribution distribution) =>
+        Expressions.Compile(new ExpressionDefinition(distribution.Text));
+
+    private BoundExpression? ProcessExpression(int type)
+    {
+        if (_processingExpression is null && _timeExpressionsByType is null) return null;
+        return _timesByType?.ContainsKey(type) == true
+            ? _timeExpressionsByType?.GetValueOrDefault(type)
+            : _processingExpression;
+    }
+
+    private double AfterExpressionDelay(BoundExpression expression, in FlowEntity entity)
+    {
+        const string context = "tiempo de proceso";
+        var delay = Expressions.Evaluate(expression, entity, context);
+        if (delay < 0) throw Expressions.Fault(context, "el tiempo de proceso no puede ser negativo.");
+        if (_timeSlot >= 0) delay *= entity.Attribute(_timeSlot);
+        if (delay < 0 || !double.IsFinite(delay) || !double.IsFinite(Run.Now + delay))
+            throw Expressions.Fault(context, "el tiempo de proceso debe ser finito y no negativo.");
+        return Run.Now + delay;
     }
 
     /// <summary>The entity whose attribute sets the time: the oldest part of an assembly, otherwise the first.</summary>

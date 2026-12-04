@@ -64,10 +64,10 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 **Archivos:** `Distribution.cs`, `NetworkDefinition.cs`, `ProcessorState.cs` y pruebas.
 
-- [ ] **Paso 1:** prueba duración dependiente de una pieza, azar por semilla y fallo por valor
+- [x] **Paso 1:** prueba duración dependiente de una pieza, azar por semilla y fallo por valor
   negativo o no finito. Confirma el rojo.
-- [ ] **Paso 2:** añade la distribución de expresión solo al tiempo de proceso y usa el árbol ligado.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 2:** añade la distribución de expresión solo al tiempo de proceso y usa el árbol ligado.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 6: guardar y abrir la versión 9
 

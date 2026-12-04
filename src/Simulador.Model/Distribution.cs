@@ -27,6 +27,12 @@ public abstract record Distribution
     }
 }
 
+public sealed record ExpressionDistribution(string Text) : Distribution
+{
+    internal override void Validate(string name) =>
+        throw new ArgumentException("Usa una expresión solo en el tiempo de proceso de una máquina.", name);
+}
+
 public sealed record ConstantDistribution(double Value) : Distribution
 {
     internal override void Validate(string name) => Nonnegative(Value, name, nameof(Value));

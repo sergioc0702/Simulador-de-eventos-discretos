@@ -470,7 +470,7 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
     internal void Validate()
     {
         ArgumentNullException.ThrowIfNull(ProcessingTime);
-        ProcessingTime.Validate(nameof(ProcessingTime));
+        if (ProcessingTime is not ExpressionDistribution) ProcessingTime.Validate(nameof(ProcessingTime));
         Breakdowns?.Validate();
         Setup?.Validate();
         Batch?.Validate();
@@ -489,7 +489,7 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
             if (time is null) throw new ArgumentException("Type times cannot be null.", nameof(TimesByType));
             TypedList.ValidType(time.Type, nameof(TimesByType));
             ArgumentNullException.ThrowIfNull(time.Time, nameof(TimesByType));
-            time.Time.Validate(nameof(TimesByType));
+            if (time.Time is not ExpressionDistribution) time.Time.Validate(nameof(TimesByType));
         }
         TypedList.Unique(_timesByType.Select(time => time.Type), nameof(TimesByType));
     }

@@ -120,7 +120,7 @@ public sealed partial class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
-        Current.Network.ValidateRouteExpressions(replacement);
+        Current.Network.ValidateNodeExpressions(replacement);
         if (original is ProcessorNodeDefinition machine && replacement is ProcessorNodeDefinition updated
             && machine.Processor.Operators != updated.Processor.Operators)
             ValidateVariantOperatorRequests(replacement);

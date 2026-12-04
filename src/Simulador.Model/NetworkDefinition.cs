@@ -159,15 +159,42 @@ public sealed class NetworkDefinition
             ValidateTypes(node.Id, routing);
             ValidateConditions(node.Id, routing, attributes);
             ValidateRouteExpressions(node, byId, attributes);
+            ValidateProcessExpressions(node, byId, attributes);
         }
     }
 
-    public void ValidateRouteExpressions(FlowNodeDefinition replacement)
+    public void ValidateNodeExpressions(FlowNodeDefinition replacement)
     {
-        if (!replacement.Routing.Routes.Any(route => route.ConditionExpression is not null)) return;
+        if (replacement.Triggers is null && !HasProcessExpressions(replacement) &&
+            !replacement.Routing.Routes.Any(route => route.ConditionExpression is not null)) return;
         var edited = new NetworkDefinition(Nodes.Select(node => node.Id == replacement.Id ? replacement : node).ToArray());
-        ValidateRouteExpressions(replacement, edited.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal),
-            edited.AttributeNames.ToHashSet(StringComparer.Ordinal));
+        var nodes = edited.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var attributes = edited.AttributeNames.ToHashSet(StringComparer.Ordinal);
+        replacement.Triggers?.Validate(replacement, nodes, attributes);
+        ValidateRouteExpressions(replacement, nodes, attributes);
+        ValidateProcessExpressions(replacement, nodes, attributes);
+    }
+
+    private static bool HasProcessExpressions(FlowNodeDefinition node) => node is ProcessorNodeDefinition machine &&
+        (machine.Processor.ProcessingTime is ExpressionDistribution ||
+            machine.Processor.TimesByType?.Any(time => time.Time is ExpressionDistribution) == true);
+
+    private static void ValidateProcessExpressions(FlowNodeDefinition node,
+        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+    {
+        if (node is not ProcessorNodeDefinition machine) return;
+        if (machine.Processor.ProcessingTime is ExpressionDistribution expression) ValidateText(expression.Text, "Tiempo de proceso");
+        foreach (var time in machine.Processor.TimesByType ?? [])
+            if (time.Time is ExpressionDistribution typed) ValidateText(typed.Text, $"Tiempo del tipo {time.Type}");
+
+        void ValidateText(string text, string label)
+        {
+            try { ExpressionValidation.Validate(ExpressionParser.Parse(text), node, nodes, attributes); }
+            catch (Exception error) when (error is ArgumentException or ExpressionException)
+            {
+                throw new ArgumentException($"«{node.Id}», {label}: {error.Message}", error);
+            }
+        }
     }
 
     private static void ValidateRouteExpressions(FlowNodeDefinition node,
