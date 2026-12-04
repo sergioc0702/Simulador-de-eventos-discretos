@@ -1,5 +1,18 @@
 # Registro de desarrollo
 
+## Incremento 34: experimentos en lote
+
+- Ejecutar todas corre el modelo base y las variantes guardadas con la misma configuración. La
+  interfaz muestra el progreso y permite cancelar conservando los resultados disponibles.
+- Un barrido genera variantes de un parámetro y registra el conjunto como una sola acción
+  en el historial. Se valida el intervalo, los nombres y la capacidad antes de crear variantes.
+- Escenarios admite 30 resultados. La gráfica distingue la base, muestra medias e intervalos
+  del 95 % e indica el mejor resultado cuando la medida tiene una dirección definida.
+- Las pruebas cubren el barrido y su historial, el orden, la cancelación, la actualización de
+  resultados, la capacidad y la gráfica. Se comprobó la pestaña Escenarios tras un lote de tres
+  variantes en la aplicación.
+- Verify: 1015 pruebas aprobadas, 0 advertencias y 0 errores.
+
 ## Incremento 33: variantes del modelo
 
 - La tabla de variantes guarda valores alternativos por parámetro y hereda los valores base que

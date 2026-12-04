@@ -332,13 +332,13 @@ public static class VariantBatch
 
 ### Tarea 7: documentar y subir
 
-- [ ] **Paso 1:** en `docs/EDITOR.md`, añade «Ejecutar todas», «Barrido» y «Gráfica de escenarios»
+- [x] **Paso 1:** en `docs/EDITOR.md`, añade «Ejecutar todas», «Barrido» y «Gráfica de escenarios»
   dentro de «Variantes del modelo» y de la sección de Escenarios.
-- [ ] **Paso 2:** en `docs/DEVELOPMENT.md`, añade «Incremento 34: experimentos en lote» con las
+- [x] **Paso 2:** en `docs/DEVELOPMENT.md`, añade «Incremento 34: experimentos en lote» con las
   decisiones del diseño, las pruebas y el total de pruebas.
-- [ ] **Paso 3:** en `docs/ROADMAP.md`, en la entrega 9, mueve «experimentos en lote» y «barridos de
+- [x] **Paso 3:** en `docs/ROADMAP.md`, en la entrega 9, mueve «experimentos en lote» y «barridos de
   parámetros» a disponible. Deja pendientes la optimización, las series por tipo y `.xlsx`.
-- [ ] **Paso 4:** ejecuta Verify, haz el commit (`git commit -am "docs: experimentos en lote"`) y luego
+- [x] **Paso 4:** ejecuta Verify, haz el commit (`git commit -am "docs: experimentos en lote"`) y luego
   `git push origin main`.
 
 ## Notas de ejecución

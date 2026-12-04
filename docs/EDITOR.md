@@ -137,6 +137,10 @@ ejecuta en una copia del modelo, con el horizonte y las semillas del proyecto. L
 actualiza su resultado en la comparación. Al guardar el proyecto se conservan las variantes y sus
 valores. Los resultados de comparación se conservan durante la sesión.
 
+**Ejecutar todas** corre primero el modelo base y luego las variantes guardadas, en el orden de la lista. Contiene hasta 30 resultados en **Escenarios**, contando la base y los escenarios guardados manualmente. Durante la corrida, **Cancelar lote** (F6) conserva los resultados disponibles. Al repetir el lote se actualizan las filas vinculadas.
+
+**Barrido** crea variantes en conjunto. Elige un parámetro e indica **Desde**, **Hasta** y **Paso**. Pulsa **Generar variantes**. Los demás parámetros heredan su valor base. Puedes deshacer con una sola acción todas las variantes creadas por el barrido.
+
 Renombrar una variante actualiza el vínculo de su resultado y, si el nombre está libre, el nombre
 de la fila en **Escenarios**. Quitar una variante conserva su resultado como escenario guardado.
 Deshacer un cambio de nombre restaura la variante del modelo. La fila de resultados conserva el
@@ -164,12 +168,16 @@ en Construir y muestra el error.
   `-escenarios.csv` en la misma carpeta; los archivos con esos nombres se reemplazan. Formato para Excel
   en español: `;`, coma decimal, UTF-8 con BOM.
 - **Guardar como escenario**: con la corrida terminada guarda su resultado con el nombre de la caja
-  («Escenario N» por defecto). Hasta 10, sin nombres repetidos ni el mismo resultado dos veces; «Quitar»
+  («Escenario N» por defecto). Hasta 30, sin nombres repetidos ni el mismo resultado dos veces; «Quitar»
   en cada fila. Se borran al abrir o crear otro proyecto y no van al archivo (son resultados, no modelo).
   La pestaña Escenarios da réplicas, salidas por hora, en el sistema, espera, permanencia y una medida
   de elemento a elegir; debajo de cada cifra, la diferencia con la base («Comparar con») como
   Δ ± IC 95 %, en negrita cuando es clara, y la columna «Diferencias claras» con ↑ o ↓. Pareada con
   las mismas semillas y réplicas; de Welch si no.
+- **Gráfica de escenarios**: en **Escenarios**, elige la **Medida de la gráfica** para comparar las
+  medias y sus intervalos de confianza del 95 %. El punto relleno identifica la base. La aplicación
+  indica el mejor escenario para salidas por hora, en el sistema, espera y permanencia, y señala si
+  la diferencia frente a la base es clara.
 
 ## La planta en metros
 

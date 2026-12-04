@@ -69,8 +69,8 @@ con valores alternativos, ejecutadas una a una y registradas en Escenarios.
    aparte con fichas que no son piezas, señales entre bloques, esperar a una hora, tomar operarios o
    vehículos como recurso, prioridades entre bloques Tomar y emparejar por varios atributos.
 9. Análisis/experimentos: calentamiento, réplicas, intervalos de confianza, series acotadas,
-   exportación CSV y comparación de escenarios ya disponibles. Pendiente: experimentos en lote,
-   barridos de parámetros, optimización, series por tipo y exportación a .xlsx.
+   exportación CSV, comparación de escenarios, experimentos en lote y barridos de parámetros ya
+   disponibles. Pendientes la optimización, las series por tipo y la exportación a .xlsx.
 10. Vista 3D: la misma planta en 3D para mirar y seleccionar, con estados, piezas, carros y operarios,
     ya disponible (modelos OBJ opcionales). Pendiente: editar en 3D, modelos propios por elemento,
     glTF, sombras, texto en 3D, recorrido en primera persona, grabar video, animación interpolada entre
