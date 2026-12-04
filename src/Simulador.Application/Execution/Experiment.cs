@@ -62,6 +62,7 @@ public sealed record WindowStatistics(double Start, double End, long Completed, 
                 machine ? Fraction(node.DownTime - before.DownTime, length) : double.NaN,
                 machine ? Fraction(node.SetupTime - before.SetupTime, length) : double.NaN)
             {
+                BlockedFraction = machine ? Fraction(node.BlockedTime - before.BlockedTime, length) : double.NaN,
                 // Machines off shift and sources outside their arrival schedule.
                 OffShiftFraction = machine || node.Kind == FlowNodeKind.Source ? Fraction(node.OffShiftTime - before.OffShiftTime, length) : double.NaN
             };
@@ -103,6 +104,7 @@ public sealed record NodeWindow(string Id, FlowNodeKind Kind, long Transferred, 
 {
     /// <summary>Machines: fraction of the window outside their work periods (0 without shifts).</summary>
     public double OffShiftFraction { get; init; } = double.NaN;
+    public double BlockedFraction { get; init; } = double.NaN;
 }
 
 /// <summary>In system is the count at the end of the window; the means cover entities completed in it.</summary>
@@ -115,6 +117,7 @@ public sealed record NodeSummary(string Id, FlowNodeKind Kind, Estimate Transfer
     Estimate DownFraction, Estimate SetupFraction)
 {
     public Estimate OffShiftFraction { get; init; }
+    public Estimate BlockedFraction { get; init; }
 }
 
 public sealed record TypeSummary(int Type, Estimate Created, Estimate Completed, Estimate Consumed, Estimate InSystem,
@@ -139,7 +142,10 @@ public sealed record ExperimentResult(double WarmUp, double Horizon, int Request
         {
             Estimate Node(Func<NodeWindow, double> measure) => Estimate.Of(windows.Select(window => measure(window.Nodes[index])));
             return new NodeSummary(node.Id, node.Kind, Node(n => n.Transferred), Node(n => n.MeanContent), Node(n => n.Utilization),
-                Node(n => n.DownFraction), Node(n => n.SetupFraction)) { OffShiftFraction = Node(n => n.OffShiftFraction) };
+                Node(n => n.DownFraction), Node(n => n.SetupFraction))
+            {
+                OffShiftFraction = Node(n => n.OffShiftFraction), BlockedFraction = Node(n => n.BlockedFraction)
+            };
         }).ToArray();
         // A type missing from a replication had no entities there: counts are zero and means do not exist.
         var types = windows.SelectMany(window => window.Types.Select(type => type.Type)).Distinct().Order().Select(type =>
