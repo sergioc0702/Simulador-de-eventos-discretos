@@ -6,7 +6,7 @@ using Simulador.Desktop.Commands;
 
 namespace Simulador.Desktop.ViewModels;
 
-internal sealed class ModelVariantsViewModel : ObservableObject
+internal sealed partial class ModelVariantsViewModel : ObservableObject
 {
     private readonly MainViewModel _owner;
     private SimulationProject? _displayed;
@@ -24,6 +24,7 @@ internal sealed class ModelVariantsViewModel : ObservableObject
         RunBaseCommand = new AsyncCommand(() => owner.RunVariantAsync(null), () => !owner.IsBusy && CanChooseVariant, owner.ShowError);
         RunCommand = new AsyncCommand(() => owner.RunVariantAsync(Selected), () => !owner.IsBusy && CanChooseVariant && Selected is not null, owner.ShowError);
         RunAllCommand = new AsyncCommand(owner.RunAllVariantsAsync, () => !owner.IsBusy && CanChooseVariant, owner.ShowError);
+        GenerateCommand = new RelayCommand(GenerateSweep, () => !owner.IsBusy && CanChooseVariant && SweepParameter is not null);
         Refresh(reset: true);
     }
 
@@ -58,6 +59,7 @@ internal sealed class ModelVariantsViewModel : ObservableObject
         if (!reset && _displayed is { } previous && ReferenceEquals(project.Network, previous.Network)
             && ReferenceEquals(project.Parameters, previous.Parameters) && ReferenceEquals(project.Variants, previous.Variants)) return;
         _displayed = project;
+        RefreshSweep(project, reset);
         var selected = reset ? null : project.Variants.FirstOrDefault(item => item.Name == Selected?.Name);
         var keepDraft = !reset && (ReferenceEquals(selected, Selected) ||
             HasDraft && selected is not null && Selected is { } previousVariant && previousVariant.Name == selected.Name

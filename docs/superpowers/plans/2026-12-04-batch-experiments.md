@@ -268,18 +268,18 @@ public static class VariantBatch
   - Si sale bien, informa «{n} variantes creadas.», limpia `SweepError` y selecciona la primera variante
     creada.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.**
+- [x] **Paso 1: escribe las pruebas que fallan.**
   - `GenerateCreatesVariantsFromThePanel`: elige «Ciclo», escribe *desde* «2», *hasta* «4», *paso*
     «1» y pulsa Generar. Espera 3 variantes, `Selected.Name == "Ciclo = 2"` y `SweepError == ""`.
   - `GenerateWithBadTextShowsAnErrorAndCreatesNothing`: *paso* «abc». Espera 0 variantes y
     `SweepError` no vacío.
   - `GenerateAcceptsDecimalComma`: *desde* «0,5», *hasta* «1», *paso* «0,5». Espera 2 variantes.
-- [ ] **Paso 2:** ejecuta las pruebas. Lo esperado: no compila.
-- [ ] **Paso 3:** implementa la sección **Barrido** debajo de la tabla de variantes: combo de
+- [x] **Paso 2:** ejecuta las pruebas. Lo esperado: no compila.
+- [x] **Paso 3:** implementa la sección **Barrido** debajo de la tabla de variantes: combo de
   parámetro, tres cajas («Desde», «Hasta», «Paso»), el botón **Generar variantes** y el error en rojo
   debajo. Usa los estilos existentes del panel.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: generar variantes por barrido desde el panel"`.
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
+- [x] **Paso 5:** ejecuta Verify y haz el commit: `git commit -am "feat: generar variantes por barrido desde el panel"`.
 
 ---
 

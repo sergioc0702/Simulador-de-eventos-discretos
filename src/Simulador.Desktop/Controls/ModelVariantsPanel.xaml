@@ -61,6 +61,24 @@
             ToolTip="Ejecutar primero el modelo base y después todas las variantes guardadas." />
     <Button Content="Eliminar variante" Command="{Binding RemoveCommand}" Margin="0,0,0,6" />
    </WrapPanel>
+   <Separator Margin="0,12" />
+   <TextBlock Text="Barrido" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+   <TextBlock Text="Parámetro" Margin="0,0,0,4" />
+   <ComboBox ItemsSource="{Binding SweepParameters}" SelectedItem="{Binding SweepParameter}" AutomationProperties.Name="Parámetro del barrido" />
+   <Grid Margin="0,8,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+    <StackPanel Margin="0,0,6,0">
+     <TextBlock Text="Desde" /><TextBox Text="{Binding SweepFrom, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Desde" />
+    </StackPanel>
+    <StackPanel Grid.Column="1" Margin="0,0,6,0">
+     <TextBlock Text="Hasta" /><TextBox Text="{Binding SweepTo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Hasta" />
+    </StackPanel>
+    <StackPanel Grid.Column="2">
+     <TextBlock Text="Paso" /><TextBox Text="{Binding SweepStep, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Paso" />
+    </StackPanel>
+   </Grid>
+   <Button Content="Generar variantes" Command="{Binding GenerateCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+   <TextBlock Text="{Binding SweepError}" Foreground="#A32932" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
   </StackPanel>
  </ScrollViewer>
 </UserControl>

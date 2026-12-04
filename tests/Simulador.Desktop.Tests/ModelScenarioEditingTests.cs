@@ -158,6 +158,27 @@ public sealed class ModelScenarioEditingTests
         Assert.Contains("filas nuevas", vm.Status);
     }
 
+    [Theory]
+    [InlineData("2", "4", "1", "Ciclo = 2", 3)]
+    [InlineData("0,5", "1", "0,5", "Ciclo = 0.5", 2)]
+    [InlineData("2", "4", "abc", null, 0)]
+    [InlineData("", "4", "1", null, 0)]
+    public void GenerateSweepFromThePanel(string from, string to, string step, string? firstName, int expected)
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        vm.ModelParameters.Name = "Ciclo";
+        vm.ModelParameters.ExposeCommand.Execute(null);
+        var table = vm.ModelVariants;
+        table.SweepParameter = "Ciclo";
+        table.SweepFrom = from;
+        table.SweepTo = to;
+        table.SweepStep = step;
+        table.GenerateCommand.Execute(null);
+        Assert.Equal(expected, vm.Project.Variants.Count);
+        Assert.Equal(firstName, table.Selected?.Name);
+        Assert.Equal(expected > 0, table.SweepError.Length == 0);
+    }
+
     private static MainViewModel WithVariant(string name)
     {
         var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
