@@ -3,6 +3,7 @@ using Simulador.Application;
 using Simulador.Application.Analysis;
 using Simulador.Application.Execution;
 using Simulador.Desktop.Commands;
+using Simulador.Desktop.Controls;
 using Simulador.Model;
 
 namespace Simulador.Desktop.ViewModels;
@@ -19,12 +20,22 @@ internal sealed class ScenariosViewModel : ObservableObject
     private string _newName = "Escenario 1";
     private int _baseIndex;
     private ScenarioMeasure? _element;
+    private ScenarioMeasure _chartMeasure = ScenarioMeasure.Plant[0];
 
     public IReadOnlyList<Scenario> List => _scenarios;
     public bool HasScenarios => _scenarios.Count > 0;
     public IReadOnlyList<ScenarioRow> Rows { get; private set; } = [];
     public IReadOnlyList<string> BaseOptions => _scenarios.Select(scenario => scenario.Name).ToArray();
     public IReadOnlyList<ScenarioMeasure> ElementOptions { get; private set; } = [];
+    public IReadOnlyList<ScenarioMeasure> ChartOptions { get; private set; } = ScenarioMeasure.Plant;
+    public IReadOnlyList<ScenarioPoint> ChartPoints { get; private set; } = [];
+    public string BestText { get; private set; } = "";
+
+    public ScenarioMeasure ChartMeasure
+    {
+        get => _chartMeasure;
+        set { if (value is not null && Set(ref _chartMeasure, value)) RefreshChart(); }
+    }
 
     /// <summary>Name of the next scenario; empty takes «Escenario N».</summary>
     public string NewName { get => _newName; set => Set(ref _newName, value ?? ""); }
@@ -153,13 +164,43 @@ internal sealed class ScenariosViewModel : ObservableObject
     private void Refresh()
     {
         ElementOptions = ScenarioComparison.ElementMeasures(_scenarios);
+        ChartOptions = [.. ScenarioMeasure.Plant, .. ElementOptions];
+        if (!ChartOptions.Contains(_chartMeasure)) _chartMeasure = ChartOptions[0];
         if (_element is null || !ElementOptions.Contains(_element))
             _element = ElementOptions.FirstOrDefault(measure => measure.Kind == ScenarioMeasureKind.Utilization) ?? ElementOptions.FirstOrDefault();
         var reference = _scenarios.Count > 0 ? _scenarios[_baseIndex] : null;
         Rows = _scenarios.Select(scenario => Row(scenario, reference!)).ToArray();
         foreach (var name in new[] { nameof(Rows), nameof(HasScenarios), nameof(BaseOptions), nameof(BaseIndex), nameof(ElementOptions),
-                     nameof(ElementMeasure), nameof(ElementHeader), nameof(Summary) })
+                     nameof(ElementMeasure), nameof(ElementHeader), nameof(Summary), nameof(ChartOptions), nameof(ChartMeasure) })
             Raise(name);
+        RefreshChart();
+    }
+
+    private void RefreshChart()
+    {
+        ChartPoints = _scenarios.Select((scenario, index) =>
+        {
+            var estimate = ScenarioComparison.EstimateOf(scenario.Experiment, ChartMeasure);
+            return new ScenarioPoint(scenario.Name, estimate.Samples == 0 ? double.NaN : estimate.Mean,
+                estimate.HalfWidth, index == _baseIndex);
+        }).ToArray();
+        BestText = DescribeBest();
+        Raise(nameof(ChartPoints));
+        Raise(nameof(BestText));
+    }
+
+    private string DescribeBest()
+    {
+        if (ScenarioComparison.Best(_scenarios, ChartMeasure) is not { } best) return "";
+        var baseline = _scenarios[_baseIndex];
+        var title = $"Mejor en {ChartMeasure.Label}: «{best.Name}»";
+        if (ReferenceEquals(best, baseline)) return title + ", la base.";
+        if (ScenarioComparison.Compare(best.Experiment, baseline.Experiment, ChartMeasure) is not { } delta)
+            return title + ". La base no tiene datos comparables.";
+        var text = ResultsViewModel.Format(new Estimate(delta.Mean, double.NaN, 1), ChartMeasure.IsPercent, ChartMeasure.Unit);
+        var sign = delta.Mean > 0 ? "+" : "";
+        var clarity = delta.IsClear ? "clara" : "no clara";
+        return $"{title}, {sign}{text} frente a la base ({clarity}).";
     }
 
     private ScenarioRow Row(Scenario scenario, Scenario reference)

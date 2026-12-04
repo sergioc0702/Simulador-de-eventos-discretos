@@ -321,6 +321,19 @@
         <ComboBox ItemsSource="{Binding Scenarios.ElementOptions}" SelectedItem="{Binding Scenarios.ElementMeasure}" DisplayMemberPath="Label" MinWidth="200" AutomationProperties.Name="Medida del elemento en la tabla de escenarios" />
        </WrapPanel>
        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Scenarios.Summary}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
+       <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <WrapPanel Margin="0,0,0,4">
+         <TextBlock Text="Medida de la gráfica" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+         <ComboBox ItemsSource="{Binding Scenarios.ChartOptions}" SelectedItem="{Binding Scenarios.ChartMeasure}"
+                   DisplayMemberPath="Label" MinWidth="185" AutomationProperties.Name="Medida de la gráfica de escenarios" />
+        </WrapPanel>
+        <ScrollViewer x:Name="ScenarioChartScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+         <controls:ScenarioChart Points="{Binding Scenarios.ChartPoints}" IsPercent="{Binding Scenarios.ChartMeasure.IsPercent}"
+                                 MinWidth="{Binding ViewportWidth, ElementName=ScenarioChartScroll}" Height="176"
+                                 AutomationProperties.Name="Medias e intervalos de confianza por escenario" />
+        </ScrollViewer>
+        <TextBlock Text="{Binding Scenarios.BestText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+       </StackPanel>
        <DataGrid ItemsSource="{Binding Scenarios.Rows}" IsReadOnly="True" RowHeight="NaN" MinRowHeight="46">
         <DataGrid.Columns>
          <DataGridTextColumn Header="Escenario" Binding="{Binding Name}" Width="170"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="2,0" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>

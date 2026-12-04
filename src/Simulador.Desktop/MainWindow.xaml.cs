@@ -594,6 +594,18 @@ public partial class MainWindow : Window
         Chart.Highlight(31);
     }
     /// <summary>The same line kept as three scenarios: the 8 s machine, a 7 s one and a 9 s one.</summary>
+    internal async Task PrepareVariantBatchCaptureAsync()
+    {
+        _viewModel.Replications = "3";
+        _viewModel.ApplyProjectCommand.Execute(null);
+        _viewModel.EditProjectFromPanel(editor =>
+        {
+            editor.ExposeParameter("Ciclo", "maquina", Simulador.Application.ModelParameterField.ProcessingTime);
+            editor.GenerateSweep("Ciclo", 6, 18, 6);
+        }, "Barrido preparado.");
+        await _viewModel.RunAllVariantsAsync();
+    }
+
     internal async Task PrepareScenariosCaptureAsync()
     {
         await PrepareReplicationsCaptureAsync();

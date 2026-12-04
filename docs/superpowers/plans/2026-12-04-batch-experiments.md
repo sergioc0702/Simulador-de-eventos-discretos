@@ -309,7 +309,7 @@ public static class VariantBatch
   - Si no: «Mejor en {medida}: «{nombre}», {signo}{diferencia} {unidad} frente a la base ({clara|no
     clara}).». Usa `Compare` y el formato numérico que ya usan las celdas de la tabla.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.**
+- [x] **Paso 1: escribe las pruebas que fallan.**
   - `ChartHasOnePointPerScenarioAndMarksTheBase`: tres escenarios guardados y base en el índice 1.
     Espera 3 puntos y solo `Points[1].IsBase`.
   - `ChartFollowsTheChosenMeasure`: cambia `ChartMeasure` a «Espera media» y espera las medias de espera.
@@ -319,14 +319,14 @@ public static class VariantBatch
   - `ChartRendersWithoutErrors`: en un hilo STA, como en `PlantEditingMeasurementTests`, mide y
     dispón un `ScenarioChart` de 600×300 con tres puntos. Renderízalo con `RenderTargetBitmap` y
     comprueba que tiene píxeles no blancos.
-- [ ] **Paso 2:** ejecuta las pruebas. Lo esperado: no compila.
-- [ ] **Paso 3:** implementa. Los nombres van en el eje horizontal, recortados con «…» si no caben.
+- [x] **Paso 2:** ejecuta las pruebas. Lo esperado: no compila.
+- [x] **Paso 3:** implementa. Los nombres van en el eje horizontal, recortados con «…» si no caben.
   El IC 95 % es una línea vertical con remates, y el punto de la base va relleno con el color de
   acento de `DESIGN.md`. Sin IC (una réplica) se dibuja solo el punto.
-- [ ] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
-- [ ] **Paso 5:** abre la aplicación, ejecuta un lote con tres variantes y mira la pestaña Escenarios.
+- [x] **Paso 4:** repite el paso 2. Resultado esperado: todo pasa.
+- [x] **Paso 5:** abre la aplicación, ejecuta un lote con tres variantes y mira la pestaña Escenarios.
   Corrige lo que se vea mal: etiquetas encimadas, ejes cortados o texto ilegible.
-- [ ] **Paso 6:** ejecuta Verify y haz el commit: `git commit -am "feat: gráfica de escenarios con el mejor resultado"`.
+- [x] **Paso 6:** ejecuta Verify y haz el commit: `git commit -am "feat: gráfica de escenarios con el mejor resultado"`.
 
 ---
 
