@@ -674,7 +674,7 @@
             </DataTemplate>
            </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="Atributo, operador y número: peso &gt; 10, largo &lt;= 2,5. Cada pieza va por la primera que se cumple; la que queda vacía es «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" />
+          <TextBlock Text="Escribe una expresión, por ejemplo peso &gt; 10 y tiempo &gt; 5. Se usa la primera que se cumple. Deja una vacía para «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" />
          </StackPanel>
          <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
          <StackPanel Visibility="{Binding Inspector.CanUseTransporter, Converter={StaticResource VisibleWhenTrue}}">

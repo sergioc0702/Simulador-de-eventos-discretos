@@ -98,7 +98,14 @@ public static class ExpressionParser
             if (_current.Kind == TokenKind.Dot)
             {
                 Advance();
-                return new ReferenceExpression(name.Text, Expect(TokenKind.Name, "escribe un nombre después de '.'.").Text);
+                var member = Expect(TokenKind.Name, "escribe un nombre después de '.'.");
+                if (ExpressionValidation.IsPiece(name.Text) && member.Text == "atributo" && _current.Kind == TokenKind.Dot)
+                {
+                    Advance();
+                    return new ReferenceExpression(name.Text, Expect(TokenKind.Name, "escribe el nombre del atributo.").Text)
+                    { ExplicitAttribute = true };
+                }
+                return new ReferenceExpression(name.Text, member.Text);
             }
             if (name.Text.Equals("tiempo", StringComparison.OrdinalIgnoreCase) && !target)
                 return new ReferenceExpression(null, "tiempo");

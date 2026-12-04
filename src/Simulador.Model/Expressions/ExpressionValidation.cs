@@ -50,7 +50,7 @@ public static class ExpressionValidation
     {
         if (reference.Owner is null || IsPiece(reference.Owner))
         {
-            if (reference.Owner is not null && IsType(reference.Name)) return;
+            if (reference.IsPieceType) return;
             if (!attributes.Contains(reference.Name))
                 throw new ArgumentException($"El atributo «{reference.Name}» no existe. Comprueba el nombre o declara el atributo.");
             return;

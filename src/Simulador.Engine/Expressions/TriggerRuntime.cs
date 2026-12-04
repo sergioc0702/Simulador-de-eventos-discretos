@@ -12,13 +12,13 @@ internal sealed class TriggerRuntime
     // A blocked part keeps its decisions and draws, even if other front parts get a turn first.
     private readonly Dictionary<long, FlowEntity>? _prepared;
 
-    internal TriggerRuntime(TriggerDefinition triggers, ExpressionRuntime expressions, NetworkRun run)
+    internal TriggerRuntime(TriggerDefinition? triggers, ExpressionRuntime expressions, NetworkRun run, bool hasRouteExpressions)
     {
         _run = run;
         _expressions = expressions;
-        _enter = triggers.Enter.Select(Bind).ToArray();
-        _beforeExit = triggers.BeforeExit.Select(Bind).ToArray();
-        if (_beforeExit.Length > 0) _prepared = new Dictionary<long, FlowEntity>();
+        _enter = triggers?.Enter.Select(Bind).ToArray() ?? [];
+        _beforeExit = triggers?.BeforeExit.Select(Bind).ToArray() ?? [];
+        if (_beforeExit.Length > 0 || hasRouteExpressions) _prepared = new Dictionary<long, FlowEntity>();
     }
 
     internal bool DefersRouting => _prepared is not null;
@@ -50,7 +50,7 @@ internal sealed class TriggerRuntime
         var expression = _expressions.Bind(action.Value);
         var target = action.Target;
         if (target.Owner is null || ExpressionValidation.IsPiece(target.Owner))
-            return target.Owner is not null && ExpressionValidation.IsType(target.Name)
+            return target.IsPieceType
                 ? new ActionBinding(TargetKind.Type, 0, null, expression)
                 : new ActionBinding(TargetKind.Attribute, _run.AttributeSlot(target.Name), null, expression);
 

@@ -55,10 +55,10 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 **Archivos:** `RoutingDefinition.cs`, `NetworkDefinition.cs`, `RoutingState.cs`, editor de rutas y pruebas.
 
-- [ ] **Paso 1:** prueba expresiones compuestas y que las rutas previas conservan su resultado.
+- [x] **Paso 1:** prueba expresiones compuestas y que las rutas previas conservan su resultado.
   Confirma el rojo.
-- [ ] **Paso 2:** habilita expresiones en el motor y acepta su texto en la edición de rutas.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 2:** habilita expresiones en el motor y acepta su texto en la edición de rutas.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 5: calcular la duración de máquina por expresión
 
@@ -97,3 +97,12 @@ las definiciones por el historial existente y muestra el estado publicado por En
 - [ ] **Paso 3:** ejecuta Verify, haz el commit y ejecuta `git push origin main`.
 
 ## Notas de ejecución
+
+- Tarea 3: el motor fija los destinos de algunas rutas cuando entra la pieza. Cuando hay
+  «Antes de salir» se difiere esa decisión y se conserva por pieza al encontrar un bloqueo.
+  La salida ejecuta «Al entrar» en el sumidero. Allí no hay envío que dispare «Antes de salir».
+- Tarea 4: «pieza.tipo» tiene dos sentidos en el diseño si un archivo antiguo daba a la pieza el
+  atributo «tipo». «pieza.tipo» indica el tipo y «pieza.atributo.tipo» lee ese atributo antiguo.
+  Las condiciones antiguas conservan su representación y su resultado.
+- Tarea 4: «peso > diez» es sintácticamente válido si «diez» es un atributo. La prueba existente
+  ahora comprueba que se informa el atributo ausente en lugar de exigir un número en esa posición.

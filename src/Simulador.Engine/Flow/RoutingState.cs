@@ -1,13 +1,16 @@
 using Simulador.Engine.Randomness;
+using Simulador.Engine.Expressions;
 using Simulador.Model;
 
 namespace Simulador.Engine.Flow;
 
-internal sealed class RoutingState(string nodeId, RoutingDefinition definition, NodeState[] targets, ulong seed, Func<string, int> attributeSlot)
+internal sealed class RoutingState(string nodeId, RoutingDefinition definition, NodeState[] targets, ulong seed, Func<string, int> attributeSlot, ExpressionRuntime? expressions = null)
 {
     // By-attribute routing: each route's condition with the slot it reads (slot −1 for the route without one).
-    private readonly (AttributeCondition? Condition, int Slot)[]? _conditions = definition.Rule == RoutingRule.ByAttribute
-        ? definition.Routes.Select(route => (route.Condition, route.Condition is { } condition ? attributeSlot(condition.Attribute) : -1)).ToArray()
+    private readonly (AttributeCondition? Condition, int Slot, BoundExpression? Expression)[]? _conditions = definition.Rule == RoutingRule.ByAttribute
+        ? definition.Routes.Select(route => (route.Condition,
+            route.Condition is { } condition ? attributeSlot(condition.Attribute) : -1,
+            route.ConditionExpression is { } expression ? expressions!.Compile(expression) : null)).ToArray()
         : null;
     // By-type routing: route index per entity type, and the route for every other type (or -1).
     private readonly Dictionary<int, int>? _byType = definition.Rule == RoutingRule.ByType
@@ -75,8 +78,12 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
         var otherwise = -1;
         for (var i = 0; i < _conditions!.Length; i++)
         {
-            var (condition, slot) = _conditions[i];
-            if (condition is null) otherwise = i;
+            var (condition, slot, expression) = _conditions[i];
+            if (expression is not null)
+            {
+                if (expressions!.Evaluate(expression, entity, $"condición hacia {targets[i].Id}") != 0) return i;
+            }
+            else if (condition is null) otherwise = i;
             else if (condition.Holds(entity.Attribute(slot))) return i;
         }
         if (otherwise >= 0) return otherwise;

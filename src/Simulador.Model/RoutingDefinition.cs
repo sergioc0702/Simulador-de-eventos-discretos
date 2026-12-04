@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Model;
 
@@ -15,6 +16,8 @@ public sealed record RouteDefinition(string TargetId, double Weight = 1, int? Ty
     /// takes the entity; a route without one takes those no condition matched.
     /// </summary>
     public AttributeCondition? Condition { get; init; }
+    public ExpressionDefinition? ConditionExpression { get; init; }
+    public bool HasCondition => Condition is not null || ConditionExpression is not null;
 }
 
 public sealed class RoutingDefinition

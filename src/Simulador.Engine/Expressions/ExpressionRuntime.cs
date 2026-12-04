@@ -44,7 +44,7 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
         if (reference.Owner is null && reference.Name == "tiempo") return (in FlowEntity _) => run.Now;
         if (reference.Owner is null || ExpressionValidation.IsPiece(reference.Owner))
         {
-            if (reference.Owner is not null && ExpressionValidation.IsType(reference.Name))
+            if (reference.IsPieceType)
                 return (in FlowEntity entity) => entity.Type;
             var attribute = run.AttributeSlot(reference.Name);
             return (in FlowEntity entity) => entity.Attribute(attribute);

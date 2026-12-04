@@ -11,10 +11,10 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal ExpressionRuntime Expressions => _expressions ??= new ExpressionRuntime(Run, this);
     internal TriggerRuntime? Triggers { get; private set; }
 
-    internal void ConfigureTriggers()
+    internal void ConfigureTriggers(bool hasRouteExpressions)
     {
-        if (definition.Triggers is { } triggers)
-            Triggers = new TriggerRuntime(triggers, Expressions, Run);
+        if (definition.Triggers is not null || hasRouteExpressions)
+            Triggers = new TriggerRuntime(definition.Triggers, Expressions, Run, hasRouteExpressions);
     }
 
     protected int PreselectOnEntry(FlowEntity entity) =>

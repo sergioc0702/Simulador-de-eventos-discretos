@@ -19,12 +19,12 @@ public enum ArrivalMode { Interval, Table }
 public sealed class RouteViewModel : ObservableObject
 {
     private string _weight, _type, _condition;
-    public RouteViewModel(string targetId, double weight, int? type = null, AttributeCondition? condition = null)
+    public RouteViewModel(string targetId, double weight, int? type = null, AttributeCondition? condition = null, string? conditionText = null)
     {
         TargetId = targetId;
         _weight = weight.ToString("R", CultureInfo.InvariantCulture);
         _type = type?.ToString(CultureInfo.InvariantCulture) ?? "";
-        _condition = ConditionText.Format(condition) ?? "";
+        _condition = conditionText ?? ConditionText.Format(condition) ?? "";
     }
     public string TargetId { get; }
     public string Weight { get => _weight; set => Set(ref _weight, value); }
@@ -560,7 +560,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             SelectedRoute = null;
             Routes.Clear();
             if (node is not null)
-                foreach (var route in node.Routing.Routes) Routes.Add(new RouteViewModel(route.TargetId, route.Weight, route.Type, route.Condition));
+                foreach (var route in node.Routing.Routes) Routes.Add(new RouteViewModel(route.TargetId, route.Weight, route.Type, route.Condition, route.ConditionExpression?.Text));
             LoadLogic(node);
             foreach (var name in new[] { nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role) }) Raise(name);
         }
@@ -763,12 +763,15 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (!Enum.IsDefined(rule)) throw new ArgumentException("Seleccione una regla de destino válida.");
         if (rule == RoutingRule.Fixed && Routes.Count > 1)
             throw new ArgumentException("Destino fijo: conserve un solo destino o seleccione otra regla.");
-        var routes = Routes.Select(route => new RouteDefinition(route.TargetId, EditorNumber.Time(route.Weight, $"Peso de {route.TargetId}"),
-            rule == RoutingRule.ByType ? RouteType(route) : null)
+        var routes = Routes.Select(route =>
         {
-            Condition = rule == RoutingRule.ByAttribute ? ConditionText.Parse(route.Condition, $"Condición de la conexión a {route.TargetId}") : null
+            var definition = new RouteDefinition(route.TargetId, EditorNumber.Time(route.Weight, $"Peso de {route.TargetId}"),
+                rule == RoutingRule.ByType ? RouteType(route) : null);
+            return rule == RoutingRule.ByAttribute
+                ? ConditionText.Read(definition, route.Condition, $"Condición de la conexión a {route.TargetId}")
+                : definition;
         }).ToArray();
-        if (rule == RoutingRule.ByAttribute && routes.Count(route => route.Condition is null) > 1)
+        if (rule == RoutingRule.ByAttribute && routes.Count(route => !route.HasCondition) > 1)
             throw new ArgumentException("Según atributo: solo una conexión puede quedar sin condición, la de «en otro caso». Escribe una condición en las demás.");
         if (rule == RoutingRule.ByType)
         {

@@ -12,7 +12,13 @@ public sealed class ExpressionException(int column, string message)
 
 public abstract record Expression;
 public sealed record NumberExpression(double Value) : Expression;
-public sealed record ReferenceExpression(string? Owner, string Name) : Expression;
+public sealed record ReferenceExpression(string? Owner, string Name) : Expression
+{
+    public bool ExplicitAttribute { get; init; }
+    public bool IsPieceAttribute => Owner is null || (ExpressionValidation.IsPiece(Owner) && !IsPieceType);
+    public bool IsPieceType => !ExplicitAttribute && Owner is not null &&
+        ExpressionValidation.IsPiece(Owner) && ExpressionValidation.IsType(Name);
+}
 public sealed record UnaryExpression(UnaryOperator Operator, Expression Operand) : Expression;
 public sealed record BinaryExpression(BinaryOperator Operator, Expression Left, Expression Right) : Expression;
 public sealed record CallExpression(string Name, ImmutableArray<Expression> Arguments) : Expression;

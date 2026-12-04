@@ -55,7 +55,6 @@ public sealed class NetworkRun
         if (waypoints.Length > 0 && positions is not null) Paths = new PlantPaths(waypoints, Position);
         _nodes = definition.Nodes.Select(CreateNode).ToArray();
         _byId = _nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
-        foreach (var node in _nodes) node.ConfigureTriggers();
         _fleets = _nodes.OfType<TransporterPoolState>().ToArray();
         _resources = _nodes.OfType<ResourceState>().ToArray();
         for (var i = 0; i < _resources.Length; i++) _resources[i].Index = i;
@@ -85,7 +84,10 @@ public sealed class NetworkRun
             // A waypoint's routes are aisles, not ways for entities.
             var routing = definition.Nodes[i] is WaypointNodeDefinition ? RoutingDefinition.None : definition.Nodes[i].Routing;
             var targets = routing.Routes.Select(route => _byId[route.TargetId]).ToArray();
-            node.Routing = new RoutingState(node.Id, routing, targets, StreamSeed.Derive(seed, node.Id, StreamPurpose.Routing), AttributeSlot);
+            var hasExpressions = routing.Routes.Any(route => route.ConditionExpression is not null);
+            node.Routing = new RoutingState(node.Id, routing, targets, StreamSeed.Derive(seed, node.Id, StreamPurpose.Routing),
+                AttributeSlot, hasExpressions ? node.Expressions : null);
+            node.ConfigureTriggers(hasExpressions);
             foreach (var target in targets) target.Incoming.Add(node);
             if (routing.TransporterId is { } fleet)
             {

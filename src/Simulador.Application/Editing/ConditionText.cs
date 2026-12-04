@@ -1,5 +1,6 @@
 using System.Globalization;
 using Simulador.Model;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Application.Editing;
 
@@ -41,6 +42,17 @@ public static class ConditionText
             || !double.IsFinite(value))
             throw new ArgumentException($"{label}: «{number}» no es un número; usa coma o punto decimal, sin separadores de miles.");
         return new AttributeCondition(name, comparison, value);
+    }
+
+    public static RouteDefinition Read(RouteDefinition route, string text, string label)
+    {
+        try { return route with { Condition = Parse(text, label) }; }
+        catch (ArgumentException)
+        {
+            try { _ = ExpressionParser.Parse(text); }
+            catch (ExpressionException error) { throw new ArgumentException($"{label}: {error.Message}", error); }
+            return route with { ConditionExpression = new ExpressionDefinition(text) };
+        }
     }
 
     public static string? Format(AttributeCondition? condition) => condition is null

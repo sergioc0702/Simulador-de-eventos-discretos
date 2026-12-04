@@ -158,6 +158,33 @@ public sealed class NetworkDefinition
                 throw new ArgumentException("Weighted routing needs a positive finite total weight.");
             ValidateTypes(node.Id, routing);
             ValidateConditions(node.Id, routing, attributes);
+            ValidateRouteExpressions(node, byId, attributes);
+        }
+    }
+
+    public void ValidateRouteExpressions(FlowNodeDefinition replacement)
+    {
+        if (!replacement.Routing.Routes.Any(route => route.ConditionExpression is not null)) return;
+        var edited = new NetworkDefinition(Nodes.Select(node => node.Id == replacement.Id ? replacement : node).ToArray());
+        ValidateRouteExpressions(replacement, edited.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal),
+            edited.AttributeNames.ToHashSet(StringComparer.Ordinal));
+    }
+
+    private static void ValidateRouteExpressions(FlowNodeDefinition node,
+        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+    {
+        foreach (var route in node.Routing.Routes)
+        {
+            if (route.ConditionExpression is not { } expression) continue;
+            try
+            {
+                if (route.Condition is not null) throw new ArgumentException("Usa una sola condición por conexión.");
+                ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes);
+            }
+            catch (Exception error) when (error is ArgumentException or ExpressionException)
+            {
+                throw new ArgumentException($"Condición de la conexión a {route.TargetId}: {error.Message}", error);
+            }
         }
     }
 
@@ -165,7 +192,7 @@ public sealed class NetworkDefinition
     {
         if (routing.Rule != RoutingRule.ByAttribute)
         {
-            if (routing.Routes.Any(route => route.Condition is not null))
+            if (routing.Routes.Any(route => route.HasCondition))
                 throw new ArgumentException($"Routes from '{nodeId}' only carry a condition with by-attribute routing.");
             return;
         }
@@ -174,7 +201,7 @@ public sealed class NetworkDefinition
             condition.Validate();
             RequireAttribute(condition.Attribute, attributes, $"the routes of '{nodeId}'");
         }
-        if (routing.Routes.Count(route => route.Condition is null) > 1)
+        if (routing.Routes.Count(route => !route.HasCondition) > 1)
             throw new ArgumentException($"By-attribute routing from '{nodeId}' allows only one route without a condition.");
     }
 

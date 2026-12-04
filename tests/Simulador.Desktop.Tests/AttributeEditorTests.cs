@@ -138,7 +138,7 @@ public sealed class AttributeEditorTests
     }
 
     [Theory]
-    [InlineData("peso > diez", "x", "Condición de la conexión a maquina: «diez» no es un número")]
+    [InlineData("peso > diez", "x", "Condición de la conexión a maquina: El atributo «diez» no existe")]
     [InlineData("", "", "Según atributo: solo una conexión puede quedar sin condición")]
     public void Invalid_conditions_are_explained(string first, string second, string expected)
     {

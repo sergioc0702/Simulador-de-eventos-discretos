@@ -120,6 +120,7 @@ public sealed partial class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
+        Current.Network.ValidateRouteExpressions(replacement);
         if (original is ProcessorNodeDefinition machine && replacement is ProcessorNodeDefinition updated
             && machine.Processor.Operators != updated.Processor.Operators)
             ValidateVariantOperatorRequests(replacement);
@@ -185,7 +186,7 @@ public sealed partial class EditorDocument
             if (node.Routing.Rule == RoutingRule.ByAttribute)
             {
                 used.AddRange(node.Routing.Routes.Select(route => route.Condition?.Attribute).OfType<string>());
-                if (node.Routing.Routes.Count(route => route.Condition is null) > 1)
+                if (node.Routing.Routes.Count(route => !route.HasCondition) > 1)
                     errors.Add($"{node.Id}: según atributo, solo una conexión puede quedar sin condición («en otro caso»).");
             }
             errors.AddRange(used.Distinct(StringComparer.Ordinal).Where(name => !attributes.Contains(name))

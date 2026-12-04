@@ -30,7 +30,7 @@ public sealed record TriggerDefinition
     internal IEnumerable<ExpressionActionDefinition> Actions => Enter.Concat(BeforeExit);
 
     internal static bool WritesAttribute(ReferenceExpression target) =>
-        target.Owner is null || (ExpressionValidation.IsPiece(target.Owner) && !ExpressionValidation.IsType(target.Name));
+        target.IsPieceAttribute;
 
     internal void Validate(FlowNodeDefinition node, IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
     {
