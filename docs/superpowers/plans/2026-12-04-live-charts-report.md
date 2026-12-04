@@ -37,11 +37,11 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 
 **Archivos:** `Application/Analysis/`, `Desktop/Controls/`, `ResultsViewModel` y `MainWindow.xaml`.
 
-- [ ] **Paso 1:** prueba los porcentajes y la media de réplicas, y que la barra se dibuja con los
+- [x] **Paso 1:** prueba los porcentajes y la media de réplicas, y que la barra se dibuja con los
   colores previstos. Confirma el rojo.
-- [ ] **Paso 2:** proyecta estados para instantáneas y experimentos, añade la barra con leyenda y
+- [x] **Paso 2:** proyecta estados para instantáneas y experimentos, añade la barra con leyenda y
   porcentajes y enlaza la pestaña Estados.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 3: mostrar gráficas durante la corrida
 
@@ -84,3 +84,9 @@ La publicación del motor y la colección de intervalos mantienen su frecuencia 
 - [ ] **Paso 3:** confirma el verde, ejecuta Verify, haz el commit y ejecuta `git push origin main`.
 
 ## Notas de ejecución
+
+- Tarea 2: los contadores del motor pueden coincidir, por ejemplo con varios puestos de máquina.
+  Cuando su suma supera el 100 %, se ajustan proporcionalmente para la barra. «Libre» completa
+  el 100 % cuando queda tiempo. Se calcula por réplica antes de promediar.
+- Tarea 2: las capturas de Series y Escenarios seleccionaban la pestaña por índice. Se cambió a
+  selección por nombre al insertar Estados.

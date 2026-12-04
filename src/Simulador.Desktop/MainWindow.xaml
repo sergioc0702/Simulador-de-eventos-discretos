@@ -320,7 +320,10 @@
        </DataGrid.Columns>
       </DataGrid>
      </TabItem>
-     <TabItem Header="Series">
+     <TabItem Header="Estados">
+      <controls:MachineStatesPanel Rows="{Binding Results.StateRows}" Margin="0,12,0,4" />
+     </TabItem>
+     <TabItem x:Name="SeriesTab" Header="Series">
       <DockPanel Margin="0,12,0,0">
        <DockPanel DockPanel.Dock="Top">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">

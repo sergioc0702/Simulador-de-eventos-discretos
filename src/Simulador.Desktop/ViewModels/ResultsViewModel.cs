@@ -1,5 +1,6 @@
 using System.Globalization;
 using Simulador.Application;
+using Simulador.Application.Analysis;
 using Simulador.Application.Execution;
 using Simulador.Engine;
 using Simulador.Model;
@@ -25,6 +26,7 @@ internal sealed class ResultsViewModel : ObservableObject
     /// <summary>Whether the figures come from replications or a warm-up rather than a plain run.</summary>
     public bool IsExperiment => _experiment is { IsReplicated: true };
     public IReadOnlyList<ResultRow> Rows { get; private set; } = [];
+    public IReadOnlyList<MachineStateRow> StateRows { get; private set; } = [];
     public IReadOnlyList<TypeResultRow> TypeRows { get; private set; } = [];
     /// <summary>Names of the product types, for the rows of the types table.</summary>
     public IReadOnlyList<EntityTypeDefinition> Catalog { get; set; } = [];
@@ -43,7 +45,8 @@ internal sealed class ResultsViewModel : ObservableObject
         _experiment = snapshot is null ? null : experiment;
         if (IsExperiment && _experiment!.Replications.Count > 0) ShowExperiment(snapshot!, _experiment);
         else ShowRun(snapshot);
-        foreach (var name in new[] { nameof(Snapshot), nameof(HasResult), nameof(IsExperiment), nameof(Rows), nameof(TypeRows),
+        StateRows = _experiment is { Replications.Count: > 0 } ? MachineStates.From(_experiment) : [];
+        foreach (var name in new[] { nameof(Snapshot), nameof(HasResult), nameof(IsExperiment), nameof(Rows), nameof(TypeRows), nameof(StateRows),
                      nameof(ReplicationRows), nameof(OutputsText), nameof(WipText), nameof(WaitText), nameof(ResidenceText),
                      nameof(TimeText), nameof(OutputsLabel), nameof(WipLabel) })
             Raise(name);

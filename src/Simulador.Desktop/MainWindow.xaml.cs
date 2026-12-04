@@ -589,7 +589,7 @@ public partial class MainWindow : Window
     internal async Task PrepareSeriesCaptureAsync()
     {
         await PrepareReplicationsCaptureAsync();
-        ResultTabs.SelectedIndex = 3;
+        ResultTabs.SelectedItem = SeriesTab;
         UpdateLayout();
         Chart.Highlight(31);
     }
@@ -622,7 +622,7 @@ public partial class MainWindow : Window
             _viewModel.SaveScenarioCommand.Execute(null);
         }
         _viewModel.Mode = EditorMode.Analyze;
-        ResultTabs.SelectedIndex = 4;
+        ResultTabs.SelectedItem = ScenariosTab;
     }
     internal async Task PrepareAnalyzeCaptureAsync()
     {
