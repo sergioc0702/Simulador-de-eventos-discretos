@@ -105,13 +105,20 @@ internal sealed class ModelVariantsViewModel : ObservableObject
                 row => EditorNumber.Time(row.Value, row.Name), StringComparer.OrdinalIgnoreCase);
             editor.SaveVariant(previousName, new ModelScenario(name, values));
         }, "Variante guardada."))
+        {
+            if (previousName is not null && !string.Equals(previousName, name, StringComparison.Ordinal))
+                _owner.Scenarios.RenameVariant(previousName, name);
             Load(Items.Single(item => item.Name == name));
+        }
     }
 
     private void Remove()
     {
         if (Selected is { } scenario && _owner.EditProjectFromPanel(editor => editor.RemoveVariant(scenario.Name), "Variante eliminada."))
+        {
+            _owner.Scenarios.DetachVariant(scenario.Name);
             Load(null);
+        }
     }
 
     private void RowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => DraftChanged();

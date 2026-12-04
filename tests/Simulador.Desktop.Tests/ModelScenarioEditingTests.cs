@@ -56,6 +56,58 @@ public sealed class ModelScenarioEditingTests
         Assert.Equal("Modelo base", vm.Scenarios.List[vm.Scenarios.BaseIndex].Name);
     }
 
+    [Theory]
+    [InlineData("Lenta", "Lenta 16")]
+    [InlineData("lenta", "Lenta")]
+    public async Task RenamingAVariantRenamesItsComparisonRow(string oldName, string newName)
+    {
+        var vm = WithVariant(oldName);
+        await vm.RunVariantAsync(vm.ModelVariants.Selected);
+        vm.ModelVariants.Name = newName;
+        vm.ModelVariants.SaveCommand.Execute(null);
+        Assert.Equal(newName, Assert.Single(vm.Scenarios.List).Name);
+        await vm.RunVariantAsync(vm.ModelVariants.Selected);
+        var result = Assert.Single(vm.Scenarios.List);
+        Assert.Equal(newName, result.Name);
+        Assert.Equal(newName, result.ModelVariantName);
+    }
+
+    [Fact]
+    public async Task RemovingAVariantKeepsItsResultAsAPlainScenario()
+    {
+        var vm = WithVariant("Lenta");
+        await vm.RunVariantAsync(vm.ModelVariants.Selected);
+        vm.ModelVariants.RemoveCommand.Execute(null);
+        Assert.Null(Assert.Single(vm.Scenarios.List).ModelVariantName);
+        vm.ModelVariants.Name = "Lenta";
+        vm.ModelVariants.SaveCommand.Execute(null);
+        await vm.RunVariantAsync(vm.ModelVariants.Selected);
+        Assert.Equal(2, vm.Scenarios.List.Count);
+        Assert.Equal("Lenta · variante", vm.Scenarios.List[1].Name);
+    }
+
+    [Fact]
+    public async Task RerunningTheBaseKeepsTheChosenReference()
+    {
+        var vm = WithVariant("Lenta");
+        await vm.RunVariantAsync(null);
+        await vm.RunVariantAsync(vm.ModelVariants.Selected);
+        vm.Scenarios.BaseIndex = 1;
+        await vm.RunVariantAsync(null);
+        Assert.Equal(1, vm.Scenarios.BaseIndex);
+    }
+
+    private static MainViewModel WithVariant(string name)
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        vm.ModelParameters.Name = "Ciclo";
+        vm.ModelParameters.ExposeCommand.Execute(null);
+        vm.ModelVariants.Name = name;
+        Assert.Single(vm.ModelVariants.Rows).Value = "16";
+        vm.ModelVariants.SaveCommand.Execute(null);
+        return vm;
+    }
+
     private sealed class Dialogs : IWindowDialogs
     {
         public string? Open() => null;

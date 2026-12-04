@@ -89,11 +89,32 @@ internal sealed class ScenariosViewModel : ObservableObject
                 displayName = suffix++ == 1 ? $"{name} · variante" : $"{name} · variante {suffix - 1}";
             index = _scenarios.Count;
             _scenarios.Add(new Scenario(displayName, experiment) { ModelVariantName = name });
+            if (name == ModelScenario.BaseName) _baseIndex = index;
         }
-        if (name == ModelScenario.BaseName) _baseIndex = index;
         NewName = DefaultName();
         Refresh();
         return null;
+    }
+
+    internal void RenameVariant(string oldName, string newName)
+    {
+        var index = _scenarios.FindIndex(item => string.Equals(item.ModelVariantName, oldName, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) return;
+        var row = _scenarios[index];
+        var displayName = string.Equals(row.Name, oldName, StringComparison.OrdinalIgnoreCase) &&
+            !_scenarios.Any(item => !ReferenceEquals(item, row) && string.Equals(item.Name, newName, StringComparison.CurrentCultureIgnoreCase))
+            ? newName : row.Name;
+        _scenarios[index] = row with { Name = displayName, ModelVariantName = newName };
+        NewName = DefaultName();
+        Refresh();
+    }
+
+    internal void DetachVariant(string name)
+    {
+        var index = _scenarios.FindIndex(item => string.Equals(item.ModelVariantName, name, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) return;
+        _scenarios[index] = _scenarios[index] with { ModelVariantName = null };
+        Refresh();
     }
 
     public void Remove(Scenario scenario)

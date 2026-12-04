@@ -165,7 +165,7 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
   - `internal void DetachVariant(string name)`. La fila conserva su resultado y pasa a
     `ModelVariantName = null`, como un escenario guardado a mano.
 
-- [ ] **Paso 1: escribe las pruebas que fallan.** Arma el modelo como en la prueba existente
+- [x] **Paso 1: escribe las pruebas que fallan.** Arma el modelo como en la prueba existente
   `TableSavesRunsAndUpdatesOneComparisonWithoutChangingTheBase`.
   - `RenamingAVariantRenamesItsComparisonRow`: ejecuta «Lenta», renómbrala «Lenta 16» y vuelve a ejecutarla.
     Espera `vm.Scenarios.List` con una sola fila, de nombre «Lenta 16» y `ModelVariantName` «Lenta 16».
@@ -175,17 +175,17 @@ public void MachinesWithoutABoundGroupIgnoreVariants()
     «Lenta · variante».
   - `RerunningTheBaseKeepsTheChosenReference`: ejecuta la base y «Lenta», pon
     `vm.Scenarios.BaseIndex = 1`, ejecuta otra vez la base y espera que `BaseIndex` siga en 1.
-- [ ] **Paso 2:** ejecuta
+- [x] **Paso 2:** ejecuta
   `dotnet test tests/Simulador.Desktop.Tests --filter "FullyQualifiedName~ModelScenarioEditingTests"`.
   Lo esperado es que fallen las cuatro pruebas nuevas.
-- [ ] **Paso 3: implementa.**
+- [x] **Paso 3: implementa.**
   - `RecordVariant`: asigna `_baseIndex = index` solo cuando la fila del modelo base es nueva.
   - `ModelVariantsViewModel.Save`: cuando el guardado sale bien y `previousName` no es null y difiere
     del nombre nuevo (comparación ordinal), llama a `_owner.Scenarios.RenameVariant(previousName, name)`.
   - `ModelVariantsViewModel.Remove`: si la eliminación sale bien, llama a
     `_owner.Scenarios.DetachVariant(scenario.Name)`.
-- [ ] **Paso 4:** repite el comando del paso 2. Resultado esperado: todas pasan.
-- [ ] **Paso 5:** ejecuta Verify y haz el commit:
+- [x] **Paso 4:** repite el comando del paso 2. Resultado esperado: todas pasan.
+- [x] **Paso 5:** ejecuta Verify y haz el commit:
   `git commit -am "fix: la comparación sigue el nombre de las variantes y respeta la base elegida"`.
 
 ---
