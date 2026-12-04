@@ -1,0 +1,44 @@
+<UserControl x:Class="Simulador.Desktop.Controls.CustomLogicEditor"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue" /></UserControl.Resources>
+ <StackPanel Visibility="{Binding HasElement, Converter={StaticResource VisibleWhenTrue}}">
+  <Expander Header="Etiquetas" Margin="0,12,0,0">
+   <StackPanel Margin="0,6,0,0">
+    <Grid Margin="0,0,0,4">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
+     <TextBlock Text="Nombre" FontWeight="SemiBold" />
+     <TextBlock Grid.Column="1" Text="Valor inicial" FontWeight="SemiBold" />
+    </Grid>
+    <ItemsControl ItemsSource="{Binding Labels}">
+     <ItemsControl.ItemTemplate>
+      <DataTemplate>
+       <Grid Margin="0,0,0,4">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" AutomationProperties.Name="Nombre de etiqueta" />
+        <TextBox Grid.Column="1" Text="{Binding InitialValue, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" AutomationProperties.Name="Valor inicial de etiqueta" />
+        <Button Grid.Column="2" Content="Quitar" Command="{Binding RemoveCommand}" FontSize="11" Padding="6,3" AutomationProperties.Name="{Binding Name, StringFormat='Quitar la etiqueta {0}'}" />
+       </Grid>
+      </DataTemplate>
+     </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Content="Agregar etiqueta" Command="{Binding AddLabelCommand}" HorizontalAlignment="Left" />
+   </StackPanel>
+  </Expander>
+  <Expander Header="Disparadores" Margin="0,10,0,0" Visibility="{Binding SupportsEnter, Converter={StaticResource VisibleWhenTrue}}">
+   <StackPanel Margin="0,6,0,0">
+    <TextBlock Text="Escribe una acción por línea, como esta.contador = esta.contador + 1." TextWrapping="Wrap" FontSize="11" />
+    <TextBlock Text="Al entrar" FontWeight="SemiBold" Margin="0,6,0,3" />
+    <TextBox Text="{Binding Enter, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+             FontFamily="Consolas" MinHeight="54" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Acciones al entrar" />
+    <TextBlock Text="{Binding EnterError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Visibility="{Binding SupportsBeforeExit, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="Antes de salir" FontWeight="SemiBold" Margin="0,6,0,3" />
+     <TextBox Text="{Binding BeforeExit, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+              FontFamily="Consolas" MinHeight="54" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Acciones antes de salir" />
+     <TextBlock Text="{Binding BeforeExitError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+   </StackPanel>
+  </Expander>
+ </StackPanel>
+</UserControl>

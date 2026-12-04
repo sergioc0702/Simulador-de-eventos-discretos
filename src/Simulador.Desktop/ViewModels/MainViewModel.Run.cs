@@ -52,6 +52,17 @@ internal sealed partial class MainViewModel
     /// <summary>«Continuar» while a paused run of the current model waits.</summary>
     public string RunLabel => IsPaused ? "Continuar" : "Ejecutar";
     public bool IsPaused => _session is { State: RunSessionState.Paused } session && RunsSame(session.Project);
+    private IReadOnlyList<KeyValuePair<string, double>> _pausedLabels = [];
+    public IReadOnlyList<KeyValuePair<string, double>> PausedLabels => _pausedLabels;
+    public bool HasPausedLabels => IsRunMode && _pausedLabels.Count > 0;
+
+    private void RefreshPausedLabels()
+    {
+        var values = IsPaused && !IsRunning && _selectedIds.Count == 1
+            ? PlantSnapshot?.Nodes.FirstOrDefault(node => node.Id == _selectedId).Labels : null;
+        IReadOnlyList<KeyValuePair<string, double>> rows = values?.ToArray() ?? [];
+        if (Set(ref _pausedLabels, rows, nameof(PausedLabels))) Raise(nameof(HasPausedLabels));
+    }
     /// <summary>Simulated time against the horizon and events executed, or the last result's time.</summary>
     public string ClockText => _session is { } session
         ? $"t = {Seconds(session.Now)} de {Seconds(session.Horizon)} s · {session.EventCount:N0} {(session.EventCount == 1 ? "evento" : "eventos")}"
@@ -195,6 +206,7 @@ internal sealed partial class MainViewModel
     private void RaiseRun()
     {
         Raise(nameof(RunLabel)); Raise(nameof(IsPaused)); Raise(nameof(ClockText)); Raise(nameof(RunProgress));
+        RefreshPausedLabels();
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 

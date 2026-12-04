@@ -8,6 +8,7 @@ using Simulador.Application;
 using Simulador.Application.Editing;
 using Simulador.Desktop.Commands;
 using Simulador.Model;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Desktop.ViewModels;
 
@@ -31,7 +32,21 @@ public sealed class RouteViewModel : ObservableObject
     /// <summary>Entity type this route takes with the by-type rule; empty means every other type.</summary>
     public string Type { get => _type; set => Set(ref _type, value); }
     /// <summary>With the by-attribute rule, «peso > 10»; empty is the route taken otherwise.</summary>
-    public string Condition { get => _condition; set => Set(ref _condition, value); }
+    public string Condition
+    {
+        get => _condition;
+        set { if (Set(ref _condition, value)) Raise(nameof(ConditionError)); }
+    }
+
+    public string ConditionError
+    {
+        get
+        {
+            try { _ = ConditionText.Read(new RouteDefinition(TargetId), Condition, "Condición"); }
+            catch (ArgumentException error) { return error.Message; }
+            return "";
+        }
+    }
 }
 
 /// <summary>A numeric attribute a source gives its parts: its name, the only type that gets it and its values.</summary>
@@ -56,7 +71,7 @@ public sealed class TypeTimeViewModel(int type, Action remove)
 {
     public int Type { get; } = type;
     public string Label => $"Tipo {Type}";
-    public DistributionEditorViewModel Editor { get; } = new();
+    public DistributionEditorViewModel Editor { get; } = new(allowExpression: true);
     public ICommand RemoveCommand { get; } = new RelayCommand(remove);
 }
 
@@ -99,8 +114,11 @@ public sealed partial class InspectorViewModel : ObservableObject
     private RouteViewModel? _selectedRoute;
     private readonly HashSet<RouteViewModel> _observedRoutes = [];
 
+    public CustomLogicViewModel CustomLogic { get; }
+
     public InspectorViewModel()
     {
+        CustomLogic = new CustomLogicViewModel(MarkDirty);
         _routingChoice = RoutingOptions[0];
         _disciplineChoice = DisciplineOptions[0];
         _setupModeChoice = SetupModeOptions[0];
@@ -121,7 +139,7 @@ public sealed partial class InspectorViewModel : ObservableObject
     /// <summary>Time between arrivals of a source.</summary>
     public DistributionEditorViewModel Arrival { get; } = new();
     /// <summary>Processing time of a machine.</summary>
-    public DistributionEditorViewModel Service { get; } = new();
+    public DistributionEditorViewModel Service { get; } = new(allowExpression: true);
     /// <summary>Clock time between failures of a machine, counted from the end of each repair.</summary>
     public DistributionEditorViewModel Failures { get; } = new();
     /// <summary>Repair duration of a machine.</summary>
@@ -562,12 +580,15 @@ public sealed partial class InspectorViewModel : ObservableObject
             if (node is not null)
                 foreach (var route in node.Routing.Routes) Routes.Add(new RouteViewModel(route.TargetId, route.Weight, route.Type, route.Condition, route.ConditionExpression?.Text));
             LoadLogic(node);
+            CustomLogic.Load(node);
             foreach (var name in new[] { nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role) }) Raise(name);
         }
         finally { _loading = false; IsDirty = false; }
     }
 
-    public FlowNodeDefinition? Build()
+    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node) : null;
+
+    private FlowNodeDefinition? BuildSettings()
     {
         if (_node is null) return null;
         if (_node is SinkNodeDefinition) return _node;
@@ -928,6 +949,11 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (!AttributeAssignment.IsName(name))
         {
             AttributeError = $"El nombre empieza con una letra y usa letras, números o _, hasta {AttributeAssignment.MaxName} caracteres: peso, largo_cm.";
+            return;
+        }
+        if (ExpressionParser.IsReserved(name))
+        {
+            AttributeError = $"«{name}» es una palabra reservada. Elige otro nombre.";
             return;
         }
         AttributeError = "";

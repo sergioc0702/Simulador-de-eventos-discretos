@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Input;
 using Simulador.Desktop.Commands;
 using Simulador.Model;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Desktop.ViewModels;
 
@@ -220,6 +221,11 @@ public sealed partial class InspectorViewModel
         if (!AttributeAssignment.IsName(name))
         {
             ChangeError = $"El nombre empieza con una letra y usa letras, números o _, hasta {AttributeAssignment.MaxName} caracteres: peso, largo_cm.";
+            return;
+        }
+        if (ExpressionParser.IsReserved(name) && !KnownAttributes.Contains(name, StringComparer.Ordinal))
+        {
+            ChangeError = $"«{name}» es una palabra reservada. Elige otro nombre.";
             return;
         }
         if (Changes.Count >= AssignDefinition.MaxChanges)

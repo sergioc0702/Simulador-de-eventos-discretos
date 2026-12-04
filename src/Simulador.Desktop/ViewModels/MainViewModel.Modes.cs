@@ -48,7 +48,7 @@ internal sealed partial class MainViewModel
 
     private void RaiseMode()
     {
-        Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode));
+        Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode)); Raise(nameof(HasPausedLabels));
     }
 
     /// <summary>Pointer position on the plant for the status bar.</summary>

@@ -82,11 +82,11 @@ las definiciones por el historial existente y muestra el estado publicado por En
 
 **Archivos:** `Desktop/ViewModels/`, vista del inspector y `tests/Simulador.Desktop.Tests/`.
 
-- [ ] **Paso 1:** prueba etiquetas, mensajes de disparadores, deshacer, distribución de expresión
+- [x] **Paso 1:** prueba etiquetas, mensajes de disparadores, deshacer, distribución de expresión
   solo en máquinas y lectura del valor en pausa. Confirma el rojo.
-- [ ] **Paso 2:** añade las secciones en español y usa el mismo flujo de edición de definiciones.
+- [x] **Paso 2:** añade las secciones en español y usa el mismo flujo de edición de definiciones.
   Muestra cada error con su línea y columna. Muestra el valor actual durante la pausa.
-- [ ] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
+- [x] **Paso 3:** confirma el verde, ejecuta Verify y haz el commit.
 
 ### Tarea 8: medir, documentar y subir
 
@@ -106,3 +106,7 @@ las definiciones por el historial existente y muestra el estado publicado por En
   Las condiciones antiguas conservan su representación y su resultado.
 - Tarea 4: «peso > diez» es sintácticamente válido si «diez» es un atributo. La prueba existente
   ahora comprueba que se informa el atributo ausente en lugar de exigir un número en esa posición.
+
+- Tarea 7: el modo Ejecutar ya ocupa la planta completa. En pausa se muestra un inspector de
+  solo lectura sobre la planta para las etiquetas del elemento seleccionado. La edición queda en
+  Construir y sigue el historial existente.

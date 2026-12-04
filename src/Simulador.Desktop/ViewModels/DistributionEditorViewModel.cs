@@ -1,10 +1,11 @@
 using System.Globalization;
 using Simulador.Application.Editing;
 using Simulador.Model;
+using Simulador.Model.Expressions;
 
 namespace Simulador.Desktop.ViewModels;
 
-public enum DistributionType { Constant, Uniform, Exponential, Triangular, Normal, Empirical }
+public enum DistributionType { Constant, Uniform, Exponential, Triangular, Normal, Empirical, Expression }
 
 /// <summary>
 /// Edits one duration as text: a distribution type plus up to three numeric parameters, or a list
@@ -16,9 +17,7 @@ public sealed class DistributionEditorViewModel : ObservableObject
     private string _first = "1", _second = "", _third = "", _points = "";
     private bool _loading;
 
-    public DistributionEditorViewModel() => _type = TypeOptions[0];
-
-    public IReadOnlyList<Choice<DistributionType>> TypeOptions { get; } = Array.AsReadOnly(new[]
+    private static readonly IReadOnlyList<Choice<DistributionType>> StandardOptions = Array.AsReadOnly(new[]
     {
         new Choice<DistributionType>(DistributionType.Constant, "Constante"),
         new Choice<DistributionType>(DistributionType.Uniform, "Uniforme"),
@@ -27,6 +26,17 @@ public sealed class DistributionEditorViewModel : ObservableObject
         new Choice<DistributionType>(DistributionType.Normal, "Normal (sin negativos)"),
         new Choice<DistributionType>(DistributionType.Empirical, "Empírica (valores con peso)")
     });
+
+    private static readonly IReadOnlyList<Choice<DistributionType>> ProcessingOptions = Array.AsReadOnly(
+        StandardOptions.Append(new Choice<DistributionType>(DistributionType.Expression, "Expresión")).ToArray());
+
+    public DistributionEditorViewModel(bool allowExpression = false)
+    {
+        TypeOptions = allowExpression ? ProcessingOptions : StandardOptions;
+        _type = TypeOptions[0];
+    }
+
+    public IReadOnlyList<Choice<DistributionType>> TypeOptions { get; }
 
     public Choice<DistributionType> Type
     {
@@ -37,12 +47,27 @@ public sealed class DistributionEditorViewModel : ObservableObject
             if (!Set(ref _type, value)) return;
             if (!_loading) SuggestParameters(previous);
             foreach (var name in new[] { nameof(FirstLabel), nameof(SecondLabel), nameof(ThirdLabel), nameof(ShowFirst),
-                         nameof(ShowSecond), nameof(ShowThird), nameof(ShowPoints), nameof(Hint) })
+                         nameof(ShowSecond), nameof(ShowThird), nameof(ShowPoints), nameof(Hint), nameof(ExpressionError) })
                 Raise(name);
         }
     }
 
-    public string First { get => _first; set => Set(ref _first, value); }
+    public string First
+    {
+        get => _first;
+        set { if (Set(ref _first, value) && _type.Value == DistributionType.Expression) Raise(nameof(ExpressionError)); }
+    }
+
+    public string ExpressionError
+    {
+        get
+        {
+            if (_type.Value != DistributionType.Expression) return "";
+            try { _ = ExpressionParser.Parse(First); }
+            catch (ExpressionException error) { return error.Message; }
+            return "";
+        }
+    }
     public string Second { get => _second; set => Set(ref _second, value); }
     public string Third { get => _third; set => Set(ref _third, value); }
     public string Points { get => _points; set => Set(ref _points, value); }
@@ -55,6 +80,7 @@ public sealed class DistributionEditorViewModel : ObservableObject
     public string FirstLabel => _type.Value switch
     {
         DistributionType.Constant => "Valor (s)",
+        DistributionType.Expression => "Expresión (s)",
         DistributionType.Uniform or DistributionType.Triangular => "Mínimo (s)",
         _ => "Media (s)"
     };
@@ -69,6 +95,7 @@ public sealed class DistributionEditorViewModel : ObservableObject
     public string Hint => _type.Value switch
     {
         DistributionType.Constant => "Siempre el mismo tiempo.",
+        DistributionType.Expression => "Calcula los segundos al empezar el proceso, por ejemplo pieza.peso * 2.",
         DistributionType.Uniform => "Cualquier valor entre el mínimo y el máximo, con igual probabilidad.",
         DistributionType.Exponential => "Tiempos al azar con esa media: muchos cortos y pocos largos.",
         DistributionType.Triangular => "Útil con mínimo, valor más probable y máximo estimados.",
@@ -84,6 +111,7 @@ public sealed class DistributionEditorViewModel : ObservableObject
             var (type, first, second, third, points) = distribution switch
             {
                 ConstantDistribution c => (DistributionType.Constant, Format(c.Value), "", "", ""),
+                ExpressionDistribution e => (DistributionType.Expression, e.Text, "", "", ""),
                 UniformDistribution u => (DistributionType.Uniform, Format(u.Minimum), Format(u.Maximum), "", ""),
                 ExponentialDistribution e => (DistributionType.Exponential, Format(e.Mean), "", "", ""),
                 TriangularDistribution t => (DistributionType.Triangular, Format(t.Minimum), Format(t.Mode), Format(t.Maximum), ""),
@@ -134,6 +162,9 @@ public sealed class DistributionEditorViewModel : ObservableObject
                 if (mean <= 0) throw new ArgumentException($"{label}: la media de la normal debe ser mayor que cero.");
                 return new NormalDistribution(mean, deviation);
             }
+            case DistributionType.Expression:
+                if (ExpressionError is { Length: > 0 } error) throw new ArgumentException($"{label}: {error}");
+                return new ExpressionDistribution(First);
             default:
                 return BuildEmpirical(label);
         }
@@ -166,7 +197,10 @@ public sealed class DistributionEditorViewModel : ObservableObject
         string F(double value) => Format(Math.Round(value, 6));
         switch (_type.Value)
         {
-            case DistributionType.Constant: First = F(center); break;
+            case DistributionType.Constant:
+            case DistributionType.Expression:
+                First = F(center);
+                break;
             case DistributionType.Uniform: First = F(center * 0.5); Second = F(center * 1.5); break;
             case DistributionType.Exponential: First = F(center > 0 ? center : 1); break;
             case DistributionType.Triangular:

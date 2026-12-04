@@ -120,6 +120,7 @@ public sealed partial class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
+        Simulador.Model.Expressions.ExpressionValidation.ValidateLabels(replacement);
         Current.Network.ValidateNodeExpressions(replacement);
         if (original is ProcessorNodeDefinition machine && replacement is ProcessorNodeDefinition updated
             && machine.Processor.Operators != updated.Processor.Operators)
@@ -241,7 +242,10 @@ public sealed partial class EditorDocument
     private FlowNodeDefinition GetNode(string id) => Current.Network.Nodes.FirstOrDefault(node => node.Id == id)
         ?? throw new ArgumentException("No se encontró el elemento.", nameof(id));
     private static bool SameConfiguration(FlowNodeDefinition left, FlowNodeDefinition right) =>
-        left.Routing.Rule == right.Routing.Rule && left.Routing.Routes.SequenceEqual(right.Routing.Routes) && left.Routing.TransporterId == right.Routing.TransporterId &&
+        left.Routing.Rule == right.Routing.Rule && left.Routing.Routes.SequenceEqual(right.Routing.Routes) &&
+        left.Routing.TransporterId == right.Routing.TransporterId && left.Labels.SequenceEqual(right.Labels) &&
+        (left.Triggers?.Enter ?? []).SequenceEqual(right.Triggers?.Enter ?? []) &&
+        (left.Triggers?.BeforeExit ?? []).SequenceEqual(right.Triggers?.BeforeExit ?? []) &&
         (left, right) switch
         {
             (SourceNodeDefinition a, SourceNodeDefinition b) => a.Source == b.Source,

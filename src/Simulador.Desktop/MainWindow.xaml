@@ -32,6 +32,7 @@
     <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
     <StackPanel Visibility="{Binding ShowFirst, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="{Binding FirstLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FirstLabel}" />
+     <TextBlock Text="{Binding ExpressionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowSecond, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="{Binding SecondLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Second, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SecondLabel}" />
@@ -224,6 +225,28 @@
     <controls:GraphSurface x:Name="Surface" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" AllowEditing="{Binding CanEditPlant}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
     <controls:PlantView3D x:Name="View3D" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
     <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+    <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
+            BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="White" Padding="12"
+            Margin="12" Visibility="{Binding HasPausedLabels, Converter={StaticResource VisibleWhenTrue}}">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+       <TextBlock Text="Etiquetas en pausa" FontWeight="SemiBold" />
+       <TextBlock Text="{Binding SelectedNodeId}" Foreground="{StaticResource MutedInk}" />
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+       <ItemsControl ItemsSource="{Binding PausedLabels}">
+        <ItemsControl.ItemTemplate>
+         <DataTemplate>
+          <DockPanel Margin="0,3">
+           <TextBlock DockPanel.Dock="Right" Text="{Binding Value, StringFormat=G}" Margin="8,0,0,0" FontWeight="SemiBold" />
+           <TextBlock Text="{Binding Key}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Key}" />
+          </DockPanel>
+         </DataTemplate>
+        </ItemsControl.ItemTemplate>
+       </ItemsControl>
+      </ScrollViewer>
+     </DockPanel>
+    </Border>
     <!-- Ejecutar: the four indicators of the run under the plant. -->
     <Border Grid.Row="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,1,0,0" Padding="20,10" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
      <Grid>
@@ -655,6 +678,7 @@
          </StackPanel>
          <TextBlock Text="Sin lotes procesa una entidad a la vez. Conserva lo terminado si su destino está lleno." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" />
         </StackPanel>
+        <controls:CustomLogicEditor DataContext="{Binding Inspector.CustomLogic}" />
         <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" />
          <TextBlock Text="Conexiones" Style="{StaticResource FieldLabel}" />
@@ -667,10 +691,13 @@
           <ItemsControl ItemsSource="{Binding Inspector.Routes}" Focusable="False">
            <ItemsControl.ItemTemplate>
             <DataTemplate>
-             <DockPanel Margin="0,0,0,4">
-              <TextBlock DockPanel.Dock="Left" Width="86" Text="{Binding TargetId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding TargetId}" />
-              <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding TargetId, StringFormat='Condición de la conexión a {0}'}" />
-             </DockPanel>
+             <StackPanel Margin="0,0,0,4">
+              <DockPanel>
+               <TextBlock DockPanel.Dock="Left" Width="86" Text="{Binding TargetId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding TargetId}" />
+               <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding TargetId, StringFormat='Condición de la conexión a {0}'}" />
+              </DockPanel>
+              <TextBlock Text="{Binding ConditionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+             </StackPanel>
             </DataTemplate>
            </ItemsControl.ItemTemplate>
           </ItemsControl>

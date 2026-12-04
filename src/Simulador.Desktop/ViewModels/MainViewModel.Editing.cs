@@ -54,6 +54,7 @@ internal sealed partial class MainViewModel
         RefreshPosition();
         Raise(nameof(SelectedNodeId));
         Raise(nameof(SelectedNodeIds));
+        RefreshPausedLabels();
         RefreshTitle();
     }
 
