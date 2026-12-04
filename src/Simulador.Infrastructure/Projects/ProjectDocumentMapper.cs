@@ -6,7 +6,10 @@ namespace Simulador.Infrastructure.Projects;
 internal static class ProjectDocumentMapper
 {
     internal const string Format = "simulador-project";
-    internal const int Version = 5;
+    private const int BaseVersion = 5;
+    private const int ParameterVersion = 6;
+    private const int VariantVersion = 7;
+    private const int ParameterDetailsVersion = 8;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -19,7 +22,7 @@ internal static class ProjectDocumentMapper
         return new ProjectDocument
         {
             Format = Format,
-            Version = Version,
+            Version = VersionOf(project),
             Name = project.Name,
             Run = new RunDocument
             {
@@ -34,6 +37,15 @@ internal static class ProjectDocumentMapper
             {
                 Type = type.Type, Name = type.Name, Color = type.Color, Priority = type.Priority
             }).ToArray(),
+            Parameters = project.Parameters.Count == 0 ? null : project.Parameters.Select(parameter => new ModelParameterDocument
+            {
+                Name = parameter.Name, NodeId = parameter.NodeId, Field = parameter.Field,
+                Group = parameter.Group, Description = parameter.Description
+            }).ToArray(),
+            Variants = project.Variants.Count == 0 ? null : project.Variants.Select(variant => new ModelVariantDocument
+            {
+                Name = variant.Name, Values = new Dictionary<string, double>(variant.Values)
+            }).ToArray(),
             Nodes = nodes,
             Layout = project.Network.Nodes.Where(node => project.Layout?.Positions.ContainsKey(node.Id) == true)
                 .Select(node => new LayoutDocument
@@ -41,6 +53,13 @@ internal static class ProjectDocumentMapper
                     NodeId = node.Id, X = project.Layout!.Positions[node.Id].X, Y = project.Layout.Positions[node.Id].Y
                 }).ToArray()
         };
+    }
+
+    private static int VersionOf(SimulationProject project)
+    {
+        if (project.Parameters.Any(parameter => parameter.Group is not null || parameter.Description is not null)) return ParameterDetailsVersion;
+        if (project.Variants.Count > 0) return VariantVersion;
+        return project.Parameters.Count > 0 ? ParameterVersion : BaseVersion;
     }
 
     private static NodeDocument ToNode(FlowNodeDefinition node) => new()
@@ -182,9 +201,13 @@ internal static class ProjectDocumentMapper
     {
         if (document.Format != Format)
             throw new ProjectFormatException("El archivo no es un proyecto de Simulador.", ProjectFormatError.InvalidProject, "$.format");
-        if (document.Version is not (1 or 2 or 3 or 4 or 5))
-            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la 5.",
+        if (document.Version is < 1 or > ParameterDetailsVersion)
+            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {ParameterDetailsVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Version < ParameterVersion && document.Parameters is not null)
+            throw new ProjectFormatException("Los parámetros del modelo requieren la versión 6.", ProjectFormatError.InvalidProject, "$.parameters");
+        if (document.Version < VariantVersion && document.Variants is not null)
+            throw new ProjectFormatException("Las variantes requieren la versión 7.", ProjectFormatError.InvalidProject, "$.variants");
         if ((document.Version == 1 && document.Layout is not null) || (document.Version >= 2 && document.Layout is null))
             throw new ProjectFormatException("La distribución no corresponde a la versión del proyecto.", ProjectFormatError.InvalidProject, "$.layout");
 
@@ -300,7 +323,26 @@ internal static class ProjectDocumentMapper
         {
             WarmUp = document.Run.WarmUp ?? 0,
             Replications = document.Run.Replications ?? 1
-        }, layout);
+        }, layout)
+        {
+            Parameters = (document.Parameters ?? []).Select((parameter, index) => ReadParameter(parameter, index, document.Version)).ToArray(),
+            Variants = (document.Variants ?? []).Select((variant, index) => variant is null
+                ? throw new ProjectFormatException("Se esperaba una variante.", ProjectFormatError.InvalidProject, $"$.variants[{index}]")
+                : new ModelScenario(variant.Name, variant.Values)).ToArray()
+        };
+    }
+
+    private static ModelParameter ReadParameter(ModelParameterDocument? parameter, int index, int version)
+    {
+        var path = $"$.parameters[{index}]";
+        if (parameter is null)
+            throw new ProjectFormatException("Se esperaba un parámetro del modelo.", ProjectFormatError.InvalidProject, path);
+        if (version < ParameterDetailsVersion && (parameter.Group is not null || parameter.Description is not null))
+            throw new ProjectFormatException("El grupo y la descripción requieren la versión 8.", ProjectFormatError.InvalidProject, path);
+        return new ModelParameter(parameter.Name, parameter.NodeId, parameter.Field)
+        {
+            Group = parameter.Group, Description = parameter.Description
+        };
     }
 
     private static RoutingDefinition? ReadRouting(RoutingDocument? routing, int nodeIndex)

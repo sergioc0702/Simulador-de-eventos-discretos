@@ -94,6 +94,27 @@ public sealed class Plant3DTests
     }
 
     [Fact]
+    public void FixedMeshesAreReusedUntilTheSceneGeometryChanges()
+    {
+        var builder = new SceneModelBuilder();
+        var machine = (ProcessorNodeDefinition)Machine().Network.Nodes[0];
+        var original = builder.Fixtures(Project((machine, 10, 4)));
+        var edited = machine with { Processor = new ProcessorDefinition(30), Routing = RoutingDefinition.None };
+
+        Assert.Same(original, builder.Fixtures(Project((edited, 10, 4))));
+        var moved = builder.Fixtures(Project((edited, 11, 4)));
+        Assert.NotSame(original, moved);
+        Assert.Equal(9.75, Rounded(moved.Model.Bounds).X);
+
+        var a = new WaypointNodeDefinition("a", RoutingDefinition.None);
+        var b = new WaypointNodeDefinition("b", RoutingDefinition.None);
+        var disconnected = builder.Fixtures(Project((a, 3, 4), (b, 7, 4)));
+        var connected = builder.Fixtures(Project((a with { Routing = RoutingDefinition.To("b") }, 3, 4), (b, 7, 4)));
+        Assert.NotSame(disconnected, connected);
+        Assert.True(connected.Model.Bounds.SizeX > disconnected.Model.Bounds.SizeX);
+    }
+
+    [Fact]
     public void Turned_things_turn_about_their_centre()
     {
         var cart = new SceneObject(SceneKind.Vehicle, "carros", 10, 5, 0, 1.2, 0.8, 0.45) { Angle = 90 };

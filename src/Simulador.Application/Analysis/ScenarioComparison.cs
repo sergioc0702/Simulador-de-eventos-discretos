@@ -4,7 +4,10 @@ using Simulador.Model;
 namespace Simulador.Application.Analysis;
 
 /// <summary>The result of a finished experiment kept under a name, to compare variants of the model.</summary>
-public sealed record Scenario(string Name, ExperimentResult Experiment);
+public sealed record Scenario(string Name, ExperimentResult Experiment)
+{
+    public string? ModelVariantName { get; init; }
+}
 
 public enum ScenarioMeasureKind { OutputsPerHour, WorkInProcess, WaitingTime, TimeInSystem, Utilization, Content }
 

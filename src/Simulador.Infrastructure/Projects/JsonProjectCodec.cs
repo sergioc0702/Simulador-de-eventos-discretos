@@ -19,6 +19,8 @@ public sealed class JsonProjectCodec
         MaxDepth = 32,
         Converters =
         {
+            new LiteralEnumConverter<ModelParameterField>(("operatorCount", ModelParameterField.OperatorCount),
+                ("conveyorSpeed", ModelParameterField.ConveyorSpeed), ("processingTime", ModelParameterField.ProcessingTime)),
             new LiteralEnumConverter<FlowNodeKind>(("source", FlowNodeKind.Source), ("queue", FlowNodeKind.Queue),
                 ("processor", FlowNodeKind.Processor), ("sink", FlowNodeKind.Sink), ("operators", FlowNodeKind.Operators),
                 ("conveyor", FlowNodeKind.Conveyor), ("transporters", FlowNodeKind.Transporters), ("waypoint", FlowNodeKind.Waypoint), ("storage", FlowNodeKind.Storage),

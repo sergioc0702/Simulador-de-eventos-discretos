@@ -19,9 +19,33 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v8: detalles de parámetros
+
+Los proyectos que guardan un grupo o una descripción en algún parámetro se escriben en v8.
+Se añaden `group` y `description`, ambos opcionales, a cada entrada de `parameters`.
+El lector admite v1 a v8. Un parámetro sin estos campos se abre sin grupo ni descripción.
+
+## Formato v7: variantes del modelo
+
+Los proyectos con variantes y sin detalles de parámetros se guardan en v7 con una lista
+de `variants`. Cada variante contiene `name` y un objeto `values` que asocia un nombre de
+parámetro con su valor alternativo. Por ejemplo, `{"name":"Lenta","values":{"Ciclo":16}}`.
+Los parámetros ausentes de `values` heredan el valor base. Los resultados de las corridas se
+guardan en la comparación de la sesión.
+
+## Formato v6: parámetros del modelo
+
+Sin variantes, el escritor utiliza v6 al guardar un proyecto con parámetros y v5 al guardar un
+proyecto sin ellos. Los archivos anteriores a v6 se abren con la lista de parámetros vacía.
+
+`parameters` es una lista de vínculos `{name, nodeId, field}`. El campo `field` admite
+`operatorCount`, `conveyorSpeed` y `processingTime`. El valor se conserva en la propiedad del
+elemento. Los nombres son únicos sin distinguir mayúsculas y cada propiedad puede tener un solo
+vínculo. Al abrir se comprueba que el elemento exista y admita la propiedad indicada.
+
 ## Formato v5: bloques de lógica
 
-Desde el incremento 29 el escritor genera v5: igual que v4 más seis tipos de nodo. Se leen v1 a v5.
+El formato v5 amplía v4 con seis tipos de nodo.
 
 - `kind: "assign"` con `assign: {changes, newType}` y `routing`. `changes` es un array de hasta 100
   `{name, operation, type, value}`: `operation` `set` o `add`, `type` opcional (solo las piezas de ese

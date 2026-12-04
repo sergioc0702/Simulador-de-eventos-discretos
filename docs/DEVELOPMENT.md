@@ -1,5 +1,67 @@
 # Registro de desarrollo
 
+## Incremento 33: variantes del modelo
+
+- La tabla de variantes guarda valores alternativos por parámetro y hereda los valores base que
+  se dejan en blanco. Cada variante se ejecuta por separado sobre una copia del modelo. El resultado
+  se registra en la comparación de Escenarios durante la sesión.
+- El formato v7 guarda las variantes. Las pruebas cubren la comparación, una corrida de 16 s por
+  pieza frente al modelo base, la independencia del modelo base y la reapertura del proyecto.
+- Verificación conjunta de los incrementos 31 a 33: 975 pruebas aprobadas, sin advertencias.
+
+## Incremento 32: parámetros del modelo
+
+- El panel permite vincular la cantidad de operarios, la velocidad de una cinta y el tiempo base
+  constante de una máquina. La tabla edita el mismo valor que el inspector, muestra unidades,
+  localiza el elemento y permite renombrar el parámetro manteniendo los valores de las variantes.
+- Los vínculos se guardan en v6; v8 añade grupo y descripción opcionales. Las pruebas comprueban
+  edición, validación en la fila, historial, efecto en la corrida y la ida y vuelta del archivo.
+- Verificación conjunta de los incrementos 31 a 33: 975 pruebas aprobadas, sin advertencias.
+
+## Incremento 31: edición rápida en plantas grandes
+
+La medición arma 20 líneas de seis elementos mediante `MainViewModel.AddNode`, el inspector y
+`ApplyCommand`, y `MainViewModel.Connect`. Comprueba 120 elementos, 100 conexiones y los tiempos
+de proceso aplicados. Con ventana, deja que WPF procese el siguiente ciclo de actualización tras
+agregar y aplicar propiedades, y tras conectar. El cronómetro excluye el arranque, la creación del
+proyecto vacío y las comprobaciones finales.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Measure-PlantEditing.ps1 -Vista 2D
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Measure-PlantEditing.ps1 -Vista 3D
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Measure-PlantEditing.ps1 -Vista SinVentana
+```
+
+**Causa medida.** En una corrida de perfil 2D de 5,09 s, 3,36 s transcurrieron al dejar actualizar WPF.
+Al desconectar solo el enlace de «En la planta» el total bajó a 3,15 s, al desconectar el inspector a
+3,94 s, y al desconectar el proyecto del plano 2D a 4,58 s. Cada edición volvía a entregar a WPF una
+lista completa, incluso cuando las filas eran idénticas. El inspector notificaba vaciados y valores
+provisionales al cargar las distribuciones. En 3D, desconectar el proyecto de la vista bajó una corrida
+de 7,74 s a 4,61 s. `PlantView3D` rearmaba las mallas fijas de forma síncrona aunque la geometría siguiera
+igual. En la primera corrida sin ventana los comandos tardaron 0,068 s. La ruta de edición conserva
+las validaciones existentes y la validación completa de la red no se ejecuta con cada cambio.
+`-Perfil lista`, `-Perfil inspector`, `-Perfil plano` y `-Perfil escena` permiten repetir las pruebas
+de aislamiento. Los tiempos de esas pruebas se solapan y no son sumables.
+
+**Cambios.** La lista conserva su colección observable y las filas existentes. Una edición de
+propiedades o rutas no vuelve a cargar la lista. Los campos de distribución reciben directamente
+el valor definitivo. La vista 3D agrupa cambios hasta el siguiente render de WPF y conserva la malla
+fija cuando los objetos de la escena son iguales. Un movimiento o un tramo de pasillo nuevo sí cambia
+la malla. Se conservan la selección, el historial y las comprobaciones al editar.
+
+**Resultados en Release**, Windows con AMD Ryzen 5 5500U y .NET 10. Tres procesos por vista y versión.
+
+| Vista | Mediana antes | Mediana después | Rango después |
+| --- | ---: | ---: | ---: |
+| 2D con ventana | 5,56 s | 3,28 s | 3,27–3,66 s |
+| 3D con ventana | 8,40 s | 4,65 s | 4,08–6,79 s |
+| Sin ventana | 0,064 s | 0,056 s | 0,053–0,081 s |
+
+En este equipo no se reprodujeron los 177 s informados inicialmente. Los tres armados en 2D quedaron
+por debajo de 5 s. En 3D, dos de los tres cumplieron ese objetivo. Otra pasada para comprobar la
+selección de la lista WPF tardó 4,08 s en 2D y 5,58 s en 3D. El perfil 3D llama a `Connect` por código,
+ya que el botón «Conectar» está deshabilitado en esa vista.
+
 ## Incremento 30: vista 3D
 
 - Especificación: docs/superpowers/specs/2026-12-04-plant-3d-view-design.md; plan:

@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Simulador.Application;
 using Simulador.Application.Analysis;
 using Simulador.Application.Execution;
 using Simulador.Desktop.Commands;
@@ -70,6 +71,26 @@ internal sealed class ScenariosViewModel : ObservableObject
         if (_scenarios.Any(scenario => string.Equals(scenario.Name, name, StringComparison.CurrentCultureIgnoreCase)))
             return $"Ya hay un escenario «{name}»: elige otro nombre.";
         _scenarios.Add(new Scenario(name, experiment));
+        NewName = DefaultName();
+        Refresh();
+        return null;
+    }
+
+    internal string? RecordVariant(string name, ExperimentResult experiment)
+    {
+        var index = _scenarios.FindIndex(item => string.Equals(item.ModelVariantName, name, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0) _scenarios[index] = _scenarios[index] with { Experiment = experiment };
+        else
+        {
+            if (_scenarios.Count >= Limit) return "La comparación está llena. Quita un resultado para guardar otro.";
+            var displayName = name;
+            var suffix = 1;
+            while (_scenarios.Any(item => string.Equals(item.Name, displayName, StringComparison.CurrentCultureIgnoreCase)))
+                displayName = suffix++ == 1 ? $"{name} · variante" : $"{name} · variante {suffix - 1}";
+            index = _scenarios.Count;
+            _scenarios.Add(new Scenario(displayName, experiment) { ModelVariantName = name });
+        }
+        if (name == ModelScenario.BaseName) _baseIndex = index;
         NewName = DefaultName();
         Refresh();
         return null;

@@ -734,6 +734,11 @@ public partial class MainWindow : Window
         Surface.PointerMoved += _viewModel.ShowPointer;
         View3D.SelectionRequest = _viewModel.SelectNode;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
+        _viewModel.ParameterFocusRequested += id => Dispatcher.BeginInvoke(() =>
+        {
+            if (_viewModel.Is3D) View3D.FocusElement(id);
+            else Surface.FocusElement(id);
+        }, DispatcherPriority.Loaded);
         Loaded += (_, _) => Surface.FitToContent();
     }
     private void ShowAnalysis(object sender, RoutedEventArgs e) => _viewModel.Mode = EditorMode.Analyze;

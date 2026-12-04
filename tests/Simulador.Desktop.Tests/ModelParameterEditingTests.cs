@@ -1,0 +1,89 @@
+using Simulador.Desktop.Services;
+using Simulador.Desktop.ViewModels;
+using Simulador.Model;
+using Xunit;
+
+namespace Simulador.Desktop.Tests;
+
+public sealed class ModelParameterEditingTests
+{
+    [Fact]
+    public void ParameterEditorAppliesDecimalValuesAndFollowsInspectorAndHistory()
+    {
+        var main = new MainViewModel(new Dialogs(), TestServices.Projects());
+        main.SelectNode("maquina");
+        var parameters = main.ModelParameters;
+        parameters.Name = "Ciclo";
+        parameters.Target = Assert.Single(parameters.AvailableTargets);
+        parameters.ExposeCommand.Execute(null);
+        Assert.Equal("Ciclo", parameters.Selected?.Name);
+
+        parameters.Selected!.DraftValue = "6,5";
+        parameters.Selected.ApplyCommand.Execute(null);
+        Assert.Equal(6.5, main.Project.GetParameterValue("Ciclo"));
+        Assert.Equal("6.5", main.Inspector.ProcessingTime);
+
+        main.Inspector.ProcessingTime = "10";
+        main.ApplyCommand.Execute(null);
+        Assert.Equal("10", parameters.Selected!.DraftValue);
+
+        main.UndoCommand.Execute(null);
+        Assert.Equal("6.5", parameters.Selected!.DraftValue);
+        Assert.False(main.IsError);
+
+        parameters.RemoveCommand.Execute(null);
+        Assert.Empty(parameters.Items);
+        Assert.Equal(new ConstantDistribution(6.5),
+            Assert.IsType<ProcessorNodeDefinition>(main.Project.Network.Nodes[2]).Processor.ProcessingTime);
+    }
+
+    [Fact]
+    public void TableShowsUnitsKeepsInvalidEditsLocalAndLocatesTheBoundElement()
+    {
+        var main = new MainViewModel(new Dialogs(), TestServices.Projects());
+        var parameters = main.ModelParameters;
+        parameters.Name = "Ciclo";
+        Assert.Contains("4", parameters.TargetPreview);
+        parameters.ExposeCommand.Execute(null);
+        var row = Assert.Single(parameters.Items);
+        Assert.Equal("s/pieza", row.Unit);
+
+        row.DraftValue = "-1";
+        row.ApplyCommand.Execute(null);
+        Assert.NotEmpty(row.Error);
+        Assert.Equal(4, main.Project.GetParameterValue("Ciclo"));
+
+        string? located = null;
+        main.ParameterFocusRequested += nodeId => located = nodeId;
+        row.LocateCommand.Execute(null);
+        Assert.Equal("maquina", located);
+        Assert.Equal("maquina", main.SelectedNodeId);
+    }
+
+    [Fact]
+    public void TableDetailsRetainVariantValuesAndWarnBeforeRemovingTheBinding()
+    {
+        var main = new MainViewModel(new Dialogs(), TestServices.Projects());
+        var parameters = main.ModelParameters;
+        parameters.Name = "Ciclo";
+        parameters.ExposeCommand.Execute(null);
+        main.ModelVariants.Name = "Lenta";
+        Assert.Single(main.ModelVariants.Rows).Value = "16";
+        main.ModelVariants.SaveCommand.Execute(null);
+        Assert.Contains("Lenta", parameters.RemovalImpact);
+
+        parameters.EditName = "Ciclo de empaque";
+        parameters.EditGroup = "Empaque";
+        parameters.SaveDetailsCommand.Execute(null);
+        Assert.Equal("Ciclo de empaque", parameters.Selected?.Name);
+        Assert.Equal("Empaque", parameters.Selected?.Group);
+        Assert.Equal(16, main.Project.Variants[0].Values["Ciclo de empaque"]);
+    }
+
+    private sealed class Dialogs : IWindowDialogs
+    {
+        public string? Open() => null;
+        public string? Save(string? currentPath) => null;
+        public SaveChoice Unsaved() => SaveChoice.Discard;
+    }
+}

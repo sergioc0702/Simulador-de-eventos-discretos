@@ -41,6 +41,25 @@ public sealed class DistributionEditorTests
         Assert.False(editor.ShowSecond);
     }
 
+    [Fact]
+    public void ApplyingPropertiesDoesNotReloadUnchangedDistributionFields()
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        Assert.True(vm.SelectNode("maquina"));
+        vm.Inspector.ProcessingTime = "12";
+        var changes = new List<string?>();
+        foreach (var editor in new[] { vm.Inspector.Service, vm.Inspector.Arrival, vm.Inspector.Failures,
+                     vm.Inspector.Repair, vm.Inspector.SetupTime, vm.Inspector.MinimumStay })
+            editor.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
+
+        vm.ApplyCommand.Execute(null);
+
+        Assert.False(vm.IsError, vm.Status);
+        Assert.False(vm.Inspector.IsDirty);
+        Assert.Equal(new ConstantDistribution(12), vm.Inspector.Service.Build("Tiempo"));
+        Assert.Empty(changes);
+    }
+
     [Theory]
     [InlineData(DistributionType.Uniform, "5", "1", "", "", "mínimo no puede ser mayor")]
     [InlineData(DistributionType.Exponential, "0", "", "", "", "mayor que cero")]

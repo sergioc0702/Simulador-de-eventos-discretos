@@ -81,21 +81,19 @@ public sealed class DistributionEditorViewModel : ObservableObject
         _loading = true;
         try
         {
-            First = Second = Third = Points = "";
-            switch (distribution)
+            var (type, first, second, third, points) = distribution switch
             {
-                case ConstantDistribution c: Select(DistributionType.Constant); First = Format(c.Value); break;
-                case UniformDistribution u: Select(DistributionType.Uniform); First = Format(u.Minimum); Second = Format(u.Maximum); break;
-                case ExponentialDistribution e: Select(DistributionType.Exponential); First = Format(e.Mean); break;
-                case TriangularDistribution t:
-                    Select(DistributionType.Triangular); First = Format(t.Minimum); Second = Format(t.Mode); Third = Format(t.Maximum); break;
-                case NormalDistribution n: Select(DistributionType.Normal); First = Format(n.Mean); Second = Format(n.StandardDeviation); break;
-                case EmpiricalDistribution x:
-                    Select(DistributionType.Empirical);
-                    Points = string.Join("; ", x.Points.Select(point => $"{Format(point.Value)}:{Format(point.Weight)}"));
-                    break;
-                default: throw new ArgumentException("Distribución no compatible con el editor.");
-            }
+                ConstantDistribution c => (DistributionType.Constant, Format(c.Value), "", "", ""),
+                UniformDistribution u => (DistributionType.Uniform, Format(u.Minimum), Format(u.Maximum), "", ""),
+                ExponentialDistribution e => (DistributionType.Exponential, Format(e.Mean), "", "", ""),
+                TriangularDistribution t => (DistributionType.Triangular, Format(t.Minimum), Format(t.Mode), Format(t.Maximum), ""),
+                NormalDistribution n => (DistributionType.Normal, Format(n.Mean), Format(n.StandardDeviation), "", ""),
+                EmpiricalDistribution x => (DistributionType.Empirical, "", "", "",
+                    string.Join("; ", x.Points.Select(point => $"{Format(point.Value)}:{Format(point.Weight)}"))),
+                _ => throw new ArgumentException("Distribución no compatible con el editor.")
+            };
+            Select(type);
+            (First, Second, Third, Points) = (first, second, third, points);
         }
         finally { _loading = false; }
     }

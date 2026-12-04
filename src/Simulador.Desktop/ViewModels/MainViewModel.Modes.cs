@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using Simulador.Application;
 using Simulador.Application.Editing;
+using Simulador.Model;
 
 namespace Simulador.Desktop.ViewModels;
 
@@ -99,15 +101,54 @@ internal sealed partial class MainViewModel
         RefreshPosition();
     }
 
+    private readonly ObservableCollection<PlantItem> _plantItems = [];
+    private bool _updatingPlantItems;
+
     /// <summary>Every element on the plant, in model order, to select by name.</summary>
-    public IReadOnlyList<PlantItem> PlantItems => Project.Network.Nodes
-        .Select(node => new PlantItem(node.Id, NodeKinds.Of(node), NodeKinds.Name(NodeKinds.Of(node)))).ToArray();
+    public IReadOnlyList<PlantItem> PlantItems { get; }
+
+    private void RefreshPlantItems()
+    {
+        var nodes = Project.Network.Nodes;
+        var first = 0;
+        while (first < nodes.Count && first < _plantItems.Count && Matches(_plantItems[first], nodes[first])) first++;
+        if (first == nodes.Count && first == _plantItems.Count) return;
+
+        _updatingPlantItems = true;
+        try
+        {
+            // WPF keeps its rows for property and connection edits. A structural edit updates only affected rows.
+            if (first < _plantItems.Count)
+            {
+                var remaining = nodes.Skip(first).ToDictionary(node => node.Id, StringComparer.Ordinal);
+                for (var i = _plantItems.Count - 1; i >= first; i--)
+                    if (!remaining.TryGetValue(_plantItems[i].Id, out var node) || !Matches(_plantItems[i], node))
+                        _plantItems.RemoveAt(i);
+            }
+            for (var i = first; i < nodes.Count; i++)
+            {
+                var node = nodes[i];
+                if (i < _plantItems.Count && Matches(_plantItems[i], node)) continue;
+                var previous = i + 1;
+                while (previous < _plantItems.Count && !Matches(_plantItems[previous], node)) previous++;
+                if (previous < _plantItems.Count) _plantItems.Move(previous, i);
+                else
+                {
+                    var kind = NodeKinds.Of(node);
+                    _plantItems.Insert(i, new PlantItem(node.Id, kind, NodeKinds.Name(kind)));
+                }
+            }
+        }
+        finally { _updatingPlantItems = false; }
+
+        static bool Matches(PlantItem row, FlowNodeDefinition node) => row.Id == node.Id && row.Kind == NodeKinds.Of(node);
+    }
 
     /// <summary>The list's selection follows the plant's primary selection; choosing a row selects that element.</summary>
     public string? ListSelection
     {
         get => _selectedId;
-        set { if (value != _selectedId && !SelectNode(value)) Raise(nameof(ListSelection)); }
+        set { if (!_updatingPlantItems && value != _selectedId && !SelectNode(value)) Raise(nameof(ListSelection)); }
     }
 
     /// <summary>Under the project name: whether there is something to save, and how big the plant is.</summary>
@@ -123,4 +164,4 @@ internal sealed partial class MainViewModel
 }
 
 /// <summary>One row of the «En la planta» list.</summary>
-public sealed record PlantItem(string Id, Simulador.Model.FlowNodeKind Kind, string Role);
+public sealed record PlantItem(string Id, FlowNodeKind Kind, string Role);

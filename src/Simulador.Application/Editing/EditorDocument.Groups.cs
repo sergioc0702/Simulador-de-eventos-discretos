@@ -107,7 +107,11 @@ public sealed partial class EditorDocument
                 updated = machine with { Processor = machine.Processor with { Operators = null } };
             if (!ReferenceEquals(updated, node)) incoming.Add(new(node, updated));
         }
-        Current = _history.Execute(Current, new NodeChange(edits.ToArray(), incoming.ToArray()));
+        var change = new NodeChange(edits.ToArray(), incoming.ToArray());
+        var parameters = Current.Parameters;
+        Current = _history.Execute(Current, parameters.Any(item => ids.Contains(item.NodeId))
+            ? WithoutParameters(parameters.Where(item => !ids.Contains(item.NodeId)).ToArray(), change)
+            : change);
     }
 
     private HashSet<string> ExistingIds(IEnumerable<string> nodeIds)

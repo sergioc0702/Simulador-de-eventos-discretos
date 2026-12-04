@@ -207,6 +207,16 @@ public sealed partial class GraphSurface : FrameworkElement
         InvalidateVisual();
     }
 
+    internal void FocusElement(string id)
+    {
+        if (!positions.TryGetValue(id, out var position) || ActualWidth <= RulerSize || ActualHeight <= RulerSize) return;
+        zoom = Math.Max(zoom, 0.75);
+        pan = new Vector((ActualWidth + RulerSize) / 2 - position.X * Scale,
+            (ActualHeight + RulerSize) / 2 - position.Y * Scale);
+        ZoomChanged?.Invoke(zoom);
+        InvalidateVisual();
+    }
+
     private Point World(Point p) => new((p.X - pan.X) / Scale, (p.Y - pan.Y) / Scale);
     private Point Screen(double x, double y) => new(x * Scale + pan.X, y * Scale + pan.Y);
     private Rect Screen(Rect world) => new(Screen(world.X, world.Y), Screen(world.Right, world.Bottom));

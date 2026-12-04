@@ -37,6 +37,8 @@ de estado en las máquinas y piezas en colas, cintas, almacenes, bloques y carro
 modelos OBJ opcionales escalados a la huella, con respaldo a formas simples.
 Interfaz por modos (Construir · Ejecutar · Analizar) y planta dibujada a escala en metros, con reglas,
 cotas y ajuste a la cuadrícula. La vista muestra el estado final, con ejecución independiente del hilo gráfico.
+Parámetros del modelo (operarios de un grupo, velocidad de cinta, tiempo base de máquina) y variantes
+con valores alternativos, ejecutadas una a una y registradas en Escenarios.
 
 ## Próximas entregas
 
@@ -67,8 +69,8 @@ cotas y ajuste a la cuadrícula. La vista muestra el estado final, con ejecució
    aparte con fichas que no son piezas, señales entre bloques, esperar a una hora, tomar operarios o
    vehículos como recurso, prioridades entre bloques Tomar y emparejar por varios atributos.
 9. Análisis/experimentos: calentamiento, réplicas, intervalos de confianza, series acotadas,
-   exportación CSV y comparación de escenarios ya disponibles. Pendiente: experimentador con
-   parámetros, optimización, series por tipo y exportación a .xlsx.
+   exportación CSV y comparación de escenarios ya disponibles. Pendiente: experimentos en lote,
+   barridos de parámetros, optimización, series por tipo y exportación a .xlsx.
 10. Vista 3D: la misma planta en 3D para mirar y seleccionar, con estados, piezas, carros y operarios,
     ya disponible (modelos OBJ opcionales). Pendiente: editar en 3D, modelos propios por elemento,
     glTF, sombras, texto en 3D, recorrido en primera persona, grabar video, animación interpolada entre

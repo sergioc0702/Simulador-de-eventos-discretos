@@ -105,6 +105,38 @@ series ofrecen el contenido de Esperar, Tomar y Sincronizar y la utilización de
 máquina de 6 s, parada a los 150 s) y `--capture-logic-build` (la misma en Construir, con el grupo
 «Lógica» abierto y «tomar_1» en el inspector).
 
+## Parámetros del modelo
+
+En **Construir → Parámetros**, la tabla muestra el nombre, el valor base, la unidad y el elemento
+vinculado. Para agregar un parámetro, elige una propiedad y revisa su valor actual, escribe un nombre
+y pulsa **Agregar parámetro**. Puedes vincular la cantidad de operarios de un grupo, la velocidad
+de una cinta o el tiempo base de una máquina cuando es constante.
+
+Edita el valor base en su fila y pulsa **Aplicar** o Enter. Los valores inválidos muestran un mensaje
+en la misma fila. El valor se comparte con el inspector. Pulsa el nombre del elemento en **Vinculado a**
+para seleccionarlo y centrar la planta 2D o 3D en él. Selecciona una fila y abre **Nombre, grupo y
+descripción** para editar esos detalles. Si renombras el parámetro, las variantes conservan sus valores.
+
+Cada nombre y cada propiedad vinculada son únicos. Los tiempos específicos por producto siguen
+teniendo prioridad sobre el tiempo base. Para cambiar la distribución del tiempo base, quita primero
+su parámetro. Quitar un parámetro conserva el valor de la propiedad y elimina sus valores alternativos.
+El panel indica qué variantes se verían afectadas. Si eliminas el elemento, también se quita su
+parámetro. Puedes deshacer estas operaciones.
+
+## Variantes del modelo
+
+En **Construir → Variantes**, escribe un nombre y cambia las celdas de la columna **Variante**.
+La columna **Base** muestra los valores actuales de los parámetros. Deja una celda en blanco para
+heredar el valor base, aunque este cambie más adelante. Pulsa **Guardar variante** para incorporarla
+al proyecto. Puedes seleccionar otra variante para editarla, usar **Nueva** para crear otra y
+deshacer la creación, la edición o la eliminación desde el historial.
+
+**Ejecutar modelo base** y **Ejecutar variante** calculan una alternativa por vez. La variante se
+ejecuta en una copia del modelo, con el horizonte y las semillas del proyecto. La aplicación abre
+**Analizar** y registra el resultado en **Escenarios**. Repetir una variante con el mismo nombre
+actualiza su resultado en la comparación. Al guardar el proyecto se conservan las variantes y sus
+valores. Los resultados de comparación se conservan durante la sesión.
+
 ## Modos
 
 La barra superior cambia entre tres pantallas. **Construir**: lista de elementos y lista «En la

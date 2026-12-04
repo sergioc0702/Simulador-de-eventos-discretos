@@ -421,6 +421,8 @@ public sealed partial class InspectorViewModel : ObservableObject
         try
         {
             _node = node;
+            var processing = (node as ProcessorNodeDefinition)?.Processor;
+            var minimumStay = (node as StorageNodeDefinition)?.Storage.MinimumStay;
             FirstArrival = "0"; Count = "1"; Priority = "0"; Capacity = "1"; Unlimited = true; EntityTypes = "";
             ArrivalModeChoice = ArrivalModeOptions[0];
             HasArrivalSchedule = false; ArrivalCycle = "24"; ArrivalPeriods = DefaultArrivalPeriods;
@@ -429,13 +431,13 @@ public sealed partial class InspectorViewModel : ObservableObject
             Attributes.Clear(); NewAttributeName = "peso"; AttributeError = "";
             HasTimeAttribute = false; TimeAttribute = KnownAttributes.FirstOrDefault() ?? "";
             HasBreakdowns = false;
-            Failures.Load(new ExponentialDistribution(600));
-            Repair.Load(new ExponentialDistribution(60));
+            Failures.Load(processing?.Breakdowns?.TimeBetweenFailures ?? new ExponentialDistribution(600));
+            Repair.Load(processing?.Breakdowns?.RepairTime ?? new ExponentialDistribution(60));
             HasSetup = false;
             MachineCapacity = "1";
             HasShifts = false; ShiftCycle = "24"; ShiftPeriods = DefaultShiftPeriods; ShiftEndChoice = ShiftEndOptions[0];
             SetupModeChoice = SetupModeOptions[0];
-            SetupTime.Load(new ConstantDistribution(1));
+            SetupTime.Load(processing?.Setup?.Time ?? new ConstantDistribution(1));
             HasBatch = false; BatchSize = "4"; BatchMaxWait = "";
             HasAssembly = false; AssemblyRecipe = "1:1; 2:4"; AssemblyOutput = "3";
             HasSplit = false; SplitCount = "2"; SplitOutput = "";
@@ -467,26 +469,20 @@ public sealed partial class InspectorViewModel : ObservableObject
                 BeltSpeed = Format(conveyor.Conveyor.Speed);
                 BeltSpacing = Format(conveyor.Conveyor.Spacing);
             }
-            StorageBays = "4"; StorageLevels = "3"; HasMinimumStay = false;
-            MinimumStay.Load(new ConstantDistribution(60));
+            StorageBays = "4"; StorageLevels = "3"; HasMinimumStay = minimumStay is not null;
+            MinimumStay.Load(minimumStay ?? new ConstantDistribution(60));
             if (node is StorageNodeDefinition storage)
             {
                 StorageBays = storage.Storage.Bays.ToString(CultureInfo.InvariantCulture);
                 StorageLevels = storage.Storage.Levels.ToString(CultureInfo.InvariantCulture);
-                if (storage.Storage.MinimumStay is { } stay)
-                {
-                    HasMinimumStay = true;
-                    MinimumStay.Load(stay);
-                }
             }
-            Arrival.Load(new ConstantDistribution(1));
-            Service.Load(new ConstantDistribution(1));
+            Arrival.Load((node as SourceNodeDefinition)?.Source.ArrivalInterval ?? new ConstantDistribution(1));
+            Service.Load(processing?.ProcessingTime ?? new ConstantDistribution(1));
             RoutingChoice = RoutingOptions.Single(x => x.Value == (node?.Routing.Rule ?? RoutingRule.Fixed));
             DisciplineChoice = DisciplineOptions[0];
             if (node is SourceNodeDefinition source)
             {
                 FirstArrival = Format(source.Source.FirstArrivalTime);
-                Arrival.Load(source.Source.ArrivalInterval);
                 Count = source.Source.Count.ToString(CultureInfo.InvariantCulture);
                 Priority = source.Source.Priority.ToString(CultureInfo.InvariantCulture);
                 EntityTypes = source.Source.Types is { } types
@@ -515,7 +511,6 @@ public sealed partial class InspectorViewModel : ObservableObject
             }
             if (node is ProcessorNodeDefinition processor)
             {
-                Service.Load(processor.Processor.ProcessingTime);
                 MachineCapacity = processor.Processor.Capacity.ToString(CultureInfo.InvariantCulture);
                 if (processor.Processor.Shifts is { } shifts)
                 {
@@ -530,17 +525,11 @@ public sealed partial class InspectorViewModel : ObservableObject
                     HasTimeAttribute = true;
                     TimeAttribute = timed;
                 }
-                if (processor.Processor.Breakdowns is { } breakdowns)
-                {
-                    HasBreakdowns = true;
-                    Failures.Load(breakdowns.TimeBetweenFailures);
-                    Repair.Load(breakdowns.RepairTime);
-                }
+                HasBreakdowns = processing?.Breakdowns is not null;
                 if (processor.Processor.Setup is { } setup)
                 {
                     HasSetup = true;
                     SetupModeChoice = SetupModeOptions.Single(option => option.Value == setup.Mode);
-                    SetupTime.Load(setup.Time);
                 }
                 if (processor.Processor.Batch is { } batch)
                 {

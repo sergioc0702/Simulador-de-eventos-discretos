@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Windows.Input;
@@ -25,6 +26,8 @@ internal sealed partial class MainViewModel : ObservableObject
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         _projects = projects ?? throw new ArgumentNullException(nameof(projects));
         _editor = new EditorDocument(ReferenceProject());
+        PlantItems = new ReadOnlyObservableCollection<PlantItem>(_plantItems);
+        RefreshPlantItems();
         Inspector.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName != nameof(Inspector.IsDirty)) return;
@@ -226,12 +229,17 @@ internal sealed partial class MainViewModel : ObservableObject
         _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
         // Scenarios compare variants of one plant: another project starts without them.
         Scenarios.Clear();
+        _modelVariants?.Refresh(reset: true);
         DocumentChanged();
+        _modelParameters?.ResetDraft();
         FitRequested?.Invoke();
     }
     private void DocumentChanged()
     {
-        Raise(nameof(Project)); Raise(nameof(ElementsText)); Raise(nameof(PlantItems)); RefreshTitle(); DiscardRun(); RefreshPosition();
+        RefreshPlantItems();
+        _modelParameters?.Refresh();
+        _modelVariants?.Refresh();
+        Raise(nameof(Project)); Raise(nameof(ElementsText)); RefreshTitle(); DiscardRun(); RefreshPosition();
     }
     private void ResetProjectFields()
     {

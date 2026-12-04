@@ -84,6 +84,17 @@ public sealed class PlantView3D : Grid
     /// <summary>The whole plant from the front and above, a little from the left, as close as it fits.</summary>
     public void FitToContent() => FitTo(Project is null ? new SceneBounds(0, 0, 20, 12) : PlantScene.Bounds(Project));
 
+    internal void FocusElement(string id)
+    {
+        if (Project is not { } project || PlantScene.Volume(project, id) is not { } volume) return;
+        _target = new Point3D(volume.X, volume.Z + volume.Height / 2, volume.Y);
+        var extent = Math.Max(volume.Width, Math.Max(volume.Depth, volume.Height));
+        var aspect = ActualHeight > 0 ? Math.Max(0.3, Math.Min(1, ActualWidth / ActualHeight)) : 1;
+        _distance = Math.Clamp(_distance, Math.Min(5000, 1.5 * extent / aspect), Math.Min(5000, Math.Max(14, 3 * extent / aspect)));
+        _fitted = true;
+        UpdateCamera();
+    }
+
     /// <summary>A part of the plan (metres) seen from the front and above, as close as it fits.</summary>
     public void FitTo(SceneBounds bounds)
     {
@@ -114,6 +125,7 @@ public sealed class PlantView3D : Grid
     /// <summary>Builds everything now instead of at the next refresh; used by captures and measurements.</summary>
     public void RebuildNow()
     {
+        _builder.ClearFixtures();
         RebuildFixtures();
         RebuildContents();
         UpdateSelection();
@@ -123,7 +135,8 @@ public sealed class PlantView3D : Grid
     {
         var view = (PlantView3D)d;
         view._fixturesDirty = true;
-        if (view.IsVisible) view.Refresh();
+        // An add and its property edit can publish two projects before WPF draws the next frame.
+        view.ScheduleContents();
     }
 
     private static void StateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PlantView3D)d).ScheduleContents();
@@ -145,10 +158,20 @@ public sealed class PlantView3D : Grid
     private void RebuildFixtures()
     {
         _fixturesDirty = false;
-        if (Project is not { } project) { _fixtures.Content = null; _fixtureModel = null; return; }
+        if (Project is not { } project)
+        {
+            _builder.ClearFixtures();
+            _fixtures.Content = null;
+            _fixtureModel = null;
+            return;
+        }
         var clock = Stopwatch.StartNew();
-        _fixtureModel = _builder.Fixtures(project);
-        _fixtures.Content = _fixtureModel.Model;
+        var model = _builder.Fixtures(project);
+        if (!ReferenceEquals(model, _fixtureModel))
+        {
+            _fixtureModel = model;
+            _fixtures.Content = model.Model;
+        }
         _partBrushes = PartColors.From(project.Network.Types);
         var bounds = PlantScene.Bounds(project);
         var area = new Rect(new Point(Math.Floor((bounds.MinX - 10) / 5) * 5, Math.Floor((bounds.MinY - 10) / 5) * 5),
@@ -165,14 +188,21 @@ public sealed class PlantView3D : Grid
     {
         if (_contentsPending || !IsVisible) return;
         _contentsPending = true;
-        Dispatcher.BeginInvoke(RebuildContents, DispatcherPriority.Render);
+        Dispatcher.BeginInvoke(() => { if (_contentsPending) RebuildContents(); }, DispatcherPriority.Render);
     }
 
     private void RebuildContents()
     {
         _contentsPending = false;
-        if (Project is not { } project) { _contents.Content = null; _contentModel = null; return; }
-        if (_fixturesDirty) RebuildFixtures();
+        var fixturesChanged = _fixturesDirty;
+        if (fixturesChanged) RebuildFixtures();
+        if (Project is not { } project)
+        {
+            _contents.Content = null;
+            _contentModel = null;
+            UpdateSelection();
+            return;
+        }
         var time = Snapshot?.Time ?? double.NaN;
         // A new run (or none): vehicles and operators start facing along x again.
         if (!(time >= _lastTime)) _headings.Clear();
@@ -182,7 +212,8 @@ public sealed class PlantView3D : Grid
         _contentModel = _builder.Contents(things, _partBrushes);
         _contents.Content = _contentModel.Model;
         LastBuild = (LastBuild.Fixtures, clock.Elapsed, things.Count);
-        UpdateCard();
+        if (fixturesChanged) UpdateSelection();
+        else UpdateCard();
     }
 
     private void UpdateSelection()

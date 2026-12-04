@@ -120,6 +120,14 @@ public sealed partial class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
+        foreach (var parameter in Current.Parameters)
+        {
+            if (parameter.NodeId != replacement.Id) continue;
+            _ = parameter.Read(replacement);
+            foreach (var variant in Current.Variants)
+                if (variant.Values.TryGetValue(parameter.Name, out var value))
+                    parameter.ValidateValue(replacement, value);
+        }
         Current = _history.Execute(Current, new NodeChange([new(original, replacement, Current.Network.Nodes.IndexOf(original))]));
     }
 

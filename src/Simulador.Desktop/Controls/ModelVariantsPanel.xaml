@@ -1,0 +1,64 @@
+<UserControl x:Class="Simulador.Desktop.Controls.ModelVariantsPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ AutomationProperties.Name="Variantes del modelo">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+  <StackPanel>
+   <TextBlock Text="Variantes del modelo" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,6" />
+   <TextBlock Text="Compara distintos valores de los parámetros de la misma planta."
+              TextWrapping="Wrap" Margin="0,0,0,10" />
+   <Button Content="Ejecutar modelo base" Command="{Binding RunBaseCommand}" HorizontalAlignment="Left" />
+   <Separator Margin="0,12" />
+
+   <DockPanel Margin="0,0,0,6">
+    <Button DockPanel.Dock="Right" Content="Nueva" Command="{Binding NewCommand}" Margin="6,0,0,0" />
+    <TextBlock Text="Variantes guardadas" VerticalAlignment="Center" />
+   </DockPanel>
+   <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False"
+             IsReadOnly="True" IsEnabled="{Binding CanChooseVariant}" CanUserReorderColumns="False"
+             SelectionMode="Single" HeadersVisibility="Column" MinHeight="48" MaxHeight="120"
+             AutomationProperties.Name="Variantes guardadas">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*" />
+     <DataGridTextColumn Header="Cambios" Binding="{Binding Values.Count}" Width="Auto" />
+    </DataGrid.Columns>
+   </DataGrid>
+   <TextBlock Text="Nombre" Margin="0,10,0,4" />
+   <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre de la variante" />
+
+   <TextBlock Text="Deja vacía la columna Variante para usar el valor base."
+              TextWrapping="Wrap" Margin="0,10,0,6" />
+   <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" CanUserAddRows="False"
+             CanUserDeleteRows="False" CanUserReorderColumns="False" HeadersVisibility="Column"
+             SelectionUnit="Cell" GridLinesVisibility="Horizontal" MaxHeight="220"
+             AutomationProperties.Name="Valores base y valores de la variante">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Parámetro" Binding="{Binding Name}" IsReadOnly="True" Width="2*" />
+     <DataGridTextColumn Header="Base" Binding="{Binding BaseValue}" IsReadOnly="True" Width="*" />
+     <DataGridTextColumn Header="Variante" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+    </DataGrid.Columns>
+   </DataGrid>
+   <TextBlock Text="Agrega propiedades en Parámetros para probar otros valores."
+              TextWrapping="Wrap" Margin="0,6,0,0">
+    <TextBlock.Style>
+     <Style TargetType="TextBlock">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+        <Setter Property="Visibility" Value="Visible" />
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </TextBlock.Style>
+   </TextBlock>
+   <WrapPanel Margin="0,10,0,0">
+    <Button Content="Guardar variante" Command="{Binding SaveCommand}" Margin="0,0,6,6" />
+    <Button Content="Descartar cambios" Command="{Binding DiscardCommand}" Margin="0,0,0,6" />
+   </WrapPanel>
+   <WrapPanel>
+    <Button Content="Ejecutar variante" Command="{Binding RunCommand}" Margin="0,0,6,6" />
+    <Button Content="Eliminar variante" Command="{Binding RemoveCommand}" Margin="0,0,0,6" />
+   </WrapPanel>
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

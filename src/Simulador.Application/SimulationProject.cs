@@ -27,6 +27,31 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
 
 public sealed record SimulationProject(string Name, NetworkDefinition Network, RunSettings Run, ProjectLayout? Layout = null)
 {
+    private readonly IReadOnlyList<ModelParameter> _parameters = Array.Empty<ModelParameter>();
+    private readonly IReadOnlyList<ModelScenario> _variants = Array.Empty<ModelScenario>();
+
+    public IReadOnlyList<ModelParameter> Parameters
+    {
+        get => _parameters;
+        init => _parameters = Array.AsReadOnly(value.ToArray());
+    }
+
+    public IReadOnlyList<ModelScenario> Variants
+    {
+        get => _variants;
+        init => _variants = Array.AsReadOnly(value.ToArray());
+    }
+
+    public double GetParameterValue(string name)
+    {
+        var parameter = FindParameter(name);
+        return parameter.Read(Network.Nodes.First(node => node.Id == parameter.NodeId));
+    }
+
+    internal ModelParameter FindParameter(string name) => Parameters.FirstOrDefault(parameter =>
+        string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase))
+        ?? throw new ArgumentException($"No se encontró el parámetro «{name}».");
+
     public void Validate()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Name);
@@ -35,5 +60,36 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         Run.Validate();
         Network.Validate();
         Layout?.Validate(Network.Nodes.Select(node => node.Id));
+        ValidateParameters();
+        if (Variants.Count == 0) return;
+        var variantNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var variant in Variants)
+        {
+            ArgumentNullException.ThrowIfNull(variant);
+            if (!variantNames.Add(variant.Name))
+                throw new ArgumentException($"Ya existe una variante llamada «{variant.Name}».");
+            variant.ValidateValues(this);
+        }
+    }
+
+    private void ValidateParameters()
+    {
+        if (Parameters.Count == 0) return;
+
+        var nodes = Network.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var targets = new HashSet<(string, ModelParameterField)>();
+        foreach (var parameter in Parameters)
+        {
+            ArgumentNullException.ThrowIfNull(parameter);
+            parameter.ValidateName();
+            if (!names.Add(parameter.Name))
+                throw new ArgumentException($"Ya existe un parámetro llamado «{parameter.Name}».");
+            if (!targets.Add((parameter.NodeId, parameter.Field)))
+                throw new ArgumentException($"«{parameter.NodeId}» tiene más de un parámetro para la misma propiedad.");
+            if (parameter.NodeId is null || !nodes.TryGetValue(parameter.NodeId, out var node))
+                throw new ArgumentException($"No se encontró el elemento del parámetro «{parameter.Name}».");
+            _ = parameter.Read(node);
+        }
     }
 }

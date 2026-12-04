@@ -1,0 +1,35 @@
+using Simulador.Application.Editing;
+
+namespace Simulador.Desktop.ViewModels;
+
+internal sealed partial class MainViewModel
+{
+    private ModelParametersViewModel? _modelParameters;
+    public ModelParametersViewModel ModelParameters => _modelParameters ??= new(this);
+    internal event Action<string>? ParameterFocusRequested;
+
+    internal void FocusParameterElement(string id)
+    {
+        if (SelectNode(id)) ParameterFocusRequested?.Invoke(id);
+    }
+
+    internal bool EditProjectFromPanel(Action<EditorDocument> edit, string message)
+    {
+        if (IsBusy || !TryApplyInspector()) return false;
+        try
+        {
+            var before = Project;
+            var selectedBefore = before.Network.Nodes.FirstOrDefault(node => node.Id == SelectedNodeId);
+            edit(_editor);
+            if (!ReferenceEquals(before, Project))
+            {
+                DocumentChanged();
+                var selectedAfter = Project.Network.Nodes.FirstOrDefault(node => node.Id == SelectedNodeId);
+                if (!ReferenceEquals(selectedBefore, selectedAfter)) ReloadInspector();
+            }
+            Inform(message);
+            return true;
+        }
+        catch (ArgumentException error) { ShowError(error); return false; }
+    }
+}

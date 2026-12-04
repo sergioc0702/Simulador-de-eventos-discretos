@@ -12,8 +12,25 @@ internal sealed class ProjectDocument
     public required RunDocument Run { get; init; }
     /// <summary>Version 4: names, colours and priorities of entity types; omitted when there are none.</summary>
     public EntityTypeDocument[]? Types { get; init; }
+    public ModelParameterDocument[]? Parameters { get; init; }
+    public ModelVariantDocument[]? Variants { get; init; }
     public required NodeDocument[] Nodes { get; init; }
     public LayoutDocument[]? Layout { get; init; }
+}
+
+internal sealed class ModelVariantDocument
+{
+    public required string Name { get; init; }
+    public required Dictionary<string, double> Values { get; init; }
+}
+
+internal sealed class ModelParameterDocument
+{
+    public required string Name { get; init; }
+    public required string NodeId { get; init; }
+    public required Application.ModelParameterField Field { get; init; }
+    public string? Group { get; init; }
+    public string? Description { get; init; }
 }
 
 internal sealed class EntityTypeDocument

@@ -350,7 +350,17 @@
    </Border>
 
    <!-- Construir: properties of the selection and of the project. -->
-   <Border Grid.Column="2" Width="300" Background="White" BorderBrush="#D9E2E8" BorderThickness="1,0,0,0" IsEnabled="{Binding IsEditable}" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
+   <Border Grid.Column="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="1,0,0,0" IsEnabled="{Binding IsEditable}" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
+    <Border.Style>
+     <Style TargetType="Border">
+      <Setter Property="Width" Value="300" />
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsSelected, ElementName=ParametersTab}" Value="True">
+        <Setter Property="Width" Value="432" />
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
     <TabControl Margin="8,8,8,0" BorderThickness="0" Background="White">
      <TabItem Header="Elemento">
       <DockPanel>
@@ -684,6 +694,12 @@
         <TextBlock Text="Cada ejecución comienza desde cero. Con el mismo modelo y semilla se reproducen los resultados." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,18,0,0" />
        </StackPanel>
       </ScrollViewer>
+     </TabItem>
+     <TabItem x:Name="ParametersTab" Header="Parámetros">
+      <controls:ModelParametersPanel DataContext="{Binding ModelParameters}" />
+     </TabItem>
+     <TabItem Header="Variantes">
+      <controls:ModelVariantsPanel DataContext="{Binding ModelVariants}" />
      </TabItem>
     </TabControl>
    </Border>

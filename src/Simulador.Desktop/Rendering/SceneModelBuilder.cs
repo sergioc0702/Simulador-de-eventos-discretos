@@ -30,12 +30,17 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
     // Per modelled element: the height of the simple shape and how much higher the model's top is.
     private readonly Dictionary<string, (double Top, double Lift)> _lifts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _fleets = new(StringComparer.Ordinal);
+    private IReadOnlyList<SceneObject> _lastFixtures = [];
+    private SceneModel? _lastFixtureModel;
 
-    /// <summary>What the project alone decides. Call it again after each change to the project.</summary>
+    /// <summary>What the project alone decides. Reuses the meshes when the fixed geometry is identical.</summary>
     public SceneModel Fixtures(SimulationProject project)
     {
-        _lifts.Clear();
-        _fleets.Clear();
+        var fixtures = PlantScene.Fixtures(project);
+        // The fixed objects include node roles, ids, footprints, positions and aisles. They also
+        // describe the elements for which the catalogue supplies models and lifts.
+        if (_lastFixtureModel is { } previous && fixtures.SequenceEqual(_lastFixtures)) return previous;
+        ClearFixtures();
         var builder = new Builder();
         var positions = PlantGeometry.CompleteLayout(project).Positions;
         var modelled = new HashSet<string>(StringComparer.Ordinal);
@@ -65,10 +70,19 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
             _lifts[node.Id] = (height, top - height);
             modelled.Add(node.Id);
         }
-        foreach (var item in PlantScene.Fixtures(project))
+        foreach (var item in fixtures)
             if (item.NodeId is null || !modelled.Contains(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
                 builder.Add(item, null);
-        return builder.Build();
+        _lastFixtures = fixtures;
+        return _lastFixtureModel = builder.Build();
+    }
+
+    internal void ClearFixtures()
+    {
+        _lastFixtures = [];
+        _lastFixtureModel = null;
+        _lifts.Clear();
+        _fleets.Clear();
     }
 
     /// <summary>What the run changes: parts, lights, vehicles and operators. Uses the models of the last <see cref="Fixtures"/>.</summary>
