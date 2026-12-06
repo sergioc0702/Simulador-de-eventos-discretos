@@ -40,7 +40,8 @@ internal sealed class OperatorPoolState : NodeState
     private readonly bool[] _busyOperator;
     private readonly PlantPoint _home;
     private readonly Traveller[] _people; // empty unless they walk
-    private double _walkTime; // finished walks, operator-seconds
+    private double _walkTime;
+    private long _walkTrips; // finished walks, operator-seconds
     private int _busy;
 
     internal OperatorPoolState(NetworkRun run, OperatorPoolNodeDefinition definition, Func<string, PlantPoint> position)
@@ -187,6 +188,7 @@ internal sealed class OperatorPoolState : NodeState
     {
         var walker = _people[person];
         _walkTime += Math.Min(now, walker.ArriveAt) - walker.DepartAt;
+        if (now >= walker.ArriveAt) _walkTrips++;
         walker.Stop(now);
     }
 
@@ -227,6 +229,7 @@ internal sealed class OperatorPoolState : NodeState
             Utilization = snapshot.MeanContent / _size,
             WaitingRequests = _waiting.Count,
             WalkTime = walked,
+            Trips = _walkTrips,
             Distance = walked * (_speed ?? 0)
         };
     }

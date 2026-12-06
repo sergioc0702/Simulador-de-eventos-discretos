@@ -136,15 +136,15 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
   lista de elementos).
 - `IReadOnlyList<DistanceRow> Distances(NetworkSnapshot snapshot)`.
 
-- [ ] **Paso 1: pruebas que fallan** con cifras exactas: histograma de `[1, 2, 2, 3, 10]` (barras,
+- [x] **Paso 1: pruebas que fallan** con cifras exactas: histograma de `[1, 2, 2, 3, 10]` (barras,
   media 3,6, P50 2), percentiles de 1..100 (P90 = 90,1), salida por hora de terminadas conocidas,
   Sankey de una red en Y con cuentas conocidas, recorrido de una pieza que sigue en el sistema
   (`Left == null` en el último paso), Gantt que convierte cada `MachineActivity` en su
   `MachineStateKey`.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.**
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: datos de las gráficas de curso`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.**
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: datos de las gráficas de curso`.
 
 ### Tarea 4: costos
 
@@ -262,3 +262,6 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 - El flujo se cuenta al entregar la pieza al receptor, también con transportador. El recorrido
   registra la estancia en el vehículo, sin sumar un tramo artificial al flujo de conexiones.
   En las entradas, `ReceivedCount` cuenta creaciones y no corresponde a una conexión entrante.
+- Los operarios ya publicaban distancia, pero no viajes. Se cuenta cada caminata completada,
+  incluida la vuelta a la base. Para horizontes de más de 10 000 horas, la tabla omite las horas
+  vacías conservando cada intervalo de una hora con salidas y su posición en el eje.
