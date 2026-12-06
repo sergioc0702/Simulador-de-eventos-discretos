@@ -198,7 +198,7 @@ salida; devuelve `valor − 1`.
 **Interfaces:** `RoutingDocument.Expression` (`string?`), `NodeDocument.Pull` (`PullDocument?` con
 `Rule`, `Requirement`, `Value`), literales del diseño en `JsonProjectCodec`.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - Ida y vuelta (`[Theory]`) de cada regla nueva y de cada `PullRule`, con y sin requisito: el
     proyecto leído es igual al escrito y el archivo dice `"version": 12`.
   - `OlderVersionsRejectTheNewFields`: un archivo versión 11 con `firstAvailable`, con
@@ -206,10 +206,10 @@ salida; devuelve `valor − 1`.
     ruta JSON (`$.nodes[0].routing.rule`, `$.nodes[0].routing.expression`, `$.nodes[0].pull`).
   - `PlainProjectsStayAtVersion11`: el proyecto de `ProjectFixture` se sigue escribiendo con la 11.
   - `UnknownPullRuleIsRejected`: `"rule": "lifo"` en `pull` → error de formato.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar** con el mismo patrón que la versión 11 (`VersionOf`, `Reject…`).
-- [ ] **Paso 4:** las pruebas pasan; Verify en verde.
-- [ ] **Paso 5:** commit `feat: versión 12 del archivo con reglas de envío y jalar`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar** con el mismo patrón que la versión 11 (`VersionOf`, `Reject…`).
+- [x] **Paso 4:** las pruebas pasan; Verify en verde.
+- [x] **Paso 5:** commit `feat: versión 12 del archivo con reglas de envío y jalar`.
 
 ### Tarea 6: inspector
 
@@ -270,3 +270,5 @@ salida; devuelve `valor − 1`.
   colas tienen espacio.
 - La máquina ya especializaba `Accepts` por receta. Se conserva esa comprobación después del
   requisito de jalar. El estado de bloqueo ya conservaba su instante de inicio y se reutiliza.
+- `ProjectFixture.Create()` ya se escribía en v5. La prueba conserva esa versión y verifica v11
+  por separado con una distribución paramétrica. El escritor elige la versión mínima en ambos casos.

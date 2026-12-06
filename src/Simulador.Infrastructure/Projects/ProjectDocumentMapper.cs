@@ -15,7 +15,8 @@ internal static partial class ProjectDocumentMapper
     private const int ObservationVersion = 10;
     /// <summary>Parametric families, the exponential location and continuous empirical tables.</summary>
     private const int DistributionVersion = 11;
-    private const int CurrentVersion = DistributionVersion;
+    private const int RoutingVersion = 12;
+    private const int CurrentVersion = RoutingVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -73,6 +74,8 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node.Pull is not null || node.Routing.Expression is not null || IsNewRouting(node.Routing.Rule)))
+            return RoutingVersion;
         if (project.Network.Nodes.SelectMany(DistributionsOf).Any(NeedsDistributionVersion)) return DistributionVersion;
         if (project.Network.Globals.Count > 0 || project.Network.Milestones.Count > 0 || project.Measures.Count > 0
             || project.Parameters.Any(parameter => !IsClassicField(parameter.Field)))
@@ -89,6 +92,7 @@ internal static partial class ProjectDocumentMapper
         Labels = node.Labels.IsDefaultOrEmpty ? null
             : node.Labels.Select(label => new LabelDocument { Name = label.Name, Value = label.InitialValue }).ToArray(),
         Triggers = WriteTriggers(node.Triggers),
+        Pull = node.Pull is { } pull ? new PullDocument { Rule = pull.Rule, Requirement = pull.Requirement?.Text, Value = pull.Value?.Text } : null,
         Kind = node switch
         {
             SourceNodeDefinition => FlowNodeKind.Source,
@@ -209,6 +213,7 @@ internal static partial class ProjectDocumentMapper
         Routing = node is SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition ? null : new RoutingDocument
         {
             Rule = node.Routing.Rule,
+            Expression = node.Routing.Expression?.Text,
             Transporter = node.Routing.TransporterId,
             Routes = node.Routing.Routes.Select(route => new RouteDocument
             {
@@ -255,6 +260,7 @@ internal static partial class ProjectDocumentMapper
             cancellationToken.ThrowIfCancellationRequested();
             var node = document.Nodes[i];
             if (node is null) throw InvalidNode(i);
+            if (document.Version < RoutingVersion && node.Pull is not null) throw RequiresRouting($"$.nodes[{i}].pull");
             if (document.Version < 4) RejectTypeFields(node, i, document.Version);
             if (document.Version < 5) RejectLogicFields(node, i, document.Version);
             var routing = ReadRouting(node.Routing, i, document.Version);
@@ -335,6 +341,12 @@ internal static partial class ProjectDocumentMapper
             };
             if (node.Labels is not null || node.Triggers is not null)
                 nodes[i] = ReadCustomLogic(nodes[i], node, i, document.Version);
+            if (node.Pull is { } pull)
+                nodes[i] = nodes[i] with { Pull = new(pull.Rule)
+                {
+                    Requirement = pull.Requirement is { } requirement ? new(requirement) : null,
+                    Value = pull.Value is { } value ? new(value) : null
+                } };
         }
         ProjectLayout? layout = null;
         if (document.Layout is { } entries)
@@ -400,6 +412,11 @@ internal static partial class ProjectDocumentMapper
     private static RoutingDefinition? ReadRouting(RoutingDocument? routing, int nodeIndex, int version)
     {
         if (routing is null) return null;
+        if (version < RoutingVersion)
+        {
+            if (IsNewRouting(routing.Rule)) throw RequiresRouting($"$.nodes[{nodeIndex}].routing.rule");
+            if (routing.Expression is not null) throw RequiresRouting($"$.nodes[{nodeIndex}].routing.expression");
+        }
         var routes = new RouteDefinition[routing.Routes.Length];
         for (var i = 0; i < routes.Length; i++)
         {
@@ -420,8 +437,18 @@ internal static partial class ProjectDocumentMapper
                 ConditionExpression = route.ConditionText is { } text ? new ExpressionDefinition(text) : null
             };
         }
-        return new RoutingDefinition(routing.Rule, routes) { TransporterId = routing.Transporter };
+        return new RoutingDefinition(routing.Rule, routes)
+        {
+            TransporterId = routing.Transporter,
+            Expression = routing.Expression is { } expression ? new(expression) : null
+        };
     }
+
+    private static bool IsNewRouting(RoutingRule rule) =>
+        rule is RoutingRule.FirstAvailable or RoutingRule.RandomAvailable or RoutingRule.ByExpression;
+
+    private static ProjectFormatException RequiresRouting(string path) =>
+        new($"Las reglas de envío nuevas y jalar piezas requieren la versión {RoutingVersion}.", ProjectFormatError.InvalidProject, path);
 
     private static void RejectTypeFields(NodeDocument node, int index, int version)
     {

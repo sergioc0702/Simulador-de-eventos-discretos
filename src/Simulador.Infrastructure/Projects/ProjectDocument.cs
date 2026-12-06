@@ -123,6 +123,7 @@ internal sealed class NodeDocument
     public ReleaseDocument? Release { get; init; }
     public SynchronizeDocument? Synchronize { get; init; }
     public RoutingDocument? Routing { get; init; }
+    public PullDocument? Pull { get; init; }
     public LabelDocument[]? Labels { get; init; }
     public TriggerDocument? Triggers { get; init; }
 }
@@ -359,8 +360,16 @@ internal sealed class RoutingDocument
 {
     public required RoutingRule Rule { get; init; }
     public required RouteDocument[] Routes { get; init; }
+    public string? Expression { get; init; }
     /// <summary>Version 4: the transporter group that carries what the element sends.</summary>
     public string? Transporter { get; init; }
+}
+
+internal sealed class PullDocument
+{
+    public required PullRule Rule { get; init; }
+    public string? Requirement { get; init; }
+    public string? Value { get; init; }
 }
 
 internal sealed class RouteDocument
