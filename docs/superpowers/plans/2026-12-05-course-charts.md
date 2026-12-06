@@ -64,7 +64,7 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
   `double? SpansCutAt`, `double? PassagesCutAt`, `double? CompletionsCutAt`.
 - `NetworkRun.StartRecording(RecordingLimits? limits = null)`, `NetworkRun.Recording` (`RunRecording?`).
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - `RecordingMustStartBeforeTheFirstEvent`: después de `Step()` → `InvalidOperationException`.
   - `RecordingDoesNotChangeResults`: la línea de `ProductionLineFixture` con averías y turnos, semilla
     42, con y sin registro: snapshots iguales.
@@ -77,11 +77,11 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
     `tests/Simulador.Application.Tests` si necesita `MachineStates`.)
   - `SpansStopAtTheLimit`: con `MaxSpans = 10`, hay 10 tramos, `SpansCutAt` tiene el instante y la
     corrida termina bien.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.** `ProcessorState` calcula su actividad con la precedencia del diseño y
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.** `ProcessorState` calcula su actividad con la precedencia del diseño y
   avisa al registro solo si cambió (`Run.Recording?.…`). Sin registro: una comprobación de null.
-- [ ] **Paso 4:** pruebas en verde, Verify y `scripts/Compare-L1.ps1`.
-- [ ] **Paso 5:** commit `feat: registro de la corrida con actividad de máquinas`.
+- [x] **Paso 4:** pruebas en verde, Verify y `scripts/Compare-L1.ps1`.
+- [x] **Paso 5:** commit `feat: registro de la corrida con actividad de máquinas`.
 
 ### Tarea 2: pasos, terminadas y flujo
 
@@ -253,3 +253,9 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 ## Notas de ejecución
 
 *(Codex escribe aquí lo que no encaje con el código y la decisión que tomó.)*
+
+- Se compararon las rutas con la base de integración del 43. La baliza se obtiene con
+  `PlantScene.Contents` y las barras con `MachineStates.From`. Se usa la misma precedencia
+  aunque una máquina de varios puestos tenga varias actividades simultáneas.
+- El registro lee la hora actual del calendario para cerrar la vista del último tramo. Esto
+  incluye el avance hasta el horizonte, aunque allí no se ejecute un evento.

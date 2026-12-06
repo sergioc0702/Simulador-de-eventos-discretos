@@ -1,5 +1,6 @@
 using Simulador.Engine.Randomness;
 using Simulador.Model;
+using Simulador.Engine.Recording;
 using Simulador.Engine.Expressions;
 using Simulador.Model.Expressions;
 using Simulador.Engine.Statistics;
@@ -292,6 +293,7 @@ internal sealed class ProcessorState : NodeState
                 place.WaitingOperators = true;
                 _waitingStations++;
                 _operatorWait.Set(now, true);
+                RecordActivityIfEnabled();
                 return;
             }
             place.HoldingOperators = true;
@@ -332,6 +334,7 @@ internal sealed class ProcessorState : NodeState
         place.CompletionAt = Run.AfterSampledDelay(_setup!.Time, ref _setups);
         place.WorkDuration = place.CompletionAt - now;
         Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+        RecordActivityIfEnabled();
     }
 
     // An assembly works on its product type; otherwise the first entity sets the type.
@@ -357,6 +360,7 @@ internal sealed class ProcessorState : NodeState
             place.CompletionAt = _constantTime is { } constant ? Run.AfterDelay(constant) : Run.AfterSampledDelay(_processingTime, ref _service);
         place.WorkDuration = place.CompletionAt - now;
         Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+        RecordActivityIfEnabled();
     }
 
     private BoundExpression BindTime(ExpressionDistribution distribution) =>
@@ -426,6 +430,7 @@ internal sealed class ProcessorState : NodeState
         _finished.Enqueue(place);
         _batchCount++;
         IsBlocked = true;
+        RecordActivityIfEnabled();
         Run.RequestTransfer(this);
         Run.DrainTransfers();
     }
@@ -474,6 +479,7 @@ internal sealed class ProcessorState : NodeState
         var stopped = Stopped;
         _down.Set(now, true);
         if (!stopped) Halt(now);
+        RecordActivityIfEnabled();
         Run.Calendar.Schedule(Run.AfterSampledDelay(_breakdowns!.RepairTime, ref _repairs), _repair);
     }
 
@@ -484,6 +490,7 @@ internal sealed class ProcessorState : NodeState
         if (!Stopped) Resume(now);
         if (Open) Reopen(now);
         ScheduleNextFailure();
+        RecordActivityIfEnabled();
         Run.DrainTransfers();
     }
 
@@ -564,6 +571,7 @@ internal sealed class ProcessorState : NodeState
             _cycle++;
         }
         Run.Calendar.Schedule(_cycle * _shifts.Cycle + _periods[_period].Start, _shiftStart, ShiftPriority);
+        RecordActivityIfEnabled();
     }
 
     private void OnFreeze(Simulation _)
@@ -571,6 +579,7 @@ internal sealed class ProcessorState : NodeState
         var stopped = Stopped;
         _paused = true;
         if (!stopped) Halt(Run.Now);
+        RecordActivityIfEnabled();
         Run.DrainTransfers();
     }
 
@@ -583,6 +592,7 @@ internal sealed class ProcessorState : NodeState
         if (stopped && !Stopped) Resume(now);
         if (Open) Reopen(now);
         ScheduleShiftEnd();
+        RecordActivityIfEnabled();
         Run.DrainTransfers();
     }
 
@@ -618,6 +628,28 @@ internal sealed class ProcessorState : NodeState
             UpdateIdle(Run.Now);
         }
         return entity;
+    }
+
+    internal override void AfterTransfer()
+    {
+        base.AfterTransfer();
+        RecordActivityIfEnabled();
+    }
+
+    private void RecordActivityIfEnabled()
+    {
+        if (Run.Recording is { SpansCutAt: null } recording) RecordActivity(recording);
+    }
+
+    internal void RecordActivity(RunRecording recording)
+    {
+        var state = Snapshot();
+        var activity = state.IsDown ? MachineActivity.Down
+            : state.IsOffShift && !state.IsProcessing && !state.IsSettingUp ? MachineActivity.OffShift
+            : state.IsSettingUp ? MachineActivity.SettingUp
+            : state.IsBlocked || state.IsWaitingTransport ? MachineActivity.Blocked
+            : state.IsProcessing ? MachineActivity.Working : MachineActivity.Idle;
+        recording.SetActivity(Id, activity);
     }
 
     internal override NodeSnapshot Snapshot()

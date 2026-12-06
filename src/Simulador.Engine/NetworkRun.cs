@@ -2,6 +2,7 @@ using Simulador.Model;
 using Simulador.Engine.Flow;
 using Simulador.Engine.Expressions;
 using Simulador.Engine.Randomness;
+using Simulador.Engine.Recording;
 using Simulador.Engine.Statistics;
 using System.Runtime.CompilerServices;
 
@@ -120,6 +121,17 @@ public sealed class NetworkRun
         foreach (var synchronize in _nodes.OfType<SynchronizeState>()) synchronize.Start();
         foreach (var processor in _nodes.OfType<ProcessorState>()) processor.Start(id => (OperatorPoolState)_byId[id]);
         foreach (var source in _nodes.OfType<SourceState>()) source.Start();
+    }
+
+    public RunRecording? Recording { get; private set; }
+
+    public void StartRecording(RecordingLimits? limits = null)
+    {
+        if (Recording is not null || EventCount != 0 || Now != 0 || IsFaulted)
+            throw new InvalidOperationException("Activa el registro antes de iniciar la corrida.");
+        Recording = new RunRecording(() => Now, limits ?? new());
+        foreach (var node in _nodes)
+            if (node is ProcessorState processor) processor.RecordActivity(Recording);
     }
 
     public double Now => Calendar.Now;
