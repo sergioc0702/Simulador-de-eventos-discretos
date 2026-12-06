@@ -76,7 +76,7 @@ internal sealed class ProcessorState : NodeState
     private readonly Action<Simulation> _batchDeadline;
     private double _deadlineAt;
     private StateDuration _collecting;
-    private long _batchCount;
+    private long _batchCount, _processedCount;
 
     private readonly BreakdownDefinition? _breakdowns;
     private RandomStream _failures;
@@ -423,6 +423,7 @@ internal sealed class ProcessorState : NodeState
         }
         _busyTime += now - place.StartedAt;
         if (place.HoldingOperators) ReleaseOperators(place);
+        _processedCount += place.Count;
         if (_missing is not null) Assemble(place);
         else if (_splitCount > 0) SplitEntity(place);
         place.Working = false;
@@ -696,6 +697,7 @@ internal sealed class ProcessorState : NodeState
             IsCollecting = IsCollecting && Open,
             CollectingTime = _collecting.TimeAt(now),
             BatchCount = _batchCount,
+            ProcessedCount = _processedCount,
             Assembles = _missing is not null,
             IsWaitingOperator = _waitingStations > 0 && !stopped,
             IsOperatorComing = coming && !stopped,

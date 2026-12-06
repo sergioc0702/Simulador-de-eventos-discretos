@@ -1,3 +1,4 @@
+using Simulador.Application.Analysis;
 using Simulador.Engine;
 using Simulador.Model;
 
@@ -208,7 +209,10 @@ public sealed record MilestoneWindow(string Name, long Count, double MeanDuratio
 /// <summary>A project measure in one window; NaN when it could not be computed there.</summary>
 public sealed record MeasureWindow(string Name, MeasureGoal Goal, double Value);
 
-public sealed record ReplicationResult(int Number, int Seed, WindowStatistics Window, bool Stalled);
+public sealed record ReplicationResult(int Number, int Seed, WindowStatistics Window, bool Stalled)
+{
+    public CostSheet? Costs { get; init; }
+}
 
 public sealed record NodeSummary(string Id, FlowNodeKind Kind, Estimate Transferred, Estimate MeanContent, Estimate Utilization,
     Estimate DownFraction, Estimate SetupFraction)
@@ -229,6 +233,8 @@ public sealed record ExperimentSummary(Estimate Completed, Estimate ThroughputPe
 {
     public IReadOnlyList<MilestoneSummary> Milestones { get; init; } = [];
     public IReadOnlyList<MeasureSummary> Measures { get; init; } = [];
+    public Estimate CostTotal { get; init; }
+    public Estimate CostPerPart { get; init; }
 }
 
 /// <summary>Finished replications in order; <see cref="IsReplicated"/> says whether the results differ from a plain run.</summary>
@@ -267,6 +273,10 @@ public sealed record ExperimentResult(double WarmUp, double Horizon, int Request
             new MeasureSummary(measure.Name, measure.Goal, Over(window => window.Measures[index].Value))).ToArray();
         return new ExperimentSummary(Over(w => w.Completed), Over(w => w.ThroughputPerHour), Over(w => w.MeanWorkInProcess),
             Over(w => w.MeanWaitingTime), Over(w => w.MeanTimeInSystem), Array.AsReadOnly(nodes), Array.AsReadOnly(types))
-        { Milestones = Array.AsReadOnly(milestones), Measures = Array.AsReadOnly(measures) };
+        {
+            Milestones = Array.AsReadOnly(milestones), Measures = Array.AsReadOnly(measures),
+            CostTotal = Estimate.Of(replications.Select(run => run.Costs?.Total ?? double.NaN)),
+            CostPerPart = Estimate.Of(replications.Select(run => run.Costs?.PerCompletedPart ?? double.NaN))
+        };
     }
 }

@@ -686,6 +686,18 @@
          </StackPanel>
          <TextBlock Text="Sin lotes procesa una entidad a la vez. Conserva lo terminado si su destino está lleno." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" />
         </StackPanel>
+        <Expander Header="Costos" Margin="0,8,0,0" Visibility="{Binding Inspector.ShowsCosts, Converter={StaticResource VisibleWhenTrue}}">
+         <ItemsControl ItemsSource="{Binding Inspector.CostFields}">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <StackPanel>
+             <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
+             <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" />
+            </StackPanel>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+        </Expander>
         <controls:CustomLogicEditor DataContext="{Binding Inspector.CustomLogic}" />
         <StackPanel Visibility="{Binding Inspector.ShowPull, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Jalar piezas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />

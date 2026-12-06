@@ -507,6 +507,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             Service.Load(processing?.ProcessingTime ?? new ConstantDistribution(1));
             RoutingChoice = RoutingOptions.Single(x => x.Value == (node?.Routing.Rule ?? RoutingRule.Fixed));
             LoadPull(node);
+            LoadCosts(node);
             DisciplineChoice = DisciplineOptions[0];
             if (node is SourceNodeDefinition source)
             {
@@ -596,7 +597,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         finally { _loading = false; IsDirty = false; }
     }
 
-    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node) : null;
+    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node with { Cost = BuildCosts() }) : null;
 
     private FlowNodeDefinition? BuildSettings()
     {

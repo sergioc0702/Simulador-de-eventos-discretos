@@ -124,6 +124,7 @@ internal sealed class NodeDocument
     public SynchronizeDocument? Synchronize { get; init; }
     public RoutingDocument? Routing { get; init; }
     public PullDocument? Pull { get; init; }
+    public CostDocument? Cost { get; init; }
     public LabelDocument[]? Labels { get; init; }
     public TriggerDocument? Triggers { get; init; }
 }
@@ -363,6 +364,15 @@ internal sealed class RoutingDocument
     public string? Expression { get; init; }
     /// <summary>Version 4: the transporter group that carries what the element sends.</summary>
     public string? Transporter { get; init; }
+}
+
+internal sealed class CostDocument
+{
+    public double? PerHourWorking { get; init; }
+    public double? PerHourIdle { get; init; }
+    public double? PerPart { get; init; }
+    public double? PerPartHour { get; init; }
+    public double? PerMetre { get; init; }
 }
 
 internal sealed class PullDocument

@@ -164,7 +164,7 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
   `CostRow(string Id, double Amount, string Detail)`.
 - En experimentos: total y por pieza por réplica, con la `Estimate` de siempre.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - Validación: un campo que no corresponde al elemento (por ejemplo `PerMetre` en una máquina) o un
     importe negativo o infinito → `ArgumentException` con mensaje en español.
   - Cifras a mano: máquina de 1 puesto, 2 h trabajando y 1 h libre en la ventana, 30 piezas, con 10
@@ -173,10 +173,10 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
   - Ida y vuelta del archivo; rechazo antes de su versión con «Los costos requieren la versión N.» y
     la ruta `$.nodes[i].cost`; un proyecto sin costos no cambia de versión.
   - Inspector: solo muestra los campos del elemento; aplicar con texto inválido da el error del campo.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.**
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: costos por elemento`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.**
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: costos por elemento`.
 
 ### Tarea 5: registrar la corrida observada
 
@@ -265,3 +265,9 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 - Los operarios ya publicaban distancia, pero no viajes. Se cuenta cada caminata completada,
   incluida la vuelta a la base. Para horizontes de más de 10 000 horas, la tabla omite las horas
   vacías conservando cada intervalo de una hora con salidas y su posición en el eje.
+- Los costos de una ventana restan los contadores acumulados de dos instantáneas. Las máquinas
+  cuentan piezas al terminar el trabajo, aunque queden bloqueadas antes de enviarlas. Los lotes
+  cuentan sus piezas de entrada, al igual que ensamblar y separar.
+- En Verify, la prueba previa de velocidad observó un solo cuadro intermedio en dos ejecuciones
+  con la corrida de 0,1 s reales. Se amplió a 1 s conservando la misma comprobación de cuadros
+  intermedios y resultado final.

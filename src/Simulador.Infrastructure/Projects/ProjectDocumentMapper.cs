@@ -16,7 +16,8 @@ internal static partial class ProjectDocumentMapper
     /// <summary>Parametric families, the exponential location and continuous empirical tables.</summary>
     private const int DistributionVersion = 11;
     private const int RoutingVersion = 12;
-    private const int CurrentVersion = RoutingVersion;
+    private const int CostVersion = 13;
+    private const int CurrentVersion = CostVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -74,6 +75,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node.Cost is not null)) return CostVersion;
         if (project.Network.Nodes.Any(node => node.Pull is not null || node.Routing.Expression is not null || IsNewRouting(node.Routing.Rule)))
             return RoutingVersion;
         if (project.Network.Nodes.SelectMany(DistributionsOf).Any(NeedsDistributionVersion)) return DistributionVersion;
@@ -92,6 +94,14 @@ internal static partial class ProjectDocumentMapper
         Labels = node.Labels.IsDefaultOrEmpty ? null
             : node.Labels.Select(label => new LabelDocument { Name = label.Name, Value = label.InitialValue }).ToArray(),
         Triggers = WriteTriggers(node.Triggers),
+        Cost = node.Cost is { } cost ? new CostDocument
+        {
+            PerHourWorking = cost.PerHourWorking == 0 ? null : cost.PerHourWorking,
+            PerHourIdle = cost.PerHourIdle == 0 ? null : cost.PerHourIdle,
+            PerPart = cost.PerPart == 0 ? null : cost.PerPart,
+            PerPartHour = cost.PerPartHour == 0 ? null : cost.PerPartHour,
+            PerMetre = cost.PerMetre == 0 ? null : cost.PerMetre
+        } : null,
         Pull = node.Pull is { } pull ? new PullDocument { Rule = pull.Rule, Requirement = pull.Requirement?.Text, Value = pull.Value?.Text } : null,
         Kind = node switch
         {
@@ -260,6 +270,9 @@ internal static partial class ProjectDocumentMapper
             cancellationToken.ThrowIfCancellationRequested();
             var node = document.Nodes[i];
             if (node is null) throw InvalidNode(i);
+            if (document.Version < CostVersion && node.Cost is not null)
+                throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
+                    ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
             if (document.Version < RoutingVersion && node.Pull is not null) throw RequiresRouting($"$.nodes[{i}].pull");
             if (document.Version < 4) RejectTypeFields(node, i, document.Version);
             if (document.Version < 5) RejectLogicFields(node, i, document.Version);
@@ -341,6 +354,9 @@ internal static partial class ProjectDocumentMapper
             };
             if (node.Labels is not null || node.Triggers is not null)
                 nodes[i] = ReadCustomLogic(nodes[i], node, i, document.Version);
+            if (node.Cost is { } cost)
+                nodes[i] = nodes[i] with { Cost = new(cost.PerHourWorking ?? 0, cost.PerHourIdle ?? 0,
+                    cost.PerPart ?? 0, cost.PerPartHour ?? 0, cost.PerMetre ?? 0) };
             if (node.Pull is { } pull)
                 nodes[i] = nodes[i] with { Pull = new(pull.Rule)
                 {

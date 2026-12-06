@@ -244,7 +244,7 @@ public sealed partial class EditorDocument
     private static bool SameConfiguration(FlowNodeDefinition left, FlowNodeDefinition right) =>
         left.Routing.Rule == right.Routing.Rule && left.Routing.Routes.SequenceEqual(right.Routing.Routes) &&
         left.Routing.TransporterId == right.Routing.TransporterId && left.Routing.Expression == right.Routing.Expression &&
-        left.Pull == right.Pull && left.Labels.SequenceEqual(right.Labels) &&
+        left.Pull == right.Pull && left.Cost == right.Cost && left.Labels.SequenceEqual(right.Labels) &&
         (left.Triggers?.Enter ?? []).SequenceEqual(right.Triggers?.Enter ?? []) &&
         (left.Triggers?.BeforeExit ?? []).SequenceEqual(right.Triggers?.BeforeExit ?? []) &&
         (left, right) switch

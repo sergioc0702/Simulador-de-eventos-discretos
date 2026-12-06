@@ -156,7 +156,7 @@ public sealed class RunSession
                 settings.Replications > 1 ? $"Réplica 1: {Error}" : Error)
             { Experiment = new ExperimentResult(settings.WarmUp, settings.Horizon, settings.Replications, []) });
         if (_state != RunSessionState.Finished) throw new InvalidOperationException("The run has not reached the horizon.");
-        return ProjectRunner.CompleteAsync(Project, ProjectRunner.Replication(_measures, 0, settings.Seed, _start!, _end!), _end!, _series, cancellationToken);
+        return ProjectRunner.CompleteAsync(Project, ProjectRunner.Replication(Project, _measures, 0, settings.Seed, _start!, _end!), _end!, _series, cancellationToken);
     }
 
     private Task<RunStop> Execute(Func<RunStop> operation)

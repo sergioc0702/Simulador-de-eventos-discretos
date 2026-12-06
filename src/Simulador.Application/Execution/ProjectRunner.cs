@@ -1,3 +1,4 @@
+using Simulador.Application.Analysis;
 using Simulador.Engine;
 
 namespace Simulador.Application.Execution;
@@ -64,7 +65,7 @@ public sealed class ProjectRunner
                     recorder.MoveTo(settings.Horizon, stop.Token);
                     var end = run.GetSnapshot();
                     if (index == 0) first = end;
-                    finished[index] = Replication(measures, index, seed, start, end);
+                    finished[index] = Replication(project, measures, index, seed, start, end);
                     series.Add(index, recorder.Measures, recorder.Values);
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -104,10 +105,13 @@ public sealed class ProjectRunner
         return new ExecutionResult(first, stalled ? ExecutionStatus.Stalled : ExecutionStatus.Completed) { Experiment = experiment };
     }
 
-    internal static ReplicationResult Replication(MeasureSet? measures, int index, int seed, NetworkSnapshot start, NetworkSnapshot end)
+    internal static ReplicationResult Replication(SimulationProject project, MeasureSet? measures, int index, int seed, NetworkSnapshot start, NetworkSnapshot end)
     {
         var window = WindowStatistics.Between(start, end);
         if (measures is not null) window = window with { Measures = measures.Evaluate(window, end) };
-        return new(index + 1, seed, window, end.IsStalled);
+        return new(index + 1, seed, window, end.IsStalled)
+        {
+            Costs = project.Network.Nodes.Any(node => node.Cost is not null) ? CostSheet.Between(project, start, end) : null
+        };
     }
 }

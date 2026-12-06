@@ -84,7 +84,7 @@ public sealed class RunSessionTests
     {
         var project = Line();
         var expected = await new ProjectRunner().RunAsync(project);
-        var session = new RunSession(project) { Speed = 20_000 };
+        var session = new RunSession(project) { Speed = 2_000 };
         var seen = new List<double>();
         var running = session.RunAsync();
         while (!running.IsCompleted)
@@ -93,7 +93,7 @@ public sealed class RunSessionTests
             await Task.Delay(5);
         }
         Assert.Equal(RunStop.Finished, await running);
-        Assert.True(seen.Count(time => time is > 0 and < 2000) >= 2, string.Join(", ", seen)); // about 0,1 s at 20 000×
+        Assert.True(seen.Count(time => time is > 0 and < 2000) >= 2, string.Join(", ", seen)); // leaves room for several frames even when the test workers are busy
         Assert.Equal(seen.Order(), seen); // never goes back
         SameResult(expected, await session.FinishAsync());
     }

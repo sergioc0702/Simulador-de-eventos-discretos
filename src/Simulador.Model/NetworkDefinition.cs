@@ -67,6 +67,7 @@ public sealed class NetworkDefinition
                 throw new ArgumentException("Node IDs must be nonempty and unique.");
             ArgumentNullException.ThrowIfNull(node.Routing);
             ExpressionValidation.ValidateLabels(node);
+            node.Cost?.Validate(node);
             switch (node)
             {
                 case SourceNodeDefinition source:
@@ -191,6 +192,7 @@ public sealed class NetworkDefinition
     public void ValidateNodeExpressions(FlowNodeDefinition replacement)
     {
         ValidateRoutingStrategy(replacement);
+        replacement.Cost?.Validate(replacement);
         if (replacement.Triggers is null && !HasProcessExpressions(replacement) &&
             replacement.Routing.Expression is null && replacement.Pull is not { Requirement: not null } and not { Value: not null } &&
             !replacement.Routing.Routes.Any(route => route.ConditionExpression is not null)) return;

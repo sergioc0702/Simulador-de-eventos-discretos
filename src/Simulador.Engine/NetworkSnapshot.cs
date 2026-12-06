@@ -32,6 +32,8 @@ public readonly record struct NodeSnapshot(
     public bool IsCollecting { get; init; }
     public double CollectingTime { get; init; }
     public long BatchCount { get; init; }
+    /// <summary>Parts whose processing finished, including parts in a batch and those still blocked at the machine.</summary>
+    public long ProcessedCount { get; init; }
     /// <summary>Machines only: collects the parts of an assembly recipe rather than a batch.</summary>
     public bool Assembles { get; init; }
     /// <summary>Machines only: waiting for operators now and total time doing so.</summary>
