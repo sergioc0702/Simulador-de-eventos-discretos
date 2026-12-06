@@ -168,7 +168,7 @@ desviación … · mín … · máx …»), `Rows` (continuas y, si hay, discret
 `Use()` (llama a `editor.Load(Selected.ForUse)`), `Chart` (histograma de los datos y la densidad o
 probabilidades de la seleccionada).
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - Ajustar un texto exponencial pone primera la exponencial y la selecciona; `Use()` deja el editor en
     «Exponencial» con la media redondeada y marca el inspector como cambiado.
   - Texto inválido: `Error` con el mensaje de `FitData` y sin filas.
@@ -176,13 +176,13 @@ probabilidades de la seleccionada).
   - Todos iguales: `Summary` sugiere la constante y `Use()` carga «Constante».
   - Cada fila muestra familia, parámetros con sus nombres, AIC, diferencia con la primera, √n·D, A² y
     veredicto en español.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar** con el estilo de `DESIGN.md` (Segoe UI, paneles #F8FAF8, bordes
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar** con el estilo de `DESIGN.md` (Segoe UI, paneles #F8FAF8, bordes
   #CDD9D1). La gráfica: barras de frecuencia relativa en un tono neutro y la curva de la familia
   elegida en #265844, una sola escala, eje con unidades.
-- [ ] **Paso 4:** pruebas en verde; Verify. Abrir la aplicación, pegar 30 valores en el tiempo de
+- [x] **Paso 4:** pruebas en verde; Verify. Abrir la aplicación, pegar 30 valores en el tiempo de
   una máquina, ajustar, usar y aplicar; revisar que la ventana se lee bien al 100 % y al 150 %.
-- [ ] **Paso 5:** commit `feat: ventana para ajustar distribuciones a datos`.
+- [x] **Paso 5:** commit `feat: ventana para ajustar distribuciones a datos`.
 
 ### Tarea 5: documentos e integración
 
@@ -237,3 +237,21 @@ probabilidades de la seleccionada).
   entre 0,5 y 2,4 s en esta máquina; por eso la ventana lo corre fuera del hilo de la interfaz.
 - **Tarea 3, orden fijo.** En la muestra lognormal (σ = 0,5, semilla 24) queda primera la gaussiana
   inversa, de asimetría casi igual, a menos de 2 puntos: la prueba fija ese orden real.
+- **Tarea 4, interfaz.** Además de lo previsto: `FitRow` (textos en español de cada fila, `Group`,
+  `Delta` con la mejor de su grupo, `VerdictKind`, `CanUse`), `FitHistogram` y `FitShape` (barras en %
+  y lo que la familia espera en cada una), `FitCommand`, `IsBusy`, `SelectedNote`, `UseLabel` y
+  `ChartHint`. `Chart` se reparte en `Histogram` y `Shape`, que se calculan junto con el ajuste fuera
+  del hilo de la interfaz: las discretas suman su probabilidad valor por valor. Con 100 000 enteros
+  hasta un millón eso añade 0,55 s (2,4 s en total); con media 500 000, 0,1 s.
+- **Tarea 4, histograma.** Datos enteros: barras de ancho entero con bordes en las mitades, una por
+  valor hasta 60 valores distintos posibles; si no, regla de Rice (2·∛n barras, entre 5 y 40). La
+  curva continua es la densidad por el ancho de barra en %; la discreta, un punto por barra. Señalar
+  una barra compara «x % de los datos · modelo y %», con y = F(borde derecho) − F(borde izquierdo).
+- **Tarea 4, pruebas.** Se cubrieron con el modelo de vista (sin abrir la aplicación) más una prueba de
+  punta a punta dentro de `WorkspaceLayoutTests`, la única que crea la aplicación WPF: pulsa «Ajustar a
+  datos…» del tiempo de la máquina, ajusta, usa, comprueba que la ventana se cierra y aplica.
+- **Tarea 4, revisión visual.** Captura nueva `--capture-fit`. A 1 240 × 740 la tabla entra completa;
+  al tamaño que toma al 150 % en esta pantalla (1 027 × 540) la tabla quedaba aplastada por el alto
+  fijo del gráfico, así que gráfico y tabla se reparten el alto (2:3, con mínimos). La herramienta de
+  control del escritorio no encuentra la aplicación sin instalar, así que el recorrido real lo hace la
+  prueba de punta a punta.
