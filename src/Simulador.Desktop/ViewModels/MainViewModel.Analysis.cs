@@ -49,7 +49,8 @@ internal sealed partial class MainViewModel
         var comparison = new ReportComparison(Scenarios.List.ToArray(), Scenarios.BaseIndex, Scenarios.ChartMeasure, Scenarios.ElementMeasure);
         var culture = CultureInfo.CurrentCulture;
         var date = DateTimeOffset.Now;
-        var html = await Task.Run(() => ResultsReport.Build(project, snapshot, experiment, date, culture, comparison));
+        var recording = _session?.Recording;
+        var html = await Task.Run(() => ResultsReport.Build(project, snapshot, experiment, date, culture, comparison, recording));
         var destination = Path.GetFullPath(path);
         var temporary = Path.Combine(Path.GetDirectoryName(destination)!, $".informe-{Guid.NewGuid():N}.tmp");
         try

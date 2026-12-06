@@ -62,6 +62,42 @@ public sealed class ResultsReportTests
         Assert.Contains("Δ", decoded);
     }
 
+    [Fact]
+    public async Task IncludesTheObservedCourseFiguresAndMeasuredCosts()
+    {
+        var original = Project();
+        var project = original with { Network = original.Network.WithNodes(original.Network.Nodes.Select(node =>
+            node is SinkNodeDefinition ? node with { Cost = new(PerPart: 2) } : node)) };
+        var session = new RunSession(project);
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        var result = await session.FinishAsync();
+        var report = ResultsReport.Build(project, result.Snapshot, result.Experiment!, Date, Spanish, recording: session.Recording);
+        var decoded = WebUtility.HtmlDecode(report);
+
+        foreach (var title in new[] { "Estados de las máquinas en el tiempo", "Tiempo en el sistema",
+                     "Salida por hora y por tipo", "Flujo entre elementos", "Costos" })
+            Assert.Contains(title, decoded);
+        Assert.Contains("Costo total 8 · Por pieza terminada 2", decoded);
+        Assert.DoesNotContain("<máquina", report);
+        Assert.DoesNotContain("Gráficas de la corrida observada",
+            ResultsReport.Build(project, result.Snapshot, result.Experiment!, Date, Spanish));
+    }
+
+    [Fact]
+    public async Task ReportGanttKeepsThirtyRowsAndExplainsTheSelection()
+    {
+        var machines = Enumerable.Range(0, 32).Select(i =>
+            (FlowNodeDefinition)new ProcessorNodeDefinition($"máquina {i + 1}", new(1), RoutingDefinition.To("salida")));
+        var project = new SimulationProject("Planta", new NetworkDefinition([.. machines, new SinkNodeDefinition("salida")]),
+            new RunSettings(10));
+        var session = new RunSession(project);
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        var result = await session.FinishAsync();
+        var report = ResultsReport.Build(project, result.Snapshot, result.Experiment!, Date, Spanish, recording: session.Recording);
+        Assert.Equal(30, report.Split("class=\"course-gantt-row\"", StringSplitOptions.None).Length - 1);
+        Assert.Contains("30 de 32 máquinas", WebUtility.HtmlDecode(report));
+    }
+
     private static SimulationProject Project() => new("Ensayo <A & \"B\">", new NetworkDefinition(
         new SourceNodeDefinition("entrada", new SourceDefinition(0, 5, 5), RoutingDefinition.To("<máquina & \"Uno\">")),
         new ProcessorNodeDefinition("<máquina & \"Uno\">", new ProcessorDefinition(.25), RoutingDefinition.To("salida")),

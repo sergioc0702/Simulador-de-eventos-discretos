@@ -1,5 +1,4 @@
 using Simulador.Application.Analysis;
-using Simulador.Desktop.Controls;
 using Simulador.Desktop.Services;
 using Simulador.Desktop.ViewModels;
 using Simulador.Engine;
@@ -48,7 +47,7 @@ public sealed class CourseChartsTests
     {
         var keys = MachineStates.Keys;
         var bars = Enumerable.Range(0, 100_000).Select(index => new GanttBar(index, index + 1, keys[index % keys.Count])).ToArray();
-        var reduced = GanttChart.VisibleBars(bars, 100_000, 5_000);
+        var reduced = CourseCharts.VisibleBars(bars, 100_000, 5_000);
         Assert.InRange(reduced.Count, 1, 2_000);
         Assert.Equal(0, reduced[0].Start);
         Assert.Equal(100_000, reduced[^1].End);

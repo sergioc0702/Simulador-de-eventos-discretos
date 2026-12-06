@@ -16,7 +16,7 @@ public sealed record CourseType(int? Type, string Label);
 public sealed record CourseTable(IReadOnlyList<string> Headers, IReadOnlyList<string[]> Rows);
 public sealed record CoursePage(object? Graph, CourseTable? Table, string Message, IReadOnlyList<CourseLegend> Legend);
 public sealed record CourseLegend(string Label, string Color);
-public sealed record TimelinePlot(IReadOnlyList<GanttRow> Rows, double End, double WarmUp, bool ShowsParts = false);
+public sealed record TimelinePlot(IReadOnlyList<GanttRow> Rows, double End, double WarmUp);
 public sealed record HistogramPlot(Histogram Data, string Axis);
 public sealed record CourseBar(double Start, double End, string Label, IReadOnlyList<(double Value, string Color, string Label)> Segments);
 public sealed record StackedPlot(IReadOnlyList<CourseBar> Bars, double End, double WarmUp, string Axis, bool TimeAxis);
@@ -193,7 +193,7 @@ public sealed class CourseChartsViewModel : ObservableObject
             : last.Left is null && observation.Recording.PassagesCutAt is null
                 ? $"Pieza {id:N0} · sigue en {last.NodeId}."
                 : $"Pieza {id:N0} · último paso registrado en {last.NodeId}.";
-        return (new(new TimelinePlot(rows, observation.Snapshot.Time, observation.Project.Run.WarmUp, ShowsParts: true),
+        return (new(new TimelinePlot(rows, observation.Snapshot.Time, observation.Project.Run.WarmUp),
             table, Notice(observation.Recording.PassagesCutAt, description), []), id);
     }
 

@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using Simulador.Application.Execution;
 using Simulador.Engine;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Application.Analysis;
 
@@ -14,7 +15,7 @@ public static partial class ResultsReport
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
 
     public static string Build(SimulationProject project, NetworkSnapshot snapshot, ExperimentResult experiment,
-        DateTimeOffset generatedAt, CultureInfo culture, ReportComparison? comparison = null)
+        DateTimeOffset generatedAt, CultureInfo culture, ReportComparison? comparison = null, RunRecording? recording = null)
     {
         var html = new StringBuilder();
         html.AppendLine("<!doctype html>").AppendLine("<html lang=\"es\"><head><meta charset=\"utf-8\">")
@@ -45,6 +46,7 @@ public static partial class ResultsReport
         WriteElements(html, ResultPresentation.Elements(snapshot, experiment, culture), culture);
         WriteMachineStates(html, MachineStates.From(experiment), culture);
         WriteSeries(html, experiment.Series, experiment.WarmUp, culture);
+        if (recording is not null) WriteCourseCharts(html, project, snapshot, experiment, recording, culture);
         if (comparison is { Scenarios.Count: > 0 }) WriteScenarios(html, comparison, culture);
         return html.AppendLine("</main></body></html>").ToString();
     }

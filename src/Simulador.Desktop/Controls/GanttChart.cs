@@ -49,7 +49,7 @@ public sealed class GanttChart : CourseDrawing, IScrollInfo
             if (y > _plot.Bottom) break;
             var row = timeline.Rows[index];
             Text(context, row.Id, 7, y + 3, left - 13);
-            foreach (var bar in VisibleBars(row.Bars, end, _plot.Width))
+            foreach (var bar in CourseCharts.VisibleBars(row.Bars, end, _plot.Width))
             {
                 var x = _plot.X + _plot.Width * (bar.Start / end);
                 var width = _plot.Width * ((bar.End - bar.Start) / end);
@@ -79,46 +79,6 @@ public sealed class GanttChart : CourseDrawing, IScrollInfo
         if (low == 0 || time > bars[low - 1].End) return row.Id;
         var bar = bars[low - 1];
         return $"{row.Id} · {bar.State.Label}\n{Number(bar.Start)} a {Number(bar.End)} s · {Number(bar.End - bar.Start)} s";
-    }
-
-    /// <summary>Subpixel activity shares a band. The highest share supplies its visible colour.</summary>
-    internal static IReadOnlyList<GanttBar> VisibleBars(IReadOnlyList<GanttBar> bars, double end, double width)
-    {
-        var limit = Math.Clamp((int)width, 1, 2_000);
-        if (bars.Count <= 1 || end <= 0) return bars;
-        if (bars.Count <= limit && bars.All(bar => (bar.End - bar.Start) / end * width >= 1)) return bars;
-
-        var result = new List<GanttBar>(limit);
-        var at = 0;
-        Span<double> durations = stackalloc double[6];
-        var states = new MachineStateKey?[durations.Length];
-        for (var bucket = 0; bucket < limit; bucket++)
-        {
-            var start = end * (bucket / (double)limit);
-            var stop = end * ((bucket + 1d) / limit);
-            while (at < bars.Count && bars[at].End <= start) at++;
-            if (at == bars.Count) break;
-            var last = at;
-            durations.Clear();
-            for (var i = at; i < bars.Count && bars[i].Start < stop; i++)
-            {
-                var bar = bars[i];
-                var state = (int)bar.State.State;
-                durations[state] += Math.Min(bar.End, stop) - Math.Max(bar.Start, start);
-                states[state] = bar.State;
-                last = i;
-            }
-            var winner = 0;
-            for (var i = 1; i < durations.Length; i++)
-                if (durations[i] > durations[winner]) winner = i;
-            if (durations[winner] == 0) continue;
-            var from = Math.Max(start, bars[at].Start);
-            var to = Math.Min(stop, bars[last].End);
-            if (result.Count > 0 && result[^1].End == from && result[^1].State == states[winner])
-                result[^1] = result[^1] with { End = to };
-            else result.Add(new(from, to, states[winner]!));
-        }
-        return result.AsReadOnly();
     }
 
     public bool CanHorizontallyScroll { get; set; }

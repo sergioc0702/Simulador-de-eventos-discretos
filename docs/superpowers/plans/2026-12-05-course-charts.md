@@ -231,14 +231,14 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 - Modificar: `src/Simulador.Application/Analysis/ResultsReport.cs`, `ResultsReport.Charts.cs`
 - Prueba: `tests/Simulador.Application.Tests/ResultsReportTests.cs`
 
-- [ ] **Paso 1: pruebas que fallan.** Con registro: el informe contiene las figuras «Estados de las
+- [x] **Paso 1: pruebas que fallan.** Con registro: el informe contiene las figuras «Estados de las
   máquinas en el tiempo», «Tiempo en el sistema», «Salida por hora y por tipo», «Flujo entre
   elementos» y la tabla «Costos»; con más de 30 máquinas, 30 filas y la nota; sin registro, el informe
   es el de hoy.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.**
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: gráficas de curso en el informe`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.**
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: gráficas de curso en el informe`.
 
 ### Tarea 8: documentos e integración
 
@@ -282,3 +282,5 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
   (F11 amplía el plano en Construir y Ejecutar). Los colores de Estados coinciden y la tabla
   del Gantt mostró 16 s procesando y 24 s libre, el 40 % y 60 % de la barra. La referencia no
   configura costos ni transporte, por lo que esas pestañas mostraron su estado vacío.
+- El informe de curso se mantiene en su archivo parcial propio. Comparte los datos, la paleta y
+  la reducción de tramos subpíxel con las gráficas de escritorio.
