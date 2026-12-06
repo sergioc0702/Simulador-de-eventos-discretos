@@ -153,7 +153,7 @@ salida; devuelve `valor − 1`.
 
 **Interfaces:** consume la tarea 1. Comportamiento exacto en la sección «Jalar piezas» del diseño.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - `HighestPriorityPullsTheUrgentPartsFirst`: `Q1` con 5 piezas tipo 1 (prioridad 5) y `Q2` con 5
     piezas tipo 2 (prioridad 1), ambas creadas en t = 0 y enviadas a `M` (1 s, jala «La más
     urgente»). La primera pieza entra sin elegir porque `M` está libre; después `M` elige. En t = 6,5
@@ -174,8 +174,8 @@ salida; devuelve `valor − 1`.
   - `PullWithTransporterReservesOnce`: la ganadora llega con transportador; `M` con capacidad 1 nunca
     tiene más de 1 pieza más reserva (`Content + Reserved <= 1` en cada evento).
   - `SameSeedSameOrder`: dos corridas con semilla 11 dan la misma secuencia de `ReceivedCount`.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.** Requisito: `Accepts` del elemento que jala evalúa `Requirement` (sin
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.** Requisito: `Accepts` del elemento que jala evalúa `Requirement` (sin
   `Pull`, `Accepts` no cambia). Elección: cuando un elemento que jala libera lugar, en vez de avisar a
   todas sus entradas, pide al bucle de traslados (`DrainTransfers`, sin recursión) que elija: recorre
   `Incoming` bloqueadas con pieza delante, prepara su pieza como hoy (`Triggers.Prepare`), comprueba
@@ -184,8 +184,8 @@ salida; devuelve `valor − 1`.
   reciba la selección ya hecha, para no volver a sortear). Si la ganadora no puede salir
   (`MayRelease` falso), prueba la siguiente. Repite mientras haya lugar. Para «La que más esperó»,
   `NodeState` guarda el instante en que `IsBlocked` pasó a verdadero.
-- [ ] **Paso 4:** las pruebas pasan; Verify en verde; L1 con `scripts/Compare-L1.ps1`.
-- [ ] **Paso 5:** commit `feat: jalar piezas`.
+- [x] **Paso 4:** las pruebas pasan; Verify en verde; L1 con `scripts/Compare-L1.ps1`.
+- [x] **Paso 5:** commit `feat: jalar piezas`.
 
 ### Tarea 5: archivo (versión 12)
 
@@ -268,3 +268,5 @@ salida; devuelve `valor − 1`.
 - La línea fija de referencia dio cuatro salidas y 4 s de permanencia media antes del cambio de
   motor. Se añadió un caso que separa el primer destino libre de la cola más corta cuando ambas
   colas tienen espacio.
+- La máquina ya especializaba `Accepts` por receta. Se conserva esa comprobación después del
+  requisito de jalar. El estado de bloqueo ya conservaba su instante de inicio y se reutiliza.

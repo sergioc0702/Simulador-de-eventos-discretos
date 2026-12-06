@@ -185,7 +185,7 @@ internal sealed class ProcessorState : NodeState
 
     internal override bool Accepts(in FlowEntity entity)
     {
-        if (!CanReceive) return false;
+        if (!base.Accepts(entity)) return false;
         if (_missing is null) return true;
         var part = PartIndex(entity.Type);
         return _missing[part] - _reservedParts![part] > 0;

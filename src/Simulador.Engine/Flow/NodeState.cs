@@ -10,6 +10,12 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     private ExpressionRuntime? _expressions;
     internal ExpressionRuntime Expressions => _expressions ??= new ExpressionRuntime(Run, this);
     internal TriggerRuntime? Triggers { get; private set; }
+    internal PullState? Pull { get; private set; }
+
+    internal void ConfigurePull()
+    {
+        if (definition.Pull is { } pull) Pull = new PullState(pull, Expressions);
+    }
 
     /// <param name="milestones">The milestones that start or end here; they take the custom-logic path too.</param>
     internal void ConfigureTriggers(bool hasRouteExpressions, MilestoneMarks? milestones = null)
@@ -72,6 +78,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
         get => _blocked.IsActive;
         set => _blocked.Set(Run.Now, value);
     }
+    internal double BlockedSince => _blocked.StartedAt;
     protected long ReceivedCount { get; private set; }
     protected long DepartedCount { get; private set; }
     protected long? LastReceivedEntityId { get; private set; }
@@ -79,7 +86,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal abstract int Content { get; }
     internal abstract bool CanReceive { get; }
     /// <summary>Whether this node takes <paramref name="entity"/> now; assembly machines also check the recipe.</summary>
-    internal virtual bool Accepts(in FlowEntity entity) => CanReceive;
+    internal virtual bool Accepts(in FlowEntity entity) => CanReceive && (Pull is null || Pull.Accepts(entity));
     protected virtual bool IsFull => false;
     internal abstract FlowEntity? Peek();
     protected abstract void Store(FlowEntity entity);
@@ -155,6 +162,12 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     /// <summary>Asks the nodes that feed this one to try a transfer, e.g. after space frees up.</summary>
     protected void NotifyUpstream()
     {
+        if (Pull is not null)
+        {
+            Run.RequestPull(this);
+            Run.NotifyDeliveries();
+            return;
+        }
         // Rotate notifications at a shared destination rather than always privileging declaration order.
         for (var offset = 0; offset < Incoming.Count; offset++)
             Run.RequestTransfer(Incoming[(_nextUpstream + offset) % Incoming.Count]);

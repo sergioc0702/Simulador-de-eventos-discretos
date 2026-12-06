@@ -6,6 +6,7 @@ internal struct StateDuration
     private double _startedAt;
     private double _completedTime;
     internal bool IsActive { get; private set; }
+    internal readonly double StartedAt => _startedAt;
 
     internal StateDuration(bool initiallyActive)
     {

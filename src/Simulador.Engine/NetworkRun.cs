@@ -3,6 +3,7 @@ using Simulador.Engine.Flow;
 using Simulador.Engine.Expressions;
 using Simulador.Engine.Randomness;
 using Simulador.Engine.Statistics;
+using System.Runtime.CompilerServices;
 
 namespace Simulador.Engine;
 
@@ -11,6 +12,7 @@ public sealed class NetworkRun
     private readonly NodeState[] _nodes;
     private readonly Dictionary<string, NodeState> _byId;
     private readonly Queue<NodeState> _ready = new();
+    private readonly Queue<NodeState>? _pullReady;
     private readonly bool _hasTransferLogic;
     private readonly TransporterPoolState[] _fleets;
     private readonly ResourceState[] _resources;
@@ -98,6 +100,8 @@ public sealed class NetworkRun
                 AttributeSlot, hasExpressions ? node.Expressions : null);
             node.ConfigureTriggers(hasExpressions, MilestonesAt(definition.Milestones, node.Id));
             _hasTransferLogic |= node.Triggers is not null;
+            node.ConfigurePull();
+            if (node.Pull is not null) _pullReady ??= new Queue<NodeState>();
             foreach (var target in targets) target.Incoming.Add(node);
             if (routing.TransporterId is { } fleet)
             {
@@ -334,18 +338,36 @@ public sealed class NetworkRun
     // Iterative local notifications avoid recursion and whole-graph scans. One callback is atomic.
     internal void DrainTransfers()
     {
-        if (_hasTransferLogic) DrainTransfers<WithCustomLogic>();
-        else DrainTransfers<WithoutCustomLogic>();
+        if (_pullReady is null)
+        {
+            if (_hasTransferLogic) DrainTransfers<WithCustomLogic, WithoutPull>();
+            else DrainTransfers<WithoutCustomLogic, WithoutPull>();
+        }
+        else if (_hasTransferLogic) DrainTransfers<WithCustomLogic, WithPull>();
+        else DrainTransfers<WithoutCustomLogic, WithPull>();
     }
 
     private readonly struct WithCustomLogic;
     private readonly struct WithoutCustomLogic;
+    private readonly struct WithPull;
+    private readonly struct WithoutPull;
 
-    // A value-type specialization lets the JIT omit the expression path for ordinary models.
-    private void DrainTransfers<TLogic>() where TLogic : struct
+    internal void RequestPull(NodeState destination)
     {
-        while (_ready.TryDequeue(out var node))
+        var pull = destination.Pull!;
+        if (pull.Queued || !destination.CanReceive) return;
+        pull.Queued = true;
+        _pullReady!.Enqueue(destination);
+    }
+
+    // Value-type specializations keep both optional paths out of the ordinary transfer loop.
+    private void DrainTransfers<TLogic, TPull>() where TLogic : struct where TPull : struct
+    {
+        while (true)
         {
+            if (typeof(TPull) == typeof(WithPull))
+                while (_pullReady!.TryDequeue(out var destination)) PullWaiting<TLogic>(destination);
+            if (!_ready.TryDequeue(out var node)) return;
             node.QueuedForTransfer = false;
             if (node is TransporterPoolState fleet) { fleet.RetryDeliveries(); continue; }
             if (node.PendingTrip is { } trip) { trip.Pool.TryLoad(trip); continue; }
@@ -359,37 +381,75 @@ public sealed class NetworkRun
                 node.OnBlocked();
                 continue;
             }
-            if (!node.MayRelease(entity))
-            {
-                node.IsBlocked = false;
-                continue;
-            }
-            if (node.Transporter is { } transporter)
-            {
-                // The entity waits here for a vehicle; its place at the destination is kept for it.
-                var target = node.Routing.Target(selected);
-                target.Reserve(entity);
-                node.Routing.Commit(selected);
-                node.IsBlocked = false;
-                transporter.Request(node, target, entity);
-                continue;
-            }
-            if (_lastTransferTime != Now)
-            {
-                _lastTransferTime = Now;
-                _transfersAtSameTime = 0;
-            }
-            if (_transfersAtSameTime >= _maxTransfersAtSameTime)
-                throw new InvalidOperationException($"Exceeded {_maxTransfersAtSameTime} instantaneous transfers at {Now:R} seconds.");
-            _transfersAtSameTime++;
-            var moving = node.Take();
-            if (triggers is not null) moving = triggers.Complete(moving);
-            var destination = node.Routing.Target(selected);
-            if (typeof(TLogic) == typeof(WithCustomLogic)) destination.Accept(moving, node);
-            else destination.AcceptWithoutTriggers(moving, node);
-            node.Routing.Commit(selected);
-            node.AfterTransfer();
+            Transfer<TLogic>(node, entity, selected, triggers);
         }
+    }
+
+    private void PullWaiting<TLogic>(NodeState destination) where TLogic : struct
+    {
+        var pull = destination.Pull!;
+        pull.Queued = false;
+        while (destination.CanReceive)
+        {
+            var candidates = new List<(NodeState Origin, FlowEntity Entity, int Route, double Score, int Order)>();
+            for (var order = 0; order < destination.Incoming.Count; order++)
+            {
+                var origin = destination.Incoming[order];
+                if (!origin.IsBlocked || origin.PendingTrip is not null || origin.Peek() is not { } entity) continue;
+                if (origin.Triggers is { } triggers) entity = triggers.Prepare(entity, origin.Routing);
+                var route = origin.Routing.Select(entity);
+                if (route >= 0 && ReferenceEquals(origin.Routing.Target(route), destination))
+                    candidates.Add((origin, entity, route, pull.Score(origin, entity), order));
+            }
+            candidates.Sort(static (left, right) =>
+            {
+                var score = right.Score.CompareTo(left.Score);
+                return score != 0 ? score : left.Order.CompareTo(right.Order);
+            });
+            var moved = false;
+            foreach (var item in candidates)
+            {
+                if (!Transfer<TLogic>(item.Origin, item.Entity, item.Route, item.Origin.Triggers)) continue;
+                moved = true;
+                break;
+            }
+            if (!moved) return;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool Transfer<TLogic>(NodeState node, in FlowEntity entity, int selected, TriggerRuntime? triggers) where TLogic : struct
+    {
+        if (!node.MayRelease(entity))
+        {
+            node.IsBlocked = false;
+            return false;
+        }
+
+        var destination = node.Routing.Target(selected);
+        if (node.Transporter is { } transporter)
+        {
+            destination.Reserve(entity);
+            node.Routing.Commit(selected);
+            node.IsBlocked = false;
+            transporter.Request(node, destination, entity);
+            return true;
+        }
+        if (_lastTransferTime != Now)
+        {
+            _lastTransferTime = Now;
+            _transfersAtSameTime = 0;
+        }
+        if (_transfersAtSameTime >= _maxTransfersAtSameTime)
+            throw new InvalidOperationException($"Exceeded {_maxTransfersAtSameTime} instantaneous transfers at {Now:R} seconds.");
+        _transfersAtSameTime++;
+        var moving = node.Take();
+        if (triggers is not null) moving = triggers.Complete(moving);
+        if (typeof(TLogic) == typeof(WithCustomLogic)) destination.Accept(moving, node);
+        else destination.AcceptWithoutTriggers(moving, node);
+        node.Routing.Commit(selected);
+        node.AfterTransfer();
+        return true;
     }
 
     /// <summary>Room may have opened somewhere: vehicles waiting to deliver try again.</summary>
