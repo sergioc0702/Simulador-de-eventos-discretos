@@ -114,8 +114,8 @@ internal sealed partial class MainViewModel
             {
                 ShowSession(session);
                 await CourseCharts.SetRunAsync(session.Project, session.Latest, session.Recording, session.ObservedCosts, null);
-                if (session.Diagnostics?.Breakpoint is { } hit)
-                    Inform(RunDiagnosticsViewModel.Describe(hit) + " Continúa (F5) o avanza un evento (F10).", hit.Error is not null);
+                if (session.Diagnostics is { Breakpoint: not null } diagnostic)
+                    Inform(RunDiagnosticsViewModel.Describe(diagnostic) + " Continúa (F5) o avanza un evento (F10).", diagnostic.EvaluationErrors.Count > 0);
                 else Inform(step
                     ? $"Evento {session.EventCount:N0} ejecutado en t = {Seconds(session.Now)} s."
                     : cancellation.IsCancellationRequested

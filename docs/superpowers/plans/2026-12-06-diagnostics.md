@@ -57,3 +57,7 @@ pruebas primero, Verify verde por tarea, un commit por tarea e integración loca
   Se conserva la semántica anterior de esa función en las expresiones de los elementos.
 - En WPF, la parada por máquina se activó en t = 4 s. La agenda mostró la siguiente llegada
   en t = 10 s. La bitácora tenía dos eventos y sumó exactamente uno al pulsar Paso.
+- La revisión reprodujo la pérdida de un error de condición cuando otro punto se activaba
+  en el mismo evento. La primera parada conserva su orden y la vista recibe el error aparte.
+- Un ensayo L1 dio −3,5 %. La inspección quedó en una rama exclusiva del calendario para
+  mantener la ejecución ordinaria sin inicialización de metadatos por evento.

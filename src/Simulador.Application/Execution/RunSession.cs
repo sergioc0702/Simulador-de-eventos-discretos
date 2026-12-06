@@ -178,6 +178,7 @@ public sealed partial class RunSession
         {
             if (!CanAdvance) throw new InvalidOperationException($"The run cannot advance while {_state}.");
             _breakpointHit = null;
+            _evaluationErrors.Clear();
             _state = RunSessionState.Running;
         }
         return Task.Run(() =>

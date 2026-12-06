@@ -64,7 +64,7 @@ public sealed class Simulation
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_events.TryPeek(out _, out var next)) return false;
-            ExecuteNext(next.Time, next.Sequence);
+            ExecuteNext(next.Time);
             return true;
         }
         finally
@@ -89,7 +89,7 @@ public sealed class Simulation
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!_events.TryPeek(out _, out var next) || next.Time >= horizon) break;
-                ExecuteNext(next.Time, next.Sequence);
+                ExecuteNext(next.Time);
             }
             Now = horizon;
             return ProcessedCount - initialCount;
@@ -117,7 +117,7 @@ public sealed class Simulation
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!_events.TryPeek(out _, out var next) || next.Time >= horizon) break;
-                ExecuteNext(next.Time, next.Sequence);
+                ExecuteNext(next.Time);
                 executed++;
             }
             return executed;
@@ -128,7 +128,7 @@ public sealed class Simulation
         }
     }
 
-    private void ExecuteNext(double time, long sequence)
+    private void ExecuteNext(double time)
     {
         if (time != _lastEventTime)
         {
@@ -141,20 +141,13 @@ public sealed class Simulation
             throw new SimulationLimitExceededException(time, _maxEventsAtSameTime);
         }
 
-        var action = _events.Dequeue();
-        CalendarEntry entry = default;
-        _inspection?.Remove(sequence, out entry);
         Now = time;
         _eventsAtSameTime++;
         try
         {
-            action(this);
+            if (_inspection is null) _events.Dequeue()(this);
+            else ExecuteObservedEvent();
             ProcessedCount++;
-            if (_inspection is not null)
-            {
-                LastEvent = entry;
-                EventCompleted?.Invoke(entry);
-            }
         }
         catch
         {
@@ -162,6 +155,15 @@ public sealed class Simulation
             IsFaulted = true;
             throw;
         }
+    }
+
+    private void ExecuteObservedEvent()
+    {
+        _events.TryDequeue(out var action, out var schedule);
+        _inspection!.Remove(schedule.Sequence, out var entry);
+        action!(this);
+        LastEvent = entry;
+        EventCompleted?.Invoke(entry);
     }
 
     private void BeginExecution()

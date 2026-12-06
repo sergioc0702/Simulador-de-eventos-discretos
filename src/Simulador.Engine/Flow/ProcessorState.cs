@@ -333,8 +333,7 @@ internal sealed class ProcessorState : NodeState
         _setupCount++;
         place.CompletionAt = Run.AfterSampledDelay(_setup!.Time, ref _setups);
         place.WorkDuration = place.CompletionAt - now;
-        ScheduleEvent(place.CompletionAt, place.Completion,
-            place.SettingUp ? CalendarEventKind.SetupComplete : CalendarEventKind.ProcessComplete, -1);
+        ScheduleEvent(place.CompletionAt, place.Completion, CalendarEventKind.SetupComplete, -1);
         RecordActivityIfEnabled();
     }
 
@@ -360,8 +359,7 @@ internal sealed class ProcessorState : NodeState
         else
             place.CompletionAt = _constantTime is { } constant ? Run.AfterDelay(constant) : Run.AfterSampledDelay(_processingTime, ref _service);
         place.WorkDuration = place.CompletionAt - now;
-        ScheduleEvent(place.CompletionAt, place.Completion,
-            place.SettingUp ? CalendarEventKind.SetupComplete : CalendarEventKind.ProcessComplete, -1);
+        ScheduleEvent(place.CompletionAt, place.Completion, CalendarEventKind.ProcessComplete, -1);
         RecordActivityIfEnabled();
     }
 

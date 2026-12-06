@@ -30,6 +30,7 @@ public sealed partial class RunSession
 
     private ActiveBreakpoint[] _breakpoints = [];
     private BreakpointHit? _breakpointHit;
+    private readonly List<BreakpointHit> _evaluationErrors = [];
     private RunDiagnosticsSnapshot? _diagnostics;
 
     public RunDiagnosticsSnapshot? Diagnostics => State == RunSessionState.Running ? null : _diagnostics;
@@ -74,6 +75,7 @@ public sealed partial class RunSession
         {
             var hit = point.Check(entry);
             _breakpointHit ??= hit;
+            if (hit?.Error is not null) _evaluationErrors.Add(hit);
         }
     }
 
@@ -81,6 +83,9 @@ public sealed partial class RunSession
     {
         var recording = _run.Recording!;
         _diagnostics = new(_run.Now, _run.PendingEventCount, _run.NextEvents(), recording.Events,
-            recording.DiscardedEventCount, _breakpointHit);
+            recording.DiscardedEventCount, _breakpointHit)
+        {
+            EvaluationErrors = _evaluationErrors.Count == 0 ? [] : Array.AsReadOnly(_evaluationErrors.ToArray())
+        };
     }
 }

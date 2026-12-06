@@ -69,7 +69,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         : Journal.Count == 1 ? "1 evento registrado"
         : Journal.Count > 1 ? $"{Journal.Count:N0} eventos registrados"
         : "Activa Registrar eventos y avanza la corrida para llenar la bitácora.";
-    public string StopText => _snapshot?.Breakpoint is { } hit ? Describe(hit) : "";
+    public string StopText => _snapshot is { Breakpoint: not null } current ? Describe(current) : "";
 
     internal void LoadElements()
     {
@@ -133,12 +133,14 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         Error = "";
     }
 
-    internal static string Describe(BreakpointHit hit)
+    internal static string Describe(RunDiagnosticsSnapshot snapshot)
     {
+        if (snapshot.Breakpoint is not { } hit) return "";
         var location = hit.Event.ElementId is { } element ? $" en «{element}»" : "";
-        var time = Seconds(hit.Event.Time);
-        return hit.Error is { } error ? $"Punto de parada{location} en t = {time} s. Se desactivó la condición: {error}"
-            : $"Punto de parada{location} en t = {time} s.";
+        var message = $"Punto de parada{location} en t = {Seconds(hit.Event.Time)} s.";
+        if (snapshot.EvaluationErrors.Count == 0) return message;
+        return message + " " + string.Join(" ", snapshot.EvaluationErrors.Select(failure =>
+            $"Se desactivó «{failure.Breakpoint.Condition}». {failure.Error}"));
     }
 
     private static string Seconds(double time) => time.ToString("G9", CultureInfo.CurrentCulture);

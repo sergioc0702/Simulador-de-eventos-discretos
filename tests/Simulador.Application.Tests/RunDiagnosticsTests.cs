@@ -68,6 +68,22 @@ public sealed class RunDiagnosticsTests
     }
 
     [Fact]
+    public async Task AConditionFailureIsReportedAlongsideAnEarlierMatchingPoint()
+    {
+        var session = new RunSession(Line());
+        var first = new RunBreakpoint("entrada");
+        var broken = new RunBreakpoint(Condition: "1 / salidas(maquina) > 0");
+        session.ConfigureDiagnostics(false, [first, broken]);
+
+        Assert.Equal(RunStop.Paused, await session.RunAsync());
+        var diagnostics = session.Diagnostics!;
+        Assert.Equal(first, diagnostics.Breakpoint!.Breakpoint);
+        var error = Assert.Single(diagnostics.EvaluationErrors);
+        Assert.Equal(broken, error.Breakpoint);
+        Assert.Contains("división", error.Error);
+    }
+
+    [Fact]
     public async Task AConditionErrorPausesWithoutFaultingTheRun()
     {
         var session = new RunSession(Line());

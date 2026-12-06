@@ -24,4 +24,7 @@ public sealed record RunBreakpoint(string? ElementId = null, string? Condition =
 public sealed record BreakpointHit(RunBreakpoint Breakpoint, CalendarEntry Event, string? Error = null);
 
 public sealed record RunDiagnosticsSnapshot(double Time, int PendingCount, IReadOnlyList<CalendarEntry> Upcoming,
-    IReadOnlyList<CalendarEntry> Events, long DiscardedEventCount, BreakpointHit? Breakpoint);
+    IReadOnlyList<CalendarEntry> Events, long DiscardedEventCount, BreakpointHit? Breakpoint)
+{
+    public IReadOnlyList<BreakpointHit> EvaluationErrors { get; init; } = [];
+}
