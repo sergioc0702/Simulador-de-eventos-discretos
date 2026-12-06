@@ -13,6 +13,8 @@ Distribuciones en todos los tiempos, atributos y expresiones: constante, uniform
 ubicación, triangular, normal, tablas empíricas exacta y continuas, y 29 familias de FlexSim (gamma,
 Erlang, Weibull, lognormales, log-logística, Pearson, Johnson, beta, logística, valor extremo, Poisson,
 binomial, geométrica, hipergeométrica, entre otras), con media y desviación a la vista.
+Reglas de envío al primer destino libre, al azar entre los libres y por número de conexión calculado.
+Las colas, máquinas y almacenes pueden jalar por orden de entrada, espera, prioridad o expresión.
 Tipos de entidad: reparto por peso en entradas, regla «Según tipo», tiempos de máquina por tipo y resultados por tipo.
 Averías de máquinas: tiempo entre averías y de reparación con distribución, interrupción y reanudación.
 Tiempos de preparación: al cambiar de tipo o antes de cada entidad.
@@ -60,7 +62,7 @@ El programa por niveles está en
 `docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`:
 
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
-   ajuste a datos, reglas de envío y jalar, multiprocesador y contenedores, sistema de tareas y
+   ajuste a datos, reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
    despachador, calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico, gráficas de curso y experimentos guardados.
 3. Datos y lógica (51 a 54): tablas globales, Excel, lienzo de lógica con fichas y bibliotecas.

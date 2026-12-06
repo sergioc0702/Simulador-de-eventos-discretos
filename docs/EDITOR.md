@@ -158,6 +158,26 @@ usar las expresiones descritas abajo. En una máquina,
 escribe): con 2 s y una pieza de 5 kg, tarda 10 s. Al ejecutar, una condición o una máquina que usa un
 atributo que no está declarado, se indica el nombre que debes corregir.
 
+## Reglas de salida y jalar piezas
+
+En **Construir**, selecciona un elemento y abre **Inspector → Elemento**. En **Regla de salida**
+puedes elegir cómo reparte sus piezas.
+
+- **Primer destino libre** recorre las conexiones en el orden de la lista y elige la primera que
+  puede recibir la pieza. Úsalo para preferir una máquina y enviar el excedente a otra.
+- **Al azar entre los libres** reparte entre los destinos que pueden recibir. Con dos destinos
+  libres y pesos 1 y 3, el segundo recibe cerca del 75 % de las piezas.
+- **Según expresión** muestra la columna **N.º** y el campo **Número de conexión**. Con
+  `pieza.tipo` y dos conexiones, el tipo 1 va a la primera y el tipo 2 a la segunda. Si la conexión
+  elegida está ocupada, la pieza espera por ella.
+
+Para que una cola, máquina o almacén elija qué recibe, marca **Este elemento elige qué pieza entra**
+en **Jalar piezas**. Elige el criterio en **Elegir pieza**. Si seleccionas **Mayor valor de una
+expresión**, escribe la fórmula en **Valor**. Por ejemplo, una máquina que recibe de dos colas
+puede usar **La más urgente** con **Solo jalar si** configurado como `pieza.tipo = 2`. Al liberar
+un puesto, toma la pieza de mayor prioridad entre las que le ofrecen ambas colas y son de tipo 2.
+Pulsa **Aplicar propiedades** y ejecuta la planta para observar el orden.
+
 ## Lógica propia
 
 En **Construir**, selecciona un elemento y abre **Etiquetas**. Agrega un nombre y un valor inicial

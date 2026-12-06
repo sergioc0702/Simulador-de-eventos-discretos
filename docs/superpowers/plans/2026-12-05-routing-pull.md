@@ -247,15 +247,15 @@ salida; devuelve `valor − 1`.
 **Archivos:** `docs/NETWORK.md`, `docs/EDITOR.md`, `docs/PERSISTENCE.md`, `docs/DEVELOPMENT.md`,
 `docs/ROADMAP.md`.
 
-- [ ] **Paso 1:** `NETWORK.md`: semántica de las tres reglas y de jalar (candidatas, empates,
+- [x] **Paso 1:** `NETWORK.md`: semántica de las tres reglas y de jalar (candidatas, empates,
   requisito, transportador). `EDITOR.md`: cómo elegir cada regla y cómo hacer que un elemento jale,
   con un ejemplo. `PERSISTENCE.md`: «Formato v12: reglas de envío y jalar». Mencionar que «por hora
   del día» y «por tabla» llegan con los incrementos 46 y 51.
-- [ ] **Paso 2:** `DEVELOPMENT.md`: «## Incremento 43: reglas de envío completas y jalar piezas»
+- [x] **Paso 2:** `DEVELOPMENT.md`: «## Incremento 43: reglas de envío completas y jalar piezas»
   (qué se hizo, decisiones, pruebas, total de pruebas, L1). `ROADMAP.md`: línea en «Disponible» y
   «(hecho en el 43)» en el programa.
-- [ ] **Paso 3:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
-- [ ] **Paso 4:** commit `docs: incremento 43`.
+- [x] **Paso 3:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
+- [x] **Paso 4:** commit `docs: incremento 43`.
 - [ ] **Paso 5:** integrar según la coordinación (merge de `programa-flexsim`, Verify, L1,
   `git fetch . HEAD:programa-flexsim`) y avisar al usuario.
 
@@ -274,4 +274,4 @@ salida; devuelve `valor − 1`.
   por separado con una distribución paramétrica. El escritor elige la versión mínima en ambos casos.
 - La revisión agregó dos regresiones comprobadas en rojo. Un viaje conserva la decisión de jalar
   tomada al reservar, aunque el requisito cambie antes de descargar. Al abrirse un puesto, si el
-  origen elige otro destino, se conserva la elección y se pide a ese destino que arbitre si jala.
+  origen elige otro destino, se conserva la elección y se respeta el arbitraje si ya estaba pendiente.

@@ -1,5 +1,23 @@
 # Registro de desarrollo
 
+## Incremento 43: reglas de envío completas y jalar piezas
+
+- El inspector permite preferir el primer destino que acepta la pieza, sortear entre los destinos
+  disponibles con sus pesos o calcular el número de conexión. La elección calculada se conserva
+  durante el bloqueo. Las conexiones se numeran en el orden visible.
+- Una cola, máquina o almacén puede jalar por orden de entrada, tiempo de espera, prioridad o mayor
+  valor de una expresión. El requisito se aplica al elegir y la reserva con transportador conserva
+  la elección hasta la descarga. Cuando un origen bloqueado se despierta y elige otro destino,
+  mantiene la selección y respeta cualquier arbitraje pendiente del receptor.
+- Formato v12 solo para proyectos que usan estas opciones. El escritor conserva la versión mínima y
+  el lector señala la versión requerida y la ruta JSON para proyectos incompatibles.
+- Pruebas de reparto, capacidad, bloqueo, prioridad, semilla, reserva, formato y edición. En WPF,
+  las tres reglas nuevas con una máquina que jala dieron 4 salidas y 4 s de permanencia media en
+  la línea de referencia.
+- Verify aprobó 1544 pruebas (521 Engine, 325 Application, 356 Persistence y 342 Desktop),
+  con 0 advertencias y 0 errores. L1 contra `programa-flexsim` en 15 pares: −2,6 % de razón
+  pareada, con medianas de 2 438 889 eventos/s en la base y 2 278 220 en la rama.
+
 ## Incremento 41: distribuciones completas
 
 - Primer incremento del programa por niveles (`docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`);

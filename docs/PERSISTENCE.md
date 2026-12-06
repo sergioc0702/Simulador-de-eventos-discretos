@@ -19,12 +19,25 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v12: reglas de envío y jalar
+
+El escritor usa v12 si aparece alguna regla de salida nueva o un elemento que jala. Los demás
+proyectos conservan su versión mínima. El lector admite v1 a v12.
+
+- `routing.rule` agrega `firstAvailable`, `randomAvailable` y `byExpression`. Con `byExpression`,
+  `routing.expression` guarda la fórmula como texto y es obligatoria.
+- `nodes[i].pull` admite `rule` con `inputOrder`, `longestWaiting`, `highestPriority` o `byExpression`.
+  `requirement` guarda una condición opcional. `value` es obligatorio con `byExpression` y se omite
+  con las demás reglas. Ambas expresiones se guardan como texto.
+- Los archivos anteriores a v12 que usan estas funciones se rechazan con el número de versión
+  requerido y la ruta JSON del campo.
+
 ## Formato v11: familias de distribuciones
 
 Un proyecto se escribe en v11 si alguna de sus distribuciones usa una familia, una exponencial con
 ubicación o una tabla empírica continua. Se revisan todos los lugares que guardan una: llegadas,
 proceso, tiempos por tipo, averías, preparación, estancia mínima, atributos de la entrada y cambios de
-Asignar. El lector admite v1 a v11. Los demás proyectos conservan su versión.
+Asignar. Los demás proyectos conservan su versión.
 
 - Una familia es un objeto con `type` y sus parámetros, con los nombres de la tabla y todos
   obligatorios: `{"type":"gamma","location":0,"scale":2,"shape":3}`. El escritor los pone en ese

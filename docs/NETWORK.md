@@ -51,6 +51,9 @@ un límite de memoria. La capacidad ilimitada es una elección explícita que pu
 | Weighted | Sorteo por pesos relativos al entrar la entidad al nodo | Espera por el destino elegido, sin volver a sortear. |
 | ByType («Según tipo») | La ruta cuyo tipo coincide con el de la entidad; si no hay, la ruta sin tipo | Espera por ese destino. Un tipo sin ruta ni ruta por defecto hace fallar la corrida con un mensaje que nombra nodo y tipo. |
 | ByAttribute («Según atributo») | La primera ruta, en orden, cuya condición (`peso > 10`) se cumple; si ninguna, la ruta sin condición | Espera por ese destino. Una entidad que no cumple ninguna y sin ruta «en otro caso» hace fallar la corrida con un mensaje que nombra el nodo. |
+| FirstAvailable («Primer destino libre») | La primera conexión, en el orden de la lista, cuyo destino acepta esa pieza | Espera y vuelve a probar al abrirse lugar. |
+| RandomAvailable («Al azar entre los libres») | Sortea solo entre destinos que aceptan la pieza, según sus pesos. Con pesos iguales el reparto es uniforme, y con peso cero la conexión queda fuera | Si falta una candidata de peso positivo, espera. |
+| ByExpression («Según expresión») | La expresión da el número de conexión (1 a N). Se evalúa en el primer intento de salida. Un resultado fraccionario o fuera del intervalo detiene la corrida con un diagnóstico | Espera por la misma conexión. |
 
 Weighted admite pesos finitos no negativos y total positivo finito. Pesos 25/75 representan
 25 %/75 %; no se exige sumar 100. Peso cero nunca se selecciona. Se conserva la elección en
@@ -63,7 +66,32 @@ el código del motor, no System.Random: se repite en cualquier versión de .NET 
 modelo y versión del motor. Reordenar nodos o añadir nodos no cambia los números de los existentes;
 renombrar un nodo le da otro flujo. El orden de las rutas dentro de un nodo sí influye, porque fija
 los tramos acumulados de peso.
-Las otras tres políticas no utilizan aleatoriedad.
+«Al azar entre los libres» usa el mismo flujo de rutas que «Por pesos» y consume un número solo
+si hay más de una candidata. «Según expresión» usa el flujo de expresiones si la fórmula incluye
+una distribución. Las demás reglas eligen el destino de forma determinista.
+
+«Por hora del día» se podrá escribir como expresión en el incremento 46. «Por tabla» necesitará
+las tablas globales del incremento 51.
+
+## Jalar piezas
+
+Una cola, una máquina o un almacén puede elegir la pieza que recibe cuando libera lugar. Si ya
+tiene espacio al llegar una pieza que cumple los requisitos, la toma en ese momento. Cuando hay
+varias entradas en espera, cada una ofrece su primera pieza, siempre que su regla de salida
+la envíe a este receptor. Si la ganadora está retenida por otra condición, se prueba la siguiente.
+
+| Regla | Pieza que gana |
+|---|---|
+| En orden de las entradas | La primera según el orden de los elementos de la planta. |
+| La que más esperó | La de la entrada que lleva más tiempo bloqueada. |
+| La más urgente | La de menor número de prioridad. |
+| Mayor valor de una expresión | La que obtiene el valor más alto al evaluar la expresión con sus atributos. |
+
+Los empates se resuelven por el orden de los elementos de la planta. El requisito opcional
+«Solo jalar si» descarta las piezas para las que la expresión da cero. Una regla de salida que
+busca destinos libres puede elegir otro receptor. Con transportador, la ganadora reserva su lugar
+al pedir el vehículo, y la reserva cuenta para la capacidad. La condición se comprueba al elegir
+la pieza y la elección se conserva hasta descargarla.
 
 ## Tipos de entidad
 
