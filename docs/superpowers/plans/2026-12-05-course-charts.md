@@ -242,12 +242,12 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 
 ### Tarea 8: documentos e integración
 
-- [ ] **Paso 1:** `STATISTICS.md` (qué mide cada gráfica, ventana, diferencia Gantt/barra en máquinas
+- [x] **Paso 1:** `STATISTICS.md` (qué mide cada gráfica, ventana, diferencia Gantt/barra en máquinas
   de varios puestos, método del histograma), `EDITOR.md` (dónde están y cómo se leen),
   `PERSISTENCE.md` (versión de costos), `DEVELOPMENT.md` («## Incremento 49: gráficas de curso») y
   `ROADMAP.md`.
-- [ ] **Paso 2:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
-- [ ] **Paso 3:** commit `docs: incremento 49`.
+- [x] **Paso 2:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
+- [x] **Paso 3:** commit `docs: incremento 49`.
 - [ ] **Paso 4:** integrar según la coordinación y avisar al usuario.
 
 ## Notas de ejecución

@@ -36,6 +36,8 @@ Tipos de producto con nombre, color y prioridad; atributos numéricos sorteados 
 Series en 200 intervalos (calentamiento incluido), exportación de las tablas a CSV y comparación de
 escenarios guardados (diferencia pareada o de Welch, con IC 95 %). Gráficas durante la corrida,
 barras de estados de máquinas e informe HTML imprimible con indicadores, gráficas y escenarios.
+Gráficas de curso en Analizar e informe HTML: Gantt, recorrido, histogramas, producción por hora y tipo,
+flujo, distancias y costos por elemento. Las tarifas se guardan con el proyecto.
 Lógica visual con bloques en la misma planta: Asignar (fijar o sumar atributos, cambiar el tipo),
 Esperar (menos de N en otro elemento o grupos de N), recursos con Tomar y Soltar, y Sincronizar.
 Lógica propia con etiquetas de elemento, expresiones numéricas para rutas y tiempos de proceso, y
@@ -64,7 +66,7 @@ El programa por niveles está en
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
    ajuste a datos, reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
    despachador, calendario y horarios compartidos, disparadores y mensajes.
-2. Entender y analizar (48 a 50): diagnóstico, gráficas de curso y experimentos guardados.
+2. Entender y analizar (48 a 50): diagnóstico, gráficas de curso (hecho en el 49) y experimentos guardados.
 3. Datos y lógica (51 a 54): tablas globales, Excel, lienzo de lógica con fichas y bibliotecas.
 4. Planta y visual (55 a 59): plano calibrado, edición 3D, cintas completas, almacén y tráfico.
 5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.

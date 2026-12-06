@@ -19,10 +19,30 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v13: costos por elemento
+
+El escritor usa v13 cuando algún elemento tiene costos configurados. Los demás proyectos
+conservan su versión mínima. El lector admite de v1 a v13.
+
+El objeto opcional `nodes[i].cost` guarda los importes como números finitos mayores o iguales
+a cero. Los campos omitidos valen cero.
+
+| Campo | Uso |
+|---|---|
+| `perHourWorking`, `perHourIdle` | Máquinas, grupos de operarios o de transportadores. |
+| `perPart` | Piezas creadas en entradas, procesadas en máquinas o terminadas en salidas. |
+| `perPartHour` | Contenido integrado por hora en colas y almacenes. |
+| `perMetre` | Metros recorridos por transportadores. |
+
+Por ejemplo, `"cost": {"perHourWorking": 10, "perPart": 0.5}` configura una máquina.
+Un archivo anterior a v13 con `cost` se rechaza con «Los costos requieren la versión 13.» y
+la ruta del campo. El archivo guarda las tarifas. Los resultados y el registro de cada
+corrida se calculan al ejecutar.
+
 ## Formato v12: reglas de envío y jalar
 
 El escritor usa v12 si aparece alguna regla de salida nueva o un elemento que jala. Los demás
-proyectos conservan su versión mínima. El lector admite v1 a v12.
+proyectos conservan su versión mínima.
 
 - `routing.rule` agrega `firstAvailable`, `randomAvailable` y `byExpression`. Con `byExpression`,
   `routing.expression` guarda la fórmula como texto y es obligatoria.

@@ -1,5 +1,26 @@
 # Registro de desarrollo
 
+## Incremento 49: gráficas de curso
+
+- El registro opcional del motor guarda tramos exactos de las máquinas, pasos por elemento,
+  terminadas y transferencias. Las corridas observadas copian el registro al detenerse.
+  Los experimentos, barridos y optimizador siguen usando estadísticas acumuladas.
+- Analizar incluye las siete vistas del curso, con tabla y consulta con el puntero. El Gantt
+  dibuja las filas visibles y agrupa tramos subpíxel. Los costos se calculan por elemento y
+  réplica en la ventana posterior al calentamiento, con tarifas en formato v13.
+- El informe HTML incluye el Gantt de hasta 30 máquinas, el histograma de permanencia, la
+  salida por hora y tipo, el diagrama de flujo y los costos. La primera réplica alimenta
+  esas figuras y el informe señala cualquier límite de registro alcanzado por sus datos.
+- Las pruebas comparan resultados con y sin registro, contrastan sus cifras con los resultados
+  del motor y verifican los límites, guardado, visualización e informe. En WPF se revisaron las
+  siete pestañas con la ventana normal y maximizada. El Gantt mostró 16 s procesando y 24 s
+  libre en la línea de referencia, equivalentes a 40 % y 60 % en la barra de estados.
+- La revisión añadió pruebas para un viaje que cruza el calentamiento, dos operarios que llegan
+  a distinta hora, una máquina que termina fuera de turno y los cortes de la tabla de salida.
+- Verify aprobó 1581 pruebas (530 Engine, 347 Application, 357 Persistence y 347 Desktop),
+  con 0 advertencias y 0 errores. L1 contra `programa-flexsim` en 15 pares dio −2,9 % de razón
+  pareada, con medianas de 2 831 248 eventos/s en la base y 2 769 645 en la rama.
+
 ## Incremento 43: reglas de envío completas y jalar piezas
 
 - El inspector permite preferir el primer destino que acepta la pieza, sortear entre los destinos

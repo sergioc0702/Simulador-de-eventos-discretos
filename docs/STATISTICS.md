@@ -113,6 +113,46 @@ aleatorios comunes quitan buena parte del ruido. Si no, intervalo de Welch con l
 de Welch–Satterthwaite redondeados hacia abajo. Una diferencia es clara cuando su intervalo no contiene
 el 0; con una réplica no hay intervalo y ninguna lo es.
 
+## Gráficas de la corrida observada
+
+Las gráficas de curso usan el registro de la primera réplica. El motor guarda tiempos de
+evento y toma una copia al pausar o llegar al horizonte. Las réplicas de los experimentos,
+barridos y optimización usan sus acumuladores habituales.
+
+| Gráfica | Datos y período |
+|---|---|
+| Estados (Gantt) | Una fila por máquina con sus estados desde t = 0. El tramo usa la misma precedencia que la baliza y elige un estado visible a la vez. |
+| Recorrido | Entradas y salidas de la pieza por número, incluida su estancia en un transportador. Si la pieza sigue en un elemento, la salida queda abierta. |
+| Histogramas | Permanencia (hora de salida menos creación) o espera acumulada en colas de las piezas que terminan desde el calentamiento. Puede filtrarse por tipo. |
+| Salida por hora y tipo | Piezas terminadas dentro del período medido, apiladas por tipo. Los intervalos se anclan en t = 0. Son de 3600 s, o de un veinteavo del horizonte si este es menor de dos horas. Al pausar o recortar, la tabla llega hasta el último instante observado. |
+| Flujo | Entregas acumuladas desde t = 0 por conexión. Un traslado con transportador se cuenta al llegar al destino. Se conservan los enlaces de retorno de los ciclos. |
+| Distancia | Metros ya recorridos y viajes de los grupos de transportadores y operarios que caminan, acumulados desde t = 0. Los operarios cuentan el viaje al llegar, incluida la vuelta a la base. |
+| Costos | Importes dentro del período medido, a partir de la diferencia de los contadores acumulados. En un experimento el total y el costo por pieza se calculan por réplica antes de obtener la media y el IC 95 %. |
+
+El Gantt muestra una actividad de toda la máquina en cada instante. Para una sola réplica observada,
+la barra de fin de corrida toma los mismos tramos en las máquinas de un puesto y recorta el
+calentamiento. Así el trabajo que termina fuera de turno cuenta una sola vez. En experimentos,
+máquinas de varios puestos o registros recortados, la barra usa los contadores acumulados y ajusta
+sus proporciones si suman más del 100 %. En una máquina de varios puestos, unos pueden procesar y
+otros quedar bloqueados a la vez. La tabla del Gantt da segundos
+exactos por actividad y máquina. Los tramos cuya anchura es menor que un píxel pueden compartir
+color en el dibujo. Al pasar el ratón se consulta el tramo original.
+
+El histograma usa el ancho de Freedman–Diaconis y entre 5 y 40 barras. Si el rango intercuartil
+es cero, usa Sturges. Si todos los tiempos son iguales, usa una sola barra. Los percentiles P50,
+P90 y P95 se interpolan linealmente (tipo 7). Las horas vacías de horizontes de más de 10 000
+intervalos quedan sin fila, y las barras se conservan en su posición temporal.
+
+El registro se corta por separado al superar 500 000 tramos, 1 000 000 pasos o 1 000 000
+terminadas. Cada gráfica afectada informa el instante de recorte. El flujo agrega contadores
+por conexión, de modo que su espacio depende de la red.
+
+En costos, una máquina puede cobrar por tiempo efectivo de proceso, tiempo libre o piezas
+de entrada procesadas; se cobran al concluir el trabajo, aun si quedan bloqueadas. Las colas
+y almacenes cobran por la integral del contenido. Los grupos cobran las horas ocupadas y
+libres sumadas por operario o vehículo. El costo por pieza terminada divide el total por las
+salidas del período medido. Cuando no salen piezas, la cifra se muestra como «—».
+
 ## Medidas propias, hitos y optimizador
 
 Un **hito** guarda en la pieza la hora en que entró a su elemento *desde* (más 1, para que 0 signifique

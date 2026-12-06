@@ -388,7 +388,9 @@ esas medidas estén disponibles. Las curvas muestran los intervalos medidos hast
 Vuelve a pulsar **Gráficas** para plegar el panel.
 
 En el mismo panel, **Estados de máquinas** muestra una barra y los porcentajes de cada máquina.
-En **Analizar → Estados** se ve la media de las réplicas terminadas después del calentamiento.
+En **Analizar → Estados** se ve el período posterior al calentamiento. Con varias réplicas se
+muestra su media. En una sola réplica observada, una máquina de un puesto usa los tramos del Gantt
+si el registro está completo.
 Los contadores de estados pueden coincidir, por ejemplo si una máquina con varios puestos procesa
 y está bloqueada a la vez. Si suman más del 100 %, la barra los ajusta proporcionalmente.
 **Libre** es el porcentaje restante.
@@ -397,6 +399,31 @@ Al terminar una corrida, ve a **Analizar → Informe…** y guarda el archivo HT
 ajustes, los cuatro indicadores, la tabla de elementos, estados, series y los escenarios
 guardados con la referencia y medida elegidas. Ábrelo en un navegador y usa su opción de
 impresión para guardar una copia PDF.
+
+## Gráficas de la corrida
+
+Pausa o termina la corrida y abre **Analizar → Gráficas de la corrida**. Selecciona
+**Estados**, **Recorrido**, **Histogramas**, **Salida por hora y tipo**, **Flujo**,
+**Distancia** o **Costos**. Pasa el ratón sobre los tramos, barras y enlaces para consultar
+sus cifras. Activa **Ver tabla** para leer sus datos. El fondo sombreado de las gráficas
+temporales marca el calentamiento.
+
+En **Recorrido**, escribe un **Número de pieza** y pulsa **Buscar**. Al abrir un registro se
+elige la pieza terminada de mayor permanencia después del calentamiento, si ya hay salidas.
+En **Histogramas** elige el tipo de pieza, marca **Medir espera en colas** si quieres analizar
+la espera y pulsa **Aplicar**. Distancia muestra los metros, viajes y metros por viaje de
+transportadores y operarios que caminan.
+
+Para registrar costos, abre **Construir → Inspector → Elemento → Costos**. Escribe cada tarifa
+en la unidad monetaria que estés usando. Por ejemplo, para una máquina con 0,5 por pieza procesada
+y 10 por hora trabajando, completa esos dos campos y vuelve a ejecutar. **Analizar → Costos**
+dentro de **Gráficas de la corrida** muestra el total del período medido y el costo por pieza
+terminada. Cuando no salen piezas en la ventana, se indica que el cociente queda sin valor.
+
+El **Informe…** HTML agrega el Gantt, el histograma de permanencia, la salida por hora y tipo,
+el flujo y los costos de la primera réplica. Cuando hay más de 30 máquinas, el Gantt del informe
+prioriza las de mayor tiempo bloqueadas o averiadas. El Gantt de Analizar permite recorrer toda
+la lista.
 
 ## Series, exportación y escenarios
 
