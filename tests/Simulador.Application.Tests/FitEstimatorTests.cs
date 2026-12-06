@@ -136,6 +136,45 @@ public sealed class FitEstimatorTests
     public void The_distribution_function_matches_its_closed_form(FitFamily family, double[] parameters, double x, double expected) =>
         Assert.Equal(expected, FitFamilies.Cdf(family, parameters, x), 13);
 
+    // Far in the right tail, where 1 − F would lose every digit. References computed apart with 60 digits.
+    public static TheoryData<FitFamily, double[], double, double> RightTails() => new()
+    {
+        { FitFamily.Exponential, [2], 100, 1.9287498479639178e-22 },
+        { FitFamily.Gamma, [2, 3], 100, 2.5093035522010570e-19 },
+        { FitFamily.Erlang, [2, 3], 100, 2.5093035522010570e-19 },
+        { FitFamily.Weibull, [3, 1.5], 35.088212858554393, 4.2483542552915890e-18 },
+        { FitFamily.Lognormal, [3, 0.5], 445.23947730772981, 7.6198530241605261e-24 },
+        { FitFamily.LogLogistic, [5, 4], 50, 1 / 10001.0 },
+        { FitFamily.LogLaplace, [5, 4], 110132.32897403358, 2.1241771276457945e-18 },
+        { FitFamily.InverseGaussian, [1, 1], 30, 3.6313658725812105e-9 },
+        { FitFamily.InverseGaussian, [5, 20], 30, 5.9731048047491030e-6 },
+        { FitFamily.PearsonV, [8, 5], 800, 8.2641856418064978e-13 },
+        { FitFamily.InvertedWeibull, [4, 4], 400, 9.9999999500000002e-9 },
+        { FitFamily.Normal, [20, 3], 50, 7.6198530241605261e-24 },
+        { FitFamily.Uniform, [2, 10], 9, 0.125 },
+        { FitFamily.Logistic, [30, 2], 110, 4.2483542552915890e-18 },
+        { FitFamily.Laplace, [30, 2], 110, 2.1241771276457945e-18 },
+        { FitFamily.ExtremeValueMax, [10, 2], 90, 4.2483542552915890e-18 },
+        { FitFamily.ExtremeValueMin, [30, 2], 36, 1.8921786948382926e-9 }
+    };
+
+    [Theory]
+    [MemberData(nameof(RightTails))]
+    public void The_survival_function_keeps_its_digits_in_the_right_tail(FitFamily family, double[] parameters, double x, double expected)
+    {
+        var survival = FitFamilies.Survival(family, parameters, x);
+        Assert.True(Math.Abs(survival / expected - 1) < 1e-12, $"{family}: {survival:R} against {expected:R}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Continuous))]
+    public void The_survival_function_complements_the_distribution_function(FitFamily family, double[] parameters)
+    {
+        var mean = MeanOf(FitFamilies.Create(family, parameters));
+        foreach (var x in new[] { 0, 0.37 * mean, mean, 1.9 * mean })
+            Assert.Equal(1, FitFamilies.Cdf(family, parameters, x) + FitFamilies.Survival(family, parameters, x), 14);
+    }
+
     public static TheoryData<FitFamily, double[]> Continuous() => new()
     {
         { FitFamily.Exponential, [4] }, { FitFamily.Gamma, [2, 0.6] }, { FitFamily.Gamma, [2, 3] }, { FitFamily.Erlang, [2, 3] },

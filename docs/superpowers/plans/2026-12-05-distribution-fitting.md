@@ -130,7 +130,7 @@ y `RegularizedGammaQ(double a, double x)` (a > 0, x ≥ 0), `public static doubl
   `double KolmogorovSmirnov(Distribution, IReadOnlyList<double> sorted)`,
   `double AndersonDarling(Distribution, IReadOnlyList<double> sorted)`.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - KS y AD de `[0,5; 1; 2]` con exponencial de media 1: √3·D = √3·0,393469… y A² = 0,51195… (valores
     calculados a mano con 12 cifras en la prueba).
   - Primera familia: con n = 2000 y semilla fija, exponencial, gamma (forma 3), Weibull (forma 2),
@@ -145,13 +145,13 @@ y `RegularizedGammaQ(double a, double x)` (a > 0, x ≥ 0), `public static doubl
     `ForUse`, con la nota de `DistributionFamilies.Problem`), todos iguales (`Constant` con el valor y
     listas vacías).
   - `ForUse` lleva 6 cifras significativas y es válida como tiempo.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.** Discretas: Poisson λ = x̄; geométrica p = 100/(1 + x̄) %; binomial
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.** Discretas: Poisson λ = x̄; geométrica p = 100/(1 + x̄) %; binomial
   negativa con búsqueda entera del número de éxitos (doblando hasta que baja, luego búsqueda en el
   tramo; tope 1 000 000) y p = 100·r/(r + x̄) %; uniforme discreta [mín, máx]. KS discreto exacto
   sobre los enteros de mín − 1 a máx.
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: pruebas de ajuste y orden de las familias`.
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: pruebas de ajuste y orden de las familias`.
 
 ### Tarea 4: ventana de ajuste
 
@@ -215,3 +215,25 @@ probabilidades de la seleccionada).
 - **Tarea 2, pruebas.** La prueba de Laplace y log-Laplace usa el error estándar analítico b/√n (la
   mediana no es derivable) y la de derivada nula solo en la escala; la Erlang comprueba la forma
   exacta 3 y la escala con β/√(nk); la uniforme, la extensión de medio hueco y el tope en 0.
+- **Tarea 3, interfaz.** `FitCandidate` lleva también `IReadOnlyList<double> Parameters` (los
+  parámetros libres exactos, vacío sin estimación) para que la ventana dibuje la densidad.
+  `FitFamilies.Survival` (1 − F calculada directamente) se añade porque Anderson–Darling necesita
+  ln(1 − F) en la cola derecha, donde 1 − F redondea a 0: cada familia tiene su fórmula de cola
+  (para la gaussiana inversa, φ(z₁)·(R(z₁) − R(z₂))).
+- **Tarea 3, punto a vigilar 5.** Con datos no negativos la logística siempre tiene el centro mayor que
+  0 (la ecuación Σ tanh((x − μ)/2s) = 0 no tiene raíz en μ ≤ 0), así que la prueba usa la Laplace con
+  más de la mitad de ceros: mediana 0, sin «Usar» y con la nota de `DistributionFamilies.Problem`.
+- **Tarea 3, A² infinito.** Si para algún dato F vale 0 o 1 en el cálculo (un cero en la exponencial o
+  en la uniforme que empieza en 0, o un dato tan lejos que su probabilidad se anula), A² es infinito: la
+  familia queda «Rechazada» con la nota «Anderson–Darling da infinito: para algún dato la familia da
+  probabilidad acumulada 0 o 1, como pasa con los ceros.». El orden por AIC no cambia.
+- **Tarea 3, logística.** Cerca del máximo la ganancia de un paso de Newton es menor que el redondeo
+  de ln L (1e-9 con 100 000 valores) y comparar ln L decidía al azar: la log-logística tardaba 33 s.
+  Ahora, con el paso por debajo de una millonésima de s, se toma tal cual y para el gradiente.
+- **Tarea 3, binomial negativa.** ln Γ(r + k) − ln Γ(r) se calcula como diferencia de la serie de
+  Stirling desde r = 10, para que un r grande no reste dos logaritmos enormes. El perfil se evalúa
+  sobre la tabla de frecuencias de los valores.
+- **Tarea 3, tiempos.** Con 100 000 valores, el ajuste completo (16 continuas y 4 discretas) tarda
+  entre 0,5 y 2,4 s en esta máquina; por eso la ventana lo corre fuera del hilo de la interfaz.
+- **Tarea 3, orden fijo.** En la muestra lognormal (σ = 0,5, semilla 24) queda primera la gaussiana
+  inversa, de asimetría casi igual, a menos de 2 puntos: la prueba fija ese orden real.

@@ -66,7 +66,7 @@ public static class FitFamilies
     public static double[]? Estimate(FitFamily family, FitData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        if (data.AllEqual || NeedsPositive(family) && data.HasZeros) return null;
+        if (data.AllEqual || NeedsPositive(family) && data.HasZeros || IsDiscrete(family) && !data.AllIntegers) return null;
         var x = data.Values;
         double[]? estimate = family switch
         {
@@ -86,6 +86,10 @@ public static class FitFamilies
             FitFamily.Laplace => Laplace(x),
             FitFamily.ExtremeValueMax => ExtremeValue(x, maxima: true),
             FitFamily.ExtremeValueMin => ExtremeValue(x, maxima: false),
+            FitFamily.Poisson => [data.Mean],
+            FitFamily.Geometric => [100 / (1 + data.Mean)],
+            FitFamily.NegativeBinomial => NegativeBinomial(x),
+            FitFamily.DiscreteUniform => [data.Minimum, data.Maximum],
             _ => throw Unknown(family)
         };
         return estimate is not null && Valid(family, estimate) ? estimate : null;
@@ -113,6 +117,10 @@ public static class FitFamilies
             FitFamily.Laplace => new ParametricDistribution(DistributionFamily.Laplace, p[0], p[1]),
             FitFamily.ExtremeValueMax => new ParametricDistribution(DistributionFamily.ExtremeValueMax, p[0], p[1]),
             FitFamily.ExtremeValueMin => new ParametricDistribution(DistributionFamily.ExtremeValueMin, p[0], p[1]),
+            FitFamily.Poisson => new ParametricDistribution(DistributionFamily.Poisson, p[0]),
+            FitFamily.Geometric => new ParametricDistribution(DistributionFamily.Geometric, p[0]),
+            FitFamily.NegativeBinomial => new ParametricDistribution(DistributionFamily.NegativeBinomial, p[0], p[1]),
+            FitFamily.DiscreteUniform => new ParametricDistribution(DistributionFamily.DiscreteUniform, p[0], p[1]),
             _ => throw Unknown(family)
         };
     }
@@ -125,13 +133,18 @@ public static class FitFamilies
         return sum;
     }
 
+    /// <summary>The density, or for a discrete family the probability of exactly <paramref name="x"/>.</summary>
     public static double Density(FitFamily family, ReadOnlySpan<double> p, double x) => Math.Exp(LogDensity(family, p, x));
 
-    /// <summary>The logarithm of the density, exact at zero for the families that start there.</summary>
+    /// <summary>
+    /// The logarithm of the density (of the probability, for a discrete family), exact at zero for the
+    /// families that start there.
+    /// </summary>
     public static double LogDensity(FitFamily family, ReadOnlySpan<double> p, double x)
     {
         Check(family, p);
         const double None = double.NegativeInfinity;
+        if (IsDiscrete(family) && !(x >= 0 && Math.Floor(x) == x)) return None;
         switch (family)
         {
             case FitFamily.Exponential:
@@ -181,16 +194,34 @@ public static class FitFamilies
                 var z = (x - p[0]) / p[1];
                 return -Math.Log(p[1]) + z - Math.Exp(z);
             }
+            case FitFamily.Poisson:
+                return x * Math.Log(p[0]) - p[0] - SpecialFunctions.LogGamma(x + 1);
+            case FitFamily.Geometric:
+            {
+                var q = p[0] / 100;
+                return Math.Log(q) + Failures(x, q);
+            }
+            case FitFamily.NegativeBinomial:
+            {
+                var q = p[1] / 100;
+                return LogRising(p[0], x) - SpecialFunctions.LogGamma(x + 1) + p[0] * Math.Log(q) + Failures(x, q);
+            }
+            case FitFamily.DiscreteUniform:
+                return x >= p[0] && x <= p[1] ? -Math.Log(p[1] - p[0] + 1) : None;
             default:
                 throw Unknown(family);
         }
     }
 
-    /// <summary>The probability of a value at most <paramref name="x"/>.</summary>
+    /// <summary>
+    /// The probability of a value at most <paramref name="x"/>. The negative binomial adds its probabilities
+    /// from zero, so it is meant for counts up to a few million.
+    /// </summary>
     public static double Cdf(FitFamily family, ReadOnlySpan<double> p, double x)
     {
         Check(family, p);
         if (x <= 0 && (NeedsPositive(family) || family == FitFamily.Exponential)) return 0;
+        if (IsDiscrete(family)) return DiscreteCdf(family, p, Math.Floor(x));
         switch (family)
         {
             case FitFamily.Exponential:
@@ -237,6 +268,93 @@ public static class FitFamilies
         }
     }
 
+    /// <summary>
+    /// The probability of a value above <paramref name="x"/>, computed directly for the continuous families so
+    /// that it keeps its digits far in the right tail, where 1 − F would round to zero. For a discrete
+    /// family it is 1 − F.
+    /// </summary>
+    public static double Survival(FitFamily family, ReadOnlySpan<double> p, double x)
+    {
+        Check(family, p);
+        if (x <= 0 && (NeedsPositive(family) || family == FitFamily.Exponential)) return 1;
+        if (IsDiscrete(family)) return 1 - DiscreteCdf(family, p, Math.Floor(x));
+        switch (family)
+        {
+            case FitFamily.Exponential:
+                return Math.Exp(-x / p[0]);
+            case FitFamily.Gamma or FitFamily.Erlang:
+                return SpecialFunctions.RegularizedGammaQ(p[1], x / p[0]);
+            case FitFamily.Weibull:
+                return Math.Exp(-Math.Pow(x / p[0], p[1]));
+            case FitFamily.Lognormal:
+                return SpecialFunctions.NormalCdf(-Math.Log(x / p[0]) / p[1]);
+            case FitFamily.LogLogistic:
+                return 1 / (1 + Math.Pow(x / p[0], p[1]));
+            case FitFamily.LogLaplace:
+                return x < p[0] ? 1 - 0.5 * Math.Pow(x / p[0], p[1]) : 0.5 * Math.Pow(p[0] / x, p[1]);
+            case FitFamily.InverseGaussian:
+            {
+                // Φ(−z₁) − e^(2λ/μ)·Φ(−z₂) = φ(z₁)·(R(z₁) − R(z₂)) when z₁ ≥ 0, with R(z) = Φ(−z)/φ(z).
+                var root = Math.Sqrt(p[1] / x);
+                var z1 = root * (x / p[0] - 1);
+                var z2 = root * (x / p[0] + 1);
+                var density = InverseSqrtTwoPi * Math.Exp(-z1 * z1 / 2);
+                return z1 >= 0
+                    ? density * (SpecialFunctions.NormalTailRatio(z1) - SpecialFunctions.NormalTailRatio(z2))
+                    : SpecialFunctions.NormalCdf(-z1) - density * SpecialFunctions.NormalTailRatio(z2);
+            }
+            case FitFamily.PearsonV:
+                return SpecialFunctions.RegularizedGammaP(p[1], p[0] / x);
+            case FitFamily.InvertedWeibull:
+                return -SpecialFunctions.ExpM1(-Math.Pow(p[0] / x, p[1]));
+            case FitFamily.Normal:
+                return SpecialFunctions.NormalCdf(-(x - p[0]) / p[1]);
+            case FitFamily.Uniform:
+                return x <= p[0] ? 1 : x >= p[1] ? 0 : (p[1] - x) / (p[1] - p[0]);
+            case FitFamily.Logistic:
+                return 1 / (1 + Math.Exp((x - p[0]) / p[1]));
+            case FitFamily.Laplace:
+            {
+                var z = (x - p[0]) / p[1];
+                return z < 0 ? 1 - 0.5 * Math.Exp(z) : 0.5 * Math.Exp(-z);
+            }
+            case FitFamily.ExtremeValueMax:
+                return -SpecialFunctions.ExpM1(-Math.Exp(-(x - p[0]) / p[1]));
+            case FitFamily.ExtremeValueMin:
+                return Math.Exp(-Math.Exp((x - p[0]) / p[1]));
+            default:
+                throw Unknown(family);
+        }
+    }
+
+    // P(X ≤ m) for a whole m.
+    private static double DiscreteCdf(FitFamily family, ReadOnlySpan<double> p, double m)
+    {
+        if (m < 0) return 0;
+        switch (family)
+        {
+            case FitFamily.Poisson:
+                return SpecialFunctions.RegularizedGammaQ(m + 1, p[0]);
+            case FitFamily.Geometric:
+                return -SpecialFunctions.ExpM1((m + 1) * SpecialFunctions.Log1P(-p[0] / 100));
+            case FitFamily.DiscreteUniform:
+                return m < p[0] ? 0 : m >= p[1] ? 1 : (m - p[0] + 1) / (p[1] - p[0] + 1);
+            default:
+            {
+                // Negative binomial: the probabilities from zero, stopping once past the mode they vanish.
+                var mode = p[0] > 1 ? (p[0] - 1) * (1 - p[1] / 100) / (p[1] / 100) : 0;
+                var sum = 0d;
+                for (var k = 0d; k <= m; k++)
+                {
+                    var probability = Math.Exp(LogDensity(family, p, k));
+                    sum += probability;
+                    if (probability == 0 && k > mode) break;
+                }
+                return Math.Min(sum, 1);
+            }
+        }
+    }
+
     private static void Check(FitFamily family, ReadOnlySpan<double> p)
     {
         if (p.Length != ParameterCount(family))
@@ -251,6 +369,10 @@ public static class FitFamilies
             FitFamily.Exponential => p[0] > 0,
             FitFamily.Uniform => p[1] > p[0],
             FitFamily.Normal or FitFamily.Logistic or FitFamily.Laplace or FitFamily.ExtremeValueMax or FitFamily.ExtremeValueMin => p[1] > 0,
+            FitFamily.Poisson => p[0] > 0,
+            FitFamily.Geometric => p[0] is > 0 and <= 100,
+            FitFamily.NegativeBinomial => p[0] >= 1 && p[1] is > 0 and <= 100,
+            FitFamily.DiscreteUniform => p[1] > p[0],
             _ => p[0] > 0 && p[1] > 0
         };
     }
@@ -345,7 +467,9 @@ public static class FitFamilies
     }
 
     // Newton's method on the score of (μ, s), with the analytic Hessian and step halving on ln L, from the
-    // median and the scale of the moments. With t = tanh(z/2): ∂/∂μ = Σt/s and ∂/∂s = (Σzt − n)/s.
+    // median and the scale of the moments. With t = tanh(z/2): ∂/∂μ = Σt/s and ∂/∂s = (Σzt − n)/s. Near the
+    // top (a Newton step below a millionth of s) the gain of a step is smaller than the rounding of ln L, so
+    // comparing ln L would decide at random: there the step is taken as is and the score decides when to stop.
     private static double[]? Logistic(double[] x)
     {
         var n = x.Length;
@@ -371,8 +495,9 @@ public static class FitFamilies
             double gMu = sumT / s, gS = (sumZT - n) / s;
             double a = -sumD / (s * s), b = (-sumZD - sumT) / (s * s), c = (n - 2 * sumZT - sumZZD) / (s * s);
             var determinant = a * c - b * b;
+            var newton = a < 0 && determinant > 0;
             double stepMu, stepS;
-            if (a < 0 && determinant > 0)
+            if (newton)
             {
                 stepMu = (b * gS - c * gMu) / determinant;
                 stepS = (b * gMu - a * gS) / determinant;
@@ -381,6 +506,14 @@ public static class FitFamilies
             {
                 stepMu = gMu * s * s / n;
                 stepS = gS * s * s / n;
+            }
+            if (newton && Math.Abs(stepMu) <= 1e-6 * s && Math.Abs(stepS) <= 1e-6 * s)
+            {
+                mu += stepMu;
+                s += stepS;
+                if (Math.Abs(stepMu) <= 1e-15 * (Math.Abs(mu) + s) && Math.Abs(stepS) <= 1e-15 * s) break;
+                current = LogisticLikelihood(x, mu, s);
+                continue;
             }
             var improved = false;
             for (var halving = 0; halving < 60 && !improved; halving++)
@@ -455,6 +588,53 @@ public static class FitFamilies
         return maxima ? [min - shift, scale] : [max + shift, scale];
     }
 
+    // For r successes the most likely probability is r/(r + x̄), in percent. The whole r is the one with the
+    // largest profile likelihood (which rises and then falls): doubling from 1 until it falls, then narrowing
+    // that stretch by thirds, up to a million. It needs more variance than mean (dividing by n); otherwise
+    // the likelihood keeps growing towards the Poisson and there is no estimate.
+    private static double[]? NegativeBinomial(double[] sorted)
+    {
+        var (mean, deviation) = MeanAndDeviation(sorted);
+        if (!(deviation * deviation > mean)) return null;
+        var counts = new List<(double Value, int Count)>();
+        foreach (var value in sorted)
+            if (counts.Count > 0 && counts[^1].Value == value) counts[^1] = (value, counts[^1].Count + 1);
+            else counts.Add((value, 1));
+        var n = sorted.Length;
+        double Profile(long successes)
+        {
+            var sum = 0d;
+            foreach (var (value, count) in counts) sum += count * LogRising(successes, value);
+            return sum - n * successes * SpecialFunctions.Log1P(mean / successes) - n * mean * SpecialFunctions.Log1P(successes / mean);
+        }
+
+        const long Largest = 1_000_000;
+        long low = 1, high = 1;
+        var highValue = Profile(1);
+        while (high < Largest)
+        {
+            var next = Math.Min(2 * high, Largest);
+            var nextValue = Profile(next);
+            if (nextValue <= highValue)
+            {
+                high = next;
+                break;
+            }
+            (low, high, highValue) = (high, next, nextValue);
+        }
+        while (high - low > 2)
+        {
+            var third = (high - low) / 3;
+            if (Profile(low + third) < Profile(high - third)) low += third + 1;
+            else high -= third + 1;
+        }
+        var best = low;
+        var bestValue = Profile(low);
+        for (var successes = low + 1; successes <= high; successes++)
+            if (Profile(successes) is var value && value > bestValue) (best, bestValue) = (successes, value);
+        return [best, 100 * best / (best + mean)];
+    }
+
     // Bisection on the logarithm of a positive root bracketed by a change of sign; null without one.
     private static double? LogBisect(Func<double, double> f, double low, double high)
     {
@@ -483,6 +663,26 @@ public static class FitFamilies
         var f = 1 / (k * k);
         return 0.5 / k + f * (1.0 / 12 - f * (1.0 / 120 - f * (1.0 / 252 - f * (1.0 / 240 - f * (1.0 / 132 - f * (691.0 / 32760 - f / 12))))));
     }
+
+    // ln Γ(r + k) − ln Γ(r) for a whole k ≥ 0. From r = 10 on it is Stirling's series written as a difference,
+    // so a large r keeps its digits instead of subtracting two huge logarithms.
+    private static double LogRising(double r, double k)
+    {
+        if (k == 0) return 0;
+        if (r < 10) return SpecialFunctions.LogGamma(r + k) - SpecialFunctions.LogGamma(r);
+        var z = r + k;
+        return (r - 0.5) * SpecialFunctions.Log1P(k / r) + k * Math.Log(z) - k + StirlingTail(z) - StirlingTail(r);
+    }
+
+    // ln Γ(z) − [(z − ½) ln z − z + ½ ln 2π] for z ≥ 10, to below 1e-16.
+    private static double StirlingTail(double z)
+    {
+        var f = 1 / (z * z);
+        return (1.0 / 12 - f * (1.0 / 360 - f * (1.0 / 1260 - f * (1.0 / 1680 - f * (1.0 / 1188 - f * (691.0 / 360360 - f / 156)))))) / z;
+    }
+
+    // k·ln(1 − q) failures, with no failures worth nothing even when q = 1.
+    private static double Failures(double k, double q) => k == 0 ? 0 : k * SpecialFunctions.Log1P(-q);
 
     // a·ln y with 0·ln 0 = 0, so densities that start at zero are exact there.
     private static double XLogY(double a, double y) => a == 0 ? 0 : a * Math.Log(y);
