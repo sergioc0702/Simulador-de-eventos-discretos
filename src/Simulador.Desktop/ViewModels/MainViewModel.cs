@@ -26,6 +26,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         _projects = projects ?? throw new ArgumentNullException(nameof(projects));
         _editor = new EditorDocument(ReferenceProject());
+        Diagnostics = new(this);
         PlantItems = new ReadOnlyObservableCollection<PlantItem>(_plantItems);
         RefreshPlantItems();
         Inspector.PropertyChanged += (_, args) =>
@@ -77,7 +78,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public string ProductTypes { get => _productTypes; set { if (Set(ref _productTypes, value)) { DiscardRun(); RefreshTitle(); } } }
     public string Status { get => _status; private set => Set(ref _status, value); }
     public bool IsError { get => _isError; private set => Set(ref _isError, value); }
-    public bool IsBusy { get => _isBusy; private set { if (Set(ref _isBusy, value)) { Raise(nameof(IsEditable)); Raise(nameof(CanEditPlant)); CommandManager.InvalidateRequerySuggested(); } } }
+    public bool IsBusy { get => _isBusy; private set { if (Set(ref _isBusy, value)) { Raise(nameof(IsEditable)); Raise(nameof(CanEditPlant)); Diagnostics.BusyChanged(); CommandManager.InvalidateRequerySuggested(); } } }
     public bool IsEditable => !IsBusy;
     public bool IsRunning { get => _isRunning; private set { if (Set(ref _isRunning, value)) CommandManager.InvalidateRequerySuggested(); } }
     public bool IsConnecting { get => _isConnecting; set { if (Set(ref _isConnecting, value)) Inform(value ? "Conectar: elige primero el origen y luego el destino." : "Selecciona o arrastra un elemento. Arrastra el fondo para mover el plano."); } }

@@ -1,0 +1,35 @@
+namespace Simulador.Desktop.ViewModels;
+
+internal sealed partial class MainViewModel
+{
+    private bool _diagnosticsExpanded;
+    public RunDiagnosticsViewModel Diagnostics { get; }
+
+    public bool DiagnosticsExpanded
+    {
+        get => _diagnosticsExpanded;
+        set
+        {
+            if (!Set(ref _diagnosticsExpanded, value)) return;
+            if (value)
+            {
+                LiveChartsExpanded = false;
+                Diagnostics.LoadElements();
+            }
+            RefreshDiagnosticsVisibility();
+        }
+    }
+
+    public bool ShowDiagnostics => IsRunMode && DiagnosticsExpanded;
+
+    private void RefreshDiagnosticsVisibility()
+    {
+        Raise(nameof(ShowDiagnostics));
+        RefreshDiagnostics();
+    }
+
+    private void RefreshDiagnostics()
+    {
+        if (ShowDiagnostics) Diagnostics.Show(_session?.Diagnostics);
+    }
+}

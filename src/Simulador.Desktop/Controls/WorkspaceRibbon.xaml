@@ -35,6 +35,9 @@
       <ToggleButton Content="Gráficas" IsChecked="{Binding LiveChartsExpanded}" Style="{StaticResource WorkspaceToggle}" Margin="5,0,0,0"
                     Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}"
                     AutomationProperties.Name="Mostrar u ocultar gráficas en vivo" />
+      <ToggleButton Content="Diagnóstico" IsChecked="{Binding DiagnosticsExpanded}" Style="{StaticResource WorkspaceToggle}" Margin="5,0,0,0"
+                    Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}"
+                    AutomationProperties.Name="Mostrar u ocultar diagnóstico de la corrida" />
      </StackPanel>
      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
       <ToggleButton x:Name="ObjectsToggle" Content="+ Objeto" ToolTip="Abrir la biblioteca de objetos" Margin="0,0,5,0"

@@ -168,6 +168,27 @@
       </Style>
      </ContentControl.Style>
     </ContentControl>
+    <ContentControl Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+     <ContentControl.Resources>
+      <DataTemplate x:Key="DiagnosticTemplate">
+       <Border Width="368" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6">
+        <controls:RunDiagnosticsPanel />
+       </Border>
+      </DataTemplate>
+     </ContentControl.Resources>
+     <ContentControl.Style>
+      <Style TargetType="ContentControl">
+       <Setter Property="Visibility" Value="Collapsed" />
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding ShowDiagnostics}" Value="True">
+         <Setter Property="Visibility" Value="Visible" />
+         <Setter Property="Content" Value="{Binding Diagnostics}" />
+         <Setter Property="ContentTemplate" Value="{StaticResource DiagnosticTemplate}" />
+        </DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </ContentControl.Style>
+    </ContentControl>
     <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
      <Button DockPanel.Dock="Right" Content="Ver análisis" Click="ShowAnalysis" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="Consultar las tablas y gráficas de la corrida" />
      <ContentControl Content="{Binding Results}" ContentTemplate="{StaticResource ResultIndicators}" />

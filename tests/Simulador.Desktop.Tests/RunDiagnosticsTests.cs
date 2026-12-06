@@ -1,0 +1,70 @@
+using Simulador.Desktop.Services;
+using Simulador.Desktop.ViewModels;
+using Simulador.Model;
+using Xunit;
+
+namespace Simulador.Desktop.Tests;
+
+public sealed class RunDiagnosticsTests
+{
+    [Fact]
+    public async Task ThePanelCanPauseOnTheMachineAndShowsUpcomingAndRecordedEvents()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        view.DiagnosticsExpanded = true;
+        view.Diagnostics.Element = view.Diagnostics.ElementOptions.Single(option => option.Id == "maquina");
+        view.Diagnostics.AddBreakpointCommand.Execute(null);
+        view.Diagnostics.LogEvents = true;
+
+        await view.RunForCaptureAsync();
+        Assert.True(view.ShowDiagnostics);
+        Assert.True(view.IsPaused);
+        Assert.Contains("Punto de parada", view.Status);
+        Assert.Equal(4, view.PlantSnapshot!.Time);
+        Assert.Equal(10, Assert.Single(view.Diagnostics.Upcoming).Time);
+        Assert.Equal(new[] { "maquina", "entrada" }, view.Diagnostics.Journal.Select(entry => entry.Element));
+
+        view.RestartCommand.Execute(null);
+        Assert.Equal(0, Assert.Single(view.Diagnostics.Upcoming).Time);
+        Assert.Empty(view.Diagnostics.Journal);
+        Assert.Single(view.Diagnostics.Breakpoints);
+
+        view.AddNode(FlowNodeKind.Queue, new(8, 12));
+        Assert.Empty(view.Diagnostics.Upcoming);
+        Assert.Empty(view.Diagnostics.Breakpoints);
+    }
+
+    [Fact]
+    public void InvalidConditionsStayOutOfTheActiveList()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        view.DiagnosticsExpanded = true;
+        view.Diagnostics.Condition = "contenido(no_existe) > 2";
+        view.Diagnostics.AddBreakpointCommand.Execute(null);
+
+        Assert.Empty(view.Diagnostics.Breakpoints);
+        Assert.Contains("no_existe", view.Diagnostics.Error);
+    }
+
+    [Fact]
+    public async Task OnlyOneLateralRunPanelIsOpenAtATime()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await view.StepForCaptureAsync();
+        view.LiveChartsExpanded = true;
+        Assert.True(view.ShowLiveCharts);
+        view.DiagnosticsExpanded = true;
+        Assert.True(view.ShowDiagnostics);
+        Assert.False(view.ShowLiveCharts);
+        view.LiveChartsExpanded = true;
+        Assert.False(view.ShowDiagnostics);
+        Assert.True(view.ShowLiveCharts);
+    }
+
+    private sealed class Dialogs : IWindowDialogs
+    {
+        public string? Open() => null;
+        public string? Save(string? currentPath) => null;
+        public SaveChoice Unsaved() => SaveChoice.Cancel;
+    }
+}

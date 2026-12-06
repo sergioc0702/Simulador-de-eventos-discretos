@@ -86,6 +86,8 @@ internal sealed partial class MainViewModel
         ShowMode(EditorMode.Run);
         if (_session is not { CanAdvance: true } || !RunsSame(_session.Project)) StartSession();
         var session = _session!;
+        try { Diagnostics.Configure(session); }
+        catch (ArgumentException error) { ShowError(error); return; }
         CourseCharts.Clear();
         session.Speed = Speed.Factor;
         session.Publishes = Speed.Pictures;
@@ -107,11 +109,14 @@ internal sealed partial class MainViewModel
                 else ShowPlant(session);
             }
             var stop = await advancing;
+            RefreshDiagnostics();
             if (stop == RunStop.Paused)
             {
                 ShowSession(session);
                 await CourseCharts.SetRunAsync(session.Project, session.Latest, session.Recording, session.ObservedCosts, null);
-                Inform(step
+                if (session.Diagnostics?.Breakpoint is { } hit)
+                    Inform(RunDiagnosticsViewModel.Describe(hit) + " Continúa (F5) o avanza un evento (F10).", hit.Error is not null);
+                else Inform(step
                     ? $"Evento {session.EventCount:N0} ejecutado en t = {Seconds(session.Now)} s."
                     : cancellation.IsCancellationRequested
                         ? $"En pausa en t = {Seconds(session.Now)} s. Continuar (F5), Paso (F10) o Reiniciar."
@@ -154,6 +159,7 @@ internal sealed partial class MainViewModel
         _session = new RunSession(Project);
         _finished = null;
         ShowSession(_session);
+        RefreshDiagnostics();
     }
 
     private void Restart()
@@ -169,6 +175,7 @@ internal sealed partial class MainViewModel
     {
         _session = null;
         _finished = null;
+        Diagnostics.ResetProject();
         Results.Clear();
         CourseCharts.Clear();
         PlantSnapshot = null;

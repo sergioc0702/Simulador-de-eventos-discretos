@@ -1,0 +1,73 @@
+<UserControl x:Class="Simulador.Desktop.Controls.RunDiagnosticsPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
+  <DataTemplate x:Key="EventTable">
+   <DataGrid ItemsSource="{Binding}" AutoGenerateColumns="False" IsReadOnly="True"
+             EnableRowVirtualization="True" CanUserSortColumns="False" CanUserAddRows="False">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Tiempo (s)" Binding="{Binding Time, StringFormat=G9}" Width="81" />
+     <DataGridTextColumn Header="Elemento" Binding="{Binding Element}" Width="*" />
+     <DataGridTextColumn Header="Actividad" Binding="{Binding Activity}" Width="1.6*" />
+    </DataGrid.Columns>
+   </DataGrid>
+  </DataTemplate>
+ </UserControl.Resources>
+ <DockPanel Margin="12,10">
+  <TextBlock DockPanel.Dock="Top" Text="Diagnóstico" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,7" />
+  <TextBlock DockPanel.Dock="Top" Text="{Binding StopText}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
+   <TextBlock.Style>
+    <Style TargetType="TextBlock">
+     <Setter Property="Margin" Value="0,0,0,7" />
+     <Style.Triggers><DataTrigger Binding="{Binding StopText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+    </Style>
+   </TextBlock.Style>
+  </TextBlock>
+  <TabControl AutomationProperties.Name="Herramientas de diagnóstico">
+   <TabItem Header="Próximos eventos">
+    <DockPanel Margin="0,8,0,0">
+     <TextBlock DockPanel.Dock="Top" Text="{Binding AgendaText}" TextWrapping="Wrap"
+                Foreground="{StaticResource MutedInk}" Margin="0,0,0,7" />
+     <ContentControl Content="{Binding Upcoming}" ContentTemplate="{StaticResource EventTable}"
+                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                     AutomationProperties.Name="Próximos eventos del calendario" />
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Bitácora">
+    <DockPanel Margin="0,8,0,0">
+     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,7">
+      <CheckBox Content="Registrar eventos" IsEnabled="{Binding CanConfigure}" IsChecked="{Binding LogEvents}" Margin="0,0,0,6" />
+      <TextBlock Text="{Binding JournalText}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
+     </StackPanel>
+     <ContentControl Content="{Binding Journal}" ContentTemplate="{StaticResource EventTable}"
+                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                     AutomationProperties.Name="Eventos registrados" />
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Puntos de parada">
+    <DockPanel Margin="0,6,0,0">
+     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" IsEnabled="{Binding CanConfigure}">
+      <TextBlock Text="Elemento" Style="{StaticResource FieldLabel}" />
+      <ComboBox ItemsSource="{Binding ElementOptions}" SelectedItem="{Binding Element}" DisplayMemberPath="Label"
+                AutomationProperties.Name="Elemento del punto de parada" />
+      <TextBlock Text="Condición" Style="{StaticResource FieldLabel}" />
+      <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Condición de parada" />
+      <TextBlock Text="Ejemplo: contenido(cola) >= 5" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" TextWrapping="Wrap" />
+      <Button Content="Agregar punto" Command="{Binding AddBreakpointCommand}" Style="{StaticResource ToolButton}"
+              HorizontalAlignment="Left" Margin="0,8,0,0" />
+      <TextBlock Text="{Binding Error}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" Margin="0,4,0,0" />
+     </StackPanel>
+     <Button DockPanel.Dock="Bottom" Content="Quitar punto" Command="{Binding RemoveBreakpointCommand}"
+             Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+     <ListBox ItemsSource="{Binding Breakpoints}" SelectedItem="{Binding SelectedBreakpoint}"
+              AutomationProperties.Name="Puntos de parada configurados"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+       <DataTemplate><TextBlock Text="{Binding Description}" TextWrapping="Wrap" /></DataTemplate>
+      </ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</UserControl>

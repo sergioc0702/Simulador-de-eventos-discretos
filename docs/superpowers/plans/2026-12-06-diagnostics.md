@@ -31,14 +31,14 @@ pruebas primero, Verify verde por tarea, un commit por tarea e integración loca
 
 ### Tarea 3: diagnóstico en Ejecutar
 
-- [ ] Probar selección y alta de un punto de parada, próxima agenda al pausar, bitácora
+- [x] Probar selección y alta de un punto de parada, próxima agenda al pausar, bitácora
   al avanzar y limpieza al reiniciar o editar. Comprobar el mensaje si la regla es inválida.
-- [ ] Ver que fallan las pruebas.
-- [ ] Agregar `RunDiagnosticsViewModel` y `RunDiagnosticsPanel` con controles acordes a Ejecutar.
+- [x] Ver que fallan las pruebas.
+- [x] Agregar `RunDiagnosticsViewModel` y `RunDiagnosticsPanel` con controles acordes a Ejecutar.
   Abrirlo desde la cinta, compartir el espacio lateral con Gráficas y mantener el plano.
   Mostrar mensajes en español junto a sus controles.
-- [ ] Ejecutar Verify y verificar en la aplicación con la línea de referencia.
-- [ ] Commit `feat: panel de diagnóstico en Ejecutar`.
+- [x] Ejecutar Verify y verificar en la aplicación con la línea de referencia.
+- [x] Commit `feat: panel de diagnóstico en Ejecutar`.
 
 ### Tarea 4: documentos e integración
 
@@ -55,3 +55,5 @@ pruebas primero, Verify verde por tarea, un commit por tarea e integración loca
 - La tarea 1 aprobó Verify con 1584 pruebas. L1 dio −2,9 % pareado en 15 pares.
 - La condición de diagnóstico `salidas(id)` lee las piezas recibidas cuando `id` es una salida.
   Se conserva la semántica anterior de esa función en las expresiones de los elementos.
+- En WPF, la parada por máquina se activó en t = 4 s. La agenda mostró la siguiente llegada
+  en t = 10 s. La bitácora tenía dos eventos y sumó exactamente uno al pulsar Paso.
