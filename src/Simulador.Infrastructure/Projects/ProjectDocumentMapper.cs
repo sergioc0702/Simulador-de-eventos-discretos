@@ -17,7 +17,7 @@ internal static partial class ProjectDocumentMapper
     private const int DistributionVersion = 11;
     private const int RoutingVersion = 12;
     private const int CostVersion = 13;
-    private const int CurrentVersion = CostVersion;
+    private const int CurrentVersion = ExperimentVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -64,6 +64,8 @@ internal static partial class ProjectDocumentMapper
             {
                 Name = measure.Name, Expression = measure.Expression, Goal = measure.Goal == MeasureGoal.None ? null : measure.Goal
             }).ToArray(),
+            Experiments = project.Experiments.Count == 0 ? null
+                : project.Experiments.Select(experiment => WriteExperiment(experiment, cancellationToken)).ToArray(),
             Nodes = nodes,
             Layout = project.Network.Nodes.Where(node => project.Layout?.Positions.ContainsKey(node.Id) == true)
                 .Select(node => new LayoutDocument
@@ -75,6 +77,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Experiments.Count > 0) return ExperimentVersion;
         if (project.Network.Nodes.Any(node => node.Cost is not null)) return CostVersion;
         if (project.Network.Nodes.Any(node => node.Pull is not null || node.Routing.Expression is not null || IsNewRouting(node.Routing.Rule)))
             return RoutingVersion;
@@ -244,6 +247,9 @@ internal static partial class ProjectDocumentMapper
         if (document.Version is < 1 or > CurrentVersion)
             throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {CurrentVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Version < ExperimentVersion && document.Experiments is not null)
+            throw new ProjectFormatException($"Los experimentos guardados requieren la versión {ExperimentVersion}.",
+                ProjectFormatError.InvalidProject, "$.experiments");
         if (document.Version < ObservationVersion)
         {
             if (document.Globals is not null) throw RequiresObservations("$.globals");
@@ -400,7 +406,8 @@ internal static partial class ProjectDocumentMapper
             Variants = (document.Variants ?? []).Select((variant, index) => variant is null
                 ? throw new ProjectFormatException("Se esperaba una variante.", ProjectFormatError.InvalidProject, $"$.variants[{index}]")
                 : new ModelScenario(variant.Name, variant.Values)).ToArray(),
-            Measures = measures
+            Measures = measures,
+            Experiments = (document.Experiments ?? []).Select((experiment, index) => ReadExperiment(experiment, index, cancellationToken)).ToArray()
         };
     }
 

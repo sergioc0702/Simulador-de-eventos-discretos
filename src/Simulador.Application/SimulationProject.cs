@@ -50,6 +50,25 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         init => _measures = Array.AsReadOnly(value.ToArray());
     }
 
+    private readonly IReadOnlyList<Execution.SavedExperiment> _experiments = Array.Empty<Execution.SavedExperiment>();
+
+    public IReadOnlyList<Execution.SavedExperiment> Experiments
+    {
+        get => _experiments;
+        init
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var copy = value.ToArray();
+            foreach (var experiment in copy)
+            {
+                ArgumentNullException.ThrowIfNull(experiment);
+                if (!names.Add(experiment.Name))
+                    throw new ArgumentException($"Ya existe un experimento llamado «{experiment.Name}».");
+            }
+            _experiments = Array.AsReadOnly(copy);
+        }
+    }
+
     public double GetParameterValue(string name)
     {
         return FindParameter(name).Read(Network);

@@ -1,0 +1,11 @@
+# Diseño del incremento 50 · Experimentos guardados
+
+En **Analizar → Experimentos** se puede guardar con nombre el diseño de corrida vigente. El diseño conserva la red, las medidas, la geometría y los ajustes que reproducen la corrida, incluidas las semillas. El catálogo pertenece al archivo del proyecto. Seleccionar un diseño permite correrlo, consultar sus últimas filas por réplica o eliminarlo. Los nombres son únicos sin distinguir mayúsculas. Guardar, actualizar las filas y eliminar participan en el historial del editor.
+
+Las filas guardan número, semilla, salidas, trabajo en proceso, espera, permanencia, costos si están configurados y medidas definidas en el proyecto. Una corrida completa reemplaza las filas, incluso si alcanzó un bloqueo de planta que el motor devuelve como resultado. Una cancelación o un error conserva la última corrida completa. Una celda vacía representa un indicador indefinido. Las vistas de detalle y las series de la corrida se pueden reconstruir repitiendo el diseño.
+
+El archivo de proyecto usa la versión 14 cuando contiene experimentos guardados. Un diseño contiene una copia del proyecto sin el catálogo ni las variantes pendientes de materializar. Así se evita que los diseños crezcan de forma recursiva. La lectura de versiones anteriores se conserva.
+
+El optimizador ofrece un modo adaptativo además de la rejilla existente. El nuevo modo toma límites por parámetro, explora el intervalo y refina alrededor de los candidatos factibles. Los parámetros de conteo solo toman enteros. El orden de propuestas es reproducible y el presupuesto limita las combinaciones simuladas. Las restricciones pueden exigir un mínimo o máximo para indicadores de planta, medidas o hitos. La media de las réplicas con valor debe cumplir cada límite. Sin observaciones válidas de una restricción, la combinación se excluye. Los resultados indican los límites incumplidos y solo las combinaciones factibles compiten como recomendación.
+
+La prueba de aceptación guarda un diseño, cambia el modelo activo, vuelve a abrir el archivo y corre el diseño. Todas las semillas y filas guardadas deben coincidir con la primera corrida. La búsqueda adaptativa debe probar valores fuera de la rejilla y una combinación con un objetivo atractivo que incumpla un límite debe quedar excluida.
