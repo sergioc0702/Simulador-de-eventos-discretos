@@ -18,7 +18,7 @@ public enum RunStop { Paused, Finished, Faulted }
 /// run. At the horizon <see cref="FinishAsync"/> runs the other replications and returns what
 /// <see cref="ProjectRunner"/> would. One operation at a time; it runs on a background thread.
 /// </summary>
-public sealed class RunSession
+public sealed partial class RunSession
 {
     private const long Slice = 4096;
     /// <summary>About 30 pictures per second when running at a chosen speed.</summary>
@@ -42,12 +42,13 @@ public sealed class RunSession
         ArgumentNullException.ThrowIfNull(project);
         Project = project;
         _publishInterval = publishInterval ?? TimeSpan.FromMilliseconds(200);
-        _run = ProjectRunFactory.Create(project);
+        _run = ProjectRunFactory.Create(project, project.Run.Seed, inspectEvents: true);
         _run.StartRecording();
         _measures = MeasureSet.For(project);
         _series = new SeriesRecorder(_run, project.Run.Horizon, _measures);
         if (project.Run.WarmUp == 0) TakeStart();
         _picture = new Published(_run.GetSnapshot(), _run.GetMotion());
+        PublishDiagnostics();
     }
 
     /// <summary>A snapshot and the motion of the same instant, published together.</summary>
@@ -123,7 +124,9 @@ public sealed class RunSession
             // The clock also stops at each interval limit of the series.
             target = Math.Min(target, _series.NextTime);
             target = Math.Max(target, _run.Now);
-            if (_run.Advance(target, Slice) == Slice)
+            var advanced = AdvanceObserved(target, pause);
+            if (_breakpointHit is not null || pause.IsCancellationRequested) return Paused();
+            if (advanced == Slice)
             {
                 if (Publishes && published.Elapsed >= (speed is null ? _publishInterval : Frame)) { Publish(); published.Restart(); }
                 continue;
@@ -150,6 +153,7 @@ public sealed class RunSession
         if (_run.NextEventTime >= Horizon) return Finish();
         _series.RecordThrough(_run.NextEventTime);
         _run.Step();
+        CheckBreakpoints();
         return Paused();
     });
 
@@ -173,6 +177,7 @@ public sealed class RunSession
         lock (_gate)
         {
             if (!CanAdvance) throw new InvalidOperationException($"The run cannot advance while {_state}.");
+            _breakpointHit = null;
             _state = RunSessionState.Running;
         }
         return Task.Run(() =>
@@ -183,6 +188,7 @@ public sealed class RunSession
                 // The model failed (e.g. too many events at the same time); it cannot resume.
                 Error = error.Message;
                 Publish();
+                PublishDiagnostics();
                 _state = RunSessionState.Faulted;
                 if (error is InvalidOperationException) return RunStop.Faulted;
                 throw;
@@ -218,6 +224,7 @@ public sealed class RunSession
     private void PublishRecording(NetworkSnapshot end)
     {
         _recording = _run.Recording!.Snapshot();
+        PublishDiagnostics();
         _observedCosts = _start is not null && Project.Network.Nodes.Any(node => node.Cost is not null)
             ? CostSheet.Between(Project, _start, end) : null;
     }

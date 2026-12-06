@@ -18,16 +18,16 @@ pruebas primero, Verify verde por tarea, un commit por tarea e integración loca
 
 ### Tarea 2: puntos de parada y estado de la sesión
 
-- [ ] Probar la interrupción por elemento y condición antes del calentamiento, trampas de
+- [x] Probar la interrupción por elemento y condición antes del calentamiento, trampas de
   borde con eventos simultáneos, continuidad hasta el horizonte y resultado sin cambios.
   Probar que se rechaza el azar y que un error al evaluar se indica sin fallar la corrida.
-- [ ] Ver que fallan las pruebas.
-- [ ] Exponer `RunBreakpoint`, `RunDiagnosticsSnapshot` y `RunSession.ConfigureDiagnostics`.
+- [x] Ver que fallan las pruebas.
+- [x] Exponer `RunBreakpoint`, `RunDiagnosticsSnapshot` y `RunSession.ConfigureDiagnostics`.
   Evaluar después de cada evento solo si hay puntos activos. Reusar el analizador de
   expresiones y compilar únicamente lecturas válidas. Publicar copias en las transiciones
   de la sesión, sin leer desde el hilo de interfaz mientras se ejecuta.
-- [ ] Ejecutar Verify.
-- [ ] Commit `feat: puntos de parada en la corrida observada`.
+- [x] Ejecutar Verify.
+- [x] Commit `feat: puntos de parada en la corrida observada`.
 
 ### Tarea 3: diagnóstico en Ejecutar
 
@@ -53,3 +53,5 @@ pruebas primero, Verify verde por tarea, un commit por tarea e integración loca
   Los nombres de los eventos existentes permiten trabajar antes de los disparadores y
   mensajes del 47 sin cambiar su implementación.
 - La tarea 1 aprobó Verify con 1584 pruebas. L1 dio −2,9 % pareado en 15 pares.
+- La condición de diagnóstico `salidas(id)` lee las piezas recibidas cuando `id` es una salida.
+  Se conserva la semántica anterior de esa función en las expresiones de los elementos.

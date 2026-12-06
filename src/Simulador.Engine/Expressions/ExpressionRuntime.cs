@@ -8,7 +8,7 @@ namespace Simulador.Engine.Expressions;
 
 internal delegate double BoundExpression(in FlowEntity entity);
 
-internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
+internal sealed class ExpressionRuntime(NetworkRun run, NodeState node, bool observeOutputs = false)
 {
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
     private RandomStream _random = new(StreamSeed.Derive(run.Seed, node.Id, StreamPurpose.Expression));
@@ -104,7 +104,8 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
         if (call.Name is "contenido" or "salidas")
         {
             var observed = run.ExpressionNode(((ReferenceExpression)call.Arguments[0]).Name);
-            return call.Name == "contenido" ? (in FlowEntity _) => observed.Content : (in FlowEntity _) => observed.OutputCount;
+            if (call.Name == "contenido") return (in FlowEntity _) => observed.Content;
+            return observeOutputs ? (in FlowEntity _) => observed.DiagnosticOutputCount : (in FlowEntity _) => observed.OutputCount;
         }
         var first = Bind(call.Arguments[0]);
         var second = call.Arguments.Length >= 2 ? Bind(call.Arguments[1]) : null!;

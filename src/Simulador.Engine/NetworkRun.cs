@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Model.Expressions;
 using Simulador.Engine.Flow;
 using Simulador.Engine.Expressions;
 using Simulador.Engine.Randomness;
@@ -133,6 +134,17 @@ public sealed class NetworkRun
         _hasTransferLogic = true;
         foreach (var node in _nodes)
             if (node is ProcessorState processor) processor.RecordActivity(Recording);
+    }
+
+    public Func<bool> BindDiagnosticCondition(Expression expression, string? elementId = null)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        DiagnosticExpression.ValidateReads(expression, elementId is not null);
+        var node = elementId is null ? _nodes.FirstOrDefault() : _byId.GetValueOrDefault(elementId);
+        if (node is null) throw new ArgumentException("Elige un elemento de la planta para evaluar la condición.");
+        var runtime = new ExpressionRuntime(this, node, observeOutputs: true);
+        var bound = runtime.Bind(expression);
+        return () => runtime.Evaluate(bound, default, "condición de parada") != 0;
     }
 
     public CalendarEntry? LastEvent => Calendar.LastEvent;

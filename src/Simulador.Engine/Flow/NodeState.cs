@@ -39,6 +39,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal double Label(int index) => _labels![index];
     internal void SetLabel(int index, double value) => _labels![index] = value;
     internal long OutputCount => DepartedCount;
+    internal long DiagnosticOutputCount => kind == FlowNodeKind.Sink ? ReceivedCount : DepartedCount;
 
     private IReadOnlyDictionary<string, double>? SnapshotLabels()
     {
