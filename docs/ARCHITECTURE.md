@@ -74,6 +74,20 @@ toman un camino directo sin despacho ni consumo de números. Un retraso muestrea
 para avanzar el reloj se redondea a Now; los constantes conservan la protección de AfterDelay.
 En el escritorio, DistributionEditorViewModel edita una duración y lo usan Entrada y Máquina.
 
+## Diagnóstico de la corrida
+
+El calendario de una corrida observada asocia cada evento con su actividad y el elemento que
+lo programó. Los metadatos usan la secuencia del calendario, sin alterar sus claves ni el
+orden de ejecución. `RunRecording` guarda la bitácora acotada cuando se activa. `RunSession`
+publica hasta 100 próximos eventos y una copia de la bitácora cuando queda detenida. Las
+transferencias instantáneas siguen siendo parte del callback que las inicia.
+
+Sin puntos de parada, `RunSession` usa el avance por tramos. Cuando hay puntos activos
+evalúa después de cada evento y pausa antes del siguiente. Las condiciones se enlazan a
+lecturas de estado y el analizador rechaza funciones aleatorias. Las réplicas automáticas
+conservan el calendario sin inspección. Desktop usa copias publicadas y no consulta el
+motor mientras está ejecutando.
+
 ## Contrato temporal
 
 - `double` representa segundos. Se rechazan NaN, infinitos y tiempos anteriores al reloj.

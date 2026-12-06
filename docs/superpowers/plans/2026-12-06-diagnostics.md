@@ -42,9 +42,9 @@ pruebas primero, Verify verde por tarea, un commit por tarea e integración loca
 
 ### Tarea 4: documentos e integración
 
-- [ ] Actualizar el manual del editor y la arquitectura, `DEVELOPMENT.md` y `ROADMAP.md`.
-- [ ] Verify verde, comparación L1 de 15 pares y revisión del diseño.
-- [ ] Commit `docs: incremento 48`.
+- [x] Actualizar el manual del editor y la arquitectura, `DEVELOPMENT.md` y `ROADMAP.md`.
+- [x] Verify verde, comparación L1 de 15 pares y revisión del diseño.
+- [x] Commit `docs: incremento 48`.
 - [ ] Integrar según la coordinación y comunicar los resultados.
 
 ## Notas de ejecución

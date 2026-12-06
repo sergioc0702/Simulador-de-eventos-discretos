@@ -1,5 +1,24 @@
 # Registro de desarrollo
 
+## Incremento 48: diagnóstico de la corrida
+
+- El calendario observado expone los próximos eventos en orden de tiempo, prioridad y
+  secuencia. La bitácora opcional del registro del 49 conserva los 10 000 últimos y cuenta
+  los descartados. Los eventos existentes llevan el elemento que los programó y una actividad.
+- En **Ejecutar → Diagnóstico** se pueden configurar paradas por elemento o condición. Se
+  evalúan al terminar el evento, con todas sus transferencias resueltas. La vista recibe copias
+  al detenerse. Los puntos son de sesión y conservan el formato del proyecto.
+- Una condición global se dispara al pasar de falsa a verdadera. Si la fórmula falla durante
+  la corrida, la sesión muestra el error y permite continuar. El sistema de diagnóstico no
+  usa números aleatorios.
+- Las pruebas cubren el orden, el límite de la bitácora, la igualdad con el registro apagado,
+  el calentamiento, eventos simultáneos y el panel de escritorio. En WPF la parada de la
+  línea de referencia se activó a los 4 s, la agenda mostró una llegada a los 10 s y Paso
+  añadió un único evento a la bitácora.
+- Verify aprobó 1592 pruebas (533 Engine, 352 Application, 357 Persistence y 350 Desktop),
+  con 0 advertencias y 0 errores. L1 en 15 pares dio −3,0 % redondeado dentro del límite,
+  con medianas de 2 723 101 eventos/s en la base y 2 691 158 en la rama.
+
 ## Incremento 49: gráficas de curso
 
 - El registro opcional del motor guarda tramos exactos de las máquinas, pasos por elemento,

@@ -633,6 +633,35 @@ con el avance del trabajo en cada máquina (ámbar al preparar, quieta en averí
 espera de cada cola como cuadritos. Las tablas se refrescan como mucho cada 200 ms. Ni la velocidad
 ni la parada cambian los resultados.
 
+## Diagnóstico de la corrida
+
+En **Ejecutar**, abre **Diagnóstico**. El panel ocupa el mismo espacio lateral que **Gráficas**.
+Las listas se actualizan al reiniciar, pausar y terminar, y permiten inspeccionar el estado si
+la corrida falla.
+
+- **Próximos eventos** muestra hasta 100 eventos programados, con el tiempo, el elemento
+  y la actividad. Los que coinciden en el reloj respetan el orden de prioridad y programación.
+- **Bitácora** se activa con **Registrar eventos**. Guarda hasta los 10 000 eventos más recientes
+  desde que se activó y muestra cuántos antiguos se descartaron. Al desactivarla conserva lo
+  que ya se registró. Una transferencia inmediata forma parte del evento que la desencadenó.
+- **Puntos de parada** permite elegir un elemento, escribir una condición o usar ambos.
+  El punto se comprueba al terminar el evento, con las transferencias ya resueltas. Un punto
+  de elemento se activa en los eventos que ese elemento programa. Por ejemplo, el punto de
+  una máquina se activa al concluir un proceso. Una condición sin elemento se activa cuando
+  pasa de falsa a verdadera. Con elemento y condición se detiene si ambas coinciden.
+
+Para detenerte cuando salga la primera pieza de la línea de referencia, selecciona
+**Cualquier elemento**, escribe `salidas(salida) >= 1` y pulsa **Agregar punto**. Puedes usar
+`tiempo`, `contenido(cola)`, `salidas(maquina)`, etiquetas y valores libres. `salidas(salida)`
+cuenta las piezas recibidas por el elemento de salida y `esta` requiere un elemento elegido.
+Las condiciones deben ser deterministas. Si su cálculo falla durante la corrida, la sesión
+se detiene y desactiva esa condición para que puedas continuar.
+
+**Continuar** (F5) reanuda la corrida y **Paso** (F10) ejecuta el siguiente evento. Al
+reiniciar se vacía la bitácora y se conservan los puntos del modelo. Al cambiar el modelo
+se descartan las paradas y los datos de la corrida. Los puntos de parada son de trabajo
+y no se guardan en el archivo del proyecto.
+
 ## Separación y memoria
 
 EditorDocument (Application) conserva definiciones inmutables y posiciones. RunSession es dueña de
