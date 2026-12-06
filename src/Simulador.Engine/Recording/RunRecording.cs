@@ -117,6 +117,26 @@ public sealed class RunRecording
         timeline.Current = activity;
     }
 
+    /// <summary>A copy for readers that can outlive the current instant of the owning run.</summary>
+    public RunRecording Snapshot()
+    {
+        var time = _clock();
+        var copy = new RunRecording(() => time, _limits)
+        {
+            SpansCutAt = SpansCutAt, PassagesCutAt = PassagesCutAt, CompletionsCutAt = CompletionsCutAt
+        };
+        foreach (var (id, timeline) in _machines)
+        {
+            var closed = new Timeline(timeline.Start, timeline.Current);
+            closed.Closed.AddRange(timeline.Closed);
+            copy._machines.Add(id, closed);
+        }
+        copy._passages.AddRange(_passages);
+        copy._completions.AddRange(_completions);
+        foreach (var (edge, count) in _flows) copy._flows.Add(edge, count);
+        return copy;
+    }
+
     private bool ReserveSpan(double now)
     {
         if (_spanCount == _limits.MaxSpans)

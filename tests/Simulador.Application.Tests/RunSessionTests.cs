@@ -23,6 +23,44 @@ public sealed class RunSessionTests
     }
 
     [Fact]
+    public async Task FinishingPublishesTheRecordedActivity()
+    {
+        var session = new RunSession(Line(horizon: 100));
+        Assert.Null(session.Recording);
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        var spans = session.Recording!.Activity("m");
+        Assert.NotEmpty(spans);
+        Assert.Equal(100, spans[^1].End);
+    }
+
+    [Fact]
+    public async Task PublishedRecordingStaysUnchangedWhenTheRunResumes()
+    {
+        var session = new RunSession(Line(horizon: 100)) { Speed = 1 };
+        Assert.Equal(RunStop.Paused, await session.StepAsync());
+        var recorded = session.Recording!;
+        var passages = recorded.Passages.ToArray();
+        using var pause = new CancellationTokenSource();
+        var resumed = session.RunAsync(pause.Token);
+        Assert.Null(session.Recording);
+        pause.Cancel();
+        Assert.Equal(RunStop.Paused, await resumed);
+        session.Speed = null;
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        Assert.Equal(passages, recorded.Passages);
+        Assert.True(session.Recording!.Passages.Count > passages.Length);
+    }
+
+    [Fact]
+    public void EngineRunsAreUnrecordedUnlessExplicitlyEnabled()
+    {
+        var run = new Simulador.Engine.NetworkRun(Line(horizon: 100).Network);
+        run.RunUntil(100);
+        Assert.True(run.CompletedCount > 0);
+        Assert.Null(run.Recording);
+    }
+
+    [Fact]
     public async Task A_new_session_shows_the_plant_at_zero()
     {
         var session = new RunSession(Line());

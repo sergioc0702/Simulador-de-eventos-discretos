@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Simulador.Application.Analysis;
 using Simulador.Engine;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Application.Execution;
 
@@ -28,6 +30,8 @@ public sealed class RunSession
     private readonly object _gate = new();
     private NetworkSnapshot? _start, _end;
     private volatile Published _picture;
+    private RunRecording? _recording;
+    private CostSheet? _observedCosts;
     private long _speedBits = BitConverter.DoubleToInt64Bits(double.NaN);
     private volatile bool _publishes = true;
     private volatile RunSessionState _state = RunSessionState.Ready;
@@ -39,6 +43,7 @@ public sealed class RunSession
         Project = project;
         _publishInterval = publishInterval ?? TimeSpan.FromMilliseconds(200);
         _run = ProjectRunFactory.Create(project);
+        _run.StartRecording();
         _measures = MeasureSet.For(project);
         _series = new SeriesRecorder(_run, project.Run.Horizon, _measures);
         if (project.Run.WarmUp == 0) TakeStart();
@@ -60,6 +65,10 @@ public sealed class RunSession
     public double Now => Latest.Time;
     /// <summary>The intervals of this replication that ended so far (all of them at the horizon).</summary>
     public RunSeries Series => _series.Snapshot();
+
+    /// <summary>Read-only observation copied by the run thread when paused or done.</summary>
+    public RunRecording? Recording => State is RunSessionState.Paused or RunSessionState.Finished ? _recording : null;
+    public CostSheet? ObservedCosts => State is RunSessionState.Paused or RunSessionState.Finished ? _observedCosts : null;
 
     /// <summary>
     /// Simulated seconds per real second while running, or null for as fast as possible. At a chosen
@@ -190,6 +199,7 @@ public sealed class RunSession
     private RunStop Paused()
     {
         Publish();
+        PublishRecording(Latest);
         _state = RunSessionState.Paused;
         return RunStop.Paused;
     }
@@ -200,8 +210,16 @@ public sealed class RunSession
         _end = _run.GetSnapshot();
         _picture = new Published(_end, _run.GetMotion());
         Interlocked.Exchange(ref _eventCount, _run.EventCount);
+        PublishRecording(_end);
         _state = RunSessionState.Finished;
         return RunStop.Finished;
+    }
+
+    private void PublishRecording(NetworkSnapshot end)
+    {
+        _recording = _run.Recording!.Snapshot();
+        _observedCosts = _start is not null && Project.Network.Nodes.Any(node => node.Cost is not null)
+            ? CostSheet.Between(Project, _start, end) : null;
     }
 
     private void Publish()

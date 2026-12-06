@@ -188,15 +188,15 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
 **Interfaces que produce:** `RunSession.Recording` (`RunRecording?`): copia tomada en el hilo de la
 corrida al pausar o terminar; null mientras corre o si no hay corrida.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - Después de `RunAsync` hasta terminar, `Recording` no es null y tiene tramos de cada máquina.
   - Mientras corre, `Recording` es la copia de la última pausa (o null), nunca el registro vivo.
   - `Experiment`, `VariantBatch` y el optimizador no registran (sus resultados no cambian y no
     guardan memoria del registro).
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.**
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: la corrida observada guarda su registro`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.**
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: la corrida observada guarda su registro`.
 
 ### Tarea 6: gráficas en Analizar
 
@@ -271,3 +271,5 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 - En Verify, la prueba previa de velocidad observó un solo cuadro intermedio en dos ejecuciones
   con la corrida de 0,1 s reales. Se amplió a 1 s conservando la misma comprobación de cuadros
   intermedios y resultado final.
+- `ProjectRunFactory` sigue creando corridas sin registro. Solo `RunSession` lo activa y entrega
+  una copia al detenerse. La interfaz recibe `null` mientras corre, como dispone el contrato.
