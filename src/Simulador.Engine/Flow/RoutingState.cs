@@ -19,7 +19,7 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
         : null;
     private readonly int _otherTypes = definition.Routes.Select((route, index) => (route.Type, index))
         .Where(pair => definition.Rule == RoutingRule.ByType && pair.Type is null).Select(pair => pair.index).DefaultIfEmpty(-1).First();
-    // Only weighted routing draws numbers; the field is mutated in place (never copied).
+    // Weighted and random-available routing share the node's dedicated route stream.
     private readonly bool _weighted = definition.Rule == RoutingRule.Weighted;
     private RandomStream _random = new(seed);
     private readonly double _totalWeight = definition.Routes.Sum(route => route.Weight);
@@ -65,11 +65,42 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
             }
             return -1;
         }
+        if (definition.Rule == RoutingRule.FirstAvailable)
+        {
+            for (var index = 0; index < targets.Length; index++)
+                if (targets[index].Accepts(entity)) return index;
+            return -1;
+        }
+        if (definition.Rule == RoutingRule.RandomAvailable) return RandomAvailable(entity);
         var selected = -1;
         for (var i = 0; i < targets.Length; i++)
             if (targets[i].Accepts(entity) && (selected < 0 || targets[i].Content < targets[selected].Content))
                 selected = i;
         return selected;
+    }
+
+    private int RandomAvailable(in FlowEntity entity)
+    {
+        Span<int> eligible = targets.Length <= 64 ? stackalloc int[targets.Length] : new int[targets.Length];
+        var count = 0;
+        var total = 0d;
+        for (var index = 0; index < targets.Length; index++)
+        {
+            var weight = definition.Routes[index].Weight;
+            if (weight == 0 || !targets[index].Accepts(entity)) continue;
+            eligible[count++] = index;
+            total += weight;
+        }
+        if (count < 2) return count == 0 ? -1 : eligible[0];
+
+        var draw = _random.NextDouble() * total;
+        var cumulative = 0d;
+        foreach (var index in eligible[..count])
+        {
+            cumulative += definition.Routes[index].Weight;
+            if (draw < cumulative) return index;
+        }
+        return eligible[count - 1];
     }
 
     /// <summary>The first route whose condition holds, or the route without one.</summary>
