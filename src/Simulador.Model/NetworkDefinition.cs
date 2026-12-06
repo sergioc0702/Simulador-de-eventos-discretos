@@ -135,6 +135,7 @@ public sealed class NetworkDefinition
             node.Triggers?.Validate(node, byId, attributes, globals);
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
+            ValidateRoutingStrategy(node);
             if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)
                 RequireAttribute(timeAttribute, attributes, $"the machine '{timed.Id}'");
             if (node is ProcessorNodeDefinition { Processor.Operators: { } use } machine) ValidateOperators(machine, use, byId);
@@ -173,8 +174,13 @@ public sealed class NetworkDefinition
                     throw new ArgumentOutOfRangeException(nameof(route.Weight));
                 weightSum += route.Weight;
             }
-            if (routing.Rule == RoutingRule.Weighted && (!double.IsFinite(weightSum) || weightSum <= 0))
-                throw new ArgumentException("Weighted routing needs a positive finite total weight.");
+            if (!double.IsFinite(weightSum) || weightSum <= 0)
+            {
+                if (routing.Rule == RoutingRule.Weighted)
+                    throw new ArgumentException("Weighted routing needs a positive finite total weight.");
+                if (routing.Rule == RoutingRule.RandomAvailable)
+                    throw new ArgumentException($"La regla de envío de '{node.Id}' necesita un peso total positivo y finito.");
+            }
             ValidateTypes(node.Id, routing);
             ValidateConditions(node.Id, routing, attributes);
             ValidateRouteExpressions(node, byId, attributes, globals);
@@ -228,6 +234,12 @@ public sealed class NetworkDefinition
     private static void ValidateRouteExpressions(FlowNodeDefinition node,
         IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string> globals)
     {
+        ValidateText(node.Routing.Expression, $"Número de conexión de '{node.Id}'");
+        if (node.Pull is { } pull)
+        {
+            ValidateText(pull.Requirement, $"Solo jalar si de '{node.Id}'");
+            ValidateText(pull.Value, $"Valor para jalar de '{node.Id}'");
+        }
         foreach (var route in node.Routing.Routes)
         {
             if (route.ConditionExpression is not { } expression) continue;
@@ -241,6 +253,34 @@ public sealed class NetworkDefinition
                 throw new ArgumentException($"Condición de la conexión a {route.TargetId}: {error.Message}", error);
             }
         }
+
+        void ValidateText(ExpressionDefinition? expression, string label)
+        {
+            if (expression is null) return;
+            try { ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes, globals); }
+            catch (Exception error) when (error is ArgumentException or ExpressionException)
+            {
+                throw new ArgumentException($"{label} («{expression.Text}»): {error.Message}", error);
+            }
+        }
+    }
+
+    private static void ValidateRoutingStrategy(FlowNodeDefinition node)
+    {
+        var routing = node.Routing;
+        if (routing.Rule == RoutingRule.ByExpression && string.IsNullOrWhiteSpace(routing.Expression?.Text))
+            throw new ArgumentException($"Número de conexión de '{node.Id}': escribe una expresión.");
+        if (routing.Rule != RoutingRule.ByExpression && routing.Expression is not null)
+            throw new ArgumentException($"La expresión de envío de '{node.Id}' se usa con «Según expresión».");
+        if (node.Pull is not { } pull) return;
+        if (node is not (QueueNodeDefinition or ProcessorNodeDefinition or StorageNodeDefinition))
+            throw new ArgumentException($"'{node.Id}' no puede jalar piezas. Usa una cola, máquina o almacén.");
+        if (!Enum.IsDefined(pull.Rule))
+            throw new ArgumentException($"Elige una regla válida para jalar piezas en '{node.Id}'.");
+        if (pull.Rule == PullRule.ByExpression && string.IsNullOrWhiteSpace(pull.Value?.Text))
+            throw new ArgumentException($"Valor para jalar de '{node.Id}': escribe una expresión.");
+        if (pull.Rule != PullRule.ByExpression && pull.Value is not null)
+            throw new ArgumentException($"El valor para jalar de '{node.Id}' se usa con «Mayor valor de una expresión».");
     }
 
     private static void ValidateConditions(string nodeId, RoutingDefinition routing, HashSet<string> attributes)

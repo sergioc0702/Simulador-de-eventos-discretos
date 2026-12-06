@@ -64,7 +64,7 @@ argumenta desde él).
   `ExpressionDefinition? Value` (`init`).
 - `FlowNodeDefinition.Pull { get; init; }` de tipo `PullDefinition?`.
 
-- [ ] **Paso 1: pruebas que fallan.** Cada una espera `ArgumentException` (o pasa) al llamar a
+- [x] **Paso 1: pruebas que fallan.** Cada una espera `ArgumentException` (o pasa) al llamar a
   `Validate()`:
   - `ByExpressionNeedsItsExpression`: regla `ByExpression` sin `Expression` → excepción.
   - `ExpressionOnlyWithByExpression`: `Expression` con regla `RoundRobin` → excepción.

@@ -3,7 +3,7 @@ using Simulador.Model.Expressions;
 
 namespace Simulador.Model;
 
-public enum RoutingRule { Fixed, RoundRobin, ShortestQueue, Weighted, ByType, ByAttribute }
+public enum RoutingRule { Fixed, RoundRobin, ShortestQueue, Weighted, ByType, ByAttribute, FirstAvailable, RandomAvailable, ByExpression }
 
 /// <summary>
 /// <paramref name="Type"/> is only used by <see cref="RoutingRule.ByType"/>: the entity type this
@@ -26,6 +26,7 @@ public sealed class RoutingDefinition
     public ReadOnlyCollection<RouteDefinition> Routes { get; }
     /// <summary>The transporter group that carries every entity this element sends, or null to hand them over directly.</summary>
     public string? TransporterId { get; init; }
+    public ExpressionDefinition? Expression { get; init; }
 
     public RoutingDefinition(RoutingRule rule, params RouteDefinition[] routes)
     {
@@ -34,8 +35,9 @@ public sealed class RoutingDefinition
         Routes = Array.AsReadOnly((RouteDefinition[])routes.Clone());
     }
 
-    /// <summary>The same element's routing with other routes, keeping its transporter.</summary>
-    public RoutingDefinition With(RoutingRule rule, IEnumerable<RouteDefinition> routes) => new(rule, routes.ToArray()) { TransporterId = TransporterId };
+    /// <summary>The same element's routing with other routes, keeping its transporter and expression.</summary>
+    public RoutingDefinition With(RoutingRule rule, IEnumerable<RouteDefinition> routes) =>
+        new(rule, routes.ToArray()) { TransporterId = TransporterId, Expression = Expression };
 
     public static RoutingDefinition To(string targetId) => new(RoutingRule.Fixed, new RouteDefinition(targetId));
     public static RoutingDefinition None { get; } = new(RoutingRule.Fixed);

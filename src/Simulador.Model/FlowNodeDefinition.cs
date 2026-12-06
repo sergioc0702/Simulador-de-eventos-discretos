@@ -8,6 +8,7 @@ public abstract record FlowNodeDefinition(string Id, RoutingDefinition Routing)
 {
     public ImmutableArray<ElementLabel> Labels { get; init; } = [];
     public TriggerDefinition? Triggers { get; init; }
+    public PullDefinition? Pull { get; init; }
 }
 public sealed record SourceNodeDefinition(string Id, SourceDefinition Source, RoutingDefinition Routing)
     : FlowNodeDefinition(Id, Routing);
