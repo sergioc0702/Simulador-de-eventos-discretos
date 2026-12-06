@@ -19,10 +19,73 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v11: familias de distribuciones
+
+Un proyecto se escribe en v11 si alguna de sus distribuciones usa una familia, una exponencial con
+ubicación o una tabla empírica continua. Se revisan todos los lugares que guardan una: llegadas,
+proceso, tiempos por tipo, averías, preparación, estancia mínima, atributos de la entrada y cambios de
+Asignar. El lector admite v1 a v11. Los demás proyectos conservan su versión.
+
+- Una familia es un objeto con `type` y sus parámetros, con los nombres de la tabla y todos
+  obligatorios: `{"type":"gamma","location":0,"scale":2,"shape":3}`. El escritor los pone en ese
+  orden; el lector acepta cualquier orden.
+- La exponencial con ubicación agrega `location` después de `mean`:
+  `{"type":"exponential","mean":2,"location":1}`. Con ubicación 0 no se escribe.
+- Una tabla continua agrega `interpolation` después de `points`: `"toNext"` (hasta el valor
+  siguiente, el empirical de FlexSim) o `"fromPrevious"` (desde el valor anterior, el cempirical).
+  La tabla exacta no lo escribe y el lector no acepta `"none"`.
+
+| type | Parámetros, en orden |
+|---|---|
+| `gamma`, `weibull`, `lognormal2`, `logLogistic`, `logLaplace`, `inverseGaussian`, `pearsonT5`, `invertedWeibull` | location, scale, shape |
+| `erlang` | location, scale, shape (entero) |
+| `lognormal` | location, logMean, logStdDev |
+| `lognormalMeanStdDev` | mean, stdDev |
+| `pearsonT6` | location, scale, shape1, shape2 |
+| `pareto` | min, shape |
+| `johnsonBounded`, `beta` | min, max, shape1, shape2 |
+| `johnsonUnbounded` | location, scale, shape1, shape2 |
+| `logistic`, `laplace`, `cauchy`, `extremeValueMax`, `extremeValueMin` | location, scale |
+| `poisson` | mean |
+| `binomial` | trials, probability (%) |
+| `bernoulli` | probability (%), success, failure |
+| `geometric` | probability (%) |
+| `negativeBinomial` | successes, probability (%) |
+| `hypergeometric` | draws, successes, population |
+| `logarithmic` | theta |
+| `discreteUniform` | min, max (enteros) |
+
+Un archivo v10 o anterior con una familia, una ubicación o una interpolación se rechaza con un mensaje
+que pide la versión 11. Un tipo desconocido, un nombre de parámetro ajeno a todas las distribuciones,
+un número escrito como texto, `null` o un miembro repetido son JSON inválido. Un parámetro que falta o
+sobra para ese tipo y los valores que el modelo no admite son proyecto inválido. Por ejemplo, una
+escala 0, una logística con mediana negativa o una tabla continua desordenada. Las pruebas de ida y
+vuelta cubren cada familia, la ubicación, las dos interpolaciones, los nueve lugares que guardan
+distribuciones y que el escritor no sube la versión de un proyecto que no las usa.
+
+## Formato v10: valores libres, hitos y medidas
+
+Un proyecto se escribe en v10 si tiene valores libres, hitos, medidas propias o un parámetro con uno
+de los campos nuevos. El lector de entonces admitía v1 a v10. Los que no usan nada de esto conservan su versión.
+
+- `globals`: lista de `{"name":"precio","value":2.5}`. Son los valores libres de la red.
+- `milestones`: lista de `{"name":"proceso","from":"cola","to":"salida"}`. `from` y `to` deben ser
+  elementos de la red que reciben piezas.
+- `measures`: lista de `{"name":"ciclo","expression":"hito(proceso)","goal":"minimize"}`. `goal` es
+  `maximize` o `minimize`; se omite cuando no hay objetivo. La expresión se guarda como texto y se
+  valida al abrir.
+- Nuevos valores de `field` en `parameters`: `queueCapacity`, `machineCapacity`, `transporterCount`,
+  `arrivalMean` y `value` (un valor libre, cuyo `nodeId` es el nombre del valor).
+
+Un archivo de versión 9 o anterior que traiga cualquiera de estas secciones o campos se rechaza con un
+mensaje que pide la versión 10. Las pruebas de ida y vuelta cubren cada sección sola, todas juntas y
+los objetos inválidos (miembros desconocidos, nulos, elementos que no existen, objetivo `none` y
+medidas que no validan).
+
 ## Formato v9: lógica propia
 
-Un proyecto se escribe en v9 si usa etiquetas, disparadores o expresiones. El lector admite v1 a
-v9. Un proyecto que no usa lógica propia conserva la versión mínima que admite sus otros datos.
+Un proyecto se escribe en v9 si usa etiquetas, disparadores o expresiones. El lector de entonces
+admitía v1 a v9. Un proyecto que no usa lógica propia conserva la versión mínima que admite sus otros datos.
 
 - Cada nodo puede tener `labels` con entradas como `{"name":"contador","value":0}` y `triggers`
   con las listas `enter` y `beforeExit` de textos de acción en orden. `value` es el valor inicial.

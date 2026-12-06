@@ -14,7 +14,6 @@ namespace Simulador.Desktop;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
-    private Point _paletteStart;
     private bool _closing, _allowClose;
     internal bool CaptureMode { get; set; }
     internal async Task PrepareCaptureAsync()
@@ -437,6 +436,7 @@ public partial class MainWindow : Window
         _viewModel.StopAt = "22200";
         await _viewModel.RunForCaptureAsync();
         _viewModel.Mode = EditorMode.Build;
+        ShowInspector = true;
         _viewModel.SelectNode("entrada");
         UpdateLayout();
         Surface.FitToContent();
@@ -482,6 +482,7 @@ public partial class MainWindow : Window
         _viewModel.StopAt = "300";
         await _viewModel.RunForCaptureAsync();
         _viewModel.Mode = EditorMode.Build;
+        ShowInspector = true;
         _viewModel.SelectNode("cola");
         UpdateLayout();
         InspectorScroll.ScrollToVerticalOffset(InspectorScroll.ScrollableHeight);
@@ -606,6 +607,56 @@ public partial class MainWindow : Window
         await _viewModel.RunAllVariantsAsync();
     }
 
+    /// <summary>The stochastic line with a milestone and two measures, in Construir · Medidas.</summary>
+    internal async Task PrepareMeasuresCaptureAsync()
+    {
+        await PrepareReplicationsCaptureAsync();
+        _viewModel.Mode = EditorMode.Build;
+        ShowInspector = true;
+        _viewModel.EditProjectFromPanel(editor =>
+        {
+            editor.SetMilestones([new Simulador.Model.MilestoneDefinition("proceso", "cola", "salida")]);
+            editor.SetMeasures(
+            [
+                new Simulador.Application.ProjectMeasure("ciclo", "hito(proceso)", Simulador.Application.MeasureGoal.Minimize),
+                new Simulador.Application.ProjectMeasure("ocupacion", "utilizacion(maquina) * 100", Simulador.Application.MeasureGoal.Maximize),
+                new Simulador.Application.ProjectMeasure("piezas_por_turno", "salidas(salida) / tiempo * 28800")
+            ]);
+        }, "Medidas preparadas.");
+        MeasuresTab.IsSelected = true;
+    }
+
+    /// <summary>The same measures after the replications, in Analizar · Medidas.</summary>
+    internal async Task PrepareMeasureResultsCaptureAsync()
+    {
+        await PrepareMeasuresCaptureAsync();
+        await _viewModel.RunForCaptureAsync();
+        _viewModel.Mode = EditorMode.Analyze;
+        ResultTabs.SelectedItem = MeasureResultsTab;
+    }
+
+    /// <summary>The optimizer after trying a 5 × 2 grid for the shortest milestone «proceso», in Construir · Variantes.</summary>
+    internal async Task PrepareOptimizerCaptureAsync()
+    {
+        await PrepareMeasuresCaptureAsync();
+        _viewModel.Replications = "5";
+        _viewModel.ApplyProjectCommand.Execute(null);
+        _viewModel.EditProjectFromPanel(editor =>
+        {
+            editor.ExposeParameter("llegadas", "entrada", Simulador.Application.ModelParameterField.ArrivalMean);
+            editor.ExposeParameter("puestos", "maquina", Simulador.Application.ModelParameterField.MachineCapacity);
+        }, "Parámetros preparados.");
+        var table = _viewModel.ModelVariants;
+        (table.SweepParameter, table.SweepFrom, table.SweepTo, table.SweepStep) = ("llegadas", "8", "12", "1");
+        table.AddAxisCommand.Execute(null);
+        (table.ExtraAxes[0].Parameter, table.ExtraAxes[0].From, table.ExtraAxes[0].To, table.ExtraAxes[0].Step) = ("puestos", "1", "2", "1");
+        table.Objective = table.Objectives.First(measure => measure.Kind == Simulador.Application.Analysis.ScenarioMeasureKind.Measure);
+        await table.OptimizeAsync();
+        VariantsTab.IsSelected = true;
+        UpdateLayout();
+        VariantsPanel.Scroller.ScrollToEnd();
+    }
+
     internal async Task PrepareScenariosCaptureAsync()
     {
         await PrepareReplicationsCaptureAsync();
@@ -635,7 +686,8 @@ public partial class MainWindow : Window
     {
         await PrepareLogicCaptureAsync();
         _viewModel.Mode = EditorMode.Build;
-        LogicPalette.IsExpanded = true;
+        ShowObjects = ShowInspector = true;
+        ElementLibrary.ShowLogic();
         _viewModel.SelectNode(_viewModel.Project.Network.Nodes.OfType<AcquireNodeDefinition>().Single().Id);
         UpdateLayout();
         Surface.FitToContent();
@@ -731,13 +783,16 @@ public partial class MainWindow : Window
         UpdateLayout();
         Surface.FitToContent();
     }
-    public MainWindow(Simulador.Application.ProjectService projects)
+    public MainWindow(Simulador.Application.ProjectService projects) : this(projects, null) { }
+
+    internal MainWindow(Simulador.Application.ProjectService projects, IWindowDialogs? dialogs)
     {
         InitializeComponent();
-        _viewModel = new MainViewModel(new WindowDialogs(this), projects);
+        _viewModel = new MainViewModel(dialogs ?? new WindowDialogs(this), projects);
         DataContext = _viewModel;
         Surface.SelectionRequest = _viewModel.SelectNode;
-        Surface.AddRequested += _viewModel.AddNode;
+        Surface.AddRequested += AddPlantObject;
+        ElementLibrary.AddRequested += AddPaletteObject;
         Surface.SelectionSetRequest = _viewModel.SetSelectedNodes;
         Surface.MoveRequested += _viewModel.MoveNodes;
         Surface.ConnectionRequested += _viewModel.Connect;
@@ -747,11 +802,7 @@ public partial class MainWindow : Window
         View3D.SelectionRequest = _viewModel.SelectNode;
         _viewModel.ScenariosRequested += () => ResultTabs.SelectedItem = ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
-        _viewModel.ParameterFocusRequested += id => Dispatcher.BeginInvoke(() =>
-        {
-            if (_viewModel.Is3D) View3D.FocusElement(id);
-            else Surface.FocusElement(id);
-        }, DispatcherPriority.Loaded);
+        _viewModel.ParameterFocusRequested += CenterPlantElement;
         Loaded += (_, _) => Surface.FitToContent();
     }
     private void ShowAnalysis(object sender, RoutedEventArgs e) => _viewModel.Mode = EditorMode.Analyze;
@@ -763,21 +814,13 @@ public partial class MainWindow : Window
         box.SelectAll();
         e.Handled = true;
     }
-    private void AddElement(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: FlowNodeKind kind }) _viewModel.AddNode(kind, Surface.NextPlacement());
-    }
-    private void PaletteMouseDown(object sender, MouseButtonEventArgs e) => _paletteStart = e.GetPosition(this);
-    private void PaletteMouseMove(object sender, MouseEventArgs e)
-    {
-        if (e.LeftButton != MouseButtonState.Pressed || sender is not Button { Tag: FlowNodeKind kind } button) return;
-        var position = e.GetPosition(this);
-        if (Math.Abs(position.X - _paletteStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(position.Y - _paletteStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-        DragDrop.DoDragDrop(button, new DataObject(GraphSurface.NodeDragFormat, kind), DragDropEffects.Copy);
-        e.Handled = true;
-    }
     private void WindowKeyDown(object sender, KeyEventArgs e)
     {
+        if (HandleWorkspaceKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && e.Key is Key.Z or Key.Y or Key.C or Key.V or Key.A && Keyboard.FocusedElement is TextBoxBase textBox)
         {
             // Editing text must not undo an unrelated graph operation, even with an empty text history.

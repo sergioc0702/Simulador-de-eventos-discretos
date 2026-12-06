@@ -3,14 +3,14 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls">
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-  <StackPanel Margin="12,10,10,6">
+  <StackPanel Margin="12,8,10,6">
    <TextBlock Text="Gráficas en vivo" FontSize="15" FontWeight="SemiBold" />
    <ItemsControl ItemsSource="{Binding Charts}" Margin="0,6,0,0">
     <ItemsControl.ItemTemplate>
      <DataTemplate>
-      <StackPanel Margin="0,0,0,8">
+      <StackPanel Margin="0,0,0,6">
        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-       <controls:SeriesChart Height="100" Preview="True" MeasureIndex="{Binding MeasureIndex}"
+       <controls:SeriesChart Height="86" Preview="True" MeasureIndex="{Binding MeasureIndex}"
                              Series="{Binding DataContext.Series, RelativeSource={RelativeSource AncestorType=UserControl}}"
                              WarmUp="{Binding DataContext.WarmUp, RelativeSource={RelativeSource AncestorType=UserControl}}"
                              EmptyMessage="{Binding EmptyMessage}" AutomationProperties.Name="{Binding Title}" />
@@ -18,7 +18,7 @@
      </DataTemplate>
     </ItemsControl.ItemTemplate>
    </ItemsControl>
-   <TextBlock Text="{Binding SelectionHint}" Foreground="#526575" FontSize="12" />
+   <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource MutedInk}" FontSize="12" />
    <TextBlock Text="Estados de máquinas" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,6" />
    <controls:MachineStatesPanel Rows="{Binding StateRows}" MaxHeight="246" />
   </StackPanel>

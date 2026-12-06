@@ -9,11 +9,23 @@ public static class ExpressionParser
     {
         ["min"] = 2, ["max"] = 2, ["abs"] = 1, ["redondear"] = 1, ["si"] = 3,
         ["uniforme"] = 2, ["exponencial"] = 1, ["normal"] = 2, ["triangular"] = 3,
-        ["contenido"] = 1, ["salidas"] = 1
+        ["contenido"] = 1, ["salidas"] = 1, ["utilizacion"] = 1, ["hito"] = 1
     };
 
+    /// <summary>
+    /// Functions that draw random numbers: the four originals and every family of
+    /// <see cref="DistributionFamilies"/>. The family names are not reserved words, so attributes and labels
+    /// named like them in older projects keep working: a name is a call only when '(' follows it.
+    /// </summary>
+    public static bool IsRandomFunction(string function) =>
+        function.ToLowerInvariant() is "uniforme" or "exponencial" or "normal" or "triangular" ||
+        DistributionFamilies.TryFromFunction(function, out _);
+
+    /// <summary>Functions whose argument is a name (an element or a milestone), not an expression.</summary>
+    public static bool TakesName(string function) => function is "contenido" or "salidas" or "utilizacion" or "hito";
+
     public static bool IsReserved(string text) => Arities.ContainsKey(text) ||
-        text.ToLowerInvariant() is "pieza" or "esta" or "tiempo" or "tipo" or "y" or "o" or "no";
+        text.ToLowerInvariant() is "pieza" or "esta" or "tiempo" or "tipo" or "y" or "o" or "no" or "parametro";
 
     public static bool IsIdentifier(string text) => text.Length > 0 && IsNameStart(text[0]) &&
         text.All(IsNamePart);
@@ -117,13 +129,17 @@ public static class ExpressionParser
         private CallExpression ReadCall(Token token, int depth)
         {
             if (!Arities.TryGetValue(token.Text, out var arity))
-                throw Error(token, $"la función '{token.Text}' no existe.");
+            {
+                if (!DistributionFamilies.TryFromFunction(token.Text, out var family))
+                    throw Error(token, $"la función '{token.Text}' no existe.");
+                arity = DistributionFamilies.Info(family).Parameters.Length;
+            }
             var name = token.Text.ToLowerInvariant();
             Advance();
             var arguments = ImmutableArray.CreateBuilder<Expression>();
-            if (name is "contenido" or "salidas")
+            if (TakesName(name))
             {
-                var node = Expect(TokenKind.Name, "escribe el identificador del elemento.");
+                var node = Expect(TokenKind.Name, name == "hito" ? "escribe el nombre del hito." : "escribe el identificador del elemento.");
                 arguments.Add(new ReferenceExpression(null, node.Text));
             }
             else if (_current.Kind != TokenKind.Close)
@@ -135,7 +151,10 @@ public static class ExpressionParser
                     Advance();
                 } while (true);
             }
-            if (arguments.Count != arity)
+            // exponencial also takes FlexSim's (location; mean).
+            if (name == "exponencial" && arguments.Count is not (1 or 2))
+                throw Error(token, "'exponencial' requiere 1 o 2 argumento(s) separados por ';': la media, o la ubicación y la media.");
+            if (name != "exponencial" && arguments.Count != arity)
                 throw Error(token, $"'{name}' requiere {arity} argumento(s) separados por ';'.");
             Expect(TokenKind.Close, "se esperaba ')' o ';' entre argumentos.");
             return new CallExpression(name, arguments.ToImmutable());

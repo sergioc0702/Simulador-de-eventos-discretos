@@ -42,19 +42,43 @@ public static class ResultsCsv
         return table.ToString();
     }
 
+    /// <summary>One row per replication; the project measures and the milestones' mean durations follow the plant columns.</summary>
     public static string Replications(ExperimentResult experiment, CultureInfo culture)
     {
-        var table = new Table(culture, "Réplica", "Semilla", "Salidas", "Salidas por hora", "En el sistema (medio)",
-            "Espera media (s)", "Permanencia media (s)");
+        var first = experiment.Replications.Count > 0 ? experiment.Replications[0].Window : null;
+        var table = new Table(culture, ["Réplica", "Semilla", "Salidas", "Salidas por hora", "En el sistema (medio)",
+            "Espera media (s)", "Permanencia media (s)", .. first?.Measures.Select(measure => measure.Name) ?? [],
+            .. first?.Milestones.Select(milestone => $"Hito · {milestone.Name} (s)") ?? []]);
         foreach (var replication in experiment.Replications)
         {
             var window = replication.Window;
             table.Row([replication.Number.ToString(culture), replication.Seed.ToString(culture), window.Completed.ToString(culture),
                 Number(window.ThroughputPerHour, culture), Number(window.MeanWorkInProcess, culture),
-                Number(window.MeanWaitingTime, culture), Number(window.MeanTimeInSystem, culture)]);
+                Number(window.MeanWaitingTime, culture), Number(window.MeanTimeInSystem, culture),
+                .. window.Measures.Select(measure => Number(measure.Value, culture)),
+                .. window.Milestones.Select(milestone => Number(milestone.MeanDuration, culture))]);
         }
         return table.ToString();
     }
+
+    /// <summary>The project measures and then the milestones (mean duration and how many were reached per replication).</summary>
+    public static string Measures(ExperimentResult experiment, CultureInfo culture)
+    {
+        var table = new Table(culture, "Nombre", "Clase", "Objetivo", "Media", "Media ±", "Cumplidos", "Cumplidos ±");
+        foreach (var measure in experiment.Summary.Measures)
+            table.Row([measure.Name, "Medida", GoalName(measure.Goal), .. Pair(measure.Value, false, culture), "", ""]);
+        foreach (var milestone in experiment.Summary.Milestones)
+            table.Row([milestone.Name, "Hito (s)", GoalName(MeasureGoal.Minimize), .. Pair(milestone.MeanDuration, false, culture),
+                .. Pair(milestone.Count, false, culture)]);
+        return table.ToString();
+    }
+
+    public static string GoalName(MeasureGoal goal) => goal switch
+    {
+        MeasureGoal.Maximize => "maximizar",
+        MeasureGoal.Minimize => "minimizar",
+        _ => ""
+    };
 
     /// <summary>One row per interval; «Calentamiento» says whether it lies in the warm-up («sí», «en parte», «no»).</summary>
     public static string Series(RunSeries series, double warmUp, CultureInfo culture)
@@ -96,8 +120,9 @@ public static class ResultsCsv
     }
 
     /// <summary>
-    /// Writes <c>&lt;name&gt;-elementos.csv</c>, <c>-tipos</c>, <c>-replicas</c>, <c>-series</c> (when the run was
-    /// measured in intervals) and <c>-escenarios</c> (when there are scenarios) next to <paramref name="path"/>,
+    /// Writes <c>&lt;name&gt;-elementos.csv</c>, <c>-tipos</c>, <c>-replicas</c>, <c>-medidas</c> (when there are
+    /// measures or milestones), <c>-series</c> (when the run was measured in intervals) and <c>-escenarios</c>
+    /// (when there are scenarios) next to <paramref name="path"/>,
     /// in UTF-8 with BOM; returns the files written.
     /// </summary>
     public static IReadOnlyList<string> Write(string path, ExperimentResult experiment, IReadOnlyList<EntityTypeDefinition> catalog,
@@ -111,6 +136,8 @@ public static class ResultsCsv
             ("tipos", Types(experiment, catalog, culture)),
             ("replicas", Replications(experiment, culture))
         };
+        if (experiment.Summary.Measures.Count > 0 || experiment.Summary.Milestones.Count > 0)
+            tables.Add(("medidas", Measures(experiment, culture)));
         if (experiment.Series is { } series) tables.Add(("series", Series(series, experiment.WarmUp, culture)));
         if (scenarios.Count > 0) tables.Add(("escenarios", Scenarios(scenarios, baseline, culture)));
         var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);

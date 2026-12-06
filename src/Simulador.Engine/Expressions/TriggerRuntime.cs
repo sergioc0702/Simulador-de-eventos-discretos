@@ -11,11 +11,14 @@ internal sealed class TriggerRuntime
     private readonly NetworkRun _run;
     // A blocked part keeps its decisions and draws, even if other front parts get a turn first.
     private readonly Dictionary<long, FlowEntity>? _prepared;
+    private readonly MilestoneMarks? _milestones;
 
-    internal TriggerRuntime(TriggerDefinition? triggers, ExpressionRuntime expressions, NetworkRun run, bool hasRouteExpressions)
+    internal TriggerRuntime(TriggerDefinition? triggers, ExpressionRuntime expressions, NetworkRun run, bool hasRouteExpressions,
+        MilestoneMarks? milestones = null)
     {
         _run = run;
         _expressions = expressions;
+        _milestones = milestones;
         _enter = triggers?.Enter.Select(Bind).ToArray() ?? [];
         _beforeExit = triggers?.BeforeExit.Select(Bind).ToArray() ?? [];
         if (_beforeExit.Length > 0 || hasRouteExpressions) _prepared = new Dictionary<long, FlowEntity>();
@@ -23,7 +26,35 @@ internal sealed class TriggerRuntime
 
     internal bool DefersRouting => _prepared is not null;
 
-    internal FlowEntity Enter(FlowEntity entity) => Apply(_enter, entity, "al entrar");
+    /// <summary>Milestones ending here are counted first, then those starting here are marked, then the actions run.</summary>
+    internal FlowEntity Enter(FlowEntity entity) =>
+        Apply(_enter, _milestones is { } milestones ? Mark(entity, milestones) : entity, "al entrar");
+
+    /// <summary>
+    /// A mark is the start time plus one, so 0 (an entity without the slot) means "not started". Reaching the
+    /// end clears it; entering the start again renews it.
+    /// </summary>
+    private FlowEntity Mark(FlowEntity entity, MilestoneMarks milestones)
+    {
+        double[]? attributes = null;
+        foreach (var (slot, index) in milestones.Ends)
+        {
+            var mark = entity.Attribute(slot);
+            if (mark == 0) continue;
+            _run.RecordMilestone(index, mark - 1);
+            attributes ??= Copy(entity);
+            attributes[slot] = 0;
+        }
+        foreach (var slot in milestones.Starts)
+        {
+            attributes ??= Copy(entity);
+            attributes[slot] = _run.Now + 1;
+        }
+        return attributes is null ? entity : entity with { Attributes = attributes };
+    }
+
+    private double[] Copy(in FlowEntity entity) =>
+        entity.Attributes is { } values ? (double[])values.Clone() : new double[_run.AttributeCount];
 
     internal FlowEntity Prepare(FlowEntity entity, RoutingState routing)
     {
@@ -87,3 +118,6 @@ internal sealed class TriggerRuntime
     private readonly record struct ActionBinding(TargetKind Kind, int Index, NodeState? Owner, BoundExpression Value);
     private enum TargetKind { Type, Attribute, Label }
 }
+
+/// <summary>The hidden slots of the milestones that start at an element, and the slot and index of those that end there.</summary>
+internal sealed record MilestoneMarks(int[] Starts, (int Slot, int Index)[] Ends);

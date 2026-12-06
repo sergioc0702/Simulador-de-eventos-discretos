@@ -113,6 +113,132 @@ aleatorios comunes quitan buena parte del ruido. Si no, intervalo de Welch con l
 de Welch–Satterthwaite redondeados hacia abajo. Una diferencia es clara cuando su intervalo no contiene
 el 0; con una réplica no hay intervalo y ninguna lo es.
 
+## Medidas propias, hitos y optimizador
+
+Un **hito** guarda en la pieza la hora en que entró a su elemento *desde* (más 1, para que 0 signifique
+«sin marca») en una ranura oculta después de los atributos. Al entrar al elemento *hasta* suma la
+duración y borra la marca: primero se cierran los hitos que terminan ahí, luego se marcan los que
+empiezan y después corren las acciones «al entrar». Solo los elementos que participan en un hito pasan
+por la ruta de lógica propia: un modelo sin hitos no cambia de camino ni de resultados. En una ventana,
+los hitos cumplidos y su duración media salen de restar las instantáneas de los extremos; sin hitos
+cumplidos la media no existe (NaN).
+
+Una **medida propia** se enlaza una vez por corrida y se evalúa con la ventana medida y la instantánea
+final de cada réplica. Si da un valor no finito o falla (división entre cero), esa réplica queda fuera
+de su media, como las medidas que no existen. Su serie evalúa la misma expresión en cada uno de los 200
+intervalos, y la serie media promedia solo los valores finitos de cada intervalo.
+
+El **optimizador** prueba combinaciones de una rejilla con los números aleatorios comunes del
+proyecto. Con m combinaciones además de la mejor, compara la mejor con cada una mediante la diferencia
+pareada réplica a réplica y un intervalo de nivel 1 − 0,05/(2m) (Bonferroni: 95 % conjunto). El
+cuantil de Student sale de bisección sobre la distribución, construida con la beta incompleta
+regularizada (fracción continua de Lentz) y el logaritmo de gamma de Lanczos; coincide con la tabla
+de 97,5 % hasta 3 decimales en 1 a 60 grados de libertad. Una combinación es **peor** si el intervalo
+de su diferencia queda entero del lado malo; si contiene el 0, **no se distingue** de la mejor.
+
+## Validación con teoría de colas
+
+`QueueingTheoryTests` compara el simulador con modelos cuyas medias de régimen tienen fórmula exacta.
+Cada caso corre 20 réplicas de 400 000 s, descarta los primeros 40 000 s y usa la semilla 42 del
+proyecto. Una comparación pasa si la fórmula queda dentro de la media ± t·s/√n al nivel de Bonferroni
+para las 37 comparaciones juntas (95 % conjunto). También exige que el semiancho del 95 % sea menor
+que el 5 % del valor teórico, para que un intervalo ancho no apruebe por sí solo. Las cifras salen en
+la salida de la prueba:
+
+```powershell
+dotnet test tests/Simulador.Application.Tests -c Release --filter "FullyQualifiedName~QueueingTheoryTests" --logger "console;verbosity=detailed"
+```
+
+Resultados (L y Lq en piezas, W y Wq en segundos, intervalos del 95 %):
+
+| Caso | Medida | Teoría | Simulado | Desvío |
+|---|---|---:|---:|---:|
+| M/M/1, ρ = 0,8 (llegadas exp. 10 s, proceso exp. 8 s) | L | 4 | 3,912 ± 0,086 | −2,2 % |
+| | Lq | 3,2 | 3,115 ± 0,084 | −2,6 % |
+| | W | 40 | 39,19 ± 0,81 | −2,0 % |
+| | Wq | 32 | 31,21 ± 0,80 | −2,5 % |
+| | Utilización | 0,8 | 0,7965 ± 0,0027 | −0,4 % |
+| | Salidas por hora | 360 | 359,2 ± 0,9 | −0,2 % |
+| M/M/3, Erlang C (exp. 4 s; 3 puestos, exp. 10 s) | L | 6,011 | 5,914 ± 0,079 | −1,6 % |
+| | Lq | 3,511 | 3,419 ± 0,076 | −2,6 % |
+| | W | 24,04 | 23,68 ± 0,30 | −1,5 % |
+| | Wq | 14,04 | 13,69 ± 0,30 | −2,6 % |
+| | Utilización | 0,8333 | 0,8318 ± 0,0018 | −0,2 % |
+| | En proceso | 2,5 | 2,496 ± 0,005 | −0,2 % |
+| M/D/1, Pollaczek–Khinchine (proceso constante de 8 s) | L | 2,4 | 2,389 ± 0,035 | −0,5 % |
+| | Lq | 1,6 | 1,590 ± 0,033 | −0,6 % |
+| | W | 24 | 23,93 ± 0,31 | −0,3 % |
+| | Wq | 16 | 15,93 ± 0,31 | −0,4 % |
+| M/G/1, Pollaczek–Khinchine (proceso uniforme de 4 a 12 s) | L | 2,533 | 2,508 ± 0,036 | −1,0 % |
+| | Lq | 1,733 | 1,711 ± 0,035 | −1,3 % |
+| | W | 25,33 | 25,13 ± 0,32 | −0,8 % |
+| | Wq | 17,33 | 17,14 ± 0,32 | −1,1 % |
+| Dos máquinas en serie, Jackson (exp. 6 s y 8 s) | L | 5,5 | 5,441 ± 0,108 | −1,1 % |
+| | W | 55 | 54,53 ± 1,01 | −0,9 % |
+| | Wq total | 41 | 40,52 ± 0,99 | −1,2 % |
+| | Lq cola 1 | 0,9 | 0,890 ± 0,013 | −1,1 % |
+| | Lq cola 2 | 3,2 | 3,153 ± 0,098 | −1,5 % |
+| | Utilización 1 · 2 | 0,6 · 0,8 | 0,5983 · 0,7996 | −0,3 % · −0,1 % |
+| Lazo de retrabajo, Jackson (exp. 6 s; 20 % vuelve a la cola) | L | 3 | 2,938 ± 0,047 | −2,1 % |
+| | Lq | 2,25 | 2,191 ± 0,046 | −2,6 % |
+| | Permanencia (L/λ0) | 30 | 29,44 ± 0,42 | −1,9 % |
+| | Espera total (Lq/λ0) | 22,5 | 21,96 ± 0,42 | −2,4 % |
+| | Utilización | 0,75 | 0,7463 ± 0,0026 | −0,5 % |
+| | Salidas por hora | 360 | 359,2 ± 0,9 | −0,2 % |
+| Dos prioridades sin interrupción, Cobham (mitad y mitad, exp. 8 s) | Wq tipo 1 | 10,67 | 10,54 ± 0,10 | −1,2 % |
+| | Wq tipo 2 | 53,33 | 51,78 ± 1,56 | −2,9 % |
+| | W tipo 1 | 18,67 | 18,51 ± 0,11 | −0,8 % |
+| | W tipo 2 | 61,33 | 59,77 ± 1,57 | −2,5 % |
+
+Las 37 comparaciones pasan. La mayor queda a 2,99 errores estándar (utilización del lazo de
+retrabajo), por debajo del límite de 3,75 que fija el nivel conjunto (t de Student con 19 grados de libertad).
+
+Todas las cifras quedan un poco por debajo de la teoría, y se investigó por qué. No es un sesgo del
+motor: los siete casos comparten la semilla y, por tanto, las mismas llegadas y tiempos sorteados
+(números aleatorios comunes). Con la semilla 42 esos sorteos resultaron algo más livianos que el
+promedio: 0,2 % menos llegadas y 0,2 % menos tiempo de proceso. En una cola al 80 % de ocupación eso se
+amplifica unas cinco veces. Con otras cinco semillas (1000 a 5000), el M/M/1 quedó a −0,7, −0,2,
++0,8, +1,2 y +2,3 errores estándar en L, a ambos lados. El sorteo exponencial es −media·ln(1 − U) con
+U de 53 bits de xoshiro256**.
+
+Esta validación cubre la llegada exponencial, el proceso exponencial, constante y uniforme, varios
+puestos, colas en serie, rutas por peso con lazo, tipos por peso y la cola por prioridad. Las fórmulas
+dan medias de régimen; con 40 000 s de calentamiento, el sesgo por arrancar vacío es despreciable frente
+al intervalo. No cubre averías, turnos, operarios ni transporte, que no tienen fórmulas exactas
+sencillas.
+
+## Distribuciones: sorteo y verificación
+
+Cada familia sortea con el flujo del elemento y propósito que ya tenía el campo: cambiar la familia de
+una máquina no cambia los sorteos de otra. Una exponencial con ubicación 0 consume y devuelve
+exactamente lo mismo que antes, así que los proyectos anteriores repiten sus resultados.
+
+- **Continuas por inversión**, con un uniforme: Weibull y Weibull invertida, log-logística,
+  log-Laplace, Pareto, logística, Laplace, Cauchy y valor extremo.
+- **A partir de una normal estándar** (Box–Muller): las tres lognormales y Johnson SB y SU.
+- **A partir de gammas** (Marsaglia–Tsang, con el ajuste para forma menor que 1): gamma, Erlang,
+  Pearson V (escala entre una gamma), Pearson VI (cociente de dos gammas) y beta (dos gammas).
+- **Gaussiana inversa**: una normal y un uniforme, con la forma estable de la raíz menor para no
+  perder cifras cuando la forma es grande.
+- **Discretas exactas**: Poisson, binomial e hipergeométrica por inversión desde la moda, con el
+  cociente entre probabilidades vecinas; geométrica por inversión; logarítmica por el método de
+  Kemp; binomial negativa como Poisson de media gamma; Bernoulli y uniforme discreta con un uniforme.
+  Ninguna aproxima con la normal, así que también sirven con medias grandes.
+- **Tiempos**: un valor negativo o no finito se vuelve a sortear. La mediana positiva que exige el
+  editor garantiza que al menos la mitad de los sorteos sirva; tras 10 000 intentos la corrida se
+  detiene con un mensaje, lo que solo podría pasar con parámetros que el modelo no admite.
+- **Tablas continuas**: un uniforme elige el tramo por su peso y la posición dentro de él.
+
+`DistributionFamilyTests` sortea 400 000 valores de cada familia con semilla fija. Compara la media
+(dentro de 5 errores estándar) y la varianza (con 3 % a 6 % de margen según la familia) con los valores
+de referencia y revisa tres puntos de la función de distribución o de probabilidad. La Cauchy no tiene
+media ni varianza: para ella se revisa su función de distribución truncada en cero. Las referencias
+salen de fórmulas cerradas calculadas en Python (`Reference/distribution_reference.py`) y se
+contrastaron con un muestreo de Monte Carlo independiente. Las pruebas también comprueban los momentos
+que muestra el editor, el truncado de la logística en los tiempos, la exponencial con ubicación y las
+dos tablas continuas. `CheeseTimeTests` escribe los 19 tiempos del modelo de queso como tiempo de elemento y
+como expresión. Con 20 000 sorteos, cada media queda dentro de 5 errores estándar de la teórica.
+
 ## Evidencia
 
 - Cola 0 en [0,2), 4 en [2,5), 2 en [5,10): media 2,2, máximo 4, vacía 2 s, llena 3 s,

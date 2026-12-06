@@ -74,6 +74,15 @@ public sealed record NetworkSnapshot(double Time, long CreatedCount, long Comple
     /// <summary>Entities that appeared by assembling or splitting, and entities absorbed by them.</summary>
     public long GeneratedCount { get; init; }
     public long ConsumedCount { get; init; }
+    /// <summary>One entry per milestone of the network, in its order; empty without milestones.</summary>
+    public IReadOnlyList<MilestoneStatistics> Milestones { get; init; } = [];
+}
+
+/// <summary>Milestones reached so far and the sum of their durations; both only grow, so windows subtract them.</summary>
+public readonly record struct MilestoneStatistics(string Name, long Count, double TotalDuration)
+{
+    /// <summary>NaN until the milestone is reached once.</summary>
+    public double MeanDuration => Count == 0 ? double.NaN : TotalDuration / Count;
 }
 
 /// <summary>

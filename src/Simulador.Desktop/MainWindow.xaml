@@ -8,6 +8,7 @@
  PreviewKeyDown="WindowKeyDown" Closing="WindowClosing">
  <Window.Resources>
   <controls:BindingProxy x:Key="Root" Data="{Binding}" />
+  <controls:InspectorWidthLimit x:Key="InspectorWidthLimit" />
   <!-- A figure of a scenario with its difference to the base below; clear differences in the ink colour. -->
   <DataTemplate DataType="{x:Type vm:ScenarioCell}">
    <StackPanel VerticalAlignment="Center" Margin="2,0">
@@ -28,7 +29,7 @@
   <!-- One editor for any duration: distribution type plus the parameters that type needs. -->
   <DataTemplate DataType="{x:Type vm:DistributionEditorViewModel}">
    <StackPanel>
-    <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type}" DisplayMemberPath="Label" AutomationProperties.Name="Tipo de distribución" />
+    <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type}" DisplayMemberPath="Label" MaxDropDownHeight="420" AutomationProperties.Name="Tipo de distribución" />
     <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
     <StackPanel Visibility="{Binding ShowFirst, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="{Binding FirstLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FirstLabel}" />
@@ -40,39 +41,47 @@
     <StackPanel Visibility="{Binding ShowThird, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="{Binding ThirdLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Third, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ThirdLabel}" />
     </StackPanel>
+    <StackPanel Visibility="{Binding ShowFourth, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="{Binding FourthLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Fourth, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FourthLabel}" />
+    </StackPanel>
     <StackPanel Visibility="{Binding ShowPoints, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="Valores y pesos" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
     </StackPanel>
+    <TextBlock Text="{Binding Summary}" Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
    </StackPanel>
   </DataTemplate>
-  <!-- Segmented mode selector: the chosen mode is a raised white tab. -->
-  <Style x:Key="ModeButton" TargetType="RadioButton">
-   <Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-    <Border x:Name="Tab" Background="Transparent" CornerRadius="4" Padding="22,6" BorderThickness="1" BorderBrush="Transparent">
-     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-    </Border>
-    <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="#E3EAEF" /></Trigger>
-     <Trigger Property="IsChecked" Value="True">
-      <Setter TargetName="Tab" Property="Background" Value="White" /><Setter TargetName="Tab" Property="BorderBrush" Value="#D2DCE3" />
-      <Setter Property="Foreground" Value="{StaticResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" />
-     </Trigger>
-     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="#176B91" /></Trigger>
-    </ControlTemplate.Triggers>
-   </ControlTemplate></Setter.Value></Setter>
+  <Style x:Key="PlantPopover" TargetType="Border">
+   <Setter Property="Background" Value="{StaticResource PanelSurface}" />
+   <Setter Property="BorderBrush" Value="{StaticResource Divider}" />
+   <Setter Property="BorderThickness" Value="1" />
+   <Setter Property="CornerRadius" Value="5" />
+   <Setter Property="Visibility" Value="Collapsed" />
   </Style>
-  <Style x:Key="PaletteButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
-   <Setter Property="HorizontalContentAlignment" Value="Left" /><Setter Property="Padding" Value="8,7" /><Setter Property="MinHeight" Value="34" /><Setter Property="Margin" Value="0,0,0,2" />
+  <Style x:Key="PanelHeading" TargetType="TextBlock"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,0,0,3" /></Style>
+  <Style x:Key="KpiLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  <Style x:Key="KpiValue" TargetType="TextBlock"><Setter Property="FontSize" Value="25" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Typography.NumeralAlignment" Value="Tabular" /></Style>
+  <Style x:Key="IndicatorCell" TargetType="Border">
+   <Setter Property="Padding" Value="16,10" /><Setter Property="BorderBrush" Value="{StaticResource Divider}" /><Setter Property="BorderThickness" Value="0,0,1,0" />
   </Style>
-  <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Padding" Value="9,4" /><Setter Property="MinHeight" Value="28" /><Setter Property="Margin" Value="0,0,5,0" />
-  </Style>
-  <Style x:Key="PanelHeading" TargetType="TextBlock"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="Margin" Value="0,0,0,8" /></Style>
-  <Style x:Key="KpiLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /></Style>
-  <Style x:Key="KpiValue" TargetType="TextBlock"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Typography.NumeralAlignment" Value="Tabular" /></Style>
-  <Style x:Key="StatusText" TargetType="TextBlock"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  <DataTemplate x:Key="ResultIndicators">
+   <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="5">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+     <Border Style="{StaticResource IndicatorCell}">
+      <StackPanel><TextBlock Text="{Binding OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
+     </Border>
+     <Border Grid.Column="1" Style="{StaticResource IndicatorCell}">
+      <StackPanel><TextBlock Text="{Binding WipLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
+     </Border>
+     <Border Grid.Column="2" Style="{StaticResource IndicatorCell}">
+      <StackPanel><TextBlock Text="Espera media" Style="{StaticResource KpiLabel}" ToolTip="Espera media de las piezas completadas" /><TextBlock Text="{Binding WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
+     </Border>
+     <Border Grid.Column="3" Style="{StaticResource IndicatorCell}" BorderThickness="0">
+      <StackPanel><TextBlock Text="Permanencia media" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
+     </Border>
+    </Grid>
+   </Border>
+  </DataTemplate>
  </Window.Resources>
  <Window.InputBindings>
   <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
@@ -89,147 +98,34 @@
   <KeyBinding Key="V" Modifiers="Control" Command="{Binding PasteCommand}" />
   <KeyBinding Key="A" Modifiers="Control" Command="{Binding SelectAllCommand}" />
  </Window.InputBindings>
- <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="56" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
-  <!-- Top bar: project, mode, file and run. -->
-  <Border Background="White" BorderBrush="#D9E2E8" BorderThickness="0,0,0,1" Padding="16,0">
-   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-     <TextBlock Text="{Binding Project.Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-     <TextBlock Text="{Binding SaveText}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,1,0,0" />
-    </StackPanel>
-    <Border Grid.Column="1" Background="#EEF2F5" CornerRadius="6" Padding="3" VerticalAlignment="Center">
-     <StackPanel Orientation="Horizontal">
-      <RadioButton Content="Construir" GroupName="Mode" IsChecked="{Binding IsBuildMode}" Style="{StaticResource ModeButton}" ToolTip="Dibujar y configurar la planta" />
-      <RadioButton Content="Ejecutar" GroupName="Mode" IsChecked="{Binding IsRunMode}" Style="{StaticResource ModeButton}" ToolTip="Correr el modelo y ver el estado de la planta" />
-      <RadioButton Content="Analizar" GroupName="Mode" IsChecked="{Binding IsAnalyzeMode}" Style="{StaticResource ModeButton}" ToolTip="Resultados de la última corrida" />
-     </StackPanel>
-    </Border>
-    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <Button Content="Nuevo" Command="{Binding NewCommand}" Margin="0,0,6,0" ToolTip="Nuevo proyecto · Ctrl+N" />
-     <Button Content="Abrir" Command="{Binding OpenCommand}" Margin="0,0,6,0" ToolTip="Abrir proyecto · Ctrl+O" />
-     <Button Content="Guardar" Command="{Binding SaveCommand}" Margin="0,0,6,0" ToolTip="Guardar · Ctrl+S" />
-     <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Margin="0,0,14,0" />
-     <Button Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" MinWidth="104" ToolTip="Ejecutar o continuar hasta el horizonte · F5" AutomationProperties.Name="{Binding RunLabel}">
-      <StackPanel Orientation="Horizontal"><Path Data="M0,0 L0,10 L8,5 Z" Fill="White" Margin="0,0,7,0" VerticalAlignment="Center" /><TextBlock Text="{Binding RunLabel}" FontWeight="SemiBold" /></StackPanel>
-     </Button>
-    </StackPanel>
-   </Grid>
-  </Border>
+ <Grid Background="{StaticResource ShellSurface}">
+  <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
+  <controls:WorkspaceHeader x:Name="ProjectHeader" Height="64">
+   <controls:WorkspaceHeader.Style>
+    <Style TargetType="controls:WorkspaceHeader"><Style.Triggers>
+     <DataTrigger Binding="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+    </Style.Triggers></Style>
+   </controls:WorkspaceHeader.Style>
+  </controls:WorkspaceHeader>
 
-  <Grid Grid.Row="1">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-   <!-- Construir: elements to add and elements on the plant. -->
-   <Border Width="200" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,0,1,0" IsEnabled="{Binding IsEditable}" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
-    <DockPanel Margin="12,14,12,10">
-     <StackPanel DockPanel.Dock="Top">
-      <TextBlock Text="Elementos" Style="{StaticResource PanelHeading}" />
-      <Button Tag="{x:Static model:FlowNodeKind.Source}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar entrada">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Source}" Margin="0,0,10,0" /><TextBlock Text="Entrada" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Queue}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar cola">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Queue}" Margin="0,0,10,0" /><TextBlock Text="Cola" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Storage}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar almacén" ToolTip="Estantería con bahías y niveles">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Storage}" Margin="0,0,10,0" /><TextBlock Text="Almacén" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Conveyor}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar cinta">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Conveyor}" Margin="0,0,10,0" /><TextBlock Text="Cinta" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Processor}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar máquina">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Processor}" Margin="0,0,10,0" /><TextBlock Text="Máquina" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Sink}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar salida">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Sink}" Margin="0,0,10,0" /><TextBlock Text="Salida" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Operators}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar operarios">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Operators}" Margin="0,0,10,0" /><TextBlock Text="Operarios" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Transporters}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar transportadores">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Transporters}" Margin="0,0,10,0" /><TextBlock Text="Transportadores" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Button Tag="{x:Static model:FlowNodeKind.Waypoint}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar punto de paso" ToolTip="Une puntos de paso con «Conectar» para trazar pasillos">
-       <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Waypoint}" Margin="0,0,10,0" /><TextBlock Text="Punto de paso" VerticalAlignment="Center" /></StackPanel>
-      </Button>
-      <Expander x:Name="LogicPalette" Header="Lógica" Margin="0,8,0,0" FontWeight="SemiBold" AutomationProperties.Name="Bloques de lógica" ToolTip="Bloques para asignar atributos, esperar, tomar y soltar recursos y sincronizar">
-       <StackPanel TextElement.FontWeight="Normal" Margin="0,4,0,0">
-        <Button Tag="{x:Static model:FlowNodeKind.Assign}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Asignar" ToolTip="Fija o suma atributos y cambia el tipo de las piezas que pasan">
-         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Assign}" Margin="0,0,10,0" /><TextBlock Text="Asignar" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-        <Button Tag="{x:Static model:FlowNodeKind.Wait}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Esperar" ToolTip="Retiene piezas hasta que otro elemento tenga lugar, o las junta en grupos">
-         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Wait}" Margin="0,0,10,0" /><TextBlock Text="Esperar" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-        <Button Tag="{x:Static model:FlowNodeKind.Acquire}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Tomar recurso" ToolTip="Las piezas esperan unidades de un recurso y se las llevan">
-         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Acquire}" Margin="0,0,10,0" /><TextBlock Text="Tomar recurso" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-        <Button Tag="{x:Static model:FlowNodeKind.Release}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Soltar recurso" ToolTip="Las piezas devuelven las unidades de un recurso">
-         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Release}" Margin="0,0,10,0" /><TextBlock Text="Soltar recurso" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-        <Button Tag="{x:Static model:FlowNodeKind.Synchronize}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar bloque Sincronizar" ToolTip="Espera una pieza de cada entrada y las deja salir juntas">
-         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Synchronize}" Margin="0,0,10,0" /><TextBlock Text="Sincronizar" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-        <Button Tag="{x:Static model:FlowNodeKind.Resource}" Click="AddElement" PreviewMouseLeftButtonDown="PaletteMouseDown" PreviewMouseMove="PaletteMouseMove" Style="{StaticResource PaletteButton}" AutomationProperties.Name="Agregar recurso" ToolTip="Tarjetas, pallets o útiles que las piezas toman y devuelven">
-         <StackPanel Orientation="Horizontal"><controls:ElementGlyph Kind="{x:Static model:FlowNodeKind.Resource}" Margin="0,0,10,0" /><TextBlock Text="Recurso" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-       </StackPanel>
-      </Expander>
-      <TextBlock Text="Clic agrega al centro de la vista; arrastra para colocarlo." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="8,6,0,0" />
-      <TextBlock Text="En la planta" Style="{StaticResource PanelHeading}" Margin="0,20,0,6" />
-     </StackPanel>
-     <ListBox ItemsSource="{Binding PlantItems}" SelectedValuePath="Id" SelectedValue="{Binding ListSelection}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Elementos en la planta">
-      <ListBox.ItemTemplate><DataTemplate>
-       <DockPanel ToolTip="{Binding Role}"><controls:ElementGlyph Kind="{Binding Kind}" Width="14" Height="14" Margin="0,0,8,0" /><TextBlock Text="{Binding Id}" FontSize="12" TextTrimming="CharacterEllipsis" /></DockPanel>
-      </DataTemplate></ListBox.ItemTemplate>
-     </ListBox>
-    </DockPanel>
-   </Border>
+  <controls:WorkspaceRibbon x:Name="PlantRibbon" Grid.Row="1" IsVisibleChanged="PlantRibbonVisibilityChanged">
+   <controls:WorkspaceRibbon.Style>
+    <Style TargetType="controls:WorkspaceRibbon"><Style.Triggers>
+     <DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+    </Style.Triggers></Style>
+   </controls:WorkspaceRibbon.Style>
+  </controls:WorkspaceRibbon>
 
+  <Grid x:Name="WorkspaceBody" Grid.Row="2" Margin="12,10,12,8" PreviewMouseDown="WorkspaceMouseDown">
    <!-- The plant: shared by Construir and Ejecutar. -->
-   <Grid Grid.Column="1">
+   <Grid Background="{StaticResource PanelSurface}">
     <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
-    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-    <Border Grid.ColumnSpan="2" Background="#F3F6F8" BorderBrush="#D9E2E8" BorderThickness="0,0,0,1" Padding="10,5">
-     <DockPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-       <TextBlock Text="{Binding ViewHint}" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="8,0,8,0" />
-       <Button Content="{Binding ViewLabel}" Command="{Binding ToggleViewCommand}" Style="{StaticResource ToolButton}" ToolTip="Ver la misma planta en 2D o en 3D. En 3D se mira y se selecciona; mover y conectar se hace en 2D." AutomationProperties.Name="Cambiar entre vista 2D y 3D" />
-       <Button Content="Ajustar vista" Command="{Binding FitCommand}" Style="{StaticResource ToolButton}" ToolTip="Mostrar toda la planta" />
-       <ToggleButton Content="Gráficas" IsChecked="{Binding LiveChartsExpanded}"
-                     Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}"
-                     Margin="6,0,0,0" Padding="10,4" AutomationProperties.Name="Mostrar u ocultar gráficas en vivo" />
-      </StackPanel>
-      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
-       <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
-       <Button Content="Conectar" Command="{Binding ConnectCommand}">
-        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="#D5EAF3" /><Setter Property="BorderBrush" Value="#176B91" /></DataTrigger></Style.Triggers></Style></Button.Style>
-       </Button>
-       <Button Content="Eliminar" Command="{Binding DeleteCommand}" Style="{StaticResource ToolButton}" Margin="0,0,12,0" />
-       <Button Content="Deshacer" Command="{Binding UndoCommand}" Style="{StaticResource ToolButton}" ToolTip="Deshacer · Ctrl+Z · hasta 100 pasos" />
-       <Button Content="Rehacer" Command="{Binding RedoCommand}" Style="{StaticResource ToolButton}" Margin="0,0,12,0" ToolTip="Rehacer · Ctrl+Y o Ctrl+Mayús+Z" />
-       <Button Content="Copiar" Command="{Binding CopyCommand}" Style="{StaticResource ToolButton}" ToolTip="Copiar selección · Ctrl+C · portapapeles interno" />
-       <Button Content="Pegar" Command="{Binding PasteCommand}" Style="{StaticResource ToolButton}" ToolTip="Pegar grupo · Ctrl+V" />
-       <Button Content="Todo" Command="{Binding SelectAllCommand}" Style="{StaticResource ToolButton}" ToolTip="Seleccionar todos · Ctrl+A" />
-      </WrapPanel>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
-       <Button Content="{Binding RunLabel}" Command="{Binding RunCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar o continuar hasta el horizonte · F5" />
-       <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Style="{StaticResource ToolButton}" ToolTip="Detener la corrida o cancelar el lote · F6" />
-       <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar el siguiente evento · F10" />
-       <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource ToolButton}" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
-       <TextBlock Text="Velocidad" Style="{StaticResource StatusText}" Margin="10,0,6,0" />
-       <ComboBox ItemsSource="{Binding SpeedOptions}" SelectedItem="{Binding Speed}" DisplayMemberPath="Label" MinWidth="86" VerticalAlignment="Center" AutomationProperties.Name="Velocidad de la simulación" ToolTip="Segundos simulados por segundo real. Se puede cambiar mientras corre." />
-       <TextBlock Text="Parar en (s)" Style="{StaticResource StatusText}" Margin="10,0,6,0" />
-       <TextBox Text="{Binding StopAt, UpdateSourceTrigger=PropertyChanged}" Width="64" VerticalAlignment="Center" AutomationProperties.Name="Parar en el tiempo simulado" ToolTip="La corrida se pausa sola en este tiempo. Vacío: sin parada." />
-       <ProgressBar Value="{Binding RunProgress, Mode=OneWay}" Maximum="1" Width="120" Height="6" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Avance hasta el horizonte" />
-       <TextBlock Text="{Binding ClockText}" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" Margin="10,0,0,0" Typography.NumeralAlignment="Tabular" />
-      </StackPanel>
-     </DockPanel>
-    </Border>
-    <controls:GraphSurface x:Name="Surface" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" AllowEditing="{Binding CanEditPlant}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
-    <controls:PlantView3D x:Name="View3D" Grid.Row="1" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
-    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
-    <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
+    <controls:GraphSurface x:Name="Surface" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" AllowEditing="{Binding CanEditPlant}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
+    <controls:PlantView3D x:Name="View3D" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
+    <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
             BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="White" Padding="12"
             Margin="12" Visibility="{Binding HasPausedLabels, Converter={StaticResource VisibleWhenTrue}}">
      <DockPanel>
@@ -251,10 +147,10 @@
       </ScrollViewer>
      </DockPanel>
     </Border>
-    <ContentControl x:Name="LiveChartsHost" Grid.Row="1" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+    <ContentControl x:Name="LiveChartsHost" Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
      <ContentControl.Resources>
       <DataTemplate x:Key="LiveChartsTemplate">
-       <Border Width="330" Background="White" BorderBrush="#D9E2E8" BorderThickness="1,0,0,0">
+       <Border Width="318" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6">
         <controls:LiveChartsView />
        </Border>
       </DataTemplate>
@@ -272,40 +168,32 @@
       </Style>
      </ContentControl.Style>
     </ContentControl>
-    <!-- Ejecutar: the four indicators of the run under the plant. -->
-    <Border Grid.Row="2" Grid.ColumnSpan="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="0,1,0,0" Padding="20,10" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel><TextBlock Text="{Binding Results.OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <StackPanel Grid.Column="1"><TextBlock Text="{Binding Results.WipLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <StackPanel Grid.Column="2"><TextBlock Text="Espera media completadas" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <StackPanel Grid.Column="3"><TextBlock Text="Permanencia media" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <Button Grid.Column="4" Content="Ver análisis" Click="ShowAnalysis" VerticalAlignment="Center" ToolTip="Resultados por elemento, por tipo y por réplica" />
-     </Grid>
-    </Border>
+    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+     <Button DockPanel.Dock="Right" Content="Ver análisis" Click="ShowAnalysis" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="Consultar las tablas y gráficas de la corrida" />
+     <ContentControl Content="{Binding Results}" ContentTemplate="{StaticResource ResultIndicators}" />
+    </DockPanel>
    </Grid>
 
    <!-- Analizar: results across the whole window. -->
-   <Border Grid.Column="1" Background="White" Padding="24,16,24,8" Visibility="{Binding IsAnalyzeMode, Converter={StaticResource VisibleWhenTrue}}">
+   <Border Background="White" Padding="20,15,20,7" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6"
+           Visibility="{Binding IsAnalyzeMode, Converter={StaticResource VisibleWhenTrue}}">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
      <DockPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-       <TextBox Text="{Binding Scenarios.NewName, UpdateSourceTrigger=PropertyChanged}" Width="150" VerticalAlignment="Center" AutomationProperties.Name="Nombre del escenario" ToolTip="Nombre con que se guarda la corrida terminada" />
-       <Button Content="Guardar como escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo (hasta 30)" />
-       <Button Content="Exportar…" Command="{Binding ExportCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Al terminar una corrida: escribe las tablas en archivos .csv para una planilla" />
-       <Button Content="Informe…" Command="{Binding ReportCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Al terminar una corrida, guarda un informe HTML para abrir o imprimir" />
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+       <TextBox Text="{Binding Scenarios.NewName, UpdateSourceTrigger=PropertyChanged}" Width="126" VerticalAlignment="Center" AutomationProperties.Name="Nombre del escenario" ToolTip="Nombre para guardar este resultado en Escenarios" />
+       <Button Content="Guardar escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="7,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo" />
+       <Border Width="1" Height="25" Background="{StaticResource Divider}" Margin="10,0" />
+       <Button Content="Exportar tablas…" Command="{Binding ExportCommand}" Style="{StaticResource ToolButton}" ToolTipService.ShowOnDisabled="True" ToolTip="Exportar las tablas a archivos CSV" />
+       <Button Content="Informe…" Command="{Binding ReportCommand}" Style="{StaticResource PrimaryButton}" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el informe HTML de la corrida para abrir o imprimir" />
       </StackPanel>
-      <TextBlock Text="Resultados" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-      <TextBlock Text="{Binding Results.TimeText}" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" Margin="14,0,12,0" TextTrimming="CharacterEllipsis" />
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="Resultados de la corrida" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+       <TextBlock Text="{Binding Results.TimeText}" Foreground="{StaticResource MutedInk}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+      </StackPanel>
      </DockPanel>
-     <Grid Grid.Row="1" Margin="0,14,0,14"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-      <StackPanel><TextBlock Text="{Binding Results.OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <StackPanel Grid.Column="1"><TextBlock Text="{Binding Results.WipLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <StackPanel Grid.Column="2"><TextBlock Text="Espera media completadas" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
-      <StackPanel Grid.Column="3"><TextBlock Text="Permanencia media" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding Results.ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
-     </Grid>
-    <TabControl x:Name="ResultTabs" Grid.Row="2" BorderThickness="0" Padding="0">
+     <ContentControl Grid.Row="1" Margin="0,13,0,13" Content="{Binding Results}" ContentTemplate="{StaticResource ResultIndicators}" />
+     <TabControl x:Name="ResultTabs" Grid.Row="2" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="0">
      <TabItem Header="Elementos">
     <DataGrid ItemsSource="{Binding Results.Rows}" IsReadOnly="True">
      <DataGrid.Columns>
@@ -331,6 +219,17 @@
         <DataGridTextColumn Header="En el sistema" Binding="{Binding InSystem}" Width="115" />
         <DataGridTextColumn Header="Permanencia media" Binding="{Binding MeanTimeInSystem}" Width="145" />
         <DataGridTextColumn Header="Espera media en colas" Binding="{Binding MeanWaitingTime}" Width="160" />
+       </DataGrid.Columns>
+      </DataGrid>
+     </TabItem>
+     <TabItem x:Name="MeasureResultsTab" Header="Medidas" Visibility="{Binding Results.HasMeasures, Converter={StaticResource VisibleWhenTrue}}">
+      <DataGrid ItemsSource="{Binding Results.MeasureRows}" IsReadOnly="True" AutomationProperties.Name="Medidas propias e hitos">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*" />
+        <DataGridTextColumn Header="Clase" Binding="{Binding Kind}" Width="90" />
+        <DataGridTextColumn Header="Objetivo" Binding="{Binding Goal}" Width="130" />
+        <DataGridTextColumn Header="Valor (media)" Binding="{Binding Value}" Width="180" />
+        <DataGridTextColumn Header="Hitos cumplidos" Binding="{Binding Reached}" Width="160" />
        </DataGrid.Columns>
       </DataGrid>
      </TabItem>
@@ -369,8 +268,8 @@
        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <TextBlock Text="Comparar con" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
         <ComboBox ItemsSource="{Binding Scenarios.BaseOptions}" SelectedIndex="{Binding Scenarios.BaseIndex}" MinWidth="150" AutomationProperties.Name="Escenario base de la comparación" />
-        <TextBlock Text="Medida del elemento" Style="{StaticResource StatusText}" Margin="18,0,8,0" />
-        <ComboBox ItemsSource="{Binding Scenarios.ElementOptions}" SelectedItem="{Binding Scenarios.ElementMeasure}" DisplayMemberPath="Label" MinWidth="200" AutomationProperties.Name="Medida del elemento en la tabla de escenarios" />
+        <TextBlock Text="Otra medida" Style="{StaticResource StatusText}" Margin="18,0,8,0" />
+        <ComboBox ItemsSource="{Binding Scenarios.ElementOptions}" SelectedItem="{Binding Scenarios.ElementMeasure}" DisplayMemberPath="Label" MinWidth="200" AutomationProperties.Name="Medida propia, hito o medida de un elemento en la tabla de escenarios" />
        </WrapPanel>
        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Scenarios.Summary}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -414,29 +313,109 @@
     </Grid>
    </Border>
 
-   <!-- Construir: properties of the selection and of the project. -->
-   <Border Grid.Column="2" Background="White" BorderBrush="#D9E2E8" BorderThickness="1,0,0,0" IsEnabled="{Binding IsEditable}" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
+   <!-- Plant tools overlay the view without moving or resizing the canvas. -->
+   <Border Width="268" MaxHeight="550" HorizontalAlignment="Left" VerticalAlignment="Top" ClipToBounds="True"
+           IsEnabled="{Binding IsEditable}">
     <Border.Style>
-     <Style TargetType="Border">
-      <Setter Property="Width" Value="300" />
+     <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
+      <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding IsBuildMode}" Value="True" />
+       <Condition Binding="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers>
+     </Style>
+    </Border.Style>
+    <controls:PlantObjectPalette x:Name="ElementLibrary" IsVisibleChanged="ObjectsVisibilityChanged" />
+   </Border>
+
+   <Border x:Name="InventoryPane" Width="268" MaxHeight="550" HorizontalAlignment="Left" VerticalAlignment="Top"
+           IsVisibleChanged="InventoryVisibilityChanged">
+    <Border.Style>
+     <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
+      <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding IsAnalyzeMode}" Value="False" />
+       <Condition Binding="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers>
+     </Style>
+    </Border.Style>
+    <DockPanel Margin="8,8,8,6">
+     <StackPanel DockPanel.Dock="Top" Margin="4,0,4,6">
+      <TextBlock Text="En la planta" Style="{StaticResource PanelHeading}" />
+      <Label Content="Buscar por nombre o tipo" Target="{Binding ElementName=InventorySearch}" FontSize="12" Padding="0,4,0,3" />
+      <TextBox x:Name="InventorySearch" TextChanged="InventorySearchChanged" KeyDown="InventorySearchKeyDown" AutomationProperties.Name="Buscar en la planta" />
+     </StackPanel>
+     <Grid MinHeight="110">
+      <TextBlock Margin="8" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" IsHitTestVisible="False"
+                 Text="No se encontraron elementos.">
+       <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+        <DataTrigger Binding="{Binding HasItems, ElementName=PlantInventory}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+       </Style.Triggers></Style></TextBlock.Style>
+      </TextBlock>
+      <ListBox x:Name="PlantInventory" SelectionChanged="InventorySelectionChanged"
+               SelectedValuePath="Id" BorderThickness="0" Background="Transparent"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
+               AutomationProperties.Name="Elementos en la planta">
+       <ListBox.Style>
+        <Style TargetType="ListBox"><Style.Triggers>
+         <Trigger Property="IsVisible" Value="True">
+          <Setter Property="ItemsSource" Value="{Binding PlantItems}" />
+          <Setter Property="SelectedValue" Value="{Binding ListSelection, Mode=OneWay}" />
+         </Trigger>
+        </Style.Triggers></Style>
+       </ListBox.Style>
+       <ListBox.ItemTemplate><DataTemplate>
+        <DockPanel ToolTip="{Binding Role}">
+         <controls:ElementGlyph Kind="{Binding Kind}" Width="15" Height="15" Margin="0,0,9,0" />
+         <TextBlock Text="{Binding Id}" FontSize="12" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+       </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+     </Grid>
+    </DockPanel>
+   </Border>
+
+   <!-- Construir: properties of the selection and of the project. -->
+   <Border Background="White" HorizontalAlignment="Right"
+           MaxWidth="{Binding ActualWidth, ElementName=WorkspaceBody, Converter={StaticResource InspectorWidthLimit}}"
+           IsEnabled="{Binding IsEditable}">
+    <Border.Style>
+     <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
+      <Setter Property="Width" Value="330" />
       <Style.Triggers>
-       <DataTrigger Binding="{Binding IsSelected, ElementName=ParametersTab}" Value="True">
-        <Setter Property="Width" Value="432" />
-       </DataTrigger>
+       <MultiDataTrigger><MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding IsBuildMode}" Value="True" />
+        <Condition Binding="{Binding ShowInspector, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+       </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger>
+       <DataTrigger Binding="{Binding IsSelected, ElementName=ParametersTab}" Value="True"><Setter Property="Width" Value="432" /></DataTrigger>
+       <DataTrigger Binding="{Binding IsSelected, ElementName=MeasuresTab}" Value="True"><Setter Property="Width" Value="480" /></DataTrigger>
+       <DataTrigger Binding="{Binding IsSelected, ElementName=VariantsTab}" Value="True"><Setter Property="Width" Value="540" /></DataTrigger>
       </Style.Triggers>
      </Style>
     </Border.Style>
-    <TabControl Margin="8,8,8,0" BorderThickness="0" Background="White">
+    <DockPanel>
+     <DockPanel.Style>
+      <Style TargetType="DockPanel"><Style.Triggers>
+       <Trigger Property="IsVisible" Value="False"><Setter Property="DataContext" Value="{x:Null}" /></Trigger>
+      </Style.Triggers></Style>
+     </DockPanel.Style>
+     <Border DockPanel.Dock="Top" Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" CornerRadius="5,5,0,0" Padding="14,10,12,8">
+      <TextBlock Text="Inspector" Style="{StaticResource PanelHeading}" />
+     </Border>
+     <TabControl x:Name="InspectorTabs" Margin="6,5,6,0" BorderThickness="0" Background="White" Padding="0">
+      <TabControl.ItemContainerStyle><Style TargetType="TabItem" BasedOn="{StaticResource WorkspaceTab}"><Setter Property="Padding" Value="7,7" /><Setter Property="FontSize" Value="11.5" /></Style></TabControl.ItemContainerStyle>
      <TabItem Header="Elemento">
       <DockPanel>
        <StackPanel DockPanel.Dock="Bottom" Margin="10,8,10,12" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}">
-        <Button Content="Aplicar propiedades" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
+        <Button x:Name="ApplyProperties" Content="Aplicar propiedades" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
         <TextBlock Text="Los cambios también se aplican al seleccionar otro elemento, guardar o ejecutar." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
        </StackPanel>
       <ScrollViewer x:Name="InspectorScroll" VerticalScrollBarVisibility="Auto" Padding="10,10,10,16">
        <StackPanel>
-        <TextBlock Text="{Binding SelectionTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" Margin="0,4,0,6" TextWrapping="Wrap" />
+        <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="5" Padding="11,8" Margin="0,0,0,5">
+         <StackPanel>
+          <TextBlock Text="{Binding SelectionTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" Margin="0,3,0,0" TextWrapping="Wrap" />
+         </StackPanel>
+        </Border>
         <Grid Visibility="{Binding HasPosition, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,0,4">
          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
          <StackPanel><TextBlock Text="X (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionX, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición X del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
@@ -767,22 +746,26 @@
      <TabItem x:Name="ParametersTab" Header="Parámetros">
       <controls:ModelParametersPanel DataContext="{Binding ModelParameters}" />
      </TabItem>
-     <TabItem Header="Variantes">
-      <controls:ModelVariantsPanel DataContext="{Binding ModelVariants}" />
+     <TabItem x:Name="VariantsTab" Header="Variantes">
+      <controls:ModelVariantsPanel x:Name="VariantsPanel" DataContext="{Binding ModelVariants}" />
      </TabItem>
-    </TabControl>
+     <TabItem x:Name="MeasuresTab" Header="Medidas">
+      <controls:ObservationsPanel DataContext="{Binding Observations}" />
+      </TabItem>
+     </TabControl>
+    </DockPanel>
    </Border>
   </Grid>
 
   <!-- Messages from the editor and the run. -->
-  <Border Grid.Row="2" Padding="16,7" BorderThickness="0,1,0,0" BorderBrush="#D9E2E8">
-   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF3F7" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="#FFF0F0" /></DataTrigger></Style.Triggers></Style></Border.Style>
+  <Border Grid.Row="3" Padding="16,7" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}">
+   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#DCE8DF" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="{StaticResource ErrorTint}" /></DataTrigger></Style.Triggers></Style></Border.Style>
    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" MaxHeight="54">
-    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#314E61" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>
   </Border>
   <!-- Status bar: where the pointer is, the grid and the size of the model. -->
-  <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="#D9E2E8" Padding="16,0" Background="White">
+  <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="16,0" Background="{StaticResource PanelSurface}">
    <DockPanel VerticalAlignment="Center">
     <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Text="100 %" Style="{StaticResource StatusText}" Margin="16,0,0,0" ToolTip="Zoom de la planta" />
     <TextBlock DockPanel.Dock="Right" Text="{Binding ElementsText}" Style="{StaticResource StatusText}" />

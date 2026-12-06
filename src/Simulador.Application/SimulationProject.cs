@@ -29,6 +29,7 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
 {
     private readonly IReadOnlyList<ModelParameter> _parameters = Array.Empty<ModelParameter>();
     private readonly IReadOnlyList<ModelScenario> _variants = Array.Empty<ModelScenario>();
+    private readonly IReadOnlyList<ProjectMeasure> _measures = Array.Empty<ProjectMeasure>();
 
     public IReadOnlyList<ModelParameter> Parameters
     {
@@ -42,10 +43,16 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         init => _variants = Array.AsReadOnly(value.ToArray());
     }
 
+    /// <summary>The user's measures, computed in each replication (at most <see cref="ProjectMeasure.MaxCount"/>).</summary>
+    public IReadOnlyList<ProjectMeasure> Measures
+    {
+        get => _measures;
+        init => _measures = Array.AsReadOnly(value.ToArray());
+    }
+
     public double GetParameterValue(string name)
     {
-        var parameter = FindParameter(name);
-        return parameter.Read(Network.Nodes.First(node => node.Id == parameter.NodeId));
+        return FindParameter(name).Read(Network);
     }
 
     internal ModelParameter FindParameter(string name) => Parameters.FirstOrDefault(parameter =>
@@ -61,6 +68,7 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         Network.Validate();
         Layout?.Validate(Network.Nodes.Select(node => node.Id));
         ValidateParameters();
+        Execution.MeasureSet.Validate(this);
         if (Variants.Count == 0) return;
         var variantNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var variant in Variants)
@@ -85,11 +93,14 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
             parameter.ValidateName();
             if (!names.Add(parameter.Name))
                 throw new ArgumentException($"Ya existe un parámetro llamado «{parameter.Name}».");
-            if (!targets.Add((parameter.NodeId, parameter.Field)))
+            if (parameter.NodeId is null) throw new ArgumentException($"No se encontró el elemento del parámetro «{parameter.Name}».");
+            if (parameter.IsFree && !string.Equals(parameter.Name, parameter.NodeId, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException($"El valor libre «{parameter.Name}» debe llamarse igual que su parámetro.");
+            if (!targets.Add((parameter.IsFree ? parameter.NodeId.ToLowerInvariant() : parameter.NodeId, parameter.Field)))
                 throw new ArgumentException($"«{parameter.NodeId}» tiene más de un parámetro para la misma propiedad.");
-            if (parameter.NodeId is null || !nodes.TryGetValue(parameter.NodeId, out var node))
+            if (!parameter.IsFree && !nodes.ContainsKey(parameter.NodeId))
                 throw new ArgumentException($"No se encontró el elemento del parámetro «{parameter.Name}».");
-            _ = parameter.Read(node);
+            _ = parameter.Read(Network);
         }
     }
 }

@@ -46,7 +46,7 @@ internal sealed class ScenariosViewModel : ObservableObject
         set { if (value >= 0 && value < _scenarios.Count && Set(ref _baseIndex, value)) Refresh(); }
     }
 
-    /// <summary>The element measure of the last column (utilization or mean content).</summary>
+    /// <summary>The measure of the last column: a project measure, a milestone, or an element's utilization or mean content.</summary>
     public ScenarioMeasure? ElementMeasure
     {
         get => _element;
@@ -163,7 +163,7 @@ internal sealed class ScenariosViewModel : ObservableObject
 
     private void Refresh()
     {
-        ElementOptions = ScenarioComparison.ElementMeasures(_scenarios);
+        ElementOptions = [.. ScenarioComparison.ProjectMeasures(_scenarios), .. ScenarioComparison.ElementMeasures(_scenarios)];
         ChartOptions = [.. ScenarioMeasure.Plant, .. ElementOptions];
         if (!ChartOptions.Contains(_chartMeasure)) _chartMeasure = ChartOptions[0];
         if (_element is null || !ElementOptions.Contains(_element))

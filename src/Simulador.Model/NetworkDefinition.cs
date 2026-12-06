@@ -9,10 +9,27 @@ public sealed class NetworkDefinition
     /// <summary>Distinct attribute names a plant may use.</summary>
     public const int MaxAttributes = 32;
     private readonly ReadOnlyCollection<EntityTypeDefinition> _types = Array.AsReadOnly(Array.Empty<EntityTypeDefinition>());
+    private readonly ReadOnlyCollection<GlobalValue> _globals = Array.AsReadOnly(Array.Empty<GlobalValue>());
+    private readonly ReadOnlyCollection<MilestoneDefinition> _milestones = Array.AsReadOnly(Array.Empty<MilestoneDefinition>());
 
     public ReadOnlyCollection<FlowNodeDefinition> Nodes { get; }
     /// <summary>Names, colours and priorities of entity types; types not listed have none.</summary>
     public IReadOnlyList<EntityTypeDefinition> Types { get => _types; init => _types = Array.AsReadOnly((value ?? []).ToArray()); }
+    /// <summary>Named numbers expressions read as <c>parametro.nombre</c>.</summary>
+    public IReadOnlyList<GlobalValue> Globals { get => _globals; init => _globals = Array.AsReadOnly((value ?? []).ToArray()); }
+
+    /// <summary>Times measured per part between two elements.</summary>
+    public IReadOnlyList<MilestoneDefinition> Milestones { get => _milestones; init => _milestones = Array.AsReadOnly((value ?? []).ToArray()); }
+
+    /// <summary>A copy with other nodes and the same types, values and milestones.</summary>
+    public NetworkDefinition WithNodes(IEnumerable<FlowNodeDefinition> nodes) =>
+        new(nodes.ToArray()) { Types = Types, Globals = Globals, Milestones = Milestones };
+    public NetworkDefinition WithTypes(IEnumerable<EntityTypeDefinition> types) =>
+        new([.. Nodes]) { Types = types.ToArray(), Globals = Globals, Milestones = Milestones };
+    public NetworkDefinition WithGlobals(IEnumerable<GlobalValue> globals) =>
+        new([.. Nodes]) { Types = Types, Globals = globals.ToArray(), Milestones = Milestones };
+    public NetworkDefinition WithMilestones(IEnumerable<MilestoneDefinition> milestones) =>
+        new([.. Nodes]) { Types = Types, Globals = Globals, Milestones = milestones.ToArray() };
 
     public NetworkDefinition(params FlowNodeDefinition[] nodes)
     {
@@ -41,6 +58,7 @@ public sealed class NetworkDefinition
         TypedList.Unique(_types.Select(type => type.Type), nameof(Types));
         if (_types.GroupBy(type => type.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1) is { } named)
             throw new ArgumentException($"Two types are called '{named.Key}'.", nameof(Types));
+        var globals = GlobalValue.Validate(_globals);
         var byId = new Dictionary<string, FlowNodeDefinition>(StringComparer.Ordinal);
         foreach (var node in Nodes)
         {
@@ -108,12 +126,13 @@ public sealed class NetworkDefinition
             }
         }
 
+        MilestoneDefinition.Validate(_milestones, byId);
         var attributes = new HashSet<string>(AttributeNames, StringComparer.Ordinal);
         if (attributes.Count > MaxAttributes)
             throw new ArgumentException($"A plant uses at most {MaxAttributes} different attributes.");
         foreach (var node in Nodes)
         {
-            node.Triggers?.Validate(node, byId, attributes);
+            node.Triggers?.Validate(node, byId, attributes, globals);
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
             if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)
@@ -158,8 +177,8 @@ public sealed class NetworkDefinition
                 throw new ArgumentException("Weighted routing needs a positive finite total weight.");
             ValidateTypes(node.Id, routing);
             ValidateConditions(node.Id, routing, attributes);
-            ValidateRouteExpressions(node, byId, attributes);
-            ValidateProcessExpressions(node, byId, attributes);
+            ValidateRouteExpressions(node, byId, attributes, globals);
+            ValidateProcessExpressions(node, byId, attributes, globals);
         }
     }
 
@@ -167,20 +186,29 @@ public sealed class NetworkDefinition
     {
         if (replacement.Triggers is null && !HasProcessExpressions(replacement) &&
             !replacement.Routing.Routes.Any(route => route.ConditionExpression is not null)) return;
-        var edited = new NetworkDefinition(Nodes.Select(node => node.Id == replacement.Id ? replacement : node).ToArray());
+        var edited = WithNodes(Nodes.Select(node => node.Id == replacement.Id ? replacement : node));
         var nodes = edited.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var attributes = edited.AttributeNames.ToHashSet(StringComparer.Ordinal);
-        replacement.Triggers?.Validate(replacement, nodes, attributes);
-        ValidateRouteExpressions(replacement, nodes, attributes);
-        ValidateProcessExpressions(replacement, nodes, attributes);
+        var globals = GlobalNames;
+        replacement.Triggers?.Validate(replacement, nodes, attributes, globals);
+        ValidateRouteExpressions(replacement, nodes, attributes, globals);
+        ValidateProcessExpressions(replacement, nodes, attributes, globals);
     }
+
+    /// <summary>Checks <paramref name="milestones"/> against these nodes only, so an unfinished plant can still edit them.</summary>
+    public void ValidateMilestones(IReadOnlyList<MilestoneDefinition> milestones) =>
+        MilestoneDefinition.Validate(milestones, Nodes.Where(node => node is not null).GroupBy(node => node.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal));
+
+    /// <summary>The names of <see cref="Globals"/>, ignoring case.</summary>
+    public IReadOnlySet<string> GlobalNames => _globals.Select(global => global.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static bool HasProcessExpressions(FlowNodeDefinition node) => node is ProcessorNodeDefinition machine &&
         (machine.Processor.ProcessingTime is ExpressionDistribution ||
             machine.Processor.TimesByType?.Any(time => time.Time is ExpressionDistribution) == true);
 
     private static void ValidateProcessExpressions(FlowNodeDefinition node,
-        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string> globals)
     {
         if (node is not ProcessorNodeDefinition machine) return;
         if (machine.Processor.ProcessingTime is ExpressionDistribution expression) ValidateText(expression.Text, "Tiempo de proceso");
@@ -189,7 +217,7 @@ public sealed class NetworkDefinition
 
         void ValidateText(string text, string label)
         {
-            try { ExpressionValidation.Validate(ExpressionParser.Parse(text), node, nodes, attributes); }
+            try { ExpressionValidation.Validate(ExpressionParser.Parse(text), node, nodes, attributes, globals); }
             catch (Exception error) when (error is ArgumentException or ExpressionException)
             {
                 throw new ArgumentException($"«{node.Id}», {label}: {error.Message}", error);
@@ -198,7 +226,7 @@ public sealed class NetworkDefinition
     }
 
     private static void ValidateRouteExpressions(FlowNodeDefinition node,
-        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string> globals)
     {
         foreach (var route in node.Routing.Routes)
         {
@@ -206,7 +234,7 @@ public sealed class NetworkDefinition
             try
             {
                 if (route.Condition is not null) throw new ArgumentException("Usa una sola condición por conexión.");
-                ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes);
+                ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes, globals);
             }
             catch (Exception error) when (error is ArgumentException or ExpressionException)
             {

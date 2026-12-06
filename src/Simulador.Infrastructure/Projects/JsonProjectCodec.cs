@@ -20,7 +20,11 @@ public sealed class JsonProjectCodec
         Converters =
         {
             new LiteralEnumConverter<ModelParameterField>(("operatorCount", ModelParameterField.OperatorCount),
-                ("conveyorSpeed", ModelParameterField.ConveyorSpeed), ("processingTime", ModelParameterField.ProcessingTime)),
+                ("conveyorSpeed", ModelParameterField.ConveyorSpeed), ("processingTime", ModelParameterField.ProcessingTime),
+                ("queueCapacity", ModelParameterField.QueueCapacity), ("machineCapacity", ModelParameterField.MachineCapacity),
+                ("transporterCount", ModelParameterField.TransporterCount), ("arrivalMean", ModelParameterField.ArrivalMean),
+                ("value", ModelParameterField.Value)),
+            new LiteralEnumConverter<MeasureGoal>(("maximize", MeasureGoal.Maximize), ("minimize", MeasureGoal.Minimize)),
             new LiteralEnumConverter<FlowNodeKind>(("source", FlowNodeKind.Source), ("queue", FlowNodeKind.Queue),
                 ("processor", FlowNodeKind.Processor), ("sink", FlowNodeKind.Sink), ("operators", FlowNodeKind.Operators),
                 ("conveyor", FlowNodeKind.Conveyor), ("transporters", FlowNodeKind.Transporters), ("waypoint", FlowNodeKind.Waypoint), ("storage", FlowNodeKind.Storage),

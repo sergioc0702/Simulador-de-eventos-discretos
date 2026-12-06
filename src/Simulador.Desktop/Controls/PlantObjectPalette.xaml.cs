@@ -1,0 +1,102 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Simulador.Application;
+using Simulador.Model;
+
+namespace Simulador.Desktop.Controls;
+
+public partial class PlantObjectPalette : UserControl
+{
+    private static readonly PaletteGroup[] Catalog =
+    [
+        new("Elementos de flujo", true,
+        [
+            new(FlowNodeKind.Source), new(FlowNodeKind.Queue), new(FlowNodeKind.Processor),
+            new(FlowNodeKind.Sink), new(FlowNodeKind.Conveyor), new(FlowNodeKind.Storage, "Estantería con bahías y niveles")
+        ]),
+        new("Recursos y pasillos", false,
+        [
+            new(FlowNodeKind.Operators), new(FlowNodeKind.Transporters),
+            new(FlowNodeKind.Waypoint, "Une puntos de paso con «Conectar» para trazar pasillos")
+        ]),
+        new("Lógica", false,
+        [
+            new(FlowNodeKind.Assign, "Fija o suma atributos y cambia el tipo de las piezas"),
+            new(FlowNodeKind.Wait, "Retiene piezas hasta que hay espacio o las junta en grupos"),
+            new(FlowNodeKind.Acquire, "Las piezas esperan unidades de un recurso y se las llevan"),
+            new(FlowNodeKind.Release, "Las piezas devuelven las unidades de un recurso"),
+            new(FlowNodeKind.Synchronize, "Espera una pieza de cada entrada y las deja salir juntas"),
+            new(FlowNodeKind.Resource, "Tarjetas, pallets o útiles que las piezas toman y devuelven")
+        ])
+    ];
+
+    private PaletteGroup[] _groups = Catalog;
+    private Point? _dragStart;
+
+    public PlantObjectPalette()
+    {
+        InitializeComponent();
+        ObjectGroups.ItemsSource = _groups;
+    }
+
+    internal bool IsPinned => PinObjects.IsChecked == true;
+    internal event Action<FlowNodeKind>? AddRequested;
+
+    internal void FocusSearch()
+    {
+        ObjectsSearch.Focus();
+        ObjectsSearch.SelectAll();
+    }
+
+    internal void ShowLogic()
+    {
+        ObjectsSearch.Text = "";
+        _groups = Catalog.Select(group => group.Title == "Lógica" ? group with { Expanded = true } : group).ToArray();
+        ObjectGroups.ItemsSource = _groups;
+    }
+
+    private void SearchChanged(object sender, TextChangedEventArgs e)
+    {
+        var query = ObjectsSearch.Text.Trim();
+        _groups = query.Length == 0 ? Catalog : Catalog
+            .Select(group => group with { Expanded = true, Entries = group.Entries.Where(item => PlantSearch.Matches(item.Label, query)).ToArray() })
+            .Where(group => group.Entries.Length != 0)
+            .ToArray();
+        ObjectGroups.ItemsSource = _groups;
+        EmptyObjects.Visibility = _groups.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SearchKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || _groups.Length == 0) return;
+        AddRequested?.Invoke(_groups[0].Entries[0].Kind);
+        e.Handled = true;
+    }
+
+    private void AddObject(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: FlowNodeKind kind }) AddRequested?.Invoke(kind);
+    }
+
+    private void BeginDrag(object sender, MouseButtonEventArgs e) => _dragStart = e.GetPosition(this);
+
+    private void DragObject(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragStart is not { } start
+            || sender is not Button { Tag: FlowNodeKind kind } button) return;
+        var offset = e.GetPosition(this) - start;
+        if (Math.Abs(offset.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(offset.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _dragStart = null;
+        DragDrop.DoDragDrop(button, new DataObject(GraphSurface.NodeDragFormat, kind), DragDropEffects.Copy);
+        e.Handled = true;
+    }
+
+    private sealed record PaletteGroup(string Title, bool Expanded, PaletteEntry[] Entries);
+
+    private sealed record PaletteEntry(FlowNodeKind Kind, string? Hint = null)
+    {
+        public string Label => NodeKinds.Name(Kind);
+    }
+}

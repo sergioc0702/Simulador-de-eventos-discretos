@@ -59,6 +59,40 @@ public sealed class ExpressionRuntimeTests
         Assert.NotEqual(Draw(Create(), "salida"), Draw(Create(), "entrada"));
     }
 
+    [Fact]
+    public void DistributionFunctionsDrawFromTheirFamily()
+    {
+        var run = Create();
+        var runtime = run.CreateExpressionRuntime("salida");
+        var gamma = runtime.Compile(new ExpressionDefinition("gamma(2; 3; 4)"));
+        var values = Enumerable.Range(0, 40_000).Select(_ => runtime.Evaluate(gamma, default, "prueba")).ToArray();
+        // Mean 14 and standard deviation 6: five standard errors of the average are 0.15.
+        Assert.InRange(values.Average(), 13.85, 14.15);
+        Assert.All(values, value => Assert.True(value >= 2));
+
+        var counts = runtime.Compile(new ExpressionDefinition("binomial(10; 50) + poisson(3) + uniformedisc(1; 6)"));
+        Assert.All(Enumerable.Range(0, 200), _ =>
+        {
+            var value = runtime.Evaluate(counts, default, "prueba");
+            Assert.Equal(Math.Floor(value), value);
+        });
+    }
+
+    [Fact]
+    public void DistributionFunctionsAllowNegativeValuesButNotInvalidParameters()
+    {
+        var run = Create();
+        var runtime = run.CreateExpressionRuntime("salida");
+        var logistic = runtime.Compile(new ExpressionDefinition("logistica(-50; 1)"));
+        Assert.All(Enumerable.Range(0, 100), _ => Assert.True(runtime.Evaluate(logistic, default, "prueba") < 0));
+
+        var invalid = runtime.Compile(new ExpressionDefinition("gamma(0; 0 - pieza.peso; 2)"));
+        var error = Assert.Throws<InvalidOperationException>(
+            () => runtime.Evaluate(invalid, new FlowEntity(1, 0, 0, Attributes: [4]), "al entrar"));
+        Assert.Contains("gamma: la escala debe ser un número finito mayor que cero.", error.Message);
+        Assert.Contains("salida, al entrar", error.Message);
+    }
+
     [Theory]
     [InlineData("1 / 0", "división entre cero")]
     [InlineData("1e300 * 1e300 > 1", "número finito")]

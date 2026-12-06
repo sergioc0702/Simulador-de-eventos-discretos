@@ -36,6 +36,85 @@ public static class StudentT
         return z + (z3 + z) / (4 * n) + (5 * z5 + 16 * z3 + 3 * z) / (96 * n * n)
             + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * n * n * n);
     }
+
+    /// <summary>
+    /// The <paramref name="probability"/> quantile for any level (Bonferroni intervals need levels other than
+    /// 0,975): the distribution function is inverted by bisection to full double precision.
+    /// </summary>
+    public static double Quantile(double probability, int degreesOfFreedom)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(degreesOfFreedom);
+        if (!(probability > 0 && probability < 1)) throw new ArgumentOutOfRangeException(nameof(probability), probability, "Use a probability between 0 and 1.");
+        if (probability == 0.5) return 0;
+        if (probability < 0.5) return -Quantile(1 - probability, degreesOfFreedom);
+        double low = 0, high = 1;
+        while (Cdf(high, degreesOfFreedom) < probability && high < 1e300) high *= 2;
+        for (var i = 0; i < 400 && high - low > 1e-15 * high; i++)
+        {
+            var middle = (low + high) / 2;
+            if (Cdf(middle, degreesOfFreedom) < probability) low = middle;
+            else high = middle;
+        }
+        return (low + high) / 2;
+    }
+
+    /// <summary>P(T ≤ t) with <paramref name="degreesOfFreedom"/> degrees of freedom.</summary>
+    public static double Cdf(double t, int degreesOfFreedom)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(degreesOfFreedom);
+        if (double.IsNaN(t)) return double.NaN;
+        double v = degreesOfFreedom;
+        var tail = 0.5 * RegularizedBeta(v / (v + t * t), v / 2, 0.5);
+        return t >= 0 ? 1 - tail : tail;
+    }
+
+    private static readonly double[] Lanczos =
+    [
+        0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+        12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+    ];
+
+    private static double LogGamma(double x)
+    {
+        if (x < 0.5) return Math.Log(Math.PI / Math.Sin(Math.PI * x)) - LogGamma(1 - x);
+        x -= 1;
+        var sum = Lanczos[0];
+        for (var i = 1; i < Lanczos.Length; i++) sum += Lanczos[i] / (x + i);
+        var t = x + 7.5;
+        return 0.5 * Math.Log(2 * Math.PI) + (x + 0.5) * Math.Log(t) - t + Math.Log(sum);
+    }
+
+    private static double RegularizedBeta(double x, double a, double b)
+    {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        var front = Math.Exp(LogGamma(a + b) - LogGamma(a) - LogGamma(b) + a * Math.Log(x) + b * Math.Log(1 - x));
+        return x < (a + 1) / (a + b + 2) ? front * BetaFraction(x, a, b) / a : 1 - front * BetaFraction(1 - x, b, a) / b;
+    }
+
+    // Continued fraction of the incomplete beta function (modified Lentz method).
+    private static double BetaFraction(double x, double a, double b)
+    {
+        const double tiny = 1e-300;
+        double sum = a + b, next = a + 1, previous = a - 1, c = 1, d = 1 - sum * x / next;
+        d = 1 / (Math.Abs(d) < tiny ? tiny : d);
+        var h = d;
+        for (var m = 1; m <= 500; m++)
+        {
+            var m2 = 2 * m;
+            var term = m * (b - m) * x / ((previous + m2) * (a + m2));
+            d = 1 + term * d; d = 1 / (Math.Abs(d) < tiny ? tiny : d);
+            c = 1 + term / c; if (Math.Abs(c) < tiny) c = tiny;
+            h *= d * c;
+            term = -(a + m) * (sum + m) * x / ((a + m2) * (next + m2));
+            d = 1 + term * d; d = 1 / (Math.Abs(d) < tiny ? tiny : d);
+            c = 1 + term / c; if (Math.Abs(c) < tiny) c = tiny;
+            var step = d * c;
+            h *= step;
+            if (Math.Abs(step - 1) < 1e-16) break;
+        }
+        return h;
+    }
 }
 
 /// <summary>What one replication measured between <see cref="Start"/> (end of warm-up) and <see cref="End"/>.</summary>
@@ -44,6 +123,10 @@ public sealed record WindowStatistics(double Start, double End, long Completed, 
 {
     public double Length => End - Start;
     public double ThroughputPerHour => Length > 0 ? Completed / Length * 3600 : double.NaN;
+    /// <summary>The milestones of the network, in order: those reached in the window and their mean duration.</summary>
+    public IReadOnlyList<MilestoneWindow> Milestones { get; init; } = [];
+    /// <summary>The project measures computed on this window, in the project's order.</summary>
+    public IReadOnlyList<MeasureWindow> Measures { get; init; } = [];
 
     /// <summary>Differences of the cumulative statistics of two snapshots of the same run.</summary>
     internal static WindowStatistics Between(NetworkSnapshot start, NetworkSnapshot end)
@@ -80,7 +163,15 @@ public sealed record WindowStatistics(double Start, double End, long Completed, 
             TimeMean(end.Statistics.MeanWorkInProcess, end.Time, start.Statistics.MeanWorkInProcess, start.Time),
             EntityMean(end.Statistics.MeanCompletedWaitingTime, end.CompletedCount, start.Statistics.MeanCompletedWaitingTime, start.CompletedCount),
             EntityMean(end.Statistics.MeanCompletedTimeInSystem, end.CompletedCount, start.Statistics.MeanCompletedTimeInSystem, start.CompletedCount),
-            Array.AsReadOnly(nodes), Array.AsReadOnly(types));
+            Array.AsReadOnly(nodes), Array.AsReadOnly(types))
+        {
+            Milestones = Array.AsReadOnly(end.Milestones.Select((milestone, index) =>
+            {
+                var before = start.Milestones[index];
+                var count = milestone.Count - before.Count;
+                return new MilestoneWindow(milestone.Name, count, count > 0 ? (milestone.TotalDuration - before.TotalDuration) / count : double.NaN);
+            }).ToArray())
+        };
     }
 
     private static double Fraction(double time, double length) => length > 0 ? time / length : double.NaN;
@@ -111,6 +202,12 @@ public sealed record NodeWindow(string Id, FlowNodeKind Kind, long Transferred, 
 public sealed record TypeWindow(int Type, long Created, long Completed, long Consumed, long InSystem,
     double MeanTimeInSystem, double MeanWaitingTime);
 
+/// <summary>Milestones reached in the window; the mean duration is NaN when none was.</summary>
+public sealed record MilestoneWindow(string Name, long Count, double MeanDuration);
+
+/// <summary>A project measure in one window; NaN when it could not be computed there.</summary>
+public sealed record MeasureWindow(string Name, MeasureGoal Goal, double Value);
+
 public sealed record ReplicationResult(int Number, int Seed, WindowStatistics Window, bool Stalled);
 
 public sealed record NodeSummary(string Id, FlowNodeKind Kind, Estimate Transferred, Estimate MeanContent, Estimate Utilization,
@@ -123,8 +220,16 @@ public sealed record NodeSummary(string Id, FlowNodeKind Kind, Estimate Transfer
 public sealed record TypeSummary(int Type, Estimate Created, Estimate Completed, Estimate Consumed, Estimate InSystem,
     Estimate MeanTimeInSystem, Estimate MeanWaitingTime);
 
+public sealed record MilestoneSummary(string Name, Estimate Count, Estimate MeanDuration);
+
+public sealed record MeasureSummary(string Name, MeasureGoal Goal, Estimate Value);
+
 public sealed record ExperimentSummary(Estimate Completed, Estimate ThroughputPerHour, Estimate MeanWorkInProcess,
-    Estimate MeanWaitingTime, Estimate MeanTimeInSystem, IReadOnlyList<NodeSummary> Nodes, IReadOnlyList<TypeSummary> Types);
+    Estimate MeanWaitingTime, Estimate MeanTimeInSystem, IReadOnlyList<NodeSummary> Nodes, IReadOnlyList<TypeSummary> Types)
+{
+    public IReadOnlyList<MilestoneSummary> Milestones { get; init; } = [];
+    public IReadOnlyList<MeasureSummary> Measures { get; init; } = [];
+}
 
 /// <summary>Finished replications in order; <see cref="IsReplicated"/> says whether the results differ from a plain run.</summary>
 public sealed record ExperimentResult(double WarmUp, double Horizon, int RequestedReplications, IReadOnlyList<ReplicationResult> Replications)
@@ -156,7 +261,12 @@ public sealed record ExperimentResult(double WarmUp, double Horizon, int Request
             return new TypeSummary(type, Type(t => t.Created), Type(t => t.Completed), Type(t => t.Consumed), Type(t => t.InSystem),
                 Type(t => t.MeanTimeInSystem), Type(t => t.MeanWaitingTime));
         }).ToArray();
+        var milestones = windows.Length == 0 ? [] : windows[0].Milestones.Select((milestone, index) => new MilestoneSummary(milestone.Name,
+            Over(window => window.Milestones[index].Count), Over(window => window.Milestones[index].MeanDuration))).ToArray();
+        var measures = windows.Length == 0 ? [] : windows[0].Measures.Select((measure, index) =>
+            new MeasureSummary(measure.Name, measure.Goal, Over(window => window.Measures[index].Value))).ToArray();
         return new ExperimentSummary(Over(w => w.Completed), Over(w => w.ThroughputPerHour), Over(w => w.MeanWorkInProcess),
-            Over(w => w.MeanWaitingTime), Over(w => w.MeanTimeInSystem), Array.AsReadOnly(nodes), Array.AsReadOnly(types));
+            Over(w => w.MeanWaitingTime), Over(w => w.MeanTimeInSystem), Array.AsReadOnly(nodes), Array.AsReadOnly(types))
+        { Milestones = Array.AsReadOnly(milestones), Measures = Array.AsReadOnly(measures) };
     }
 }

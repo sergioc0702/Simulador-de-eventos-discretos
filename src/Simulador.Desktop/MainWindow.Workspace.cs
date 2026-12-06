@@ -1,0 +1,151 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Simulador.Application;
+using Simulador.Desktop.Controls;
+using Simulador.Desktop.ViewModels;
+using Simulador.Model;
+
+namespace Simulador.Desktop;
+
+public partial class MainWindow
+{
+    public static readonly DependencyProperty ShowObjectsProperty = DependencyProperty.Register(
+        nameof(ShowObjects), typeof(bool), typeof(MainWindow), new PropertyMetadata(false, (owner, change) =>
+        {
+            if ((bool)change.NewValue) ((MainWindow)owner).ShowInventory = false;
+        }));
+
+    public static readonly DependencyProperty ShowInventoryProperty = DependencyProperty.Register(
+        nameof(ShowInventory), typeof(bool), typeof(MainWindow), new PropertyMetadata(false, (owner, change) =>
+        {
+            if ((bool)change.NewValue) ((MainWindow)owner).ShowObjects = false;
+        }));
+
+    public static readonly DependencyProperty ShowInspectorProperty = DependencyProperty.Register(
+        nameof(ShowInspector), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsPlantFullScreenProperty = DependencyProperty.Register(
+        nameof(IsPlantFullScreen), typeof(bool), typeof(MainWindow), new PropertyMetadata(false,
+            (owner, change) => ((MainWindow)owner).ApplyFullScreen((bool)change.NewValue)));
+
+    private (WindowStyle Style, ResizeMode Resize, WindowState State) _windowedChrome;
+
+    public bool ShowObjects { get => (bool)GetValue(ShowObjectsProperty); set => SetValue(ShowObjectsProperty, value); }
+    public bool ShowInventory { get => (bool)GetValue(ShowInventoryProperty); set => SetValue(ShowInventoryProperty, value); }
+    public bool ShowInspector { get => (bool)GetValue(ShowInspectorProperty); set => SetValue(ShowInspectorProperty, value); }
+    public bool IsPlantFullScreen { get => (bool)GetValue(IsPlantFullScreenProperty); set => SetValue(IsPlantFullScreenProperty, value); }
+
+    private void ApplyFullScreen(bool enabled)
+    {
+        if (enabled)
+        {
+            _windowedChrome = (WindowStyle, ResizeMode, WindowState);
+            ShowObjects = ShowInventory = ShowInspector = false;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+        }
+        else
+        {
+            WindowState = WindowState.Normal;
+            WindowStyle = _windowedChrome.Style;
+            ResizeMode = _windowedChrome.Resize;
+            WindowState = _windowedChrome.State;
+        }
+    }
+
+    private bool HandleWorkspaceKey(KeyEventArgs e)
+    {
+        if (e.Key == Key.F11 && !_viewModel.IsAnalyzeMode && e.KeyboardDevice.Modifiers == ModifierKeys.None)
+        {
+            if (!e.IsRepeat) IsPlantFullScreen = !IsPlantFullScreen;
+            return true;
+        }
+        if (e.Key != Key.Escape) return false;
+        if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned)
+        {
+            ShowObjects = false;
+            FocusPlant();
+            return true;
+        }
+        if (!IsPlantFullScreen) return false;
+        IsPlantFullScreen = false;
+        return true;
+    }
+
+    private void PlantRibbonVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsPlantFullScreen && _viewModel.IsAnalyzeMode) IsPlantFullScreen = false;
+    }
+
+    private void ObjectsVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true && !CaptureMode)
+            Dispatcher.BeginInvoke(() => { if (ElementLibrary.IsVisible) ElementLibrary.FocusSearch(); }, DispatcherPriority.Input);
+    }
+
+    private void InventoryVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true && !CaptureMode)
+            Dispatcher.BeginInvoke(() => { if (InventorySearch.IsVisible) InventorySearch.Focus(); }, DispatcherPriority.Input);
+    }
+
+    private void WorkspaceMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned && !ElementLibrary.IsMouseOver) ShowObjects = false;
+    }
+
+    private void AddPaletteObject(FlowNodeKind kind) => AddPlantObject(kind, Surface.NextPlacement());
+
+    private void AddPlantObject(FlowNodeKind kind, NodePosition position)
+    {
+        var previous = _viewModel.Project;
+        _viewModel.AddNode(kind, position);
+        if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned && !ReferenceEquals(previous, _viewModel.Project) && !_viewModel.IsError)
+        {
+            ShowObjects = false;
+            FocusPlant();
+        }
+    }
+
+    private void InventorySearchChanged(object sender, TextChangedEventArgs e)
+    {
+        var query = InventorySearch.Text.Trim();
+        PlantInventory.Items.Filter = query.Length == 0 ? null : value => value is PlantItem item
+            && (PlantSearch.Matches(item.Id, query) || PlantSearch.Matches(item.Role, query));
+    }
+
+    private void InventorySearchKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || PlantInventory.Items.Count == 0 || PlantInventory.Items[0] is not PlantItem item) return;
+        LocateInventoryItem(item);
+        e.Handled = true;
+    }
+
+    private void InventorySelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PlantInventory.IsVisible && PlantInventory.SelectedItem is PlantItem item && item.Id != _viewModel.SelectedNodeId)
+            LocateInventoryItem(item);
+    }
+
+    private void LocateInventoryItem(PlantItem item)
+    {
+        if (_viewModel.SelectNode(item.Id)) CenterPlantElement(item.Id);
+        else PlantInventory.GetBindingExpression(Selector.SelectedValueProperty)?.UpdateTarget();
+    }
+
+    private void CenterPlantElement(string id) => Dispatcher.BeginInvoke(() =>
+    {
+        if (_viewModel.Is3D) View3D.FocusElement(id);
+        else Surface.FocusElement(id);
+    }, DispatcherPriority.Loaded);
+
+    private void FocusPlant()
+    {
+        if (_viewModel.Is3D) View3D.Focus();
+        else Surface.Focus();
+    }
+}

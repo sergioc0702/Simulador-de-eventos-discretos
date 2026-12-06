@@ -109,9 +109,15 @@ public sealed partial class EditorDocument
         }
         var change = new NodeChange(edits.ToArray(), incoming.ToArray());
         var parameters = Current.Parameters;
-        Current = _history.Execute(Current, parameters.Any(item => ids.Contains(item.NodeId))
-            ? WithoutParameters(parameters.Where(item => !ids.Contains(item.NodeId)).ToArray(), change)
-            : change);
+        EditorChange result = parameters.Any(item => !item.IsFree && ids.Contains(item.NodeId))
+            ? WithoutParameters(parameters.Where(item => item.IsFree || !ids.Contains(item.NodeId)).ToArray(), change)
+            : change;
+        // Milestones that start or end at a removed element go with it, in the same undoable step.
+        var milestones = Current.Network.Milestones;
+        if (milestones.Any(milestone => ids.Contains(milestone.FromId) || ids.Contains(milestone.ToId)))
+            result = new MilestonesChange([.. milestones],
+                milestones.Where(milestone => !ids.Contains(milestone.FromId) && !ids.Contains(milestone.ToId)).ToArray(), result);
+        Current = _history.Execute(Current, result);
     }
 
     private HashSet<string> ExistingIds(IEnumerable<string> nodeIds)

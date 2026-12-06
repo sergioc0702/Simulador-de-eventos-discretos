@@ -20,34 +20,41 @@ public static class ExpressionValidation
     }
 
     public static void Validate(Expression expression, FlowNodeDefinition current,
-        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string>? globals = null)
     {
         switch (expression)
         {
             case ReferenceExpression { Owner: null, Name: "tiempo" }:
                 return;
             case ReferenceExpression reference:
-                ValidateReference(reference, current, nodes, attributes);
+                ValidateReference(reference, current, nodes, attributes, globals);
                 return;
             case UnaryExpression unary:
-                Validate(unary.Operand, current, nodes, attributes);
+                Validate(unary.Operand, current, nodes, attributes, globals);
                 return;
             case BinaryExpression binary:
-                Validate(binary.Left, current, nodes, attributes);
-                Validate(binary.Right, current, nodes, attributes);
+                Validate(binary.Left, current, nodes, attributes, globals);
+                Validate(binary.Right, current, nodes, attributes, globals);
                 return;
+            case CallExpression { Name: "utilizacion" or "hito" } call:
+                throw new ArgumentException($"'{call.Name}' solo se usa en las medidas del proyecto, no en la lógica de un elemento.");
             case CallExpression { Name: "contenido" or "salidas" } call:
                 FindNode(((ReferenceExpression)call.Arguments[0]).Name, nodes);
                 return;
             case CallExpression call:
-                foreach (var argument in call.Arguments) Validate(argument, current, nodes, attributes);
+                foreach (var argument in call.Arguments) Validate(argument, current, nodes, attributes, globals);
                 return;
         }
     }
 
     public static void ValidateReference(ReferenceExpression reference, FlowNodeDefinition current,
-        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+        IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string>? globals = null)
     {
+        if (reference.Owner is { } owner && IsParameter(owner))
+        {
+            ValidateGlobal(reference.Name, globals);
+            return;
+        }
         if (reference.Owner is null || IsPiece(reference.Owner))
         {
             if (reference.IsPieceType) return;
@@ -61,10 +68,18 @@ public static class ExpressionValidation
             throw new ArgumentException($"«{node.Id}» no tiene la etiqueta «{reference.Name}». Comprueba el nombre o agrega la etiqueta.");
     }
 
-    private static FlowNodeDefinition FindNode(string id, IReadOnlyDictionary<string, FlowNodeDefinition> nodes) =>
+    /// <summary>A value of the model read as <c>parametro.nombre</c>; names ignore case.</summary>
+    public static void ValidateGlobal(string name, IReadOnlySet<string>? globals)
+    {
+        if (globals is null || !globals.Contains(name))
+            throw new ArgumentException($"El parámetro «{name}» no existe. Crea en Parámetros un valor libre con ese nombre.");
+    }
+
+    internal static FlowNodeDefinition FindNode(string id, IReadOnlyDictionary<string, FlowNodeDefinition> nodes) =>
         nodes.TryGetValue(id, out var node)
             ? node : throw new ArgumentException($"El elemento «{id}» no existe. Comprueba su identificador.");
 
+    public static bool IsParameter(string name) => name.Equals("parametro", StringComparison.OrdinalIgnoreCase);
     public static bool IsCurrent(string name) => name.Equals("esta", StringComparison.OrdinalIgnoreCase);
     public static bool IsPiece(string name) => name.Equals("pieza", StringComparison.OrdinalIgnoreCase);
     public static bool IsType(string name) => name.Equals("tipo", StringComparison.OrdinalIgnoreCase);

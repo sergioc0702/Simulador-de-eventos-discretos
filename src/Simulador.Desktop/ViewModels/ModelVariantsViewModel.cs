@@ -25,6 +25,8 @@ internal sealed partial class ModelVariantsViewModel : ObservableObject
         RunCommand = new AsyncCommand(() => owner.RunVariantAsync(Selected), () => !owner.IsBusy && CanChooseVariant && Selected is not null, owner.ShowError);
         RunAllCommand = new AsyncCommand(owner.RunAllVariantsAsync, () => !owner.IsBusy && CanChooseVariant, owner.ShowError);
         GenerateCommand = new RelayCommand(GenerateSweep, () => !owner.IsBusy && CanChooseVariant && SweepParameter is not null);
+        AddAxisCommand = new RelayCommand(AddAxis, () => !owner.IsBusy && CanAddAxis);
+        OptimizeCommand = new AsyncCommand(OptimizeAsync, () => !owner.IsBusy && SweepParameter is not null && Objective is not null, owner.ShowError);
         Refresh(reset: true);
     }
 
@@ -56,6 +58,8 @@ internal sealed partial class ModelVariantsViewModel : ObservableObject
     internal void Refresh(bool reset = false)
     {
         var project = _owner.Project;
+        RefreshObjectives(project);
+        if (reset) ClearOptimization();
         if (!reset && _displayed is { } previous && ReferenceEquals(project.Network, previous.Network)
             && ReferenceEquals(project.Parameters, previous.Parameters) && ReferenceEquals(project.Variants, previous.Variants)) return;
         _displayed = project;
@@ -119,7 +123,7 @@ internal sealed partial class ModelVariantsViewModel : ObservableObject
         if (_owner.EditProjectFromPanel(editor =>
         {
             var values = rows.Where(row => !string.IsNullOrWhiteSpace(row.Value)).ToDictionary(row => row.Name,
-                row => EditorNumber.Time(row.Value, row.Name), StringComparer.OrdinalIgnoreCase);
+                row => ParameterItem.ParseValue(row.Value, row.Name, row.Target.Field), StringComparer.OrdinalIgnoreCase);
             editor.SaveVariant(previousName, new ModelScenario(name, values));
         }, "Variante guardada."))
         {

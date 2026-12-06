@@ -28,6 +28,10 @@ public sealed class NetworkRun
     private readonly Dictionary<int, int>? _typePriorities;
     private readonly HashSet<int> _catalogTypes;
     private readonly Dictionary<string, int> _attributeSlots;
+    private readonly Dictionary<string, double> _globals;
+    private readonly string[] _milestoneNames;
+    private readonly long[] _milestoneCounts;
+    private readonly double[] _milestoneTotals;
     internal Simulation Calendar { get; }
     /// <summary>The aisles, or null when trips go in a straight line.</summary>
     private PlantPaths? Paths { get; }
@@ -52,6 +56,10 @@ public sealed class NetworkRun
             ? definition.Types.Where(type => type.Priority is not null).ToDictionary(type => type.Type, type => type.Priority!.Value)
             : null;
         _attributeSlots = definition.AttributeNames.Select((name, slot) => (name, slot)).ToDictionary(pair => pair.name, pair => pair.slot, StringComparer.Ordinal);
+        _globals = definition.Globals.ToDictionary(global => global.Name, global => global.Value, StringComparer.OrdinalIgnoreCase);
+        _milestoneNames = definition.Milestones.Select(milestone => milestone.Name).ToArray();
+        _milestoneCounts = new long[_milestoneNames.Length];
+        _milestoneTotals = new double[_milestoneNames.Length];
         var waypoints = definition.Nodes.OfType<WaypointNodeDefinition>().ToArray();
         if (waypoints.Length > 0 && positions is not null) Paths = new PlantPaths(waypoints, Position);
         _nodes = definition.Nodes.Select(CreateNode).ToArray();
@@ -88,7 +96,7 @@ public sealed class NetworkRun
             var hasExpressions = routing.Routes.Any(route => route.ConditionExpression is not null);
             node.Routing = new RoutingState(node.Id, routing, targets, StreamSeed.Derive(seed, node.Id, StreamPurpose.Routing),
                 AttributeSlot, hasExpressions ? node.Expressions : null);
-            node.ConfigureTriggers(hasExpressions);
+            node.ConfigureTriggers(hasExpressions, MilestonesAt(definition.Milestones, node.Id));
             _hasTransferLogic |= node.Triggers is not null;
             foreach (var target in targets) target.Incoming.Add(node);
             if (routing.TransporterId is { } fleet)
@@ -143,8 +151,18 @@ public sealed class NetworkRun
         Array.AsReadOnly(_nodes.Select(node => node.Snapshot()).ToArray()), IsStalled)
     {
         Statistics = GetStatistics(), IsFaulted = IsFaulted, Types = GetTypeStatistics(),
-        GeneratedCount = GeneratedCount, ConsumedCount = ConsumedCount
+        GeneratedCount = GeneratedCount, ConsumedCount = ConsumedCount, Milestones = GetMilestoneStatistics()
     };
+
+    /// <summary>One entry per milestone, in the order of the definition.</summary>
+    public IReadOnlyList<MilestoneStatistics> GetMilestoneStatistics()
+    {
+        if (_milestoneNames.Length == 0) return [];
+        var milestones = new MilestoneStatistics[_milestoneNames.Length];
+        for (var i = 0; i < milestones.Length; i++)
+            milestones[i] = new MilestoneStatistics(_milestoneNames[i], _milestoneCounts[i], _milestoneTotals[i]);
+        return Array.AsReadOnly(milestones);
+    }
 
     /// <summary>What moves on the plant now: belt parts, vehicles and machine progress.</summary>
     public PlantMotion GetMotion()
@@ -173,8 +191,34 @@ public sealed class NetworkRun
 
     /// <summary>The slot of an attribute some source gives; see <see cref="FlowEntity.Attributes"/>.</summary>
     internal int AttributeSlot(string name) => _attributeSlots[name];
-    internal int AttributeCount => _attributeSlots.Count;
+    /// <summary>Attribute slots plus one hidden slot per milestone, after them, for its start mark.</summary>
+    internal int AttributeCount => _attributeSlots.Count + _milestoneNames.Length;
+    private int MilestoneSlot(int index) => _attributeSlots.Count + index;
+
+    /// <summary>The milestones that start and end at <paramref name="id"/>, as hidden slots and indexes; null if none.</summary>
+    private MilestoneMarks? MilestonesAt(IReadOnlyList<MilestoneDefinition> milestones, string id)
+    {
+        var starts = new List<int>();
+        var ends = new List<int>();
+        for (var i = 0; i < milestones.Count; i++)
+        {
+            if (milestones[i].FromId == id) starts.Add(i);
+            if (milestones[i].ToId == id) ends.Add(i);
+        }
+        return starts.Count == 0 && ends.Count == 0 ? null
+            : new MilestoneMarks(starts.Select(MilestoneSlot).ToArray(), ends.Select(index => (MilestoneSlot(index), index)).ToArray());
+    }
+
+    /// <summary>
+    /// A part reached the end of milestone <paramref name="index"/>, which it started at <paramref name="startedAt"/>.
+    /// </summary>
+    internal void RecordMilestone(int index, double startedAt)
+    {
+        _milestoneCounts[index]++;
+        _milestoneTotals[index] += Now - startedAt;
+    }
     internal NodeState ExpressionNode(string id) => _byId[id];
+    internal double GlobalValue(string name) => _globals[name];
     internal ExpressionRuntime CreateExpressionRuntime(string id) => _byId[id].Expressions;
     internal bool HasCatalogType(int type) => _catalogTypes.Contains(type);
 

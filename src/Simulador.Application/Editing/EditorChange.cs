@@ -33,7 +33,7 @@ internal sealed record TypesChange(EntityTypeDefinition[] Before, EntityTypeDefi
 {
     public override SimulationProject Apply(SimulationProject project, bool forward) => project with
     {
-        Network = new NetworkDefinition([.. project.Network.Nodes]) { Types = forward ? After : Before }
+        Network = project.Network.WithTypes(forward ? After : Before)
     };
 }
 
@@ -87,6 +87,6 @@ internal sealed record NodeChange(NodeEdit[] Edits, NodeReplacement[]? Incoming 
             }
             layout = new ProjectLayout(positions);
         }
-        return project with { Network = new NetworkDefinition(nodes) { Types = project.Network.Types }, Layout = layout };
+        return project with { Network = project.Network.WithNodes(nodes), Layout = layout };
     }
 }

@@ -23,37 +23,66 @@ public sealed partial class EditorDocument
         Current = _history.Execute(Current, new VariantsChange(before, after));
     }
 
-    public IReadOnlyList<string> GenerateSweep(string parameterName, double from, double to, double step)
+    public IReadOnlyList<string> GenerateSweep(string parameterName, double from, double to, double step) =>
+        GenerateSweep([new SweepRange(parameterName, from, to, step)]);
+
+    /// <summary>
+    /// Adds one variant per combination of the values of up to <see cref="SweepRange.MaxParameters"/> parameters
+    /// (the first parameter changes slowest), named «a = 1; b = 2», as one undoable step. At most
+    /// <see cref="MaxSweepValues"/> variants.
+    /// </summary>
+    public IReadOnlyList<string> GenerateSweep(IReadOnlyList<SweepRange> ranges)
     {
-        if (!double.IsFinite(from) || !double.IsFinite(to) || !double.IsFinite(step))
-            throw new ArgumentException("Escribe valores finitos para «Desde», «Hasta» y «Paso».");
-        if (step <= 0) throw new ArgumentException("El paso debe ser mayor que cero.");
-        if (from > to) throw new ArgumentException("«Desde» debe ser menor o igual que «Hasta».");
-        var parameter = Current.FindParameter(parameterName);
+        ArgumentNullException.ThrowIfNull(ranges);
+        if (ranges.Count is 0 or > SweepRange.MaxParameters)
+            throw new ArgumentException($"Elige entre 1 y {SweepRange.MaxParameters} parámetros para el barrido.");
+        var axes = new List<(ModelParameter Parameter, IReadOnlyList<double> Values)>();
+        var total = 1d;
+        foreach (var range in ranges)
+        {
+            ArgumentNullException.ThrowIfNull(range);
+            var parameter = Current.FindParameter(range.Parameter);
+            if (axes.Any(axis => ReferenceEquals(axis.Parameter, parameter)))
+                throw new ArgumentException($"«{parameter.Name}» aparece dos veces en el barrido.");
+            var (values, count) = range.Values(MaxSweepValues);
+            axes.Add((parameter, values));
+            total *= count;
+        }
+        if (total > MaxSweepValues)
+        {
+            var quantity = double.IsFinite(total) ? $"{total:G} variantes" : $"más de {MaxSweepValues} variantes";
+            throw new ArgumentException($"El barrido daría {quantity}; el máximo es {MaxSweepValues}. Aumenta el paso o acorta el rango.");
+        }
+
         var before = Current.Variants;
         var names = before.Select(variant => variant.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var generated = new List<ModelScenario>();
-        var tolerance = 1e-9 * Math.Max(1, Math.Abs(to));
-        for (var index = 0; ; index++)
+        foreach (var combination in Combinations(axes.Select(axis => axis.Values).ToArray()))
         {
-            var value = from + index * step;
-            if (!double.IsFinite(value) || value - to > tolerance) break;
-            if (index > 0 && Math.Abs(value - to) <= tolerance) value = to;
-            if (generated.Count == MaxSweepValues)
-            {
-                var count = Math.Max(MaxSweepValues + 1, Math.Floor((to - from) / step) + 1);
-                var quantity = double.IsFinite(count) ? $"{count:G} variantes" : $"más de {MaxSweepValues} variantes";
-                throw new ArgumentException($"El barrido daría {quantity}; el máximo es {MaxSweepValues}. Aumenta el paso o acorta el rango.");
-            }
-            var name = $"{parameter.Name} = {value.ToString("G", CultureInfo.InvariantCulture)}";
+            var values = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < axes.Count; i++) values[axes[i].Parameter.Name] = combination[i];
+            var name = string.Join("; ", axes.Select((axis, i) => $"{axis.Parameter.Name} = {combination[i].ToString("G", CultureInfo.InvariantCulture)}"));
             if (!names.Add(name)) throw new ArgumentException($"Ya existe una variante llamada «{name}».");
-            var variant = new ModelScenario(name, new Dictionary<string, double> { [parameter.Name] = value });
+            var variant = new ModelScenario(name, values);
             ValidateVariantValues(variant);
             generated.Add(variant);
-            if (value == to) break;
         }
         Current = _history.Execute(Current, new VariantsChange(before, [.. before, .. generated]));
         return Array.AsReadOnly(generated.Select(variant => variant.Name).ToArray());
+    }
+
+    /// <summary>Every combination, the first list changing slowest.</summary>
+    internal static IEnumerable<double[]> Combinations(IReadOnlyList<IReadOnlyList<double>> axes)
+    {
+        var index = new int[axes.Count];
+        if (axes.Any(axis => axis.Count == 0)) yield break;
+        while (true)
+        {
+            yield return index.Select((position, axis) => axes[axis][position]).ToArray();
+            var digit = axes.Count - 1;
+            while (digit >= 0 && ++index[digit] == axes[digit].Count) index[digit--] = 0;
+            if (digit < 0) yield break;
+        }
     }
 
     private void ValidateVariantValues(ModelScenario variant)
@@ -88,6 +117,40 @@ public sealed partial class EditorDocument
         foreach (var variant in Current.Variants)
             if (variant.Values.TryGetValue(parameter.Name, out var value) && value < request.Count)
                 throw new ArgumentException($"La variante «{variant.Name}» deja {value} operarios en «{request.PoolId}» y «{replacement.Id}» pediría {request.Count}. Cambia primero la variante.");
+    }
+}
+
+/// <summary>The values of one parameter in a sweep: from <see cref="From"/> to <see cref="To"/> every <see cref="Step"/>.</summary>
+public sealed record SweepRange(string Parameter, double From, double To, double Step)
+{
+    public const int MaxParameters = 3;
+
+    /// <summary>
+    /// The values, the last one exactly <see cref="To"/> when the steps reach it (within rounding); at most
+    /// <paramref name="limit"/> of them, with how many there would be in all.
+    /// </summary>
+    internal (IReadOnlyList<double> Values, double Count) Values(int limit)
+    {
+        if (!double.IsFinite(From) || !double.IsFinite(To) || !double.IsFinite(Step))
+            throw new ArgumentException("Escribe valores finitos para «Desde», «Hasta» y «Paso».");
+        if (Step <= 0) throw new ArgumentException("El paso debe ser mayor que cero.");
+        if (From > To) throw new ArgumentException("«Desde» debe ser menor o igual que «Hasta».");
+        var values = new List<double>();
+        var tolerance = 1e-9 * Math.Max(1, Math.Abs(To));
+        for (var index = 0; ; index++)
+        {
+            var value = From + index * Step;
+            if (!double.IsFinite(value) || value - To > tolerance) break;
+            if (index > 0 && Math.Abs(value - To) <= tolerance) value = To;
+            if (values.Count == limit)
+            {
+                var count = Math.Max(limit + 1, Math.Floor((To - From) / Step) + 1);
+                return (values, count);
+            }
+            values.Add(value);
+            if (value == To) break;
+        }
+        return (values, values.Count);
     }
 }
 

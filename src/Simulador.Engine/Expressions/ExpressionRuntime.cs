@@ -1,6 +1,7 @@
 using System.Globalization;
 using Simulador.Engine.Flow;
 using Simulador.Engine.Randomness;
+using Simulador.Model;
 using Simulador.Model.Expressions;
 
 namespace Simulador.Engine.Expressions;
@@ -42,6 +43,11 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
     private BoundExpression BindReference(ReferenceExpression reference)
     {
         if (reference.Owner is null && reference.Name == "tiempo") return (in FlowEntity _) => run.Now;
+        if (reference.Owner is { } parameter && ExpressionValidation.IsParameter(parameter))
+        {
+            var value = run.GlobalValue(reference.Name);
+            return (in FlowEntity _) => value;
+        }
         if (reference.Owner is null || ExpressionValidation.IsPiece(reference.Owner))
         {
             if (reference.IsPieceType)
@@ -94,6 +100,7 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
 
     private BoundExpression BindCall(CallExpression call)
     {
+        if (DistributionFamilies.TryFromFunction(call.Name, out var family)) return BindDistribution(call, family);
         if (call.Name is "contenido" or "salidas")
         {
             var observed = run.ExpressionNode(((ReferenceExpression)call.Arguments[0]).Name);
@@ -110,10 +117,30 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node)
             "abs" => (in FlowEntity entity) => Math.Abs(first(entity)),
             "redondear" => (in FlowEntity entity) => Math.Round(first(entity), MidpointRounding.AwayFromZero),
             "uniforme" => (in FlowEntity entity) => Uniform(first(entity), second(entity)),
+            "exponencial" when call.Arguments.Length == 2 => (in FlowEntity entity) => Finite(first(entity) + Exponential(second(entity))),
             "exponencial" => (in FlowEntity entity) => Exponential(first(entity)),
             "normal" => (in FlowEntity entity) => Normal(first(entity), second(entity)),
             "triangular" => (in FlowEntity entity) => Triangular(first(entity), second(entity), third(entity)),
             _ => throw new InvalidOperationException("No se reconoce la función.")
+        };
+    }
+
+    /// <summary>
+    /// A family drawn as written: unlike a time, negative values are kept. Parameters computed from the
+    /// piece are checked at every call and a wrong one faults the run with the family's own message.
+    /// </summary>
+    private BoundExpression BindDistribution(CallExpression call, DistributionFamily family)
+    {
+        var arguments = call.Arguments.Select(Bind).ToArray();
+        var function = DistributionFamilies.Info(family).Function;
+        return (in FlowEntity entity) =>
+        {
+            Span<double> values = stackalloc double[4];
+            for (var i = 0; i < arguments.Length; i++) values[i] = arguments[i](entity);
+            var parameters = values[..arguments.Length];
+            if (DistributionFamilies.Problem(family, parameters, forTimes: false) is { } problem)
+                throw new ArithmeticException($"{function}: {problem}");
+            return Finite(FamilySampler.Draw(family, parameters, ref _random));
         };
     }
 

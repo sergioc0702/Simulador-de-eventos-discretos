@@ -1,0 +1,47 @@
+<UserControl x:Class="Simulador.Desktop.Controls.PlantObjectPalette"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:Simulador.Desktop.Controls">
+ <Grid Background="{StaticResource PanelSurface}">
+  <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+  <StackPanel Margin="12,11,12,8">
+   <DockPanel Margin="0,0,0,8">
+    <CheckBox x:Name="PinObjects" DockPanel.Dock="Right" Content="Fijar" VerticalAlignment="Center"
+              AutomationProperties.Name="Fijar el menú de objetos" ToolTip="Mantener abierto al agregar objetos o volver al plano" />
+    <TextBlock Text="Agregar objeto" FontSize="15" FontWeight="SemiBold" />
+   </DockPanel>
+   <Label Content="_Buscar objetos" Target="{Binding ElementName=ObjectsSearch}" Padding="0,0,0,3" FontSize="12" />
+   <TextBox x:Name="ObjectsSearch" TextChanged="SearchChanged" KeyDown="SearchKeyDown" AutomationProperties.Name="Buscar objetos" />
+  </StackPanel>
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,0,8,8">
+   <StackPanel>
+    <TextBlock x:Name="EmptyObjects" Text="No hay objetos que coincidan con la búsqueda."
+               Margin="4,6" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" Visibility="Collapsed"
+               AutomationProperties.LiveSetting="Polite" />
+    <ItemsControl x:Name="ObjectGroups">
+     <ItemsControl.ItemTemplate>
+      <DataTemplate>
+       <Expander Header="{Binding Title}" IsExpanded="{Binding Expanded, Mode=OneWay}" Margin="3,3,3,5" FontWeight="SemiBold">
+        <ItemsControl ItemsSource="{Binding Entries}" Margin="0,4,0,0">
+         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate>
+          <DataTemplate>
+           <Button Tag="{Binding Kind}" Click="AddObject" PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="DragObject"
+                   Margin="2" Padding="4,5" MinHeight="48" BorderBrush="{StaticResource Divider}" FontSize="11.5" FontWeight="Normal"
+                   HorizontalContentAlignment="Center" ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Label, StringFormat='Agregar {0}'}">
+            <StackPanel>
+             <controls:ElementGlyph Kind="{Binding Kind}" Width="19" Height="19" HorizontalAlignment="Center" />
+             <TextBlock Text="{Binding Label}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,3,0,0" />
+            </StackPanel>
+           </Button>
+          </DataTemplate>
+         </ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </Expander>
+      </DataTemplate>
+     </ItemsControl.ItemTemplate>
+    </ItemsControl>
+   </StackPanel>
+  </ScrollViewer>
+ </Grid>
+</UserControl>

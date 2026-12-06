@@ -232,6 +232,7 @@ internal sealed partial class MainViewModel : ObservableObject
         // Scenarios compare variants of one plant: another project starts without them.
         Scenarios.Clear();
         _modelVariants?.Refresh(reset: true);
+        _observations?.Refresh(reset: true);
         DocumentChanged();
         _modelParameters?.ResetDraft();
         FitRequested?.Invoke();
@@ -241,6 +242,7 @@ internal sealed partial class MainViewModel : ObservableObject
         RefreshPlantItems();
         _modelParameters?.Refresh();
         _modelVariants?.Refresh();
+        _observations?.Refresh();
         Raise(nameof(Project)); Raise(nameof(ElementsText)); RefreshTitle(); DiscardRun(); RefreshPosition();
     }
     private void ResetProjectFields()

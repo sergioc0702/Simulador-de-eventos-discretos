@@ -60,3 +60,7 @@ FlexSim.
    Igual que el 3: primero el plan, después la implementación.
 
 No empieces un punto hasta terminar, verificar y subir el anterior.
+
+Los cuatro puntos anteriores ya están hechos. Lo siguiente es el programa por niveles de
+`docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`, incremento por
+incremento y en su orden. Cada incremento tiene su diseño corto en `docs/superpowers/specs/`.

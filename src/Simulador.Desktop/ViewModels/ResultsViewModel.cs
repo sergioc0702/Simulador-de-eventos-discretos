@@ -31,6 +31,9 @@ internal sealed class ResultsViewModel : ObservableObject
     /// <summary>Names of the product types, for the rows of the types table.</summary>
     public IReadOnlyList<EntityTypeDefinition> Catalog { get; set; } = [];
     public IReadOnlyList<ReplicationRow> ReplicationRows { get; private set; } = [];
+    /// <summary>Project measures and milestones: from the replications at the end, the milestones so far while it runs.</summary>
+    public IReadOnlyList<MeasureResultRow> MeasureRows { get; private set; } = [];
+    public bool HasMeasures => MeasureRows.Count > 0;
     public string OutputsText { get; private set; } = "—";
     public string WipText { get; private set; } = "—";
     public string WaitText { get; private set; } = "—";
@@ -50,7 +53,9 @@ internal sealed class ResultsViewModel : ObservableObject
         var indicators = ResultPresentation.Indicators(snapshot, _experiment, culture);
         (OutputsText, WipText, WaitText, ResidenceText) = (indicators.Outputs, indicators.WorkInProcess, indicators.Waiting, indicators.Residence);
         StateRows = _experiment is { Replications.Count: > 0 } ? MachineStates.From(_experiment) : [];
+        MeasureRows = Measures(snapshot, _experiment);
         foreach (var name in new[] { nameof(Snapshot), nameof(HasResult), nameof(IsExperiment), nameof(Rows), nameof(TypeRows), nameof(StateRows),
+                     nameof(MeasureRows), nameof(HasMeasures),
                      nameof(ReplicationRows), nameof(OutputsText), nameof(WipText), nameof(WaitText), nameof(ResidenceText),
                      nameof(TimeText), nameof(OutputsLabel), nameof(WipLabel) })
             Raise(name);
@@ -133,6 +138,29 @@ internal sealed class ResultsViewModel : ObservableObject
             + (count > 1 ? " · media ± IC 95 %" : "");
     }
 
+    private static IReadOnlyList<MeasureResultRow> Measures(NetworkSnapshot? snapshot, ExperimentResult? experiment)
+    {
+        if (experiment is { Replications.Count: > 0 })
+        {
+            var summary = experiment.Summary;
+            return
+            [
+                .. summary.Measures.Select(measure => new MeasureResultRow(measure.Name, "Medida", GoalLabel(measure.Goal), Plain(measure.Value), "")),
+                .. summary.Milestones.Select(milestone => new MeasureResultRow(milestone.Name, "Hito", "Menos es mejor",
+                    Seconds(milestone.MeanDuration), Plain(milestone.Count)))
+            ];
+        }
+        return snapshot?.Milestones.Select(milestone => new MeasureResultRow(milestone.Name, "Hito", "Menos es mejor",
+            Optional(milestone.MeanDuration), Count(milestone.Count))).ToArray() ?? [];
+    }
+
+    internal static string GoalLabel(MeasureGoal goal) => goal switch
+    {
+        MeasureGoal.Maximize => "Más es mejor",
+        MeasureGoal.Minimize => "Menos es mejor",
+        _ => "—"
+    };
+
     /// <summary>«1 · Tornillo» for a type of the catalog, «Tipo 2» for one without a name.</summary>
     private string TypeLabel(int type) =>
         Catalog.FirstOrDefault(entry => entry.Type == type) is { } named ? $"{type} · {named.Name}" : $"Tipo {type}";
@@ -152,6 +180,9 @@ internal sealed class ResultsViewModel : ObservableObject
 
 internal sealed record TypeResultRow(string Type, string Created, string Completed, string Consumed, string InSystem,
     string MeanTimeInSystem, string MeanWaitingTime);
+
+/// <summary>A project measure or a milestone: mean (± IC 95 %) and, for milestones, how many were reached per replication.</summary>
+internal sealed record MeasureResultRow(string Name, string Kind, string Goal, string Value, string Reached);
 
 internal sealed record ReplicationRow(string Number, string Seed, string Completed, string MeanWorkInProcess,
     string MeanWaitingTime, string MeanTimeInSystem);

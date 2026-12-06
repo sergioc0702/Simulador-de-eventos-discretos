@@ -58,6 +58,28 @@ public sealed class ExpressionTests
         Assert.Contains($"columna {column}", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void DistributionFunctionsTakeTheirArgumentsAndKeepOldNamesFree()
+    {
+        // FlexSim's exponential(location, mean): one argument is the mean, two are location and mean.
+        Assert.Equal(2, Assert.IsType<CallExpression>(ExpressionParser.Parse("exponencial(0; 2)")).Arguments.Length);
+        Assert.Contains("'exponencial' requiere 1 o 2 argumento(s)",
+            Assert.Throws<ExpressionException>(() => ExpressionParser.Parse("exponencial(0; 2; 3)")).Message);
+        var call = Assert.IsType<CallExpression>(ExpressionParser.Parse("LogNormal2(0; 9,407; 0,4628)"));
+        Assert.Equal("lognormal2", call.Name);
+        Assert.Equal(3, call.Arguments.Length);
+        var error = Assert.Throws<ExpressionException>(() => ExpressionParser.Parse("gamma(1; 2)"));
+        Assert.Contains("'gamma' requiere 3 argumento(s)", error.Message);
+        Assert.True(ExpressionParser.IsRandomFunction("poisson"));
+        Assert.True(ExpressionParser.IsRandomFunction("uniforme"));
+        Assert.False(ExpressionParser.IsRandomFunction("max"));
+        // Projects written before these functions may use the same words as attributes or labels.
+        Assert.False(ExpressionParser.IsReserved("gamma"));
+        var sum = Assert.IsType<BinaryExpression>(ExpressionParser.Parse("gamma + beta"));
+        Assert.Equal(new ReferenceExpression(null, "gamma"), sum.Left);
+        Assert.Equal(new ReferenceExpression(null, "beta"), sum.Right);
+    }
+
     [Theory]
     [InlineData("tipo")]
     [InlineData("PIEZA")]

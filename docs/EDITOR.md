@@ -16,6 +16,93 @@ tipo se proponen parámetros alrededor del valor actual (por ejemplo, de una con
 triangular 2 · 4 · 6). La empírica se escribe como `valor:peso; valor:peso`. Los errores se
 explican antes de aplicar y el cambio se deshace como cualquier otra propiedad.
 
+## Distribuciones
+
+El selector ofrece constante, uniforme, exponencial, triangular, normal, tres tablas empíricas y
+29 familias más. Están en todos los campos de tiempo: llegadas, proceso, tiempos por tipo, averías,
+preparación, estancia mínima, atributos y cambios del bloque Asignar. Cada familia muestra sus
+campos con nombre y unidad. Debajo aparecen la media y la desviación con los valores escritos, o
+lo que falta corregir. Al cambiar de familia se proponen parámetros con la misma media que antes.
+
+- **Exponencial**: media y, opcional, ubicación. La ubicación es un mínimo fijo que se suma a cada
+  sorteo, como `exponential(0; 2)` en FlexSim. La media del tiempo es ubicación + media.
+- **Tablas empíricas**: «valores con peso» da exactamente uno de los valores (dempirical en
+  FlexSim). «Hasta el valor siguiente» reparte cada peso uniformemente entre su valor y el de la
+  fila siguiente; la última fila da su valor exacto (empirical). «Desde el valor anterior» lo
+  reparte entre el valor de la fila anterior, o cero en la primera, y el suyo (cempirical). En
+  las dos continuas los valores van de menor a mayor. Los pesos no necesitan sumar 100.
+- **Ubicación**: casi todas las familias la tienen; el tiempo nunca es menor que ella. En un tiempo
+  la ubicación, los mínimos y los valores de Bernoulli no pueden ser negativos.
+- **Familias sin límite inferior** (logística, Laplace, Cauchy, valor extremo y Johnson SU): en un
+  tiempo, los sorteos negativos se repiten. Se exige una mediana positiva para que al menos la mitad
+  sirva. El resumen dice qué porcentaje se repite; si no es pequeño, el tiempo medio real es mayor
+  que la media de la familia.
+- **Probabilidades** en porcentaje, de 0 a 100, como en FlexSim. θ de la logarítmica va entre 0 y 1.
+- **Media infinita**: con forma 1 o menor, la log-logística, la log-Laplace y la Pareto no tienen
+  media. La Cauchy nunca la tiene. El resumen lo avisa: los promedios de la simulación no se
+  estabilizarán.
+
+| Familia | En expresiones | Parámetros, en orden | En FlexSim |
+|---|---|---|---|
+| Gamma | `gamma` | ubicación; escala; forma | gamma |
+| Erlang | `erlang` | ubicación; escala; forma entera | erlang |
+| Weibull | `weibull` | ubicación; escala; forma | weibull |
+| Lognormal (parámetros del logaritmo) | `lognormal` | ubicación; media del logaritmo; desviación del logaritmo | lognormal |
+| Lognormal (escala y forma) | `lognormal2` | ubicación; escala; forma | lognormal2 |
+| Lognormal (media y desviación) | `lognormalmd` | media; desviación | — |
+| Log-logística | `loglogistica` | ubicación; escala; forma | loglogistic |
+| Log-Laplace | `loglaplace` | ubicación; escala; forma | loglaplace |
+| Gaussiana inversa | `gaussianainversa` | ubicación; escala; forma | inversegaussian |
+| Pearson tipo V | `pearson5` | ubicación; escala; forma | pearsont5 |
+| Pearson tipo VI | `pearson6` | ubicación; escala; forma 1; forma 2 | pearsont6 |
+| Weibull invertida | `weibullinversa` | ubicación; escala; forma | invertedweibull |
+| Pareto | `pareto` | mínimo; forma | pareto |
+| Johnson SB (acotada) | `johnsonsb` | mínimo; máximo; forma 1; forma 2 | johnsonbounded |
+| Johnson SU (sin límites) | `johnsonsu` | ubicación; escala; forma 1; forma 2 | johnsonunbounded |
+| Beta | `beta` | mínimo; máximo; forma 1; forma 2 | beta |
+| Logística | `logistica` | ubicación; escala | logistic |
+| Laplace | `laplace` | ubicación; escala | laplace |
+| Cauchy | `cauchy` | ubicación; escala | cauchy |
+| Valor extremo de máximos (Gumbel) | `gumbelmax` | ubicación; escala | extremevalue1a o 1b |
+| Valor extremo de mínimos | `gumbelmin` | ubicación; escala | extremevalue1a o 1b |
+| Poisson | `poisson` | media | poisson |
+| Binomial | `binomial` | ensayos; probabilidad (%) | binomial |
+| Bernoulli (dos valores) | `bernoulli` | probabilidad (%); valor si hay éxito; valor si no | bernoulli |
+| Geométrica | `geometrica` | probabilidad (%) | geometric |
+| Binomial negativa | `binomialneg` | éxitos buscados; probabilidad (%) | negbinomial |
+| Hipergeométrica | `hipergeometrica` | extracciones; éxitos en la población; población | hypergeometric |
+| Logarítmica | `logaritmica` | θ | logarithmic |
+| Uniforme discreta | `uniformedisc` | mínimo entero; máximo entero | duniform |
+
+Para pasar un tiempo de FlexSim, copia los parámetros en el mismo orden, sin el último argumento
+(`getstream(current)`), y separa con punto y coma. Por ejemplo, `lognormal2(0.0, 9.407, 0.4628,
+getstream(current))` se escribe `lognormal2(0; 9,407; 0,4628)`. Hay tres diferencias:
+
+- `triangular` de FlexSim es (mínimo; máximo; moda) y la nuestra es (mínimo; moda; máximo):
+  `triangular(5, 12, 8)` se escribe `triangular(5; 8; 12)`.
+- La geométrica y la binomial negativa cuentan fracasos antes del éxito y toman la probabilidad en
+  porcentaje. Antes de copiar, comprueba en FlexSim que la media coincide.
+- En FlexSim, el valor extremo es `extremevalue1a` o `extremevalue1b`. Elige la de máximos si la
+  cola va a la derecha y la de mínimos si va a la izquierda.
+
+No están `randomwalk` ni `inverseweibull` de FlexSim: no se encontró una definición que se pudiera
+comprobar. `invertedweibull` sí está, como Weibull invertida.
+
+## Plano y paneles
+
+El plano ocupa todo el ancho disponible al abrir **Construir** o **Ejecutar**. Los paneles de
+objetos, lista e inspector aparecen encima del plano y conservan la posición y el zoom.
+
+- En **Construir**, abre **+ Objeto**. Busca por nombre, por ejemplo `maquina`, y usa un clic o
+  `Intro` para agregar el primer resultado. Puedes arrastrar un objeto al punto deseado en 2D.
+  Marca **Fijar** para mantener el menú abierto mientras agregas varios objetos.
+- Abre **Lista** para buscar elementos por nombre o tipo. Selecciona uno para centrarlo en la vista
+  activa. `Intro` lleva al primer resultado desde la búsqueda.
+- Abre **Inspector** para editar el elemento o acceder a **Proyecto**, **Parámetros**, **Variantes**
+  y **Medidas**. Vuelve a pulsar el botón para plegarlo.
+- Usa **Pantalla completa** o `F11` en **Construir** y **Ejecutar**. La cinta de herramientas
+  queda disponible. Usa `F11` de nuevo o `Esc` para recuperar la ventana anterior.
+
 ## Llegadas por horario o por tabla
 
 En el inspector de una entrada, «Llegadas» elige «Cada cierto tiempo» (primera llegada e intervalo,
@@ -107,8 +194,13 @@ tiempo de proceso. `pieza.peso * 2 + uniforme(1; 3)` calcula los segundos al emp
   `salidas(maquina_1)` cuenta las que ya envió.
 - Usa `min(a; b)`, `max(a; b)`, `abs(x)`, `redondear(x)` o
   `si(condición; entonces; si_no)`. Las funciones aleatorias son `uniforme(a; b)`,
-  `exponencial(media)`, `normal(media; desviación)` y `triangular(mínimo; moda; máximo)`.
-  Cada elemento tiene su flujo de azar para expresiones.
+  `exponencial(media)` o `exponencial(ubicación; media)`, `normal(media; desviación)`,
+  `triangular(mínimo; moda; máximo)` y las 29 familias de la tabla de «Distribuciones», por
+  ejemplo `gamma(0; 1,1563; 16,028)`. Cada elemento tiene su flujo de azar para expresiones.
+- En una expresión el sorteo sale tal cual, aunque sea negativo: `logistica(-5; 1)` da valores
+  negativos. Si un parámetro calculado no es válido, por ejemplo una escala que vale cero, la
+  corrida se detiene con el mensaje de la familia. Un atributo llamado `gamma` o `beta` se sigue
+  leyendo: el nombre es una función solo si lo sigue un paréntesis.
 - Una acción puede escribir atributos numéricos, etiquetas o `pieza.tipo`. Al escribir el tipo
   usa un entero del catálogo. Una división por cero, un resultado no finito, un tipo inexistente
   o una duración negativa detiene la corrida. El mensaje indica el elemento, la acción o campo
@@ -166,6 +258,17 @@ su parámetro. Quitar un parámetro conserva el valor de la propiedad y elimina 
 El panel indica qué variantes se verían afectadas. Si eliminas el elemento, también se quita su
 parámetro. Puedes deshacer estas operaciones.
 
+Además de esas tres, puedes vincular la capacidad de una cola con límite, los puestos de una máquina
+(sin lotes, ensamblaje ni separación), la cantidad de vehículos de un transportador y el intervalo
+medio de llegada de una entrada (constante o exponencial). Un mismo elemento puede exponer varias
+propiedades, una vez cada una.
+
+**Agregar valor libre** crea un número propio del modelo que no pertenece a ningún elemento (por
+ejemplo `precio = 2,5`). Las expresiones lo leen como `parametro.precio`: rutas, tiempos de proceso,
+disparadores y medidas. No cambia durante la corrida y entra en variantes, barridos y en el
+optimizador como cualquier otro parámetro. Si una expresión lo usa, no se puede quitar ni renombrar:
+el mensaje dice dónde se usa.
+
 ## Variantes del modelo
 
 En **Construir → Variantes**, escribe un nombre y cambia las celdas de la columna **Variante**.
@@ -182,24 +285,80 @@ valores. Los resultados de comparación se conservan durante la sesión.
 
 **Ejecutar todas** corre primero el modelo base y luego las variantes guardadas, en el orden de la lista. Contiene hasta 30 resultados en **Escenarios**, contando la base y los escenarios guardados manualmente. Durante la corrida, **Cancelar lote** (F6) conserva los resultados disponibles. Al repetir el lote se actualizan las filas vinculadas.
 
-**Barrido** crea variantes en conjunto. Elige un parámetro e indica **Desde**, **Hasta** y **Paso**. Pulsa **Generar variantes**. Los demás parámetros heredan su valor base. Puedes deshacer con una sola acción todas las variantes creadas por el barrido.
+**Barrido** crea variantes en conjunto. Elige un parámetro e indica **Desde**, **Hasta** y **Paso**. Con **Agregar parámetro** suma un segundo y un tercero, cada uno con su rango: se crea una variante por combinación, como máximo 20, con nombres como `ciclo = 2; puestos = 1`. Pulsa **Generar variantes**. Los demás parámetros heredan su valor base. Puedes deshacer con una sola acción todas las variantes creadas por el barrido.
+
+**Optimizar**, debajo del barrido, busca en la misma rejilla la combinación con el mejor valor de una
+**Medida a mejorar**: las de la planta (salidas por hora, en el sistema, espera y permanencia), las
+medidas propias con objetivo y los hitos. **Presupuesto** es el máximo de combinaciones a probar
+(1 a 100, 30 por omisión).
+
+- Si la rejilla cabe en el presupuesto se prueban todas. Si no, la búsqueda parte del punto de la
+  rejilla más cercano a los valores actuales, prueba los vecinos (un paso arriba o abajo en cada
+  parámetro, en orden fijo) y avanza al mejor mientras mejore. Nunca repite una combinación; las que
+  el modelo no admite (por ejemplo 0 puestos) se saltan y se cuentan aparte.
+- Cada combinación corre con las réplicas y semillas del proyecto, así las comparaciones son pareadas.
+  El mejor se compara con cada una de las demás con intervalos pareados corregidos por Bonferroni
+  (95 % conjunto). La tabla da el valor, la diferencia con el mejor y el veredicto: **La mejor**,
+  **No se distingue**, **Peor**, **Sin intervalo** (con una réplica) o **Sin valor**.
+- El mejor y los que no se distinguen de él (5 como máximo, en negrita) pasan a **Escenarios**.
+  Con una sola réplica solo pasa el mejor: sube las réplicas para saber cuáles se distinguen.
+- Mientras optimiza la aplicación muestra **Ejecutar**; **Cancelar lote** (F6) detiene la búsqueda y
+  conserva lo probado. Al terminar vuelve a **Construir** con la tabla. El modelo no cambia: para
+  quedarte con una combinación, guárdala como variante o copia sus valores a la columna **Base**.
+- Mismo modelo, semilla y presupuesto dan las mismas combinaciones y el mismo resultado.
 
 Renombrar una variante actualiza el vínculo de su resultado y, si el nombre está libre, el nombre
 de la fila en **Escenarios**. Quitar una variante conserva su resultado como escenario guardado.
 Deshacer un cambio de nombre restaura la variante del modelo. La fila de resultados conserva el
 nombre con el que quedó guardada.
 
+## Medidas propias e hitos
+
+En **Construir → Medidas**, **Agregar medida** crea una fila con nombre, expresión y **Objetivo**
+(*Maximizar*, *Minimizar* o *Ninguno*). Hasta 20. **Guardar medidas** las valida y las guarda como un
+solo paso del historial; **Descartar cambios** vuelve a lo guardado. Se calculan en cada réplica con lo
+medido después del calentamiento, con el lenguaje de la lógica propia:
+
+- `salidas_hora`, `terminadas`, `en_sistema`, `espera_media` y `permanencia_media` son los indicadores
+  de la planta; `tiempo` da los segundos medidos.
+- `salidas(x)` cuenta las piezas que envió `x` en lo medido (las recibidas, si `x` es una salida),
+  `contenido(x)` su contenido medio y `utilizacion(x)` la fracción ocupada, de 0 a 1.
+- `hito(nombre)` es la duración media de un hito; `x.etiqueta` el valor de una etiqueta al final y
+  `parametro.nombre` el de un parámetro.
+- No admiten `pieza.…`, `esta.…` ni funciones aleatorias. Si en una réplica la medida no se puede
+  calcular (por ejemplo, una división entre cero), esa réplica no cuenta para su media.
+
+Ejemplos: `utilizacion(maquina) * 100`, `salidas(salida) / tiempo * 28800` (piezas por turno de 8 h) o
+`terminadas * parametro.precio - utilizacion(maquina) * tiempo * parametro.costo_hora / 3600`.
+
+Debajo, **Hitos** mide el tiempo de cada pieza entre dos elementos: **Desde** marca la hora al entrar
+(al nacer, si es una entrada) y **Hasta** cuenta el hito al entrar y borra la marca. Si la pieza
+vuelve a entrar a **Desde**, la marca se renueva; las piezas que nacen al ensamblar o separar heredan
+la marca de su origen. Hasta 20. Un hito que usa una medida no se puede quitar ni renombrar hasta cambiar esa medida.
+
+En **Analizar**, la pestaña **Medidas** da cada medida (media ± IC 95 % y su objetivo) y cada hito
+(duración media y cumplidos por réplica). En **Series** cada medida tiene su gráfica en los 200
+intervalos. En **Escenarios**, la lista **Otra medida** y la **Medida de la gráfica** incluyen las
+medidas propias y los hitos (menos es mejor); el CSV agrega `-medidas.csv` y columnas en `-replicas.csv`,
+y el informe HTML la sección «Medidas e hitos». Capturas `--capture-measures`,
+`--capture-measure-results` y `--capture-optimizer`.
+
 ## Modos
 
-La barra superior cambia entre tres pantallas. **Construir**: lista de elementos y lista «En la
-planta» a la izquierda, planta al centro e inspector (con la posición X/Y del centro en metros) a la
-derecha. **Ejecutar**: la planta a todo lo ancho con el estado de cada elemento, los controles de corrida y
-la franja de salidas, en sistema, espera y permanencia; ahí la planta solo se mira (seleccionar y
-moverse por ella, sin mover elementos). **Analizar**: indicadores y pestañas Elementos, Tipos,
-Réplicas, Estados, Series y Escenarios a pantalla completa, con «Guardar como escenario»,
-«Exportar…» e «Informe…». Ejecutar
-(botón o F5) pasa a Ejecutar. Salir de Construir aplica el inspector; si un valor es inválido se queda
-en Construir y muestra el error.
+El encabezado permite cambiar de modo y acceder a las acciones de archivo.
+
+- **Construir.** Usa **+ Objeto** para agregar elementos, **Lista** para localizarlos e **Inspector**
+  para editar propiedades. La cinta reúne la selección, las conexiones, el historial y los
+  controles de vista.
+- **Ejecutar.** La cinta concentra los controles de corrida, la velocidad, la parada y el reloj.
+  Puedes recorrer la planta y seleccionar elementos. «Gráficas» abre el panel lateral.
+  Debajo del plano aparecen salidas, piezas en el sistema, espera y permanencia.
+- **Analizar.** La banda superior resume la corrida. Debajo están las tablas y gráficas por
+  elemento, tipo, medida, réplica, estado, serie y escenario disponibles. «Guardar escenario»,
+  «Exportar tablas…» e «Informe…» están junto al título.
+
+El botón Ejecutar o F5 lleva a Ejecutar. Al salir de Construir, la aplicación aplica el inspector.
+Si encuentra un valor inválido, muestra el error y mantiene activo Construir.
 
 ## Gráficas durante la corrida e informe
 
@@ -232,8 +391,8 @@ impresión para guardar una copia PDF.
 - **Guardar como escenario**: con la corrida terminada guarda su resultado con el nombre de la caja
   («Escenario N» por defecto). Hasta 30, sin nombres repetidos ni el mismo resultado dos veces; «Quitar»
   en cada fila. Se borran al abrir o crear otro proyecto y no van al archivo (son resultados, no modelo).
-  La pestaña Escenarios da réplicas, salidas por hora, en el sistema, espera, permanencia y una medida
-  de elemento a elegir; debajo de cada cifra, la diferencia con la base («Comparar con») como
+  La pestaña Escenarios da réplicas, salidas por hora, en el sistema, espera, permanencia y otra medida
+  a elegir (una medida propia, un hito o la de un elemento); debajo de cada cifra, la diferencia con la base («Comparar con») como
   Δ ± IC 95 %, en negrita cuando es clara, y la columna «Diferencias claras» con ↑ o ↓. Pareada con
   las mismas semillas y réplicas; de Welch si no.
 - **Gráfica de escenarios**: en **Escenarios**, elige la **Medida de la gráfica** para comparar las
@@ -324,7 +483,7 @@ arrastrando y «Conectar» se hacen en 2D («Conectar» se desactiva en 3D; el b
 igual, en el hueco que elegiría el plano).
 
 Cámara: arrastrar con el botón izquierdo gira alrededor de la planta, con el derecho o el central la
-desplaza y la rueda acerca; con el foco en la vista, las flechas giran y + y − acercan. «Ajustar vista»
+desplaza y la rueda acerca. Con el foco en la vista, las flechas giran y + y − acercan. «Ajustar»
 vuelve a mirar la planta entera desde delante y arriba. La cámara no se guarda en el archivo.
 
 Cada elemento ocupa su huella del plano con una altura propia: entrada 1 m, salida 0,6 m, máquina
@@ -347,9 +506,9 @@ carros si algún día se agrega un modelo.
 ## Construir una planta
 
 1. Nuevo (Ctrl+N) crea una planta vacía, previa resolución de cambios sin guardar.
-2. Haz clic en Entrada, Cola, Máquina o Salida, o arrastra desde la biblioteca al plano.
+2. Abre **+ Objeto** y haz clic en Entrada, Cola, Máquina o Salida, o arrastra el objeto al plano.
 3. Arrastra elementos para posicionarlos, o escribe X e Y en el inspector. Arrastra el fondo para
-   desplazar; rueda para zoom; Ajustar vista encuadra.
+   desplazar la planta y usa la rueda para acercarte. **Ajustar** encuadra toda la planta.
 4. Conectar: pulsa el origen y después el destino. Escape termina el modo. No se admiten conexiones
    duplicadas, hacia entradas, desde salidas ni un nodo consigo mismo. La segunda salida cambia
    destino fijo a turnos. Otras reglas se eligen en propiedades.

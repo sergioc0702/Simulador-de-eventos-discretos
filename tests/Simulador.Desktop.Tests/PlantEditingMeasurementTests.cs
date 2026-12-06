@@ -40,7 +40,8 @@ public sealed class PlantEditingMeasurementTests(ITestOutputHelper output)
     {
         var mode = Environment.GetEnvironmentVariable("SIMULADOR_MEDIR_EDICION");
         var profile = Environment.GetEnvironmentVariable("SIMULADOR_PERFIL_EDICION");
-        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        var projects = TestServices.Projects();
+        MainViewModel vm;
         MainWindow? window = null;
         ListBox? list = null;
         try
@@ -48,18 +49,19 @@ public sealed class PlantEditingMeasurementTests(ITestOutputHelper output)
             if (mode is "2D" or "3D")
             {
                 new App().InitializeComponent();
-                window = new MainWindow(TestServices.Projects())
+                window = new MainWindow(projects, new Dialogs())
                 {
                     CaptureMode = true, ShowActivated = false, ShowInTaskbar = false,
-                    Left = -10000, Top = -10000, DataContext = vm
+                    Left = -10000, Top = -10000
                 };
+                vm = (MainViewModel)window.DataContext;
                 vm.Is3D = mode == "3D";
                 window.Show();
                 FlushWpf();
                 list = Descendants(window).OfType<ListBox>().Single(item => AutomationProperties.GetName(item) == "Elementos en la planta");
                 switch (profile)
                 {
-                    case "lista": BindingOperations.ClearBinding(list, ItemsControl.ItemsSourceProperty); break;
+                    case "lista": list.ItemsSource = null; break;
                     case "inspector": ((FrameworkElement)window.FindName("InspectorScroll")).DataContext = null; break;
                     case "plano": BindingOperations.ClearBinding((GraphSurface)window.FindName("Surface"), GraphSurface.ProjectProperty); break;
                     case "escena": BindingOperations.ClearBinding((PlantView3D)window.FindName("View3D"), PlantView3D.ProjectProperty); break;
@@ -78,9 +80,11 @@ public sealed class PlantEditingMeasurementTests(ITestOutputHelper output)
                     Assert.NotSame(original, fixedLayer.Content);
                 }
             }
+            else vm = new MainViewModel(new Dialogs(), projects);
 
             vm.NewCommand.Execute(null);
             Assert.Empty(vm.Project.Network.Nodes);
+            if (window is not null) FlushWpf();
             var kinds = new[] { FlowNodeKind.Source, FlowNodeKind.Queue, FlowNodeKind.Conveyor,
                 FlowNodeKind.Storage, FlowNodeKind.Processor, FlowNodeKind.Sink };
             var positions = new double[] { 3, 8, 16, 28, 37, 43 };
@@ -128,6 +132,8 @@ public sealed class PlantEditingMeasurementTests(ITestOutputHelper output)
                 $"Armado ({mode ?? "sin ventana"}): {total.Elapsed.TotalMilliseconds:F2} ms. Agregar: {add.Elapsed.TotalMilliseconds:F2} ms. Inspector y aplicar: {apply.Elapsed.TotalMilliseconds:F2} ms. Conectar: {connect.Elapsed.TotalMilliseconds:F2} ms. Actualizar WPF: {refresh.Elapsed.TotalMilliseconds:F2} ms."));
             if (list is not null)
             {
+                window!.ShowInventory = true;
+                FlushWpf();
                 output.WriteLine($"Filas realizadas: {Descendants(list).OfType<ListBoxItem>().Count()} de {list.Items.Count}.");
                 if (profile != "lista")
                 {

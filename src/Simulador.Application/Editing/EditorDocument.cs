@@ -127,7 +127,7 @@ public sealed partial class EditorDocument
             ValidateVariantOperatorRequests(replacement);
         foreach (var parameter in Current.Parameters)
         {
-            if (parameter.NodeId != replacement.Id) continue;
+            if (!parameter.Controls(replacement.Id)) continue;
             _ = parameter.Read(replacement);
             foreach (var variant in Current.Variants)
                 if (variant.Values.TryGetValue(parameter.Name, out var value))

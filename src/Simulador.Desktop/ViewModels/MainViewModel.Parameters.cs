@@ -5,7 +5,10 @@ namespace Simulador.Desktop.ViewModels;
 internal sealed partial class MainViewModel
 {
     private ModelParametersViewModel? _modelParameters;
+    private ObservationsViewModel? _observations;
     public ModelParametersViewModel ModelParameters => _modelParameters ??= new(this);
+    /// <summary>The «Medidas» tab: project measures and milestones.</summary>
+    public ObservationsViewModel Observations => _observations ??= new(this);
     internal event Action<string>? ParameterFocusRequested;
 
     internal void FocusParameterElement(string id)

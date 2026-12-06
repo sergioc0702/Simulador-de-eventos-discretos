@@ -1,31 +1,36 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Simulador.Model;
 
 namespace Simulador.Infrastructure.Projects;
 
-internal enum DistributionKind { Constant, Uniform, Exponential, Triangular, Normal, Empirical, Expression }
+internal enum DistributionKind { Constant, Uniform, Exponential, Triangular, Normal, Empirical, Expression, Family }
 
 /// <summary>
 /// Wire form of a duration. Version 1–2 files store a bare number (<see cref="IsBareNumber"/>);
-/// version 3 stores an object with a type literal and its parameters. The mapper checks which
-/// form the file's version allows and which parameters each type needs.
+/// version 3 stores an object with a type literal and its named numbers. Version 11 adds the parametric
+/// families (<see cref="Family"/>), the exponential location and the empirical interpolation. The mapper
+/// checks which form the file's version allows and which numbers each type needs.
 /// </summary>
 [JsonConverter(typeof(DistributionDocumentConverter))]
 internal sealed class DistributionDocument
 {
     public bool IsBareNumber { get; init; }
     public DistributionKind? Type { get; init; }
-    public double? Value { get; init; }
+    /// <summary>Set when <see cref="Type"/> is <see cref="DistributionKind.Family"/>.</summary>
+    public DistributionFamily? Family { get; init; }
     public string? Text { get; init; }
-    public double? Min { get; init; }
-    public double? Max { get; init; }
-    public double? Mode { get; init; }
-    public double? Mean { get; init; }
-    public double? StdDev { get; init; }
     public PointDocument[]? Points { get; init; }
+    /// <summary>"toNext" or "fromPrevious"; absent for a table of exact values.</summary>
+    public string? Interpolation { get; init; }
 
-    /// <summary>Names of the parameters present, in wire spelling, for exact per-type checks.</summary>
+    /// <summary>The numeric members in writing order, by wire name; a bare number is "value".</summary>
+    public IReadOnlyList<KeyValuePair<string, double>> Numbers { get; init; } = [];
+
+    /// <summary>Names of the members present besides the type, in wire spelling, for exact per-type checks.</summary>
     public IReadOnlySet<string> Present { get; init; } = new HashSet<string>();
+
+    public double Number(string name) => Numbers.First(pair => pair.Key == name).Value;
 }
 
 internal sealed record PointDocument(double Value, double Weight);
@@ -44,21 +49,36 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
         ["empirical"] = DistributionKind.Empirical
     };
 
-    internal static string Literal(DistributionKind kind) =>
-        kind == DistributionKind.Expression ? "expression" : Kinds.First(pair => pair.Value == kind).Key;
+    internal const string ToNext = "toNext";
+    internal const string FromPrevious = "fromPrevious";
+
+    /// <summary>Every numeric member a distribution may carry: the classic ones and those of the families.</summary>
+    private static readonly HashSet<string> NumberNames = new(
+        new[] { "value", "min", "max", "mode", "mean", "stdDev", "location" }
+            .Concat(DistributionFamilies.All.SelectMany(info => info.Parameters.Select(parameter => parameter.Name))),
+        StringComparer.Ordinal);
+
+    internal static string Literal(DistributionDocument document) => document.Type switch
+    {
+        DistributionKind.Expression => "expression",
+        DistributionKind.Family => DistributionFamilies.Info(document.Family!.Value).Literal,
+        { } kind => Kinds.First(pair => pair.Value == kind).Key,
+        null => "sin tipo"
+    };
 
     public override DistributionDocument Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType == JsonTokenType.Number)
-            return new DistributionDocument { IsBareNumber = true, Value = reader.GetDouble() };
+            return new DistributionDocument { IsBareNumber = true, Numbers = [new("value", reader.GetDouble())] };
         if (reader.TokenType != JsonTokenType.StartObject)
             throw new JsonException("Se esperaba un número o un objeto de distribución.");
 
         var present = new HashSet<string>(StringComparer.Ordinal);
         DistributionKind? type = null;
-        double? value = null, min = null, max = null, mode = null, mean = null, stdDev = null;
+        DistributionFamily? family = null;
+        var numbers = new List<KeyValuePair<string, double>>();
         PointDocument[]? points = null;
-        string? text = null;
+        string? text = null, interpolation = null;
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {
             var name = reader.GetString()!;
@@ -67,9 +87,15 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
             switch (name)
             {
                 case "type":
-                    if (reader.TokenType != JsonTokenType.String || !Kinds.TryGetValue(reader.GetString()!, out var kind))
-                        throw new JsonException("type debe ser uno de: " + string.Join(", ", Kinds.Keys));
-                    type = kind;
+                    if (reader.TokenType != JsonTokenType.String) throw UnknownType();
+                    var literal = reader.GetString()!;
+                    if (Kinds.TryGetValue(literal, out var kind)) type = kind;
+                    else if (DistributionFamilies.All.FirstOrDefault(info => info.Literal == literal) is { } info)
+                    {
+                        type = DistributionKind.Family;
+                        family = info.Family;
+                    }
+                    else throw UnknownType();
                     break;
                 case "kind":
                     if (reader.TokenType != JsonTokenType.String || reader.GetString() != "expression")
@@ -80,14 +106,16 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
                     if (reader.TokenType != JsonTokenType.String) throw new JsonException("text debe ser una expresión escrita.");
                     text = reader.GetString();
                     break;
-                case "value": value = Number(ref reader, name); break;
-                case "min": min = Number(ref reader, name); break;
-                case "max": max = Number(ref reader, name); break;
-                case "mode": mode = Number(ref reader, name); break;
-                case "mean": mean = Number(ref reader, name); break;
-                case "stdDev": stdDev = Number(ref reader, name); break;
+                case "interpolation":
+                    interpolation = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                    if (interpolation is not (ToNext or FromPrevious))
+                        throw new JsonException($"interpolation debe ser «{ToNext}» o «{FromPrevious}».");
+                    break;
                 case "points": points = ReadPoints(ref reader); break;
-                default: throw new JsonException($"Propiedad desconocida en la distribución: {name}.");
+                default:
+                    if (!NumberNames.Contains(name)) throw new JsonException($"Propiedad desconocida en la distribución: {name}.");
+                    numbers.Add(new(name, Number(ref reader, name)));
+                    break;
             }
         }
         if (present.Contains("kind") && present.Contains("type"))
@@ -96,10 +124,13 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
         present.Remove("kind");
         return new DistributionDocument
         {
-            Type = type, Value = value, Min = min, Max = max, Mode = mode, Mean = mean, StdDev = stdDev,
-            Points = points, Text = text, Present = present
+            Type = type, Family = family, Numbers = numbers, Points = points, Text = text, Interpolation = interpolation,
+            Present = present
         };
     }
+
+    private static JsonException UnknownType() => new("type debe ser uno de: " + string.Join(", ",
+        Kinds.Keys.Concat(DistributionFamilies.All.Select(info => info.Literal))));
 
     private static double Number(ref Utf8JsonReader reader, string name)
     {
@@ -139,18 +170,13 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
         writer.WriteStartObject();
         if (type == DistributionKind.Expression)
         {
-            writer.WriteString("kind", Literal(type));
+            writer.WriteString("kind", Literal(document));
             writer.WriteString("text", document.Text);
             writer.WriteEndObject();
             return;
         }
-        writer.WriteString("type", Literal(type));
-        if (document.Value is { } value) writer.WriteNumber("value", value);
-        if (document.Min is { } min) writer.WriteNumber("min", min);
-        if (document.Mode is { } mode) writer.WriteNumber("mode", mode);
-        if (document.Max is { } max) writer.WriteNumber("max", max);
-        if (document.Mean is { } mean) writer.WriteNumber("mean", mean);
-        if (document.StdDev is { } stdDev) writer.WriteNumber("stdDev", stdDev);
+        writer.WriteString("type", Literal(document));
+        foreach (var (name, value) in document.Numbers) writer.WriteNumber(name, value);
         if (document.Points is { } points)
         {
             writer.WriteStartArray("points");
@@ -163,6 +189,7 @@ internal sealed class DistributionDocumentConverter : JsonConverter<Distribution
             }
             writer.WriteEndArray();
         }
+        if (document.Interpolation is { } interpolation) writer.WriteString("interpolation", interpolation);
         writer.WriteEndObject();
     }
 }

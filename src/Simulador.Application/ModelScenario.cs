@@ -25,26 +25,13 @@ public sealed class ModelScenario
     /// <summary>Creates an independent project snapshot for one run.</summary>
     public SimulationProject Materialize(SimulationProject project)
     {
-        var replacements = new Dictionary<string, FlowNodeDefinition>(StringComparer.Ordinal);
-        foreach (var (name, value) in Values)
-        {
-            var parameter = project.FindParameter(name);
-            if (!replacements.TryGetValue(parameter.NodeId, out var node))
-                node = project.Network.Nodes.First(item => item.Id == parameter.NodeId);
-            replacements[parameter.NodeId] = parameter.WithValue(node, value);
-        }
-        var network = replacements.Count == 0 ? project.Network : new NetworkDefinition(project.Network.Nodes
-            .Select(node => replacements.GetValueOrDefault(node.Id, node)).ToArray()) { Types = project.Network.Types };
+        var network = project.Network;
+        foreach (var (name, value) in Values) network = project.FindParameter(name).WithValue(network, value);
         return project with { Network = network, Variants = [] };
     }
 
     internal void ValidateValues(SimulationProject project)
     {
-        foreach (var (name, value) in Values)
-        {
-            var parameter = project.FindParameter(name);
-            var node = project.Network.Nodes.First(item => item.Id == parameter.NodeId);
-            parameter.ValidateValue(node, value);
-        }
+        foreach (var (name, value) in Values) project.FindParameter(name).ValidateValue(project.Network, value);
     }
 }

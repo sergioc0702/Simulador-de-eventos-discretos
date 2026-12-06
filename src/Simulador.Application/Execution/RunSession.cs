@@ -23,6 +23,7 @@ public sealed class RunSession
     private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(33);
     private readonly NetworkRun _run;
     private readonly SeriesRecorder _series;
+    private readonly MeasureSet? _measures;
     private readonly TimeSpan _publishInterval;
     private readonly object _gate = new();
     private NetworkSnapshot? _start, _end;
@@ -38,7 +39,8 @@ public sealed class RunSession
         Project = project;
         _publishInterval = publishInterval ?? TimeSpan.FromMilliseconds(200);
         _run = ProjectRunFactory.Create(project);
-        _series = new SeriesRecorder(_run, project.Run.Horizon);
+        _measures = MeasureSet.For(project);
+        _series = new SeriesRecorder(_run, project.Run.Horizon, _measures);
         if (project.Run.WarmUp == 0) TakeStart();
         _picture = new Published(_run.GetSnapshot(), _run.GetMotion());
     }
@@ -154,7 +156,7 @@ public sealed class RunSession
                 settings.Replications > 1 ? $"Réplica 1: {Error}" : Error)
             { Experiment = new ExperimentResult(settings.WarmUp, settings.Horizon, settings.Replications, []) });
         if (_state != RunSessionState.Finished) throw new InvalidOperationException("The run has not reached the horizon.");
-        return ProjectRunner.CompleteAsync(Project, ProjectRunner.Replication(0, settings.Seed, _start!, _end!), _end!, _series, cancellationToken);
+        return ProjectRunner.CompleteAsync(Project, ProjectRunner.Replication(_measures, 0, settings.Seed, _start!, _end!), _end!, _series, cancellationToken);
     }
 
     private Task<RunStop> Execute(Func<RunStop> operation)

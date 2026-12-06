@@ -32,6 +32,7 @@ public sealed class ProjectRunner
         project.Validate();
         var settings = project.Run;
         var count = settings.Replications;
+        var measures = MeasureSet.For(project);
         var finished = new ReplicationResult?[count];
         NetworkSnapshot? first = known?.End;
         var series = new SeriesSum(settings.Horizon);
@@ -55,7 +56,7 @@ public sealed class ProjectRunner
                 if (index >= count) return;
                 var seed = unchecked(settings.Seed + index);
                 var run = ProjectRunFactory.Create(project, seed);
-                var recorder = new SeriesRecorder(run, settings.Horizon);
+                var recorder = new SeriesRecorder(run, settings.Horizon, measures);
                 try
                 {
                     recorder.MoveTo(settings.WarmUp, stop.Token);
@@ -63,7 +64,7 @@ public sealed class ProjectRunner
                     recorder.MoveTo(settings.Horizon, stop.Token);
                     var end = run.GetSnapshot();
                     if (index == 0) first = end;
-                    finished[index] = Replication(index, seed, start, end);
+                    finished[index] = Replication(measures, index, seed, start, end);
                     series.Add(index, recorder.Measures, recorder.Values);
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -103,6 +104,10 @@ public sealed class ProjectRunner
         return new ExecutionResult(first, stalled ? ExecutionStatus.Stalled : ExecutionStatus.Completed) { Experiment = experiment };
     }
 
-    internal static ReplicationResult Replication(int index, int seed, NetworkSnapshot start, NetworkSnapshot end) =>
-        new(index + 1, seed, WindowStatistics.Between(start, end), end.IsStalled);
+    internal static ReplicationResult Replication(MeasureSet? measures, int index, int seed, NetworkSnapshot start, NetworkSnapshot end)
+    {
+        var window = WindowStatistics.Between(start, end);
+        if (measures is not null) window = window with { Measures = measures.Evaluate(window, end) };
+        return new(index + 1, seed, window, end.IsStalled);
+    }
 }

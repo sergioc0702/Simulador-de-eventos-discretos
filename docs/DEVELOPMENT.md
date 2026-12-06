@@ -1,5 +1,120 @@
 # Registro de desarrollo
 
+## Incremento 41: distribuciones completas
+
+- Primer incremento del programa por niveles (`docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`);
+  diseño corto en `2026-12-05-full-distributions-design.md`.
+- 29 familias de FlexSim en un catálogo único (`DistributionFamilies`): nombre del formato, función
+  de expresión, etiqueta, ayuda, parámetros con tipo, momentos y validación. `ParametricDistribution`
+  las lleva al modelo. Además, la exponencial con ubicación y las tablas empíricas continuas (empirical
+  y cempirical de FlexSim).
+- Se usan en todos los campos de tiempo, en atributos, en Asignar y en expresiones. En un tiempo, los
+  negativos se vuelven a sortear y se exige mediana positiva; en una expresión el valor sale tal cual.
+  `exponencial(ubicación; media)` acepta la forma de FlexSim. Los nombres de familia no son reservados:
+  los atributos antiguos `gamma` o `beta` siguen funcionando.
+- El editor muestra los campos de cada familia con nombre, la media y la desviación con los valores
+  escritos, y propone parámetros con la misma media al cambiar de familia.
+- Formato v11 (PERSISTENCE.md). Un proyecto sin estas distribuciones conserva su versión. El parámetro
+  de intervalo de llegada ya no se ofrece para una exponencial con ubicación.
+- Pruebas: 400 000 sorteos por familia contra referencias calculadas aparte en Python (media, varianza y
+  tres puntos de la distribución). Las 19 expresiones de tiempo del queso se escriben como tiempo de
+  elemento y como expresión con su media teórica. Además: ida y vuelta de cada familia, los nueve
+  lugares que guardan distribuciones, rechazos del formato y el editor.
+- Verify: 1488 pruebas aprobadas (491 Engine, 325 Application, 340 Persistence, 332 Desktop), 0
+  advertencias y 0 errores.
+- L1 en 15 pares alternados contra la línea base del incremento 36: mediana de 1 301 475 eventos/s
+  contra 1 265 794 (+2,8 %); la mediana del cociente por par es +0,1 %. El equipo rendía menos que en
+  mediciones anteriores (cerca de 1,3 millones frente a 2,5 millones), por eso se compara por pares.
+
+## Incremento 40: plano a todo ancho
+
+- Construir y Ejecutar abren el plano a todo ancho. **+ Objeto** busca y agrega por clic, Intro o
+  arrastre en 2D y se puede fijar. **Lista** busca por nombre o tipo y centra lo seleccionado en
+  2D o 3D. **Inspector** abre las propiedades sin mover el plano. `F11` amplía la planta y mantiene
+  las acciones de la cinta, incluido **Ejecutar**.
+- La primera versión de la ventana tardó una mediana de 5,96 s para 120 elementos y 100 conexiones.
+  En el perfil, las dos corridas completas de control dieron 6,18 s y 6,21 s. Al desconectar solo la
+  lista oculta se midieron 4,95 s y al desconectar solo los campos del inspector, 5,69 s. La lista y
+  el inspector seguían recibiendo actualizaciones de WPF cuando estaban plegados. Ahora sus enlaces
+  se activan al mostrarlos. La medición verifica la lista después del cronómetro.
+- La prueba WPF cubre 1000 × 620, filtros, alta con el teclado, menú fijado, centrado, edición,
+  activación de enlaces y restauración de la ventana. La revisión directa confirmó pantalla
+  completa de 1600 × 900, salida con `Esc` y arrastre con deshacer.
+
+## Incremento 39: rediseño del espacio de trabajo
+
+- Nuevo encabezado con navegación por modo, cinta de ancho completo y biblioteca con grupos
+  plegables. La lista de la planta conserva su espacio al abrir esos grupos.
+- El inspector adapta su ancho en las pestañas de datos. Las filas de parámetros crecen para
+  mostrar valores, grupos y errores. Ejecutar y Analizar comparten el diseño de los indicadores.
+- Tema WPF compartido. La barra superior y la cinta se mantienen en controles independientes.
+  Se revisó la disposición normal, la ventana compacta y las vistas 2D y 3D.
+- Una prueba WPF comprueba la navegación y el espacio para la planta y su biblioteca a 1000 × 620.
+  Verify confirmó 1195 pruebas aprobadas, 0 advertencias y 0 errores.
+- El armado de 120 elementos y 100 conexiones con la ventana 2D abierta tuvo una mediana de
+  3,77 s en tres repeticiones de `scripts/Measure-PlantEditing.ps1`.
+
+## Incremento 38: validación con teoría de colas
+
+- `QueueingTheoryTests` compara el simulador con fórmulas exactas en siete casos:
+  - M/M/1;
+  - M/M/3 (Erlang C);
+  - M/D/1 y M/G/1 con proceso uniforme (Pollaczek–Khinchine);
+  - dos máquinas en serie y un lazo de retrabajo del 20 % (Jackson);
+  - dos clases de prioridad sin interrupción (Cobham).
+- Se comparan 37 cifras: en el sistema, en cola, permanencia, espera, utilización, piezas en proceso,
+  salidas por hora y espera y permanencia por tipo.
+- Cada caso corre 20 réplicas de 400 000 s con 40 000 s de calentamiento y la semilla 42.
+- Criterio: la fórmula debe quedar dentro del intervalo de Bonferroni para las 37 juntas (95 %
+  conjunto) y el semiancho del 95 % debe ser menor que el 5 % del valor. Todas pasan. La mayor
+  distancia es de 2,99 errores estándar, con un límite de 3,75. Las desviaciones van de −0,1 % a −2,9 %.
+- Todas las desviaciones tenían el mismo signo y se investigó. Los casos comparten semilla y, por tanto,
+  las mismas llegadas y tiempos sorteados. Con las semillas 1000 a 5000 el M/M/1 se reparte a ambos
+  lados (de −0,7 a +2,3 errores estándar en L). El sorteo exponencial es correcto. La tabla completa y
+  el análisis están en STATISTICS.md.
+- La clase tarda unos 3 s sola en Release. Dentro de Verify, junto a las demás, las pruebas de
+  Application pasan de 8 a 21 s.
+- Verify: 1194 pruebas aprobadas (349 Engine, 312 Application, 275 Persistence, 258 Desktop), 0
+  advertencias y 0 errores.
+
+## Incremento 37: medidas propias, optimizador e hitos
+
+- Parámetros generales: valores libres (`parametro.nombre` en rutas, tiempos, disparadores y medidas)
+  y cuatro propiedades nuevas (capacidad de cola, puestos de máquina, vehículos e intervalo de
+  llegada). Un valor libre que usa una expresión no se puede quitar ni renombrar.
+- Medidas propias con objetivo, evaluadas en cada réplica sobre lo medido. Si una réplica no da un
+  valor, queda fuera de la media. Cada medida tiene su serie, su columna en el CSV, una fila en el
+  informe y en Escenarios.
+- Hitos entre dos elementos. Solo los elementos que participan pasan por la ruta de lógica propia.
+  La marca se renueva al volver al origen y la heredan las piezas que nacen al ensamblar o separar.
+- Barrido de hasta 3 parámetros (20 combinaciones como máximo, una sola acción de deshacer).
+  Optimizador sobre la misma rejilla: la recorre entera si cabe en el presupuesto y, si no, busca por
+  patrones desde los valores actuales. Usa números aleatorios comunes y selecciona con intervalos
+  pareados de Bonferroni (95 % conjunto). El mejor y los que no se distinguen de él, 5 como máximo,
+  pasan a Escenarios.
+- Interfaz:
+  - Construir → Medidas, con medidas e hitos como borradores que se guardan en un paso del historial.
+  - Analizar → Medidas.
+  - «Otra medida» en Escenarios.
+  - Filas extra del barrido y sección Optimizar en Variantes. Mientras optimiza se muestra Ejecutar con
+    «Cancelar lote».
+  - Capturas `--capture-measures`, `--capture-measure-results` y `--capture-optimizer`, revisadas a
+    mano. Sirvieron para alinear las cabeceras de Medidas y ensanchar la tabla del optimizador.
+- Formato v10: `globals`, `milestones`, `measures` y los campos de parámetro nuevos. Las versiones
+  anteriores que los traen se rechazan.
+- Las pruebas cubren:
+  - hitos: cuenta, duración, ruta por tipo, renovación, ausencia y que no cambian la corrida;
+  - el lenguaje de medidas y sus errores;
+  - el barrido combinado;
+  - el optimizador: rejilla completa, patrones reproducibles, empates, Bonferroni frente a un
+    cálculo directo, una réplica, combinaciones no válidas, cancelación y cuantiles de Student;
+  - la ida y vuelta v10;
+  - los paneles de escritorio.
+- L1 frente a `b8b63ca`, 15 pares intercalados en Release con 2 millones de eventos por corrida:
+  mediana de 2,500 frente a 2,475 millones de eventos/s (+1,01 %, dentro del límite del 3 %).
+- Verify: 1186 pruebas aprobadas (349 Engine, 304 Application, 275 Persistence, 258 Desktop), 0
+  advertencias y 0 errores.
+
 ## Incremento 36: gráficas en vivo e informe
 
 - Ejecutar muestra las series de planta y del elemento seleccionado en un panel plegable, con el

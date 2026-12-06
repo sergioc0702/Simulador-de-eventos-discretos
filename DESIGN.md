@@ -1,37 +1,35 @@
-# Diseño del editor de planta
+# Diseño del espacio de trabajo
 
-## Dirección y contexto
+## Distribución
 
-Modo Operate. Desde el incremento 18 la ventana se organiza por **modos**: Construir, Ejecutar y
-Analizar, elegidos en un selector segmentado en el centro de la barra superior. Cada etapa del
-trabajo tiene su pantalla y la planta nunca comparte espacio con las tablas. Se prototiparon tres
-distribuciones (.impeccable/mocks/decision/: modos, barra de iconos con franja de indicadores y
-planta a pantalla completa con paneles flotantes); se eligió la de modos.
+La ventana WPF organiza el trabajo en **Construir**, **Ejecutar** y **Analizar**. El encabezado
+verde oscuro agrupa el proyecto, los modos y las acciones de archivo. Una línea lima debajo del
+modo activo y el mayor peso del texto muestran dónde estás. Ejecutar o continuar se distingue por
+su relleno lima.
 
-La planta es el plano de la fábrica, en metros, dibujado sobre papel técnico: cuadrícula y reglas
-solo en el plano, superficies neutras alrededor y controles nativos de Windows. Se conserva la
-disciplina de alineación, identidad visible y redundancia forma/texto de la exploración original.
+En **Construir** y **Ejecutar**, la planta ocupa todo el ancho disponible. La cinta abre **+ Objeto**,
+**Lista** e **Inspector** según el modo. Los paneles se superponen al plano y conservan su cámara.
+La biblioteca agrupa los objetos y admite búsqueda, arrastre y fijación. La lista centra el elemento
+seleccionado en la vista activa. El inspector conserva las pestañas de elemento, proyecto,
+parámetros, variantes y medidas. Sus pestañas de datos pueden ganar ancho hacia la izquierda.
+**Pantalla completa** expande la planta, oculta el encabezado y mantiene la cinta.
 
-## Sistema
+En **Ejecutar**, la marcha y el reloj tienen su propia línea. La planta admite gráficas plegables a
+la derecha. En **Analizar**, los indicadores se leen en una banda horizontal seguida de tablas y
+gráficas. Guardar escenario, exportar tablas e informe están junto al título del resultado.
 
-- Segoe UI: 11 para barra de estado, reglas y estados; 12–13 para listas y controles; 16 para el
-  nombre del proyecto; 18 para títulos de pantalla; 20 seminegrita y cifras tabulares para indicadores.
-- Texto principal #172B3A; secundario #526575; superficies #FFFFFF / #F3F6F8; plano #F8FAFC;
-  bordes #D9E2E8. Selección y cotas #176B91; acción principal #126A58; error #A32932.
-- Cuadrícula fina #E4EBF0 y marcada #CBD7DF; reglas blancas de 22 px con marcas #8FA3B1 / #526575.
-- Colores de rol (franja superior del elemento y símbolo): entrada #126A58, cola #735B19,
-  máquina #176B91, salida #654E87, operarios #9A4A2F, cinta #56606B, transportadores #8C3B6E,
-  punto de paso #5B6F7E, almacén #4D6B2E. Los bloques de lógica comparten el índigo #4A55A2 (el
-  símbolo los distingue: etiqueta, reloj de arena, flecha que entra o sale de una ficha, barra de
-  sincronía) y el recurso es carmesí #A33B4C. El estado siempre lleva texto.
-- Almacén: rejilla de bahías × niveles con trazos #B7C2CA; pieza lista #735B19 y pieza aún en su
-  estancia mínima #C9B88A.
-- Máquina fuera de turno o entrada fuera de horario: caja #E6EBEF durante la corrida y «fuera de
-  turno» / «fuera de horario» en el estado; la entrada con piezas de su tabla dice «N esperando». Con varios
-  puestos, una barra de progreso por puesto (hasta cuatro, de 2,5 px, apiladas) y el contenido «N de M».
-- Barra superior 56 px; lista izquierda 200 px; inspector 300 px; barra de estado 28 px.
-- Selector de modo: pista #EEF2F5 con el modo activo como pestaña blanca en seminegrita.
-- Lista de elementos sin cajas: símbolo del tipo (el mismo que en la planta) y nombre.
+## Sistema visual
+
+- Segoe UI, con 11–13 DIP para los controles, 15–17 para encabezados de panel, 22 para el título
+  de resultados y 25 para los indicadores. Cifras tabulares en indicadores y reloj.
+- Encabezado #172B23, superficie del área de trabajo #E8EEEA, paneles #F8FAF8 y tinta #172720.
+  Selección y cotas #265844, selección suave #DDEBE1 y señal de ejecución #D3EA90.
+- Plano 2D y suelo 3D en #FAFBF8. Cuadrícula 2D fina #E6EDE7 y marcada #C9D8CE.
+  El color de un elemento sigue indicando su función y el color de la baliza indica el estado.
+- Bordes #CDD9D1 en divisiones del espacio de trabajo y #9BAFA2 en controles. Botones, tabla y
+  pestañas tienen estados de selección y foco. Los estados de máquina incluyen nombre y porcentaje.
+- Barra superior de 64 DIP, biblioteca y lista de 268 DIP, inspector de elemento de 330 DIP y barra de
+  estado de 28 DIP. La cinta y la línea de mensajes ajustan su altura al contenido.
 
 ## La planta
 
@@ -49,15 +47,15 @@ disciplina de alineación, identidad visible y redundancia forma/texto de la exp
 - Pasillos: bandas #DDE4E9 de 1 m (mínimo 3 px) con extremos redondeados, debajo de todo; su largo en
   una pastilla blanca en Construir cuando el tramo mide al menos 60 px. Puntos de paso: círculo #5B6F7E
   de 0,5 m (mínimo 3,5 px de radio) con borde blanco y su nombre en 10 px #526575 a la derecha.
-- Cotas del elemento seleccionado en Construir: su largo en una pastilla azul y el hueco libre
+- Cotas del elemento seleccionado en Construir: su largo en una pastilla verde y el hueco libre
   hasta cada elemento conectado. Barra de escala con el zoom abajo a la derecha.
 - Por debajo de 6 px/m se omiten los textos; los elementos pequeños siguen siendo seleccionables.
 
 ## La vista 3D
 
-- «Ver en 3D» / «Ver en 2D» en la barra de la planta, junto a «Ajustar vista», en Construir y en
+- «Ver en 3D» / «Ver en 2D» en la barra de la planta, junto a «Ajustar», en Construir y en
   Ejecutar. El texto de ayuda de la barra cambia a «Arrastrar: girar · Botón derecho: mover · Rueda: zoom».
-- Fondo #E8EDF1; suelo #F8FAFC con líneas cada metro (#E1E8ED, 4 cm) y cada 5 m (#C5D1DA, 8 cm), 10 m
+- Fondo #E8EEEA; suelo #FAFBF8 con líneas cada metro (#E4EBE5, 4 cm) y cada 5 m (#C9D8CE, 8 cm), 10 m
   más allá de la planta. Luz ambiente gris y dos luces direccionales, sin sombras.
 - Cuerpos altos (entrada 1 m, salida 0,6 m, máquina 1,2 m) en #F1F4F6 con una franja de 10 cm de su color
   de rol arriba. Cola: plataforma de 0,15 m en su color de rol aclarado al 55 %, como las bases de
@@ -79,7 +77,7 @@ disciplina de alineación, identidad visible y redundancia forma/texto de la exp
   para la salida y tramo de cinta con laterales repetido a lo largo. Escalados sin deformar a la huella;
   la baliza y las piezas suben o bajan a su parte de arriba. Colas, almacenes, bloques, grupos, carros
   y operarios siguen con las formas simples de arriba.
-- Selección: volumen azul translúcido (#176B91 al 28 %) 10 cm más grande que el elemento, y una
+- Selección: volumen verde translúcido (#265844 al 28 %) 10 cm más grande que el elemento, y una
   tarjeta blanca arriba a la izquierda con el nombre (13 px seminegrita) y «Tipo · estado» (11 px
   #526575), las mismas palabras que el plano.
 - Cámara: vista desde delante y arriba (42°), girada 20° a la izquierda, ajustada para que entren todas
@@ -107,10 +105,9 @@ disciplina de alineación, identidad visible y redundancia forma/texto de la exp
   están en la pestaña Proyecto y en la tabla de tipos.
 - Condiciones «Según atributo»: una fila por conexión con el destino (86 px, recortado) y su caja.
   El botón Ejecutar de la barra superior lleva a este modo.
-- Analizar: indicadores y pestañas a pantalla completa; «Guardar como escenario» y «Exportar…» a la
-  derecha del título, desactivados hasta que una corrida termina.
-- Series: una sola línea de 2 px en #1F6FB2 (el azul de la paleta de tipos; el acento #176B91 no
-  llega al mínimo de croma de una serie), sin leyenda porque el título la nombra. Calentamiento en
+- Analizar reúne los indicadores y las pestañas de resultados. «Guardar escenario», «Exportar
+  tablas…» e «Informe…» se habilitan al terminar una corrida.
+- Series: una línea de 2 px en #1F6FB2. El título identifica la medida. Calentamiento en
   #EEF2F5 con su nombre, rejilla #E5EBF0 de 1 px, eje #BDCDD8, marcas redondas (1, 2, 2,5 o 5 × 10ⁿ).
   Lectura: línea vertical #8A9BA8, punto de 8 px con anillo blanco y recuadro blanco con el intervalo
   y el valor en tinta; con el ratón o las flechas.
@@ -120,8 +117,3 @@ disciplina de alineación, identidad visible y redundancia forma/texto de la exp
   cerrar paneles el centro de la vista sigue en el mismo punto de la planta.
 - Ejecutar usa un worker; la interfaz recibe instantáneas como mucho cada 200 ms. En pausa la
   planta y los resultados muestran ese instante y el botón principal dice Continuar. Edición bloqueada durante ejecución/E/S y errores en la franja de mensajes.
-
-## Límites de esta entrega
-
-Sin animación durante la corrida (se muestra el estado final), sin rotar elementos ni tamaños
-editables, sin planos de fondo ni gráficas. Los transportadores usarán estas distancias.

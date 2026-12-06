@@ -1,0 +1,76 @@
+<UserControl x:Class="Simulador.Desktop.Controls.ObservationsPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Name="Root"
+ AutomationProperties.Name="Medidas e hitos">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+  <StackPanel>
+   <TextBlock Text="Medidas propias" Style="{StaticResource WorkspaceSectionTitle}" />
+   <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#5B6B78" Margin="0,0,0,8"
+              Text="Un número que te importa, calculado en cada réplica con lo medido después del calentamiento. Usa salidas_hora, terminadas, en_sistema, espera_media, permanencia_media, tiempo, salidas(x), contenido(x), utilizacion(x), hito(nombre), x.etiqueta y parametro.nombre." />
+   <Grid Margin="0,0,0,2">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition /><ColumnDefinition Width="104" /><ColumnDefinition Width="74" /></Grid.ColumnDefinitions>
+    <TextBlock Text="Nombre" FontSize="11" Foreground="#5B6B78" />
+    <TextBlock Grid.Column="1" Text="Expresión" FontSize="11" Foreground="#5B6B78" Margin="6,0,0,0" />
+    <TextBlock Grid.Column="2" Text="Objetivo" FontSize="11" Foreground="#5B6B78" Margin="6,0,0,0" />
+   </Grid>
+   <ItemsControl ItemsSource="{Binding Measures}" AutomationProperties.Name="Lista de medidas propias">
+    <ItemsControl.ItemTemplate>
+     <DataTemplate>
+      <Grid Margin="0,0,0,4">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition /><ColumnDefinition Width="104" /><ColumnDefinition Width="74" /></Grid.ColumnDefinitions>
+       <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre de la medida" />
+       <TextBox Grid.Column="1" Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" AutomationProperties.Name="Expresión de la medida" />
+       <ComboBox Grid.Column="2" ItemsSource="{Binding DataContext.Goals, ElementName=Root}" SelectedItem="{Binding Goal}" Margin="6,0,0,0" AutomationProperties.Name="Objetivo de la medida" />
+       <Button Grid.Column="3" Content="Quitar" Command="{Binding RemoveCommand}" Margin="6,0,0,0" AutomationProperties.Name="Quitar medida" />
+      </Grid>
+     </DataTemplate>
+    </ItemsControl.ItemTemplate>
+   </ItemsControl>
+   <TextBlock Text="Sin medidas propias: Analizar muestra los indicadores de la planta." FontSize="11" Foreground="#5B6B78" Margin="0,2,0,4">
+    <TextBlock.Style>
+     <Style TargetType="TextBlock">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers><DataTrigger Binding="{Binding Measures.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+     </Style>
+    </TextBlock.Style>
+   </TextBlock>
+   <WrapPanel Margin="0,6,0,0">
+    <Button Content="Agregar medida" Command="{Binding AddMeasureCommand}" Margin="0,0,6,6" />
+    <Button Content="Guardar medidas" Command="{Binding SaveMeasuresCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,6" />
+    <Button Content="Descartar cambios" Command="{Binding DiscardMeasuresCommand}" Margin="0,0,0,6" />
+   </WrapPanel>
+   <TextBlock Text="{Binding MeasuresError}" Foreground="#A32932" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+
+   <Separator Margin="0,12" />
+   <TextBlock Text="Hitos" Style="{StaticResource WorkspaceSectionTitle}" />
+   <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#5B6B78" Margin="0,0,0,8"
+              Text="El tiempo de cada pieza desde que entra a «Desde» (o nace, si es una entrada) hasta que entra a «Hasta». Las piezas que no pasan por «Desde» no cuentan." />
+   <Grid Margin="0,0,0,2">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="74" /></Grid.ColumnDefinitions>
+    <TextBlock Text="Nombre" FontSize="11" Foreground="#5B6B78" />
+    <TextBlock Grid.Column="1" Text="Desde" FontSize="11" Foreground="#5B6B78" Margin="6,0,0,0" />
+    <TextBlock Grid.Column="2" Text="Hasta" FontSize="11" Foreground="#5B6B78" Margin="6,0,0,0" />
+   </Grid>
+   <ItemsControl ItemsSource="{Binding Milestones}" AutomationProperties.Name="Lista de hitos">
+    <ItemsControl.ItemTemplate>
+     <DataTemplate>
+      <Grid Margin="0,0,0,4">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="112" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="74" /></Grid.ColumnDefinitions>
+       <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del hito" />
+       <ComboBox Grid.Column="1" ItemsSource="{Binding DataContext.NodeIds, ElementName=Root}" SelectedItem="{Binding From}" Margin="6,0,0,0" AutomationProperties.Name="Elemento donde empieza el hito" />
+       <ComboBox Grid.Column="2" ItemsSource="{Binding DataContext.NodeIds, ElementName=Root}" SelectedItem="{Binding To}" Margin="6,0,0,0" AutomationProperties.Name="Elemento donde termina el hito" />
+       <Button Grid.Column="3" Content="Quitar" Command="{Binding RemoveCommand}" Margin="6,0,0,0" AutomationProperties.Name="Quitar hito" />
+      </Grid>
+     </DataTemplate>
+    </ItemsControl.ItemTemplate>
+   </ItemsControl>
+   <WrapPanel Margin="0,6,0,0">
+    <Button Content="Agregar hito" Command="{Binding AddMilestoneCommand}" Margin="0,0,6,6" />
+    <Button Content="Guardar hitos" Command="{Binding SaveMilestonesCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,6" />
+    <Button Content="Descartar cambios" Command="{Binding DiscardMilestonesCommand}" Margin="0,0,0,6" />
+   </WrapPanel>
+   <TextBlock Text="{Binding MilestonesError}" Foreground="#A32932" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

@@ -32,7 +32,8 @@ public sealed record TriggerDefinition
     internal static bool WritesAttribute(ReferenceExpression target) =>
         target.IsPieceAttribute;
 
-    internal void Validate(FlowNodeDefinition node, IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes)
+    internal void Validate(FlowNodeDefinition node, IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes,
+        IReadOnlySet<string>? globals = null)
     {
         if ((!Enter.IsEmpty && !SupportsEnter(node)) || (!BeforeExit.IsEmpty && !SupportsBeforeExit(node)))
             throw new ArgumentException($"«{node.Id}» no admite ese disparador. Quita sus acciones.");
@@ -46,8 +47,10 @@ public sealed record TriggerDefinition
                 try
                 {
                     var parsed = actions[index].Parse();
-                    ExpressionValidation.ValidateReference(parsed.Target, node, nodes, attributes);
-                    ExpressionValidation.Validate(parsed.Value, node, nodes, attributes);
+                    if (parsed.Target.Owner is { } owner && ExpressionValidation.IsParameter(owner))
+                        throw new ArgumentException($"«parametro.{parsed.Target.Name}» no cambia durante la corrida. Usa una etiqueta para guardar valores.");
+                    ExpressionValidation.ValidateReference(parsed.Target, node, nodes, attributes, globals);
+                    ExpressionValidation.Validate(parsed.Value, node, nodes, attributes, globals);
                 }
                 catch (Exception error) when (error is ArgumentException or ExpressionException)
                 {

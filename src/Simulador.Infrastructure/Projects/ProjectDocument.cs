@@ -14,8 +14,35 @@ internal sealed class ProjectDocument
     public EntityTypeDocument[]? Types { get; init; }
     public ModelParameterDocument[]? Parameters { get; init; }
     public ModelVariantDocument[]? Variants { get; init; }
+    /// <summary>Version 10: free values read as <c>parametro.nombre</c>; omitted when there are none.</summary>
+    public GlobalDocument[]? Globals { get; init; }
+    /// <summary>Version 10; omitted when there are none.</summary>
+    public MilestoneDocument[]? Milestones { get; init; }
+    /// <summary>Version 10: the user's measures; omitted when there are none.</summary>
+    public MeasureDocument[]? Measures { get; init; }
     public required NodeDocument[] Nodes { get; init; }
     public LayoutDocument[]? Layout { get; init; }
+}
+
+internal sealed class GlobalDocument
+{
+    public required string Name { get; init; }
+    public required double Value { get; init; }
+}
+
+internal sealed class MilestoneDocument
+{
+    public required string Name { get; init; }
+    public required string From { get; init; }
+    public required string To { get; init; }
+}
+
+internal sealed class MeasureDocument
+{
+    public required string Name { get; init; }
+    public required string Expression { get; init; }
+    /// <summary>Omitted when the measure has no direction.</summary>
+    public Application.MeasureGoal? Goal { get; init; }
 }
 
 internal sealed class ModelVariantDocument

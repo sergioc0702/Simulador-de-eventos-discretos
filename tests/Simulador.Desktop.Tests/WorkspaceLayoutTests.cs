@@ -1,0 +1,184 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Simulador.Desktop.Controls;
+using Simulador.Desktop.Services;
+using Simulador.Desktop.ViewModels;
+using Simulador.Model;
+using Xunit;
+
+namespace Simulador.Desktop.Tests;
+
+public sealed class WorkspaceLayoutTests
+{
+    [Fact]
+    public async Task CompactWindowKeepsThePlantAndItsToolsReachable()
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                CheckCompactWindow();
+                completion.SetResult();
+            }
+            catch (Exception error) { completion.SetException(error); }
+            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        await completion.Task;
+    }
+
+    private static void CheckCompactWindow()
+    {
+        new App().InitializeComponent();
+        var projects = TestServices.Projects();
+        var window = new MainWindow(projects, new Dialogs())
+        {
+            Width = 1000, Height = 620, Left = -10000, Top = -10000, ShowActivated = false,
+            ShowInTaskbar = false, CaptureMode = true
+        };
+        var view = Assert.IsType<MainViewModel>(window.DataContext);
+        try
+        {
+            window.Show();
+            Flush();
+            var ribbon = Find<FrameworkElement>("PlantRibbon");
+            var plant = Find<GraphSurface>("Surface");
+            var library = Find<FrameworkElement>("ElementLibrary");
+            var inventory = Find<ListBox>("PlantInventory");
+            var inspector = Find<TabControl>("InspectorTabs");
+            var inspectorFields = Find<ScrollViewer>("InspectorScroll");
+            var results = Find<TabControl>("ResultTabs");
+
+            var width = plant.ActualWidth;
+            Assert.True(width >= ribbon.ActualWidth - 24);
+            Assert.False(library.IsVisible);
+            Assert.False(inventory.IsVisible);
+            Assert.False(inspector.IsVisible);
+            Assert.Null(inventory.ItemsSource);
+            Assert.Null(inspectorFields.DataContext);
+
+            var add = Toggle("ObjectsToggle", true);
+            Assert.True(library.IsVisible);
+            Assert.Equal(width, plant.ActualWidth);
+            var search = Assert.IsType<TextBox>(library.FindName("ObjectsSearch"));
+            var pin = Assert.IsType<CheckBox>(library.FindName("PinObjects"));
+            var count = view.Project.Network.Nodes.Count;
+            search.Text = "xyzz";
+            RaiseKey(search, Key.Enter);
+            Assert.Equal(count, view.Project.Network.Nodes.Count);
+            Assert.True(library.IsVisible);
+
+            search.Text = "maquina";
+            RaiseKey(search, Key.Enter);
+            Flush();
+            Assert.Equal(count + 1, view.Project.Network.Nodes.Count);
+            Assert.IsType<ProcessorNodeDefinition>(view.Project.Network.Nodes[^1]);
+            Assert.False(library.IsVisible);
+            Assert.False(add.IsChecked);
+
+            Toggle("ObjectsToggle", true);
+            pin.IsChecked = true;
+            search.Text = "cola";
+            RaiseKey(search, Key.Enter);
+            Flush();
+            Assert.True(library.IsVisible);
+            Assert.IsType<QueueNodeDefinition>(view.Project.Network.Nodes[^1]);
+
+            Toggle("InventoryToggle", true);
+            Assert.False(library.IsVisible);
+            Assert.True(inventory.IsVisible);
+            Assert.Same(view.PlantItems, inventory.ItemsSource);
+            Assert.Equal(width, plant.ActualWidth);
+            var prior = view.SelectedNodeId;
+            Find<TextBox>("InventorySearch").Text = "MAQUINA";
+            Flush();
+            Assert.Equal(prior, view.SelectedNodeId);
+            Assert.All(inventory.Items.Cast<PlantItem>(), item => Assert.Equal(FlowNodeKind.Processor, item.Kind));
+            var centered = false;
+            plant.ZoomChanged += _ => centered = true;
+            inventory.SetCurrentValue(Selector.SelectedValueProperty, "maquina");
+            Flush();
+            Assert.Equal("maquina", view.SelectedNodeId);
+            Assert.True(centered);
+
+            Toggle("InspectorToggle", true);
+            Assert.True(inspector.IsVisible);
+            Assert.Same(view, inspectorFields.DataContext);
+            view.Inspector.ProcessingTime = "21";
+            var apply = Find<Button>("ApplyProperties");
+            Assert.True(apply.IsVisible);
+            Assert.NotNull(apply.Command);
+            apply.Command.Execute(apply.CommandParameter);
+            Assert.False(view.Inspector.IsDirty);
+            Assert.False(view.IsError, view.Status);
+            Assert.Equal("21", view.Inspector.ProcessingTime);
+            Find<TabItem>("VariantsTab").IsSelected = true;
+            Flush();
+            Assert.Equal(width, plant.ActualWidth);
+
+            RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
+            Flush();
+            Assert.Equal(WindowStyle.None, window.WindowStyle);
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            Assert.False(Find<FrameworkElement>("ProjectHeader").IsVisible);
+            Assert.False(inspector.IsVisible);
+            Assert.True(ribbon.IsVisible);
+            Assert.True(Assert.IsType<Button>(ribbon.FindName("FullScreenRunButton")).IsVisible);
+            RaiseKey(window, Key.Escape, Keyboard.PreviewKeyDownEvent);
+            Flush();
+            Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
+            Assert.Equal(WindowState.Normal, window.WindowState);
+            Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
+            Assert.True(Find<FrameworkElement>("ProjectHeader").IsVisible);
+            Assert.Equal(width, plant.ActualWidth);
+
+            view.Mode = EditorMode.Run;
+            Flush();
+            Assert.True(ribbon.IsVisible);
+            Assert.True(plant.IsVisible);
+            Assert.False(library.IsVisible);
+
+            view.Mode = EditorMode.Analyze;
+            Flush();
+            Assert.False(ribbon.IsVisible);
+            Assert.False(plant.IsVisible);
+            Assert.True(results.IsVisible);
+            RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
+            Assert.Equal(WindowState.Normal, window.WindowState);
+        }
+        finally { window.Close(); }
+
+        T Find<T>(string name) where T : DependencyObject => Assert.IsAssignableFrom<T>(window.FindName(name));
+
+        ToggleButton Toggle(string name, bool value)
+        {
+            var button = Assert.IsType<ToggleButton>(Find<UserControl>("PlantRibbon").FindName(name), exactMatch: false);
+            button.SetCurrentValue(ToggleButton.IsCheckedProperty, value);
+            Flush();
+            return button;
+        }
+
+        void RaiseKey(UIElement target, Key key, RoutedEvent? routedEvent = null)
+        {
+            var source = Assert.IsAssignableFrom<PresentationSource>(PresentationSource.FromVisual(window));
+            target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
+            {
+                RoutedEvent = routedEvent ?? Keyboard.KeyDownEvent
+            });
+        }
+    }
+
+    private static void Flush() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+    private sealed class Dialogs : IWindowDialogs
+    {
+        public string? Open() => null;
+        public string? Save(string? currentPath) => null;
+        public SaveChoice Unsaved() => SaveChoice.Discard;
+    }
+}

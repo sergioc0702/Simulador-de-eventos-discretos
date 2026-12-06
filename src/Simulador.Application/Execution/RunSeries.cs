@@ -4,9 +4,12 @@ using Simulador.Model;
 namespace Simulador.Application.Execution;
 
 /// <summary>What a series measures in each interval.</summary>
-public enum SeriesKind { WorkInProcess, OutputsPerHour, Content, Utilization }
+public enum SeriesKind { WorkInProcess, OutputsPerHour, Content, Utilization, Measure }
 
-/// <summary>A measure of the plant (<see cref="NodeId"/> null) or of one element.</summary>
+/// <summary>
+/// A measure of the plant (<see cref="NodeId"/> null), of one element, or a project measure
+/// (<see cref="SeriesKind.Measure"/>, whose name is in <see cref="NodeId"/>).
+/// </summary>
 public sealed record SeriesMeasure(SeriesKind Kind, string? NodeId = null)
 {
     public string Label => Kind switch
@@ -14,6 +17,7 @@ public sealed record SeriesMeasure(SeriesKind Kind, string? NodeId = null)
         SeriesKind.WorkInProcess => "En el sistema",
         SeriesKind.OutputsPerHour => "Salidas por hora",
         SeriesKind.Content => $"Contenido · {NodeId}",
+        SeriesKind.Measure => $"Medida · {NodeId}",
         _ => $"Utilización · {NodeId}"
     };
 }
@@ -21,7 +25,8 @@ public sealed record SeriesMeasure(SeriesKind Kind, string? NodeId = null)
 /// <summary>
 /// The run measured in <see cref="Intervals"/> equal intervals from 0 to the horizon (warm-up included):
 /// <c>Values[measure][interval]</c> for the first <see cref="Count"/> intervals, the mean of
-/// <see cref="Replications"/> replications. Utilizations are fractions.
+/// <see cref="Replications"/> replications (of those where it could be computed; NaN when none could).
+/// Utilizations are fractions.
 /// </summary>
 public sealed class RunSeries
 {
@@ -59,16 +64,18 @@ internal sealed class SeriesRecorder
 {
     private readonly NetworkRun _run;
     private readonly double _horizon;
+    private readonly MeasureSet? _measures;
     private readonly (int Node, SeriesKind Kind)[] _sources;
     private readonly double[][] _values;
     private readonly object _lock = new();
     private NetworkSnapshot _previous;
     private int _count;
 
-    public SeriesRecorder(NetworkRun run, double horizon)
+    public SeriesRecorder(NetworkRun run, double horizon, MeasureSet? measures = null)
     {
         _run = run;
         _horizon = horizon;
+        _measures = measures;
         _previous = run.GetSnapshot();
         var sources = new List<(int Node, SeriesKind Kind)> { (-1, SeriesKind.WorkInProcess), (-1, SeriesKind.OutputsPerHour) };
         for (var i = 0; i < _previous.Nodes.Count; i++)
@@ -77,9 +84,12 @@ internal sealed class SeriesRecorder
             if (NodeKinds.HoldsParts(kind)) sources.Add((i, SeriesKind.Content));
             if (NodeKinds.MeasuresUtilization(kind)) sources.Add((i, SeriesKind.Utilization));
         }
+        // Project measures come after the plant and element series; the index is the measure's.
+        for (var i = 0; i < (measures?.Measures.Count ?? 0); i++) sources.Add((i, SeriesKind.Measure));
         _sources = sources.ToArray();
-        Measures = Array.AsReadOnly(_sources.Select(source =>
-            new SeriesMeasure(source.Kind, source.Node < 0 ? null : _previous.Nodes[source.Node].Id)).ToArray());
+        Measures = Array.AsReadOnly(_sources.Select(source => source.Kind == SeriesKind.Measure
+            ? new SeriesMeasure(SeriesKind.Measure, measures!.Measures[source.Node].Name)
+            : new SeriesMeasure(source.Kind, source.Node < 0 ? null : _previous.Nodes[source.Node].Id)).ToArray());
         _values = _sources.Select(_ => new double[RunSeries.Intervals]).ToArray();
     }
 
@@ -128,6 +138,7 @@ internal sealed class SeriesRecorder
                     SeriesKind.WorkInProcess => window.MeanWorkInProcess,
                     SeriesKind.OutputsPerHour => window.ThroughputPerHour,
                     SeriesKind.Content => window.Nodes[node].MeanContent,
+                    SeriesKind.Measure => _measures!.Evaluate(node, window, snapshot),
                     _ => window.Nodes[node].Utilization
                 };
             }
@@ -146,6 +157,8 @@ internal sealed class SeriesSum(double horizon)
     private readonly Dictionary<int, double[][]?> _pending = [];
     private IReadOnlyList<SeriesMeasure>? _measures;
     private double[][]? _sum;
+    // Replications that had a value in each cell: a measure may not exist in some intervals.
+    private int[][]? _counts;
     private int _next, _added;
 
     /// <summary>Replication <paramref name="index"/> ended; null when it did not finish (failed or cancelled).</summary>
@@ -174,7 +187,7 @@ internal sealed class SeriesSum(double horizon)
                 _pending.Remove(index);
             }
             if (_sum is null || _measures is null) return null;
-            var mean = _sum.Select(row => row.Select(value => value / _added).ToArray()).ToArray();
+            var mean = _sum.Select((row, m) => row.Select((value, i) => _counts![m][i] > 0 ? value / _counts[m][i] : double.NaN).ToArray()).ToArray();
             return new RunSeries(horizon, _measures, mean, RunSeries.Intervals, _added);
         }
     }
@@ -183,9 +196,14 @@ internal sealed class SeriesSum(double horizon)
     {
         if (values is null) return;
         _sum ??= values.Select(row => new double[row.Length]).ToArray();
+        _counts ??= values.Select(row => new int[row.Length]).ToArray();
         for (var m = 0; m < values.Length; m++)
             for (var i = 0; i < values[m].Length; i++)
+            {
+                if (!double.IsFinite(values[m][i])) continue;
                 _sum[m][i] += values[m][i];
+                _counts[m][i]++;
+            }
         _added++;
     }
 }

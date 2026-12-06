@@ -9,11 +9,17 @@ public sealed record Scenario(string Name, ExperimentResult Experiment)
     public string? ModelVariantName { get; init; }
 }
 
-public enum ScenarioMeasureKind { OutputsPerHour, WorkInProcess, WaitingTime, TimeInSystem, Utilization, Content }
+public enum ScenarioMeasureKind { OutputsPerHour, WorkInProcess, WaitingTime, TimeInSystem, Utilization, Content, Measure, Milestone }
 
-/// <summary>A measure of the plant (<see cref="NodeId"/> null) or of one element, per replication.</summary>
+/// <summary>
+/// A measure of the plant (<see cref="NodeId"/> null), of one element, or a project measure or milestone
+/// (whose name is then in <see cref="NodeId"/>), per replication.
+/// </summary>
 public sealed record ScenarioMeasure(ScenarioMeasureKind Kind, string? NodeId = null)
 {
+    /// <summary>Project measures only: the direction of improvement the user chose.</summary>
+    public MeasureGoal Goal { get; init; }
+
     public static IReadOnlyList<ScenarioMeasure> Plant { get; } =
     [
         new(ScenarioMeasureKind.OutputsPerHour), new(ScenarioMeasureKind.WorkInProcess),
@@ -27,17 +33,21 @@ public sealed record ScenarioMeasure(ScenarioMeasureKind Kind, string? NodeId = 
         ScenarioMeasureKind.WaitingTime => "Espera media",
         ScenarioMeasureKind.TimeInSystem => "Permanencia media",
         ScenarioMeasureKind.Utilization => $"Utilización · {NodeId}",
+        ScenarioMeasureKind.Measure => NodeId!,
+        ScenarioMeasureKind.Milestone => $"Hito · {NodeId}",
         _ => $"Contenido medio · {NodeId}"
     };
 
     /// <summary>Utilizations are fractions, shown as percentages.</summary>
     public bool IsPercent => Kind == ScenarioMeasureKind.Utilization;
-    public string Unit => Kind is ScenarioMeasureKind.WaitingTime or ScenarioMeasureKind.TimeInSystem ? " s" : "";
+    public string Unit => Kind is ScenarioMeasureKind.WaitingTime or ScenarioMeasureKind.TimeInSystem or ScenarioMeasureKind.Milestone ? " s" : "";
 
     public bool? HigherIsBetter => Kind switch
     {
         ScenarioMeasureKind.OutputsPerHour => true,
-        ScenarioMeasureKind.WorkInProcess or ScenarioMeasureKind.WaitingTime or ScenarioMeasureKind.TimeInSystem => false,
+        ScenarioMeasureKind.WorkInProcess or ScenarioMeasureKind.WaitingTime or ScenarioMeasureKind.TimeInSystem
+            or ScenarioMeasureKind.Milestone => false,
+        ScenarioMeasureKind.Measure => Goal switch { MeasureGoal.Maximize => true, MeasureGoal.Minimize => false, _ => null },
         _ => null
     };
 
@@ -50,6 +60,10 @@ public sealed record ScenarioMeasure(ScenarioMeasureKind Kind, string? NodeId = 
             case ScenarioMeasureKind.WorkInProcess: return window.MeanWorkInProcess;
             case ScenarioMeasureKind.WaitingTime: return window.MeanWaitingTime;
             case ScenarioMeasureKind.TimeInSystem: return window.MeanTimeInSystem;
+            case ScenarioMeasureKind.Measure:
+                return window.Measures.FirstOrDefault(measure => string.Equals(measure.Name, NodeId, StringComparison.OrdinalIgnoreCase))?.Value ?? double.NaN;
+            case ScenarioMeasureKind.Milestone:
+                return window.Milestones.FirstOrDefault(milestone => string.Equals(milestone.Name, NodeId, StringComparison.OrdinalIgnoreCase))?.MeanDuration ?? double.NaN;
         }
         var node = window.Nodes.FirstOrDefault(candidate => string.Equals(candidate.Id, NodeId, StringComparison.Ordinal));
         if (node is null) return double.NaN;
@@ -71,9 +85,29 @@ public readonly record struct Difference(double Mean, double HalfWidth, bool Pai
 /// </summary>
 public static class ScenarioComparison
 {
-    /// <summary>The plant measures and those of every element of any scenario, in order of appearance.</summary>
-    public static IReadOnlyList<ScenarioMeasure> Measures(IEnumerable<Scenario> scenarios) =>
-        [.. ScenarioMeasure.Plant, .. ElementMeasures(scenarios)];
+    /// <summary>The plant measures, the project measures and milestones, and those of every element of any scenario, in order of appearance.</summary>
+    public static IReadOnlyList<ScenarioMeasure> Measures(IEnumerable<Scenario> scenarios)
+    {
+        var list = scenarios as IReadOnlyCollection<Scenario> ?? scenarios.ToArray();
+        return [.. ScenarioMeasure.Plant, .. ProjectMeasures(list), .. ElementMeasures(list)];
+    }
+
+    /// <summary>
+    /// The user's measures (with the goal of the first scenario that has them) and then the milestones, by name
+    /// ignoring case, in order of appearance.
+    /// </summary>
+    public static IReadOnlyList<ScenarioMeasure> ProjectMeasures(IEnumerable<Scenario> scenarios)
+    {
+        var summaries = scenarios.Select(scenario => scenario.Experiment.Summary).ToArray();
+        var measures = new List<ScenarioMeasure>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var measure in summaries.SelectMany(summary => summary.Measures))
+            if (seen.Add(measure.Name)) measures.Add(new(ScenarioMeasureKind.Measure, measure.Name) { Goal = measure.Goal });
+        seen.Clear();
+        foreach (var milestone in summaries.SelectMany(summary => summary.Milestones))
+            if (seen.Add(milestone.Name)) measures.Add(new(ScenarioMeasureKind.Milestone, milestone.Name));
+        return measures;
+    }
 
     /// <summary>Utilization of machines, groups and resources; mean content of what holds parts.</summary>
     public static IReadOnlyList<ScenarioMeasure> ElementMeasures(IEnumerable<Scenario> scenarios)

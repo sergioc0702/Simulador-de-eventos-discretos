@@ -14,7 +14,7 @@ public sealed class ModelParameterEditingTests
         main.SelectNode("maquina");
         var parameters = main.ModelParameters;
         parameters.Name = "Ciclo";
-        parameters.Target = Assert.Single(parameters.AvailableTargets);
+        parameters.Target = parameters.AvailableTargets.Single(target => target.Field == Simulador.Application.ModelParameterField.ProcessingTime);
         parameters.ExposeCommand.Execute(null);
         Assert.Equal("Ciclo", parameters.Selected?.Name);
 
@@ -97,6 +97,30 @@ public sealed class ModelParameterEditingTests
         else Assert.Contains("mayor o igual a cero", row.Error);
         Assert.True(vm.IsError);
         Assert.Equal(4, vm.Project.GetParameterValue("Ciclo"));
+    }
+
+    [Fact]
+    public void FreeValuesAreAddedWithTheirReadingAndAcceptNegativeValues()
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        var parameters = vm.ModelParameters;
+        Assert.Contains(parameters.AvailableTargets, target => target.Field == Simulador.Application.ModelParameterField.MachineCapacity);
+        parameters.FreeName = "costo";
+        parameters.FreeValue = "-2,5";
+        parameters.AddFreeCommand.Execute(null);
+        var row = Assert.Single(parameters.Items);
+        Assert.Equal("parametro.costo", row.Target.Link);
+        Assert.False(row.LocateCommand.CanExecute(null));
+        Assert.Equal(-2.5, vm.Project.GetParameterValue("costo"));
+
+        row.DraftValue = "-4";
+        row.ApplyCommand.Execute(null);
+        Assert.Equal(-4, vm.Project.GetParameterValue("costo"));
+
+        parameters.FreeName = "mal nombre";
+        parameters.AddFreeCommand.Execute(null);
+        Assert.NotEmpty(parameters.FreeError);
+        Assert.Single(parameters.Items);
     }
 
     private sealed class Dialogs : IWindowDialogs

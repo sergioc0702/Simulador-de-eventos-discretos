@@ -11,6 +11,11 @@ internal static partial class ProjectDocumentMapper
     private const int ParameterVersion = 6;
     private const int VariantVersion = 7;
     private const int ParameterDetailsVersion = 8;
+    /// <summary>Free values, milestones, measures and the parameter fields beyond the first three.</summary>
+    private const int ObservationVersion = 10;
+    /// <summary>Parametric families, the exponential location and continuous empirical tables.</summary>
+    private const int DistributionVersion = 11;
+    private const int CurrentVersion = DistributionVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -47,6 +52,16 @@ internal static partial class ProjectDocumentMapper
             {
                 Name = variant.Name, Values = new Dictionary<string, double>(variant.Values)
             }).ToArray(),
+            Globals = project.Network.Globals.Count == 0 ? null
+                : project.Network.Globals.Select(global => new GlobalDocument { Name = global.Name, Value = global.Value }).ToArray(),
+            Milestones = project.Network.Milestones.Count == 0 ? null : project.Network.Milestones.Select(milestone => new MilestoneDocument
+            {
+                Name = milestone.Name, From = milestone.FromId, To = milestone.ToId
+            }).ToArray(),
+            Measures = project.Measures.Count == 0 ? null : project.Measures.Select(measure => new MeasureDocument
+            {
+                Name = measure.Name, Expression = measure.Expression, Goal = measure.Goal == MeasureGoal.None ? null : measure.Goal
+            }).ToArray(),
             Nodes = nodes,
             Layout = project.Network.Nodes.Where(node => project.Layout?.Positions.ContainsKey(node.Id) == true)
                 .Select(node => new LayoutDocument
@@ -58,6 +73,10 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.SelectMany(DistributionsOf).Any(NeedsDistributionVersion)) return DistributionVersion;
+        if (project.Network.Globals.Count > 0 || project.Network.Milestones.Count > 0 || project.Measures.Count > 0
+            || project.Parameters.Any(parameter => !IsClassicField(parameter.Field)))
+            return ObservationVersion;
         if (project.Network.Nodes.Any(UsesExpressions)) return ExpressionVersion;
         if (project.Parameters.Any(parameter => parameter.Group is not null || parameter.Description is not null)) return ParameterDetailsVersion;
         if (project.Variants.Count > 0) return VariantVersion;
@@ -207,9 +226,15 @@ internal static partial class ProjectDocumentMapper
     {
         if (document.Format != Format)
             throw new ProjectFormatException("El archivo no es un proyecto de Simulador.", ProjectFormatError.InvalidProject, "$.format");
-        if (document.Version is < 1 or > ExpressionVersion)
-            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {ExpressionVersion}.",
+        if (document.Version is < 1 or > CurrentVersion)
+            throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {CurrentVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Version < ObservationVersion)
+        {
+            if (document.Globals is not null) throw RequiresObservations("$.globals");
+            if (document.Milestones is not null) throw RequiresObservations("$.milestones");
+            if (document.Measures is not null) throw RequiresObservations("$.measures");
+        }
         if (document.Version < ParameterVersion && document.Parameters is not null)
             throw new ProjectFormatException("Los parámetros del modelo requieren la versión 6.", ProjectFormatError.InvalidProject, "$.parameters");
         if (document.Version < VariantVersion && document.Variants is not null)
@@ -326,7 +351,17 @@ internal static partial class ProjectDocumentMapper
             }
             layout = new ProjectLayout(positions);
         }
-        return new SimulationProject(document.Name, new NetworkDefinition(nodes) { Types = types }, new RunSettings(document.Run.Horizon,
+        var globals = (document.Globals ?? []).Select((global, i) => global is null
+            ? throw new ProjectFormatException("Se esperaba un valor libre.", ProjectFormatError.InvalidProject, $"$.globals[{i}]")
+            : new GlobalValue(global.Name, global.Value)).ToArray();
+        var milestones = (document.Milestones ?? []).Select((milestone, i) => milestone is null
+            ? throw new ProjectFormatException("Se esperaba un hito.", ProjectFormatError.InvalidProject, $"$.milestones[{i}]")
+            : new MilestoneDefinition(milestone.Name, milestone.From, milestone.To)).ToArray();
+        var measures = (document.Measures ?? []).Select((measure, i) => measure is null
+            ? throw new ProjectFormatException("Se esperaba una medida.", ProjectFormatError.InvalidProject, $"$.measures[{i}]")
+            : new ProjectMeasure(measure.Name, measure.Expression, measure.Goal ?? MeasureGoal.None)).ToArray();
+        return new SimulationProject(document.Name, new NetworkDefinition(nodes) { Types = types, Globals = globals, Milestones = milestones },
+            new RunSettings(document.Run.Horizon,
             document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime)
         {
             WarmUp = document.Run.WarmUp ?? 0,
@@ -336,9 +371,17 @@ internal static partial class ProjectDocumentMapper
             Parameters = (document.Parameters ?? []).Select((parameter, index) => ReadParameter(parameter, index, document.Version)).ToArray(),
             Variants = (document.Variants ?? []).Select((variant, index) => variant is null
                 ? throw new ProjectFormatException("Se esperaba una variante.", ProjectFormatError.InvalidProject, $"$.variants[{index}]")
-                : new ModelScenario(variant.Name, variant.Values)).ToArray()
+                : new ModelScenario(variant.Name, variant.Values)).ToArray(),
+            Measures = measures
         };
     }
+
+    /// <summary>The fields parameters had before version 10.</summary>
+    private static bool IsClassicField(ModelParameterField field) =>
+        field is ModelParameterField.OperatorCount or ModelParameterField.ConveyorSpeed or ModelParameterField.ProcessingTime;
+
+    private static ProjectFormatException RequiresObservations(string path) =>
+        new("Los valores libres, los hitos, las medidas y los nuevos campos de parámetro requieren la versión 10.", ProjectFormatError.InvalidProject, path);
 
     private static ModelParameter ReadParameter(ModelParameterDocument? parameter, int index, int version)
     {
@@ -347,6 +390,7 @@ internal static partial class ProjectDocumentMapper
             throw new ProjectFormatException("Se esperaba un parámetro del modelo.", ProjectFormatError.InvalidProject, path);
         if (version < ParameterDetailsVersion && (parameter.Group is not null || parameter.Description is not null))
             throw new ProjectFormatException("El grupo y la descripción requieren la versión 8.", ProjectFormatError.InvalidProject, path);
+        if (version < ObservationVersion && !IsClassicField(parameter.Field)) throw RequiresObservations(path + ".field");
         return new ModelParameter(parameter.Name, parameter.NodeId, parameter.Field)
         {
             Group = parameter.Group, Description = parameter.Description
@@ -469,19 +513,69 @@ internal static partial class ProjectDocumentMapper
 
     private static DistributionDocument ToDocument(Distribution distribution) => distribution switch
     {
-        ConstantDistribution c => new() { Type = DistributionKind.Constant, Value = c.Value },
+        ConstantDistribution c => Numbers(DistributionKind.Constant, ("value", c.Value)),
         ExpressionDistribution expression => new() { Type = DistributionKind.Expression, Text = expression.Text },
-        UniformDistribution u => new() { Type = DistributionKind.Uniform, Min = u.Minimum, Max = u.Maximum },
-        ExponentialDistribution e => new() { Type = DistributionKind.Exponential, Mean = e.Mean },
-        TriangularDistribution t => new() { Type = DistributionKind.Triangular, Min = t.Minimum, Mode = t.Mode, Max = t.Maximum },
-        NormalDistribution n => new() { Type = DistributionKind.Normal, Mean = n.Mean, StdDev = n.StandardDeviation },
+        UniformDistribution u => Numbers(DistributionKind.Uniform, ("min", u.Minimum), ("max", u.Maximum)),
+        ExponentialDistribution { Location: 0 } e => Numbers(DistributionKind.Exponential, ("mean", e.Mean)),
+        ExponentialDistribution e => Numbers(DistributionKind.Exponential, ("mean", e.Mean), ("location", e.Location)),
+        TriangularDistribution t => Numbers(DistributionKind.Triangular, ("min", t.Minimum), ("mode", t.Mode), ("max", t.Maximum)),
+        NormalDistribution n => Numbers(DistributionKind.Normal, ("mean", n.Mean), ("stdDev", n.StandardDeviation)),
         EmpiricalDistribution x => new()
         {
             Type = DistributionKind.Empirical,
-            Points = x.Points.Select(point => new PointDocument(point.Value, point.Weight)).ToArray()
+            Points = x.Points.Select(point => new PointDocument(point.Value, point.Weight)).ToArray(),
+            Interpolation = x.Interpolation switch
+            {
+                EmpiricalInterpolation.ToNext => DistributionDocumentConverter.ToNext,
+                EmpiricalInterpolation.FromPrevious => DistributionDocumentConverter.FromPrevious,
+                _ => null
+            }
+        },
+        ParametricDistribution family => new()
+        {
+            Type = DistributionKind.Family,
+            Family = family.Family,
+            Numbers = DistributionFamilies.Info(family.Family).Parameters
+                .Select((parameter, i) => new KeyValuePair<string, double>(parameter.Name, family.Parameters[i])).ToArray()
         },
         _ => throw new ArgumentException("Distribución sin representación en el formato.")
     };
+
+    private static DistributionDocument Numbers(DistributionKind type, params (string Name, double Value)[] numbers) => new()
+    {
+        Type = type, Numbers = numbers.Select(number => new KeyValuePair<string, double>(number.Name, number.Value)).ToArray()
+    };
+
+    private static bool NeedsDistributionVersion(Distribution distribution) => distribution is ParametricDistribution
+        or ExponentialDistribution { Location: not 0 } or EmpiricalDistribution { Interpolation: not EmpiricalInterpolation.None };
+
+    /// <summary>Every distribution an element holds, wherever the format stores one.</summary>
+    private static IEnumerable<Distribution> DistributionsOf(FlowNodeDefinition node)
+    {
+        switch (node)
+        {
+            case SourceNodeDefinition { Source: var source }:
+                yield return source.ArrivalInterval;
+                foreach (var attribute in source.Attributes ?? []) yield return attribute.Value;
+                break;
+            case ProcessorNodeDefinition { Processor: var machine }:
+                yield return machine.ProcessingTime;
+                foreach (var time in machine.TimesByType ?? []) yield return time.Time;
+                if (machine.Breakdowns is { } breakdowns)
+                {
+                    yield return breakdowns.TimeBetweenFailures;
+                    yield return breakdowns.RepairTime;
+                }
+                if (machine.Setup is { } setup) yield return setup.Time;
+                break;
+            case StorageNodeDefinition { Storage.MinimumStay: { } stay }:
+                yield return stay;
+                break;
+            case AssignNodeDefinition { Assign: var assign }:
+                foreach (var change in assign.Changes ?? []) yield return change.Value;
+                break;
+        }
+    }
 
     private static Distribution ReadDistribution(DistributionDocument document, int version, string path)
     {
@@ -490,7 +584,7 @@ internal static partial class ProjectDocumentMapper
             if (!document.IsBareNumber)
                 throw new ProjectFormatException($"En la versión {version} el tiempo es un número; las distribuciones requieren la versión 3.",
                     ProjectFormatError.InvalidProject, path);
-            return new ConstantDistribution(document.Value!.Value);
+            return new ConstantDistribution(document.Number("value"));
         }
         if (document.IsBareNumber)
             throw new ProjectFormatException("En la versión 3 el tiempo es un objeto con type, por ejemplo {\"type\":\"constant\",\"value\":4}.",
@@ -498,29 +592,48 @@ internal static partial class ProjectDocumentMapper
         if (document.Type is not { } type)
             throw new ProjectFormatException("La distribución necesita la propiedad type.", ProjectFormatError.InvalidProject, path);
         if (type == DistributionKind.Expression && version < ExpressionVersion) throw RequiresExpressions(path);
+        var located = type == DistributionKind.Exponential && document.Present.Contains("location");
+        var interpolated = type == DistributionKind.Empirical && document.Present.Contains("interpolation");
+        if (version < DistributionVersion && (type == DistributionKind.Family || located || interpolated))
+            throw new ProjectFormatException(
+                "Las familias de distribuciones, la ubicación de la exponencial y las tablas continuas requieren la versión 11.",
+                ProjectFormatError.InvalidProject, path);
         var expected = type switch
         {
             DistributionKind.Constant => new[] { "value" },
             DistributionKind.Uniform => ["min", "max"],
-            DistributionKind.Exponential => ["mean"],
+            DistributionKind.Exponential => located ? ["mean", "location"] : ["mean"],
             DistributionKind.Triangular => ["min", "mode", "max"],
             DistributionKind.Normal => ["mean", "stdDev"],
             DistributionKind.Expression => ["text"],
-            _ => ["points"]
+            DistributionKind.Family => DistributionFamilies.Info(document.Family!.Value).Parameters.Select(parameter => parameter.Name).ToArray(),
+            _ => interpolated ? ["points", "interpolation"] : ["points"]
         };
         if (!document.Present.SetEquals(expected))
             throw new ProjectFormatException(
-                $"Una distribución {DistributionDocumentConverter.Literal(type)} lleva exactamente: {string.Join(", ", expected)}.",
+                $"Una distribución {DistributionDocumentConverter.Literal(document)} lleva exactamente: {string.Join(", ", expected)}.",
                 ProjectFormatError.InvalidProject, path);
         return type switch
         {
-            DistributionKind.Constant => new ConstantDistribution(document.Value!.Value),
-            DistributionKind.Uniform => new UniformDistribution(document.Min!.Value, document.Max!.Value),
-            DistributionKind.Exponential => new ExponentialDistribution(document.Mean!.Value),
-            DistributionKind.Triangular => new TriangularDistribution(document.Min!.Value, document.Mode!.Value, document.Max!.Value),
-            DistributionKind.Normal => new NormalDistribution(document.Mean!.Value, document.StdDev!.Value),
+            DistributionKind.Constant => new ConstantDistribution(document.Number("value")),
+            DistributionKind.Uniform => new UniformDistribution(document.Number("min"), document.Number("max")),
+            DistributionKind.Exponential => new ExponentialDistribution(document.Number("mean"))
+            {
+                Location = located ? document.Number("location") : 0
+            },
+            DistributionKind.Triangular => new TriangularDistribution(document.Number("min"), document.Number("mode"), document.Number("max")),
+            DistributionKind.Normal => new NormalDistribution(document.Number("mean"), document.Number("stdDev")),
             DistributionKind.Expression => new ExpressionDistribution(document.Text!),
+            DistributionKind.Family => new ParametricDistribution(document.Family!.Value, expected.Select(document.Number).ToArray()),
             _ => new EmpiricalDistribution(document.Points!.Select(point => new EmpiricalPoint(point.Value, point.Weight)).ToArray())
+            {
+                Interpolation = document.Interpolation switch
+                {
+                    DistributionDocumentConverter.ToNext => EmpiricalInterpolation.ToNext,
+                    DistributionDocumentConverter.FromPrevious => EmpiricalInterpolation.FromPrevious,
+                    _ => EmpiricalInterpolation.None
+                }
+            }
         };
     }
 

@@ -13,6 +13,7 @@ internal sealed class ModelParametersViewModel : ObservableObject
     private ParameterItem? _selected;
     private ParameterTarget? _target;
     private string _name = "", _editName = "", _editGroup = "", _editDescription = "";
+    private string _freeName = "", _freeValue = "0", _freeError = "";
 
     public ModelParametersViewModel(MainViewModel owner)
     {
@@ -20,7 +21,33 @@ internal sealed class ModelParametersViewModel : ObservableObject
         ExposeCommand = new RelayCommand(Expose, () => !_owner.IsBusy && Target is not null && !string.IsNullOrWhiteSpace(Name));
         SaveDetailsCommand = new RelayCommand(SaveDetails, () => !_owner.IsBusy && Selected is not null && !string.IsNullOrWhiteSpace(EditName));
         RemoveCommand = new RelayCommand(Remove, () => !_owner.IsBusy && Selected is not null);
+        AddFreeCommand = new RelayCommand(AddFree, () => !_owner.IsBusy && !string.IsNullOrWhiteSpace(FreeName));
         Refresh();
+    }
+
+    public ICommand AddFreeCommand { get; }
+
+    /// <summary>Name of a new free value, read in expressions as <c>parametro.nombre</c>.</summary>
+    public string FreeName
+    {
+        get => _freeName;
+        set { if (Set(ref _freeName, value ?? "")) { FreeError = ""; CommandManager.InvalidateRequerySuggested(); } }
+    }
+    public string FreeValue { get => _freeValue; set { if (Set(ref _freeValue, value ?? "")) FreeError = ""; } }
+    public string FreeError { get => _freeError; private set => Set(ref _freeError, value); }
+
+    private void AddFree()
+    {
+        var (name, text) = (FreeName.Trim(), FreeValue);
+        if (!_owner.EditProjectFromPanel(editor => editor.AddFreeParameter(name, ParameterItem.ParseValue(text, name, ModelParameterField.Value)),
+            $"Valor libre agregado. Úsalo en las expresiones como parametro.{name}.", out var editError))
+        {
+            FreeError = editError ?? "";
+            return;
+        }
+        Selected = Items.Single(item => item.Name == name);
+        FreeName = "";
+        FreeValue = "0";
     }
 
     public IReadOnlyList<ParameterItem> Items { get; private set; } = [];
@@ -50,7 +77,7 @@ internal sealed class ModelParametersViewModel : ObservableObject
         {
             if (Target is not { } target) return "";
             var node = _owner.Project.Network.Nodes.FirstOrDefault(item => item.Id == target.NodeId);
-            if (node is null || ModelParameter.FieldFor(node) != target.Field) return "";
+            if (node is null || !ModelParameter.FieldsFor(node).Contains(target.Field)) return "";
             var value = new ModelParameter("", target.NodeId, target.Field).Read(node);
             return $"Valor actual: {ParameterItem.Format(value)} {ModelParameter.Unit(target.Field)}";
         }
@@ -100,10 +127,12 @@ internal sealed class ModelParametersViewModel : ObservableObject
         Raise(nameof(TargetPreview));
         var nodes = project.Network.Nodes;
         var used = project.Parameters.Select(parameter => (parameter.NodeId, parameter.Field)).ToHashSet();
-        var targets = new List<ParameterTarget>();
-        foreach (var node in nodes)
-            if (ModelParameter.FieldFor(node) is { } field && !used.Contains((node.Id, field)))
-                targets.Add(new(node.Id, field));
+        // The properties offered since the first version come first, so the usual choice stays on top.
+        var targets = nodes.SelectMany(node => ModelParameter.FieldsFor(node).Select(field => new ParameterTarget(node.Id, field)))
+            .Where(target => !used.Contains((target.NodeId, target.Field)))
+            .OrderBy(target => target.Field is ModelParameterField.OperatorCount or ModelParameterField.ConveyorSpeed
+                or ModelParameterField.ProcessingTime ? 0 : 1)
+            .ToList();
 
         if (!AvailableTargets.SequenceEqual(targets))
         {
@@ -124,12 +153,11 @@ internal sealed class ModelParametersViewModel : ObservableObject
     private ParameterItem[] ReadItems(SimulationProject project)
     {
         if (project.Parameters.Count == 0) return [];
-        var nodes = project.Network.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var previous = Items.ToDictionary(item => item.Target);
         return project.Parameters.Select(parameter =>
         {
             var target = new ParameterTarget(parameter.NodeId, parameter.Field);
-            var value = parameter.Read(nodes[parameter.NodeId]);
+            var value = parameter.Read(project.Network);
             if (!previous.TryGetValue(target, out var row) || row.Parameter != parameter)
                 return new ParameterItem(_owner, parameter, target, value);
             row.SyncValue(value);
@@ -140,6 +168,8 @@ internal sealed class ModelParametersViewModel : ObservableObject
     internal void ResetDraft()
     {
         Name = "";
+        FreeName = "";
+        FreeValue = "0";
         Selected = Items.FirstOrDefault();
         foreach (var row in Items) row.ResetDraft();
         LoadDetails();
@@ -180,6 +210,8 @@ internal sealed class ModelParametersViewModel : ObservableObject
 internal sealed record ParameterTarget(string NodeId, ModelParameterField Field)
 {
     public string Label => $"{NodeId} · {ModelParameter.FieldLabel(Field)}";
+    /// <summary>What the «Vinculado a» column shows: the element, or how expressions read a free value.</summary>
+    public string Link => Field == ModelParameterField.Value ? $"parametro.{NodeId}" : NodeId;
 }
 
 internal sealed class ParameterItem : ObservableObject
@@ -196,7 +228,7 @@ internal sealed class ParameterItem : ObservableObject
         Value = value;
         _draftValue = Format(value);
         ApplyCommand = new RelayCommand(Apply, () => !_owner.IsBusy && DraftValue != Format(Value));
-        LocateCommand = new RelayCommand(() => _owner.FocusParameterElement(Target.NodeId), () => !_owner.IsBusy);
+        LocateCommand = new RelayCommand(() => _owner.FocusParameterElement(Target.NodeId), () => !_owner.IsBusy && !parameter.IsFree);
     }
 
     public ModelParameter Parameter { get; }
@@ -237,7 +269,8 @@ internal sealed class ParameterItem : ObservableObject
     private void Apply()
     {
         var text = DraftValue;
-        if (_owner.EditProjectFromPanel(editor => editor.SetParameterValue(Name, EditorNumber.Time(text, Name)),
+        var field = Target.Field;
+        if (_owner.EditProjectFromPanel(editor => editor.SetParameterValue(Name, ParseValue(text, Name, field)),
             "Valor del parámetro aplicado.", out var editError))
         {
             DraftValue = Format(_owner.Project.GetParameterValue(Name));
@@ -247,4 +280,13 @@ internal sealed class ParameterItem : ObservableObject
     }
 
     internal static string Format(double value) => value.ToString("G", CultureInfo.InvariantCulture);
+
+    /// <summary>Free values may be negative; element properties may not.</summary>
+    internal static double ParseValue(string text, string label, ModelParameterField field)
+    {
+        if (field != ModelParameterField.Value) return EditorNumber.Time(text, label);
+        var negative = text.TrimStart().StartsWith('-');
+        var value = EditorNumber.Time(negative ? text.TrimStart()[1..] : text, label);
+        return negative ? -value : value;
+    }
 }

@@ -56,8 +56,8 @@ public sealed partial class GraphSurface : FrameworkElement
     private static SolidColorBrush Brush(string color) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)); b.Freeze(); return b; }
     private static Pen Stroke(Brush brush, double width) { var p = new Pen(brush, width); p.Freeze(); return p; }
     private static Pen DashedStroke(Brush brush, double width) { var p = new Pen(brush, width) { DashStyle = new DashStyle([4, 3], 0) }; p.Freeze(); return p; }
-    private static readonly Brush Paper = Brush("#F8FAFC"), Ink = Brush("#172B3A"), Muted = Brush("#526575"), Blue = Brush("#176B91"),
-        SelectionFill = Brush("#26176B91"), White = Brushes.White, RulerFill = Brushes.White, BeltFill = Brush("#E9EDF0"), Item = Brush("#735B19"), Setup = Brush("#B7791F");
+    private static readonly Brush Paper = Brush("#FAFBF8"), Ink = Brush("#172720"), Muted = Brush("#4B6357"), Accent = Brush("#265844"),
+        SelectionFill = Brush("#26265844"), White = Brushes.White, RulerFill = Brush("#F0F4F0"), BeltFill = Brush("#E9EDF0"), Item = Brush("#735B19"), Setup = Brush("#B7791F");
     private static readonly Pen VehicleEdge = Stroke(Brushes.White, 1.2);
     private static readonly Brush[] Roles = [Brush("#126A58"), Brush("#735B19"), Brush("#176B91"), Brush("#654E87"), Brush("#9A4A2F"), Brush("#56606B"), Brush("#8C3B6E"), Brush("#5B6F7E"), Brush("#4D6B2E"),
         // Logic blocks share indigo (the glyph tells them apart); resources are crimson.
@@ -70,9 +70,9 @@ public sealed partial class GraphSurface : FrameworkElement
     private static readonly Brush OffShiftFill = Brush("#E6EBEF");
     // Aisles: a 1 m band in a light grey under everything else.
     private static readonly Brush AisleFill = Brush("#DDE4E9");
-    private static readonly Pen Border = Stroke(Brush("#8FA3B1"), 1.2), Link = Stroke(Muted, 1.6), Selection = Stroke(Blue, 2.5), FocusBorder = Stroke(Blue, 1),
-        MinorGrid = Stroke(Brush("#E4EBF0"), 1), MajorGrid = Stroke(Brush("#CBD7DF"), 1), RulerEdge = Stroke(Brush("#D9E2E8"), 1),
-        MinorTick = Stroke(Brush("#8FA3B1"), 1), MajorTick = Stroke(Muted, 1), Roller = Stroke(Brush("#B7C2CA"), 1), Dimension = Stroke(Blue, 1.2),
+    private static readonly Pen Border = Stroke(Brush("#8EA396"), 1.2), Link = Stroke(Muted, 1.6), Selection = Stroke(Accent, 2.5), FocusBorder = Stroke(Accent, 1),
+        MinorGrid = Stroke(Brush("#E6EDE7"), 1), MajorGrid = Stroke(Brush("#C9D8CE"), 1), RulerEdge = Stroke(Brush("#CDD9D1"), 1),
+        MinorTick = Stroke(Brush("#8EA396"), 1), MajorTick = Stroke(Muted, 1), Roller = Stroke(Brush("#B7C2CA"), 1), Dimension = Stroke(Accent, 1.2),
         ScaleInk = Stroke(Ink, 1.2);
     // Operator assignments are not entity flow: a dashed line without arrow, in the operators' color.
     private static readonly Pen OperatorLink = DashedStroke(Roles[4], 1.4);
@@ -256,7 +256,7 @@ public sealed partial class GraphSurface : FrameworkElement
         var (minor, major) = GridSteps();
         DrawGrid(dc, minor, major);
         if (Project is null || Project.Network.Nodes.Count == 0)
-            dc.DrawText(Text("Agrega elementos desde la lista: entrada, cola, cinta, máquina, salida u operarios.", 14, false, Muted), new Point(RulerSize + 24, RulerSize + 24));
+            dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Muted), new Point(RulerSize + 24, RulerSize + 24));
         else DrawPlant(dc);
         if (selectingArea) dc.DrawRectangle(SelectionFill, FocusBorder, new Rect(pressed, pointer));
         DrawScaleBar(dc);
@@ -795,12 +795,12 @@ public sealed partial class GraphSurface : FrameworkElement
         {
             var text = Text(label, 11, true, White);
             var box = new Rect(middle.X - text.Width / 2 - 8, middle.Y - 9, text.Width + 16, 18);
-            dc.DrawRoundedRectangle(Blue, null, box, 9, 9);
+            dc.DrawRoundedRectangle(Accent, null, box, 9, 9);
             dc.DrawText(text, new Point(box.Left + 8, box.Top + 2));
         }
         else
         {
-            var text = Text(label, 11, false, Blue);
+            var text = Text(label, 11, false, Accent);
             var vertical = Math.Abs(along.Y) > Math.Abs(along.X);
             dc.DrawText(text, vertical ? new Point(middle.X + 6, middle.Y - text.Height / 2) : new Point(middle.X - text.Width / 2, middle.Y + 3));
         }

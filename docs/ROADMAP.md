@@ -9,7 +9,10 @@ verifica antes de ampliar el alcance; estas etapas no significan que ya exista p
 Calendario determinista, línea básica y redes, capacidades/bloqueo/rutas, estadísticas acumuladas,
 persistencia v1/v2, editor 2D, deshacer/rehacer acotado, selección múltiple, copiar/pegar y acciones
 de grupo. Flujos aleatorios propios (xoshiro256**) por Id de nodo y propósito.
-Distribuciones de llegadas y de proceso (constante, uniforme, exponencial, triangular, normal, empírica).
+Distribuciones en todos los tiempos, atributos y expresiones: constante, uniforme, exponencial con
+ubicación, triangular, normal, tablas empíricas exacta y continuas, y 29 familias de FlexSim (gamma,
+Erlang, Weibull, lognormales, log-logística, Pearson, Johnson, beta, logística, valor extremo, Poisson,
+binomial, geométrica, hipergeométrica, entre otras), con media y desviación a la vista.
 Tipos de entidad: reparto por peso en entradas, regla «Según tipo», tiempos de máquina por tipo y resultados por tipo.
 Averías de máquinas: tiempo entre averías y de reparación con distribución, interrupción y reanudación.
 Tiempos de preparación: al cambiar de tipo o antes de cada entidad.
@@ -38,10 +41,31 @@ disparadores de entrada y salida.
 Vista 3D de la misma planta (3D de WPF, sin paquetes): mirar y seleccionar con cámara orbital, baliza
 de estado en las máquinas y piezas en colas, cintas, almacenes, bloques y carros, operarios y pasillos;
 modelos OBJ opcionales escalados a la huella, con respaldo a formas simples.
-Interfaz por modos (Construir · Ejecutar · Analizar) y planta dibujada a escala en metros, con reglas,
-cotas y ajuste a la cuadrícula. La vista muestra el estado final, con ejecución independiente del hilo gráfico.
-Parámetros del modelo (operarios de un grupo, velocidad de cinta, tiempo base de máquina) y variantes
-con valores alternativos, ejecutadas una a una y registradas en Escenarios.
+Interfaz por modos (Construir · Ejecutar · Analizar) con planta a todo ancho y pantalla completa.
+Menú de objetos buscable y fijable, lista para buscar y centrar equipos e inspector plegable.
+Planta a escala en metros, con reglas, cotas y ajuste a la cuadrícula.
+La corrida se ejecuta en un hilo independiente y publica el estado de la planta.
+Parámetros del modelo (operarios de un grupo, velocidad de cinta, tiempo base de máquina, capacidad de
+cola, puestos de máquina, vehículos e intervalo de llegada) y valores libres leídos en las expresiones;
+variantes con valores alternativos, ejecutadas una a una y registradas en Escenarios.
+Medidas propias con objetivo, hitos entre dos elementos, barridos de hasta tres parámetros y
+optimizador sobre la rejilla con selección honesta (intervalos pareados de Bonferroni).
+Validación contra teoría de colas (M/M/1, Erlang C, Pollaczek–Khinchine, redes de Jackson y
+prioridades de Cobham): 37 cifras dentro de su intervalo; detalle en STATISTICS.md.
+
+## Programa en curso
+
+El usuario pidió poder usar todas las capacidades de FlexSim, no solo replicar su modelo de queso.
+El programa por niveles está en
+`docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`:
+
+1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
+   ajuste a datos, reglas de envío y jalar, multiprocesador y contenedores, sistema de tareas y
+   despachador, calendario y horarios compartidos, disparadores y mensajes.
+2. Entender y analizar (48 a 50): diagnóstico, gráficas de curso y experimentos guardados.
+3. Datos y lógica (51 a 54): tablas globales, Excel, lienzo de lógica con fichas y bibliotecas.
+4. Planta y visual (55 a 59): plano calibrado, edición 3D, cintas completas, almacén y tráfico.
+5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.
 
 ## Próximas entregas
 
@@ -72,9 +96,10 @@ con valores alternativos, ejecutadas una a una y registradas en Escenarios.
    aparte con fichas que no son piezas, señales entre bloques, esperar a una hora, tomar operarios o
    vehículos como recurso, prioridades entre bloques Tomar y emparejar por varios atributos.
 9. Análisis/experimentos: calentamiento, réplicas, intervalos de confianza, series acotadas,
-   exportación CSV, comparación de escenarios, experimentos en lote, barridos, gráficas en vivo,
-   estados de máquinas e informe HTML ya disponibles. Pendientes la optimización, las series por tipo
-   y la exportación a .xlsx.
+   exportación CSV, comparación de escenarios, experimentos en lote, barridos combinados, gráficas en
+   vivo, estados de máquinas, informe HTML, medidas propias, hitos y optimizador sobre rejilla ya
+   disponibles. Pendientes optimizar sin rejilla o con varios objetivos y restricciones, combinaciones
+   en paralelo, variables seguidas por pieza, histogramas, Gantt, series por tipo y exportación a .xlsx.
 10. Vista 3D: la misma planta en 3D para mirar y seleccionar, con estados, piezas, carros y operarios,
     ya disponible (modelos OBJ opcionales). Pendiente: editar en 3D, modelos propios por elemento,
     glTF, sombras, texto en 3D, recorrido en primera persona, grabar video, animación interpolada entre

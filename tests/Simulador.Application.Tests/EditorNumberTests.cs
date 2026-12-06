@@ -27,6 +27,24 @@ public sealed class EditorNumberTests
         => Assert.Contains("Tiempo", Assert.Throws<ArgumentException>(() => EditorNumber.Time(text, "Tiempo")).Message);
 
     [Theory]
+    [InlineData("-1,5", -1.5)]
+    [InlineData("-2.25", -2.25)]
+    [InlineData(" 0 ", 0)]
+    [InlineData("1e3", 1000)]
+    public void Real_accepts_negative_values(string text, double expected)
+        => Assert.Equal(expected, EditorNumber.Real(text, "Ubicación"));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("NaN")]
+    [InlineData("-Infinity")]
+    [InlineData("1e999")]
+    [InlineData("1,234.5")]
+    [InlineData("1 000")]
+    public void Real_rejects_invalid_or_ambiguous_values_with_field_label(string text)
+        => Assert.Contains("Ubicación", Assert.Throws<ArgumentException>(() => EditorNumber.Real(text, "Ubicación")).Message);
+
+    [Theory]
     [InlineData("0", 0L)]
     [InlineData("9223372036854775807", long.MaxValue)]
     public void Count_accepts_nonnegative_long(string text, long expected)

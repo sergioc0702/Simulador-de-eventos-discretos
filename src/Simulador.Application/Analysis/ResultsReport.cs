@@ -41,11 +41,36 @@ public static partial class ResultsReport
         Definition(html, "Permanencia media", indicators.Residence);
         html.AppendLine("</dl></section>");
 
+        WriteMeasures(html, experiment.Summary, culture);
         WriteElements(html, ResultPresentation.Elements(snapshot, experiment, culture), culture);
         WriteMachineStates(html, MachineStates.From(experiment), culture);
         WriteSeries(html, experiment.Series, experiment.WarmUp, culture);
         if (comparison is { Scenarios.Count: > 0 }) WriteScenarios(html, comparison, culture);
         return html.AppendLine("</main></body></html>").ToString();
+    }
+
+    private static void WriteMeasures(StringBuilder html, ExperimentSummary summary, CultureInfo culture)
+    {
+        if (summary.Measures.Count == 0 && summary.Milestones.Count == 0) return;
+        html.AppendLine("<section><h2>Medidas e hitos</h2><p class=\"note\">Calculadas en cada réplica sobre el período medido.</p>");
+        BeginTable(html, ["Nombre", "Objetivo", "Valor", "Cumplidos por réplica"]);
+        foreach (var measure in summary.Measures)
+        {
+            RowHeader(html, measure.Name);
+            Cell(html, ResultsCsv.GoalName(measure.Goal));
+            Cell(html, ResultPresentation.Format(measure.Value, false, "", culture));
+            Cell(html, "");
+            html.AppendLine("</tr>");
+        }
+        foreach (var milestone in summary.Milestones)
+        {
+            RowHeader(html, $"Hito · {milestone.Name}");
+            Cell(html, ResultsCsv.GoalName(MeasureGoal.Minimize));
+            Cell(html, ResultPresentation.Format(milestone.MeanDuration, false, " s", culture));
+            Cell(html, ResultPresentation.Format(milestone.Count, false, "", culture));
+            html.AppendLine("</tr>");
+        }
+        html.AppendLine("</tbody></table></section>");
     }
 
     private static void WriteElements(StringBuilder html, IReadOnlyList<ResultRow> elements, CultureInfo culture)
@@ -91,7 +116,8 @@ public static partial class ResultsReport
             if (warmUp > 0) html.AppendLine("<p class=\"note\">La zona gris indica el calentamiento.</p>");
             for (var i = 0; i < series.Measures.Count; i++)
             {
-                if (series.Measures[i].NodeId is not null) continue;
+                // The plant series and those of the project measures; element series stay in the CSV.
+                if (series.Measures[i].NodeId is not null && series.Measures[i].Kind != SeriesKind.Measure) continue;
                 html.Append("<figure><figcaption>").Append(Escape(series.Measures[i].Label)).AppendLine("</figcaption>");
                 SeriesPlot(html, series, i, warmUp, culture);
                 html.AppendLine("</figure>");
@@ -106,7 +132,8 @@ public static partial class ResultsReport
         var scenarios = comparison.Scenarios;
         var baseIndex = Math.Clamp(comparison.BaseIndex, 0, scenarios.Count - 1);
         var baseline = scenarios[baseIndex];
-        var measures = comparison.ElementMeasure is { } element ? [.. ScenarioMeasure.Plant, element] : ScenarioMeasure.Plant;
+        IReadOnlyList<ScenarioMeasure> measures = [.. ScenarioMeasure.Plant, .. ScenarioComparison.ProjectMeasures(scenarios),
+            .. comparison.ElementMeasure is { } element ? [element] : Array.Empty<ScenarioMeasure>()];
         html.AppendLine("<section><h2>Comparación de escenarios</h2>")
             .Append("<p>Referencia «").Append(Escape(baseline.Name)).AppendLine("». Δ indica la diferencia frente a la referencia.</p>");
         BeginTable(html, ["Escenario", "Réplicas", .. measures.Select(measure => measure.Label)]);
