@@ -248,7 +248,7 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
   `ROADMAP.md`.
 - [x] **Paso 2:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
 - [x] **Paso 3:** commit `docs: incremento 49`.
-- [ ] **Paso 4:** integrar según la coordinación y avisar al usuario.
+- [x] **Paso 4:** integrar según la coordinación y avisar al usuario.
 
 ## Notas de ejecución
 
