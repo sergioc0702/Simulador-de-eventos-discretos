@@ -293,6 +293,7 @@ internal sealed class TransporterPoolState : NodeState
     {
         var now = Run.Now;
         var busy = TimeIn(Activity.EmptyTravel) + TimeIn(Activity.LoadedTravel) + TimeIn(Activity.Handling) + TimeIn(Activity.Waiting);
+        var distance = _distance - _vehicles.Sum(vehicle => vehicle.DistanceRemainingAt(now));
         return base.Snapshot() with
         {
             // Busy vehicle-seconds per vehicle, so utilization = busy time / observed time as in machines.
@@ -302,7 +303,7 @@ internal sealed class TransporterPoolState : NodeState
             WaitingRequests = _requests.Count,
             Trips = _trips,
             CarriedCount = _carried,
-            Distance = _distance,
+            Distance = Math.Max(0, distance),
             EmptyTravelTime = TimeIn(Activity.EmptyTravel),
             LoadedTravelTime = TimeIn(Activity.LoadedTravel),
             HandlingTime = TimeIn(Activity.Handling),

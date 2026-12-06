@@ -213,7 +213,8 @@ public sealed class CourseChartsViewModel : ObservableObject
     private static CoursePage OutputPage(Observation observation, OutputTable output)
     {
         var byType = observation.Project.Network.Types.ToDictionary(type => type.Type);
-        var legend = output.Types.Select(type => new CourseLegend(TypeName(observation, type),
+        string Name(int type) => byType.GetValueOrDefault(type)?.Name ?? $"Tipo {type:N0}";
+        var legend = output.Types.Select(type => new CourseLegend(Name(type),
             CoursePalette.TypeColor(byType.GetValueOrDefault(type), type))).ToArray();
         var typeIndices = output.Types.Select((id, index) => KeyValuePair.Create(id, index)).ToDictionary();
         var bars = output.Rows.Where(row => row.Counts.Count != 0).Select(row => new CourseBar(row.Start, row.End,
@@ -222,8 +223,9 @@ public sealed class CourseChartsViewModel : ObservableObject
         var table = Table(["Desde (s)", "Hasta (s)", "Tipo", "Piezas"], output.Rows.SelectMany(row =>
             row.Counts.Count == 0 ? new[] { new[] { Number(row.Start), Number(row.End), "—", "0" } }
                 : row.Counts.OrderBy(pair => pair.Key).Select(pair => new[] { Number(row.Start), Number(row.End),
-                    TypeName(observation, pair.Key), pair.Value.ToString("N0") })));
+                    Name(pair.Key), pair.Value.ToString("N0") })));
         var note = $"Intervalos de {Number(output.Period)} s · Piezas terminadas desde el calentamiento.";
+        if (observation.Snapshot.Time < output.Horizon) note += $" Observado hasta t = {Number(observation.Snapshot.Time)} s.";
         if (output.Horizon / output.Period > 10_000) note += " La tabla muestra los intervalos con salidas.";
         return new(new StackedPlot(bars, output.Horizon, output.WarmUp, "Piezas", TimeAxis: true), table,
             Notice(observation.Recording.CompletionsCutAt, note), legend);
@@ -267,7 +269,7 @@ public sealed class CourseChartsViewModel : ObservableObject
     }
 
     private static CourseTable Table(string[] headers, IEnumerable<string[]> rows) => new(headers, rows.ToArray());
-    private static string Number(double value) => ResultPresentation.Number(value, CultureInfo.CurrentCulture);
+    private static string Number(double value) => double.IsNaN(value) ? "—" : ResultPresentation.Number(value, CultureInfo.CurrentCulture);
     private static string TypeName(Observation observation, int id) =>
         observation.Project.Network.Types.FirstOrDefault(type => type.Type == id)?.Name ?? $"Tipo {id:N0}";
     private static string Notice(double? cut, string text) => cut is { } at

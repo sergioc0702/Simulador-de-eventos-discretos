@@ -42,7 +42,7 @@ internal sealed class ResultsViewModel : ObservableObject
     public string OutputsLabel => IsExperiment ? "Salidas por réplica" : "Salidas";
     public string WipLabel => IsExperiment ? "En el sistema (medio)" : "En el sistema";
 
-    public void Show(NetworkSnapshot? snapshot, ExperimentResult? experiment = null)
+    public void Show(NetworkSnapshot? snapshot, ExperimentResult? experiment = null, IReadOnlyList<MachineStateRow>? states = null)
     {
         _snapshot = snapshot;
         _experiment = snapshot is null ? null : experiment;
@@ -52,7 +52,7 @@ internal sealed class ResultsViewModel : ObservableObject
         Rows = ResultPresentation.Elements(snapshot, _experiment, culture);
         var indicators = ResultPresentation.Indicators(snapshot, _experiment, culture);
         (OutputsText, WipText, WaitText, ResidenceText) = (indicators.Outputs, indicators.WorkInProcess, indicators.Waiting, indicators.Residence);
-        StateRows = _experiment is { Replications.Count: > 0 } ? MachineStates.From(_experiment) : [];
+        StateRows = states ?? (_experiment is { Replications.Count: > 0 } ? MachineStates.From(_experiment) : []);
         MeasureRows = Measures(snapshot, _experiment);
         foreach (var name in new[] { nameof(Snapshot), nameof(HasResult), nameof(IsExperiment), nameof(Rows), nameof(TypeRows), nameof(StateRows),
                      nameof(MeasureRows), nameof(HasMeasures),

@@ -209,12 +209,18 @@ internal sealed class Traveller(PlantPoint home, double speed)
 
     internal void Arrive() => _route = null;
 
+    internal double DistanceRemainingAt(double now)
+    {
+        if (_route is null || now >= ArriveAt || ArriveAt <= DepartAt) return 0;
+        var elapsed = Math.Max(0, now - DepartAt);
+        return _route.Left(elapsed / (ArriveAt - DepartAt), elapsed * speed);
+    }
+
     /// <summary>Stops where it is now and returns the metres of the route it will not cover.</summary>
     internal double Stop(double now)
     {
         if (_route is null) return 0;
-        var left = now >= ArriveAt || ArriveAt <= DepartAt ? 0
-            : _route.Left((now - DepartAt) / (ArriveAt - DepartAt), Math.Max(0, now - DepartAt) * speed);
+        var left = DistanceRemainingAt(now);
         _spot = SpotAt(now);
         _route = null;
         Trip++;

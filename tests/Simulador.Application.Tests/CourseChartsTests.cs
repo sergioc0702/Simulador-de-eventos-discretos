@@ -33,6 +33,22 @@ public sealed class CourseChartsTests
         Assert.Equal(new[] { 1L, 2L, 1L }, table.Rows.Select(row => row.Counts.Values.Single()));
     }
 
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 2)]
+    public void OutputDoesNotPresentUnobservedIntervalsAsZeros(bool limited, double through)
+    {
+        var run = new NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new(0, 1, 10), RoutingDefinition.To("salida")),
+            new SinkNodeDefinition("salida")));
+        run.StartRecording(limited ? new Simulador.Engine.Recording.RecordingLimits(MaxCompletions: 2) : null);
+        run.RunUntil(3);
+        var table = CourseCharts.OutputByPeriod(run.Recording!, 10, 0);
+        Assert.Equal(0.5, table.Period);
+        Assert.Equal(through, table.Rows[^1].End);
+        Assert.Equal(limited ? 2 : 3, table.Rows.Sum(row => row.Counts.Values.Sum()));
+    }
+
     [Fact]
     public void SankeyCountsAndDepthMatchAYShapedNetwork()
     {
@@ -96,6 +112,24 @@ public sealed class CourseChartsTests
         run.RunUntil(10);
         var row = CourseCharts.Distances(run.GetSnapshot()).Single();
         Assert.Equal((6d, 2L, 3d), (row.Metres, row.Trips, row.MetresPerTrip));
+    }
+
+    [Fact]
+    public void AWalkCountsWhenItsOperatorArrivesBeforeTheRestOfTheGroup()
+    {
+        var network = new NetworkDefinition(
+            new SourceNodeDefinition("uno", new(0, 1, 1), RoutingDefinition.To("a")),
+            new SourceNodeDefinition("dos", new(10, 1, 1), RoutingDefinition.To("b")),
+            new OperatorPoolNodeDefinition("equipo", new(2) { WalkSpeed = 1 }),
+            new ProcessorNodeDefinition("a", new(1) { Operators = new("equipo", 1) }, RoutingDefinition.To("salida")),
+            new ProcessorNodeDefinition("b", new(1) { Operators = new("equipo", 2) }, RoutingDefinition.To("salida")),
+            new SinkNodeDefinition("salida"));
+        var run = new NetworkRun(network, positions: new Dictionary<string, PlantPoint>
+        { ["equipo"] = new(0, 0), ["a"] = new(4, 0), ["b"] = new(10, 0) });
+        run.RunUntil(17);
+        Assert.Equal(2, CourseCharts.Distances(run.GetSnapshot()).Single().Trips);
+        run.RunUntil(22);
+        Assert.Equal(3, CourseCharts.Distances(run.GetSnapshot()).Single().Trips);
     }
 
     [Fact]

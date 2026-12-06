@@ -44,7 +44,7 @@ public static partial class ResultsReport
 
         WriteMeasures(html, experiment.Summary, culture);
         WriteElements(html, ResultPresentation.Elements(snapshot, experiment, culture), culture);
-        WriteMachineStates(html, MachineStates.From(experiment), culture);
+        WriteMachineStates(html, MachineStates.From(experiment, recording, project.Network), culture);
         WriteSeries(html, experiment.Series, experiment.WarmUp, culture);
         if (recording is not null) WriteCourseCharts(html, project, snapshot, experiment, recording, culture);
         if (comparison is { Scenarios.Count: > 0 }) WriteScenarios(html, comparison, culture);

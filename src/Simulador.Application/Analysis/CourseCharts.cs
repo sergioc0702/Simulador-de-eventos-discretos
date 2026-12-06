@@ -68,7 +68,7 @@ public static class CourseCharts
         return result.AsReadOnly();
     }
 
-    private static MachineLight Light(MachineActivity activity) => activity switch
+    internal static MachineLight Light(MachineActivity activity) => activity switch
     {
         MachineActivity.Working => MachineLight.Working,
         MachineActivity.SettingUp => MachineLight.SettingUp,
@@ -146,21 +146,24 @@ public static class CourseCharts
         if (horizon <= 0 || !double.IsFinite(horizon)) return new(0, 0, 0, [], []);
         var period = horizon < 7200 ? Math.Max(double.Epsilon, horizon / 20) : 3600;
         var intervals = horizon < 7200 ? 20 : Math.Ceiling(horizon / period);
+        var through = Math.Min(horizon, Math.Min(recording.Time, recording.CompletionsCutAt ?? double.PositiveInfinity));
+        var observedIntervals = Math.Min(intervals, Math.Ceiling(through / period));
         var totals = new SortedDictionary<double, Dictionary<int, long>>();
         var types = new SortedSet<int>();
         foreach (var part in recording.Completions)
         {
             if (part.Completed < warmUp || part.Completed >= horizon) continue;
             var index = Math.Min(intervals - 1, Math.Floor(part.Completed / period));
+            observedIntervals = Math.Max(observedIntervals, index + 1);
             if (!totals.TryGetValue(index, out var row)) totals.Add(index, row = []);
             row[part.Type] = row.GetValueOrDefault(part.Type) + 1;
             types.Add(part.Type);
         }
         // A very long horizon can include more empty hours than can fit in a table.
         IEnumerable<double> indices = intervals <= 10_000
-            ? Enumerable.Range(0, (int)intervals).Select(index => (double)index) : totals.Keys;
-        var rows = indices.Select(index => new OutputRow(index * period,
-            index + 1 == intervals ? horizon : (index + 1) * period,
+            ? Enumerable.Range(0, (int)observedIntervals).Select(index => (double)index) : totals.Keys;
+        var rows = indices.Select(index => new OutputRow(Math.Min(through, index * period),
+            Math.Min(through, Math.Min(horizon, (index + 1) * period)),
             totals.TryGetValue(index, out var row) ? new ReadOnlyDictionary<int, long>(row) : EmptyCounts)).ToArray();
         return new(period, horizon, warmUp, Array.AsReadOnly(types.ToArray()), Array.AsReadOnly(rows));
     }

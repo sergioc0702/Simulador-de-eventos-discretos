@@ -230,7 +230,7 @@ public static partial class ResultsReport
     private static void CourseNote(StringBuilder html, string text) =>
         html.Append("<p class=\"note\">").Append(Escape(text)).AppendLine("</p>");
 
-    private static string Number(double value, CultureInfo culture) => ResultPresentation.Number(value, culture);
+    private static string Number(double value, CultureInfo culture) => double.IsNaN(value) ? "—" : ResultPresentation.Number(value, culture);
 
     private static string Compact(string text, int length = 22) => text.Length <= length ? text : text[..(length - 1)] + "…";
 

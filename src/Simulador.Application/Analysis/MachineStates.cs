@@ -1,5 +1,6 @@
 using Simulador.Application.Execution;
 using Simulador.Engine;
+using Simulador.Engine.Recording;
 using Simulador.Model;
 
 namespace Simulador.Application.Analysis;
@@ -31,15 +32,28 @@ public static class MachineStates
         }).ToArray();
     }
 
-    public static IReadOnlyList<MachineStateRow> From(ExperimentResult experiment)
+    private static readonly Dictionary<MachineLight, int> StateIndex = Keys.Select((key, index) => (key.State, index))
+        .ToDictionary(pair => pair.State, pair => pair.index);
+
+    public static IReadOnlyList<MachineStateRow> From(ExperimentResult experiment, RunRecording? recording = null,
+        NetworkDefinition? network = null)
     {
         if (experiment.Replications.Count == 0) return [];
         var windows = experiment.Replications.Select(replication => replication.Window).ToArray();
         var rows = new List<MachineStateRow>();
+        var observed = experiment.RequestedReplications == 1 && recording is { SpansCutAt: null } && network is not null
+            ? network.Nodes.OfType<ProcessorNodeDefinition>().Where(node => node.Processor.Capacity == 1)
+                .Select(node => node.Id).ToHashSet(StringComparer.Ordinal)
+            : null;
         for (var i = 0; i < windows[0].Nodes.Count; i++)
         {
             var element = windows[0].Nodes[i];
             if (element.Kind != FlowNodeKind.Processor) continue;
+            if (observed?.Contains(element.Id) == true && ObservedRow(element.Id, recording!, windows[0]) is { } exact)
+            {
+                rows.Add(exact);
+                continue;
+            }
             var totals = new double[Keys.Count];
             foreach (var window in windows)
             {
@@ -52,6 +66,19 @@ public static class MachineStates
             rows.Add(Row(element.Id, totals));
         }
         return rows.AsReadOnly();
+    }
+
+    private static MachineStateRow? ObservedRow(string id, RunRecording recording, WindowStatistics window)
+    {
+        var spans = recording.Activity(id);
+        if (window.Length <= 0 || spans.Count == 0 || spans[^1].End < window.End) return null;
+        var totals = new double[Keys.Count];
+        foreach (var span in spans)
+        {
+            var duration = Math.Min(window.End, span.End) - Math.Max(window.Start, span.Start);
+            if (duration > 0) totals[StateIndex[CourseCharts.Light(span.Activity)]] += duration / window.Length;
+        }
+        return Row(id, totals);
     }
 
     private static double[] Fractions(double work, double setup, double down, double blocked, double offShift)

@@ -38,6 +38,22 @@ public sealed class RecordedActivityTests
         }
     }
 
+    [Fact]
+    public async Task ObservedSingleStationBarUsesTheLightWhenWorkFinishesOffShift()
+    {
+        var network = new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new(0, 2, 1), RoutingDefinition.To("maquina")),
+            new ProcessorNodeDefinition("maquina", new(10) { Shifts = new(20, [new(0, 5)]) }, RoutingDefinition.To("salida")),
+            new SinkNodeDefinition("salida"));
+        var project = new SimulationProject("Turno", network, new RunSettings(10));
+        var session = new Simulador.Application.Execution.RunSession(project);
+        await session.RunAsync();
+        var result = await session.FinishAsync();
+        var bar = MachineStates.From(result.Experiment!, session.Recording, network).Single();
+        Assert.Equal(1, bar.Slices.Single(slice => slice.Key.State == MachineLight.Working).Fraction);
+        Assert.Equal(0, bar.Slices.Single(slice => slice.Key.State == MachineLight.OffShift).Fraction);
+    }
+
     private static SimulationProject Project() => new("línea", new NetworkDefinition(
         new SourceNodeDefinition("entrada", new(0, 2, 8), RoutingDefinition.To("maquina")),
         new ProcessorNodeDefinition("maquina", new(1) { Setup = new(0.5, SetupMode.Always) }, RoutingDefinition.To("salida")),

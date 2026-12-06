@@ -1,4 +1,5 @@
 using System.Globalization;
+using Simulador.Application.Analysis;
 using Simulador.Application.Editing;
 using Simulador.Application.Execution;
 using Simulador.Engine;
@@ -123,7 +124,10 @@ internal sealed partial class MainViewModel
                 Inform($"Réplica 1 terminada; corriendo las otras {Project.Run.Replications - 1:N0}… Pausar las detiene.");
             }
             var result = await session.FinishAsync(cancellation);
-            ShowResult(result);
+            var recording = session.Recording;
+            var states = result.Experiment is { RequestedReplications: 1 } experiment && recording is not null
+                ? await Task.Run(() => MachineStates.From(experiment, recording, session.Project.Network)) : null;
+            ShowResult(result, states);
             await CourseCharts.SetRunAsync(session.Project, session.Latest, session.Recording, session.ObservedCosts, result.Experiment?.Summary);
         }
         finally
@@ -191,10 +195,10 @@ internal sealed partial class MainViewModel
         RaiseRun();
     }
 
-    private void ShowResult(ExecutionResult result)
+    private void ShowResult(ExecutionResult result, IReadOnlyList<MachineStateRow>? states = null)
     {
         Results.Catalog = Project.Network.Types;
-        Results.Show(result.Snapshot, result.Experiment);
+        Results.Show(result.Snapshot, result.Experiment, states);
         Results.ShowSeries(result.Experiment?.Series, result.Experiment?.WarmUp ?? 0);
         _finished = result.Status is ExecutionStatus.Completed or ExecutionStatus.Stalled ? result.Experiment : null;
         PlantSnapshot = result.Snapshot;

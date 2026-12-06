@@ -203,12 +203,17 @@ internal sealed class OperatorPoolState : NodeState
         }
     }
 
-    private double WalkTimeAt(double now)
+    private (double Time, long Trips) WalkingAt(double now)
     {
-        var total = _walkTime;
+        var time = _walkTime;
+        var trips = _walkTrips;
         foreach (var walker in _people)
-            if (walker.OnTheWay) total += Math.Min(now, walker.ArriveAt) - walker.DepartAt;
-        return total;
+        {
+            if (!walker.OnTheWay) continue;
+            time += Math.Min(now, walker.ArriveAt) - walker.DepartAt;
+            if (now >= walker.ArriveAt) trips++;
+        }
+        return (time, trips);
     }
 
     private void Change(int delta)
@@ -221,7 +226,7 @@ internal sealed class OperatorPoolState : NodeState
     {
         var snapshot = base.Snapshot();
         var now = Run.Now;
-        var walked = Walks ? WalkTimeAt(now) : 0;
+        var (walked, trips) = Walks ? WalkingAt(now) : default;
         return snapshot with
         {
             // Busy operator-seconds per operator, so utilization = busy time / observed time as in machines.
@@ -229,7 +234,7 @@ internal sealed class OperatorPoolState : NodeState
             Utilization = snapshot.MeanContent / _size,
             WaitingRequests = _waiting.Count,
             WalkTime = walked,
-            Trips = _walkTrips,
+            Trips = trips,
             Distance = walked * (_speed ?? 0)
         };
     }

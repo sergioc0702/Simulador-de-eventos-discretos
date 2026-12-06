@@ -45,6 +45,23 @@ public sealed class CostSheetTests
     }
 
     [Fact]
+    public async Task ATripAcrossWarmUpChargesOnlyTheMetresTravelledInTheWindow()
+    {
+        var route = new RoutingDefinition(RoutingRule.Fixed, new RouteDefinition("salida")) { TransporterId = "carros" };
+        var network = new NetworkDefinition(new SourceNodeDefinition("entrada", new(0, 1, 1), route),
+            new TransporterPoolNodeDefinition("carros", new(1, 10)) { Cost = new(PerMetre: 1) },
+            new SinkNodeDefinition("salida"));
+        var layout = new ProjectLayout(new Dictionary<string, NodePosition>
+        { ["entrada"] = new(0, 0), ["carros"] = new(0, 0), ["salida"] = new(100, 0) });
+        var project = new SimulationProject("Viaje", network, new RunSettings(10) { WarmUp = 5 }, layout);
+        var session = new RunSession(project);
+        Assert.Equal(RunStop.Paused, await session.RunAsync(stopAt: 5));
+        Assert.Equal(50, CourseCharts.Distances(session.Latest).Single().Metres, 9);
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        Assert.Equal(50, session.ObservedCosts!.Total, 9);
+    }
+
+    [Fact]
     public async Task ReplicationsCalculateTheirOwnCosts()
     {
         var project = new SimulationProject("costos", new NetworkDefinition(

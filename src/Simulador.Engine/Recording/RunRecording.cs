@@ -34,6 +34,7 @@ public sealed class RunRecording
         _limits = limits;
     }
 
+    public double Time => _clock();
     public double? SpansCutAt { get; private set; }
     public double? PassagesCutAt { get; private set; }
     public double? CompletionsCutAt { get; private set; }

@@ -284,3 +284,8 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
   configura costos ni transporte, por lo que esas pestañas mostraron su estado vacío.
 - El informe de curso se mantiene en su archivo parcial propio. Comparte los datos, la paleta y
   la reducción de tramos subpíxel con las gráficas de escritorio.
+- La revisión reprodujo tres diferencias de medición. Los vehículos ahora publican solo los
+  metros ya recorridos y se cuenta cada caminata en cuanto termina. La tabla de salida acaba al
+  pausar o recortar. Para una sola réplica observada, la barra de fin de corrida usa los tramos
+  donde la máquina tiene un puesto. Las réplicas, los puestos paralelos y los registros recortados
+  conservan los acumuladores anteriores.
