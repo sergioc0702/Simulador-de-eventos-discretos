@@ -10,9 +10,9 @@ Diseño en [Experimentos guardados](../specs/2026-12-06-saved-experiments-design
 
 ### Tarea 2: búsqueda y restricciones
 
-- [ ] Escribir y ver fallar las pruebas de candidatos sin rejilla, enteros, orden determinista y combinaciones fuera de límites.
-- [ ] Compartir la evaluación entre los dos modos y aplicar las restricciones al seleccionar y comparar resultados.
-- [ ] Pasar las pruebas dirigidas y Verify con cero advertencias. Hacer el commit de la tarea.
+- [x] Escribir y ver fallar las pruebas de candidatos sin rejilla, enteros, orden determinista y combinaciones fuera de límites.
+- [x] Compartir la evaluación entre los dos modos y aplicar las restricciones al seleccionar y comparar resultados.
+- [x] Pasar las pruebas dirigidas y Verify con cero advertencias. Hacer el commit de la tarea.
 
 ### Tarea 3: acceso desde el escritorio
 

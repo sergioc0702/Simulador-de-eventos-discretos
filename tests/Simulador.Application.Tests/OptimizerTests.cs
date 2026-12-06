@@ -167,6 +167,55 @@ public sealed class OptimizerTests
             Assert.Equal(StudentT.Quantile975(freedom), StudentT.Quantile(0.975, freedom), 3);
     }
 
+    [Fact]
+    public async Task Adaptive_search_tests_values_off_grid_and_repeats_the_same_sequence()
+    {
+        var project = Line();
+        var request = new OptimizationRequest(Residence, [new SweepRange("ciclo", 1, 2, 1), new SweepRange("puestos", 1, 3, 2)], 18)
+        { Mode = OptimizationMode.Adaptive };
+        var first = await Optimizer.RunAsync(project, request);
+        var second = await Optimizer.RunAsync(project, request);
+        Assert.False(first.Exhaustive);
+        Assert.Equal(18, first.Trials.Count);
+        Assert.Contains(first.Trials, trial => trial.Values["ciclo"] is > 1 and < 2);
+        Assert.All(first.Trials, trial =>
+        {
+            var places = trial.Values["puestos"];
+            Assert.InRange(places, 1, 3);
+            Assert.Equal(Math.Round(places), places);
+        });
+        Assert.Equal(first.Trials.Select(trial => (trial.Name, trial.Objective, trial.Verdict)),
+            second.Trials.Select(trial => (trial.Name, trial.Objective, trial.Verdict)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Constraints_exclude_a_better_objective_and_report_undefined_means(bool adaptive)
+    {
+        var request = new OptimizationRequest(Residence, [new SweepRange("ciclo", 1, 2, 0.5)], 10)
+        {
+            Mode = adaptive ? OptimizationMode.Adaptive : OptimizationMode.Grid,
+            Constraints = [new(Residence, ConstraintRelation.AtLeast, 1.4), new(Residence, ConstraintRelation.AtMost, 1.6)]
+        };
+        var result = await Optimizer.RunAsync(Line(), request);
+        Assert.NotNull(result.Best);
+        Assert.InRange(result.Best.Objective.Mean, 1.4, 1.6);
+        var fastest = result.Trials.Single(trial => trial.Values["ciclo"] == 1);
+        Assert.Equal(TrialVerdict.Infeasible, fastest.Verdict);
+        Assert.Single(fastest.Violations);
+        Assert.Null(fastest.FromBest);
+
+        var emptyRun = Line() with { Run = new RunSettings(0) };
+        var empty = await Optimizer.RunAsync(emptyRun, request);
+        Assert.Null(empty.Best);
+        Assert.All(empty.Trials, trial =>
+        {
+            Assert.Equal(TrialVerdict.Infeasible, trial.Verdict);
+            Assert.All(trial.Violations, violation => Assert.True(double.IsNaN(violation.Mean)));
+        });
+    }
+
     private sealed class Immediate(Action<OptimizationProgress> report) : IProgress<OptimizationProgress>
     {
         public void Report(OptimizationProgress value) => report(value);
