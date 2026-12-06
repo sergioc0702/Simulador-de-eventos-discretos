@@ -55,10 +55,30 @@ ExpertFit.
   mediana positiva). «Usar» carga la distribución en el editor como si se hubiera escrito a mano.
 - **Capa:** `DistributionFit` en Application (Analysis), sin estado. El editor de Desktop la llama.
 
+### Decisiones al planificar
+
+- **Familias que contienen a otra.** La gamma, la Erlang y la Weibull contienen a la exponencial: con
+  datos exponenciales, su verosimilitud siempre es un poco mayor. El AIC las castiga, pero en cerca de
+  1 de cada 6 muestras la diferencia pasa de 2 y quedan delante. La prueba de aceptación dice entonces:
+  la familia que generó los datos queda primera **o** a menos de 2 puntos de AIC de la primera
+  (diferencia que la estadística considera empate), y para cada muestra fija de las pruebas se
+  comprueba el orden exacto.
+- **Redondeo al usar.** El orden, el AIC y las pruebas se calculan con los estimadores exactos; la
+  distribución que carga «Usar» lleva 6 cifras significativas, para que el editor muestre números
+  legibles. Si el redondeo la volviera inválida como tiempo, se usa la exacta.
+- **Uniforme y cero.** El mínimo extendido no baja de 0, porque un tiempo no puede ser negativo.
+- **Normal.** Se ajusta y se prueba la normal sin truncar; el editor ya avisa qué parte se vuelve a
+  sortear por negativa.
+- **Enteros grandes.** Las familias discretas se ofrecen solo si el mayor valor no pasa de 1 000 000;
+  así sus probabilidades se suman exactas.
+- **Sin solución.** Si una ecuación no tiene raíz en su intervalo (datos casi constantes), esa familia
+  aparece como «no se pudo estimar» y las demás se ordenan igual.
+
 ## Aceptación
 
 - Muestras sintéticas de parámetros conocidos (generador propio de las pruebas, independiente del
-  motor) se recuperan dentro de 4 errores estándar, y la familia que las generó queda primera.
+  motor) se recuperan dentro de 4 errores estándar (de la información observada), y la familia que las
+  generó queda primera o empatada (menos de 2 puntos de AIC) con la primera.
 - En la solución, las ecuaciones de verosimilitud valen cero, lo que comprueba que es el máximo y no
   una aproximación.
 - Funciones nuevas (digamma, gamma incompleta) contra valores exactos conocidos.
