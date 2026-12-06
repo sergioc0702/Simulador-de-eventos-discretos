@@ -36,10 +36,12 @@ FlexSim.
    cada edición.
 8. **Cada incremento** añade su entrada en `docs/DEVELOPMENT.md` (qué se hizo, decisiones, pruebas y
    total de pruebas), actualiza `docs/ROADMAP.md` y los documentos de usuario que cambien.
-9. **Git.** Trabaja en `main`. Haz un commit por tarea del plan con mensaje `tipo: descripción` en
-   español (`feat`, `fix`, `docs`, `refactor`, `test`), siempre con Verify en verde. Al terminar un plan
-   completo, haz `git push origin main`. No reescribas historia: nada de `push --force`,
-   `reset --hard` ni rebase de lo publicado.
+9. **Git.** Trabaja en tu carpeta y en tu rama, como dice
+   `docs/superpowers/plans/2026-12-05-coordinacion-codex.md`. Haz un commit por tarea del plan con
+   mensaje `tipo: descripción` en español (`feat`, `fix`, `docs`, `refactor`, `test`), siempre con
+   Verify en verde. Al terminar un incremento, intégralo en `programa-flexsim` con el protocolo de la
+   coordinación. No hagas push si el usuario no lo pide. No reescribas historia: nada de
+   `push --force`, `reset --hard` ni rebase de lo integrado.
 10. **Si el plan no encaja con el código**, no improvises un cambio grande. Escribe el problema en la
     sección «Notas de ejecución» al final del plan y elige la opción más pequeña que cumpla el diseño.
 11. Marca cada paso `- [x]` en el plan cuando lo termines, para que se pueda retomar.
@@ -62,5 +64,22 @@ FlexSim.
 No empieces un punto hasta terminar, verificar y subir el anterior.
 
 Los cuatro puntos anteriores ya están hechos. Lo siguiente es el programa por niveles de
-`docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`, incremento por
-incremento y en su orden. Cada incremento tiene su diseño corto en `docs/superpowers/specs/`.
+`docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`. Cada incremento tiene su
+diseño corto en `docs/superpowers/specs/`.
+
+## Trabajo en paralelo con Claude (desde el 5 de diciembre de 2026)
+
+Claude y Codex avanzan el programa a la vez, cada uno en su rama. Lee primero
+`docs/superpowers/plans/2026-12-05-coordinacion-codex.md`: carpetas, ramas, quién toca qué,
+versiones del formato, cómo se integra y cómo se mide L1 (`scripts/Compare-L1.ps1`).
+
+Cola de Codex, en este orden:
+
+1. **Incremento 43: reglas de envío completas y jalar piezas.**
+   Diseño: `docs/superpowers/specs/2026-12-05-routing-pull-design.md`.
+   Plan: `docs/superpowers/plans/2026-12-05-routing-pull.md`.
+2. **Incremento 49: gráficas de curso.**
+   Diseño: `docs/superpowers/specs/2026-12-05-course-charts-design.md`.
+   Plan: `docs/superpowers/plans/2026-12-05-course-charts.md`.
+
+Claude hace los incrementos 42, 45 y 47. No empieces el 49 hasta integrar el 43.
