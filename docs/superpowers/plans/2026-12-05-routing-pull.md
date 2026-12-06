@@ -156,12 +156,15 @@ salida; devuelve `valor − 1`.
 - [ ] **Paso 1: pruebas que fallan.**
   - `HighestPriorityPullsTheUrgentPartsFirst`: `Q1` con 5 piezas tipo 1 (prioridad 5) y `Q2` con 5
     piezas tipo 2 (prioridad 1), ambas creadas en t = 0 y enviadas a `M` (1 s, jala «La más
-    urgente»): en t = 5 la salida recibió 5 piezas y todas son tipo 2 (`Types` del snapshot).
+    urgente»). La primera pieza entra sin elegir porque `M` está libre; después `M` elige. En t = 6,5
+    terminaron 6 piezas: 5 del tipo 2 y 1 del tipo 1 (`Types` del snapshot), sea cual sea la primera.
+    Sin `Pull`, el reparto alterna y no da 5 y 1 (contraste).
   - `InputOrderPullsFromTheFirstInput`: igual con «En orden de las entradas» y `Q1` antes que `Q2` en
-    la lista de nodos: las 5 primeras son tipo 1.
+    la lista de nodos: en t = 6,5, 5 del tipo 1 y 1 del tipo 2.
   - `LongestWaitingPullsTheOldestBlockedInput`: dos máquinas que terminan en t = 1 y t = 2 y quedan
     bloqueadas ante `M` ocupada hasta t = 3: en t = 3 entra la de la máquina bloqueada desde t = 1.
-  - `ByExpressionPullsTheLargestValue`: atributo `peso` 2 y 9 en dos entradas: entra primero la de 9.
+  - `ByExpressionPullsTheLargestValue`: atributo `peso` 2 y 9 en dos entradas, con `M` ocupada hasta
+    que las dos esperan: al liberarse, entra la de 9.
   - `RequirementLeavesOtherPartsOut`: `M` jala con requisito `pieza.tipo = 2`; una cola con «Primer
     destino libre» hacia `M` y `M2`: `M` no recibe ninguna pieza tipo 1 y `M2` las recibe todas.
   - `FreeRoomTakesTheArrivingPartAtOnce`: `M` vacía que jala; llega una pieza: entra en el mismo
