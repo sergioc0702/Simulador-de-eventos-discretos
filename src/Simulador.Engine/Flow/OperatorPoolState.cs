@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Engine.Flow;
 
@@ -156,7 +157,7 @@ internal sealed class OperatorPoolState : NodeState
         }
         if (last == now) return true;
         machine.OperatorsOnTheWay = true;
-        Run.Calendar.Schedule(last, _ =>
+        ScheduleEvent(last, _ =>
         {
             if (assignment.Cancelled) return;
             foreach (var person in assignment.Operators)
@@ -164,7 +165,7 @@ internal sealed class OperatorPoolState : NodeState
             machine.OperatorsOnTheWay = false;
             machine.OnOperatorsGranted();
             Run.DrainTransfers();
-        });
+        }, CalendarEventKind.OperatorArrival);
         return false;
     }
 
@@ -177,10 +178,10 @@ internal sealed class OperatorPoolState : NodeState
         if (route.Length == 0) return;
         walker.Depart(route, now, Run.AfterDelay(route.Length / _speed!.Value));
         var trip = walker.Trip;
-        Run.Calendar.Schedule(walker.ArriveAt, _ =>
+        ScheduleEvent(walker.ArriveAt, _ =>
         {
             if (walker.Trip == trip) StopWalking(person, walker.ArriveAt);
-        });
+        }, CalendarEventKind.OperatorReturn);
     }
 
     /// <summary>Ends the operator's walk at <paramref name="now"/>: there, or where it arrived if earlier.</summary>

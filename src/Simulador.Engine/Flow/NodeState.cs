@@ -1,5 +1,6 @@
 using Simulador.Model;
 using Simulador.Engine.Expressions;
+using Simulador.Engine.Recording;
 using Simulador.Engine.Statistics;
 
 namespace Simulador.Engine.Flow;
@@ -55,6 +56,8 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     private StateDuration _transportWait;
     private TransportTrip? _pendingTrip;
     protected NetworkRun Run { get; } = run;
+    protected void ScheduleEvent(double time, Action<Simulation> action, CalendarEventKind kind, int priority = 0) =>
+        Run.Calendar.Schedule(time, action, priority, kind, Id);
     /// <summary>Assembly and retyping split machines choose the route of what they make, not of what arrives.</summary>
     private protected bool ChoosesRouteOnRelease { get; init; }
     internal string Id => definition.Id;

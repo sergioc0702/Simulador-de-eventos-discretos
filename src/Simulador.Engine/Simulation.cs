@@ -1,3 +1,5 @@
+using Simulador.Engine.Recording;
+
 namespace Simulador.Engine;
 
 /// <summary>
@@ -8,16 +10,18 @@ public sealed class Simulation
 {
     private readonly PriorityQueue<Action<Simulation>, (double Time, int Priority, long Sequence)> _events = new();
     private readonly int _maxEventsAtSameTime;
+    private readonly Dictionary<long, CalendarEntry>? _inspection;
     private long _nextSequence;
     private double _lastEventTime = double.NegativeInfinity;
     private int _eventsAtSameTime;
     private bool _executing;
 
-    public Simulation(SimulationOptions? options = null)
+    public Simulation(SimulationOptions? options = null, bool inspectEvents = false)
     {
         options ??= new SimulationOptions();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxEventsAtSameTime);
         _maxEventsAtSameTime = options.MaxEventsAtSameTime;
+        if (inspectEvents) _inspection = [];
     }
 
     public double Now { get; private set; }
@@ -28,8 +32,20 @@ public sealed class Simulation
     /// <summary>Time of the next pending event, or +∞ when the calendar is empty.</summary>
     public double NextEventTime => _events.TryPeek(out _, out var next) ? next.Time : double.PositiveInfinity;
 
+    public CalendarEntry? LastEvent { get; private set; }
+    internal Action<CalendarEntry>? EventCompleted { get; set; }
+    internal bool InspectsEvents => _inspection is not null;
+
+    public IReadOnlyList<CalendarEntry> NextEvents(int limit = 100)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(limit);
+        return _inspection is null || limit == 0 ? [] : Array.AsReadOnly(_inspection.Values
+            .OrderBy(entry => (entry.Time, entry.Priority, entry.Sequence)).Take(limit).ToArray());
+    }
+
     /// <summary>Schedules an absolute time in seconds. Lower priority values run first.</summary>
-    public void Schedule(double time, Action<Simulation> action, int priority = 0)
+    public void Schedule(double time, Action<Simulation> action, int priority = 0,
+        CalendarEventKind kind = CalendarEventKind.Custom, string? elementId = null)
     {
         ThrowIfFaulted();
         ValidateTime(time, nameof(time));
@@ -37,6 +53,7 @@ public sealed class Simulation
         var sequence = _nextSequence;
         _nextSequence = checked(sequence + 1);
         _events.Enqueue(action, (time, priority, sequence));
+        _inspection?.Add(sequence, new(time, priority, sequence, kind, elementId));
     }
 
     /// <summary>Executes one event, or returns false if the calendar is empty.</summary>
@@ -47,7 +64,7 @@ public sealed class Simulation
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_events.TryPeek(out _, out var next)) return false;
-            ExecuteNext(next.Time);
+            ExecuteNext(next.Time, next.Sequence);
             return true;
         }
         finally
@@ -72,7 +89,7 @@ public sealed class Simulation
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!_events.TryPeek(out _, out var next) || next.Time >= horizon) break;
-                ExecuteNext(next.Time);
+                ExecuteNext(next.Time, next.Sequence);
             }
             Now = horizon;
             return ProcessedCount - initialCount;
@@ -100,7 +117,7 @@ public sealed class Simulation
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!_events.TryPeek(out _, out var next) || next.Time >= horizon) break;
-                ExecuteNext(next.Time);
+                ExecuteNext(next.Time, next.Sequence);
                 executed++;
             }
             return executed;
@@ -111,7 +128,7 @@ public sealed class Simulation
         }
     }
 
-    private void ExecuteNext(double time)
+    private void ExecuteNext(double time, long sequence)
     {
         if (time != _lastEventTime)
         {
@@ -125,12 +142,19 @@ public sealed class Simulation
         }
 
         var action = _events.Dequeue();
+        CalendarEntry entry = default;
+        _inspection?.Remove(sequence, out entry);
         Now = time;
         _eventsAtSameTime++;
         try
         {
             action(this);
             ProcessedCount++;
+            if (_inspection is not null)
+            {
+                LastEvent = entry;
+                EventCompleted?.Invoke(entry);
+            }
         }
         catch
         {

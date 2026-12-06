@@ -230,7 +230,7 @@ internal sealed class ProcessorState : NodeState
         {
             _offShift.Set(Run.Now, true);
             UpdateIdle(Run.Now);
-            Run.Calendar.Schedule(_periods[0].Start, _shiftStart, ShiftPriority);
+            ScheduleEvent(_periods[0].Start, _shiftStart, CalendarEventKind.ShiftStart, ShiftPriority);
         }
         else ScheduleShiftEnd();
     }
@@ -249,7 +249,7 @@ internal sealed class ProcessorState : NodeState
             if (_maxWait is { } wait)
             {
                 _deadlineAt = Run.AfterDelay(wait);
-                Run.Calendar.Schedule(_deadlineAt, _batchDeadline);
+                ScheduleEvent(_deadlineAt, _batchDeadline, CalendarEventKind.BatchDeadline);
             }
         }
         UpdateIdle(now);
@@ -333,7 +333,8 @@ internal sealed class ProcessorState : NodeState
         _setupCount++;
         place.CompletionAt = Run.AfterSampledDelay(_setup!.Time, ref _setups);
         place.WorkDuration = place.CompletionAt - now;
-        Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+        ScheduleEvent(place.CompletionAt, place.Completion,
+            place.SettingUp ? CalendarEventKind.SetupComplete : CalendarEventKind.ProcessComplete, -1);
         RecordActivityIfEnabled();
     }
 
@@ -359,7 +360,8 @@ internal sealed class ProcessorState : NodeState
         else
             place.CompletionAt = _constantTime is { } constant ? Run.AfterDelay(constant) : Run.AfterSampledDelay(_processingTime, ref _service);
         place.WorkDuration = place.CompletionAt - now;
-        Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+        ScheduleEvent(place.CompletionAt, place.Completion,
+            place.SettingUp ? CalendarEventKind.SetupComplete : CalendarEventKind.ProcessComplete, -1);
         RecordActivityIfEnabled();
     }
 
@@ -483,7 +485,7 @@ internal sealed class ProcessorState : NodeState
         _down.Set(now, true);
         if (!stopped) Halt(now);
         RecordActivityIfEnabled();
-        Run.Calendar.Schedule(Run.AfterSampledDelay(_breakdowns!.RepairTime, ref _repairs), _repair);
+        ScheduleEvent(Run.AfterSampledDelay(_breakdowns!.RepairTime, ref _repairs), _repair, CalendarEventKind.Repair);
     }
 
     private void OnRepair(Simulation _)
@@ -498,7 +500,7 @@ internal sealed class ProcessorState : NodeState
     }
 
     private void ScheduleNextFailure() =>
-        Run.Calendar.Schedule(Run.AfterSampledDelay(_breakdowns!.TimeBetweenFailures, ref _failures), _failure);
+        ScheduleEvent(Run.AfterSampledDelay(_breakdowns!.TimeBetweenFailures, ref _failures), _failure, CalendarEventKind.Failure);
 
     /// <summary>Freezes the work under way: places waiting for operators withdraw and ask again afterwards.</summary>
     private void Halt(double now)
@@ -539,7 +541,8 @@ internal sealed class ProcessorState : NodeState
                 // (rounding could otherwise move it backwards).
                 place.StartedAt = now;
                 place.CompletionAt = Math.Max(place.CompletionAt, Run.AfterDelay(place.RemainingWork));
-                Run.Calendar.Schedule(place.CompletionAt, place.Completion, -1);
+                ScheduleEvent(place.CompletionAt, place.Completion,
+                    place.SettingUp ? CalendarEventKind.SetupComplete : CalendarEventKind.ProcessComplete, -1);
             }
         }
         if (_finished.Count == 0) return;
@@ -567,13 +570,13 @@ internal sealed class ProcessorState : NodeState
         _offShift.Set(now, true);
         UpdateIdle(now);
         _collecting.Set(now, false);
-        if (_shifts!.AtEnd == ShiftEnd.Pause) Run.Calendar.Schedule(now, _freeze, FreezePriority);
+        if (_shifts!.AtEnd == ShiftEnd.Pause) ScheduleEvent(now, _freeze, CalendarEventKind.ShiftPause, FreezePriority);
         if (++_period == _periods.Length)
         {
             _period = 0;
             _cycle++;
         }
-        Run.Calendar.Schedule(_cycle * _shifts.Cycle + _periods[_period].Start, _shiftStart, ShiftPriority);
+        ScheduleEvent(_cycle * _shifts.Cycle + _periods[_period].Start, _shiftStart, CalendarEventKind.ShiftStart, ShiftPriority);
         RecordActivityIfEnabled();
     }
 
@@ -613,7 +616,7 @@ internal sealed class ProcessorState : NodeState
                 _cycle++;
             }
         }
-        Run.Calendar.Schedule(_cycle * cycle + _periods[_period].End, _shiftEnd, ShiftPriority);
+        ScheduleEvent(_cycle * cycle + _periods[_period].End, _shiftEnd, CalendarEventKind.ShiftEnd, ShiftPriority);
     }
 
     protected override FlowEntity Remove()

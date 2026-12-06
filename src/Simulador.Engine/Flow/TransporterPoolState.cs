@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Engine.Flow;
 
@@ -121,13 +122,13 @@ internal sealed class TransporterPoolState : NodeState
         Become(vehicle, activity);
         traveller.Depart(route, now, Run.AfterDelay(route.Length / _fleet.Speed));
         var trip = traveller.Trip;
-        Run.Calendar.Schedule(traveller.ArriveAt, _ =>
+        ScheduleEvent(traveller.ArriveAt, _ =>
         {
             if (traveller.Trip != trip) return;
             traveller.Arrive();
             arrive();
             Run.DrainTransfers();
-        });
+        }, CalendarEventKind.VehicleArrival);
     }
 
     private void ArriveAtOrigin(TransportTrip trip)
@@ -152,11 +153,11 @@ internal sealed class TransporterPoolState : NodeState
         _loadingAt[vehicle] = trip.Origin;
         trip.Origin.AfterTransfer();
         Become(vehicle, Activity.Handling);
-        Run.Calendar.Schedule(Run.AfterDelay(_fleet.LoadTime), _ =>
+        ScheduleEvent(Run.AfterDelay(_fleet.LoadTime), _ =>
         {
             Loaded(vehicle);
             Run.DrainTransfers();
-        });
+        }, CalendarEventKind.VehicleLoaded);
     }
 
     /// <summary>Loading ended: load the entity that joined, or set off for the first stop.</summary>
@@ -227,7 +228,7 @@ internal sealed class TransporterPoolState : NodeState
         _carried++;
         if (_cargo[vehicle].Count == 0) _trips++;
         Become(vehicle, Activity.Handling);
-        Run.Calendar.Schedule(Run.AfterDelay(_fleet.UnloadTime), _ => { Unload(vehicle); Run.DrainTransfers(); });
+        ScheduleEvent(Run.AfterDelay(_fleet.UnloadTime), _ => { Unload(vehicle); Run.DrainTransfers(); }, CalendarEventKind.VehicleUnloaded);
         return true;
     }
 

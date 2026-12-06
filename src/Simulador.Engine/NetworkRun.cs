@@ -45,12 +45,12 @@ public sealed class NetworkRun
     /// Centres of the elements in metres; required for transporter groups, walking operators, the elements
     /// they serve and the waypoints, whose aisles they then follow.
     /// </param>
-    public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null, IReadOnlyDictionary<string, PlantPoint>? positions = null)
+    public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null, IReadOnlyDictionary<string, PlantPoint>? positions = null, bool inspectEvents = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         definition.Validate();
         _positions = positions;
-        Calendar = new Simulation(options);
+        Calendar = new Simulation(options, inspectEvents);
         Seed = seed;
         _maxTransfersAtSameTime = (options ?? new SimulationOptions()).MaxTransfersAtSameTime;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(_maxTransfersAtSameTime);
@@ -133,6 +133,16 @@ public sealed class NetworkRun
         _hasTransferLogic = true;
         foreach (var node in _nodes)
             if (node is ProcessorState processor) processor.RecordActivity(Recording);
+    }
+
+    public CalendarEntry? LastEvent => Calendar.LastEvent;
+    public IReadOnlyList<CalendarEntry> NextEvents(int limit = 100) => Calendar.NextEvents(limit);
+
+    public void RecordEvents(bool enabled)
+    {
+        if (!Calendar.InspectsEvents || Recording is not { } recording)
+            throw new InvalidOperationException("Activa la inspección del calendario y el registro de la corrida antes de guardar eventos.");
+        Calendar.EventCompleted = enabled ? recording.AddEvent : null;
     }
 
     public double Now => Calendar.Now;

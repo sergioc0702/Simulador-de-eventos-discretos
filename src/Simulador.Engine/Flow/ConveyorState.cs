@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Engine.Flow;
 
@@ -90,13 +91,13 @@ internal sealed class ConveyorState : NodeState
     private void ScheduleFront()
     {
         _frontReady = Math.Max(_belt.Peek().EnteredAt + _length / _speed, _lastDeparture + _spacing / _speed);
-        Run.Calendar.Schedule(_frontReady, _frontArrives);
+        ScheduleEvent(_frontReady, _frontArrives, CalendarEventKind.BeltReady);
     }
 
     private void ScheduleRoom()
     {
         var time = NextEntryTime();
-        if (time > Run.Now && double.IsFinite(time)) Run.Calendar.Schedule(time, _roomAtStart);
+        if (time > Run.Now && double.IsFinite(time)) ScheduleEvent(time, _roomAtStart, CalendarEventKind.BeltRoom);
     }
 
     private readonly record struct Carried(FlowEntity Entity, double EnteredAt);

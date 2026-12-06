@@ -1,4 +1,5 @@
 using Simulador.Engine.Randomness;
+using Simulador.Engine.Recording;
 using Simulador.Model;
 
 namespace Simulador.Engine.Flow;
@@ -49,8 +50,8 @@ internal sealed class SourceState : NodeState
     internal void Start()
     {
         if (_source.Count <= 0) return;
-        if (_rows is not null) Run.Calendar.Schedule(_rows[0].Time, _arrival);
-        else Run.Calendar.Schedule(_clock?.Next(_source.FirstArrivalTime) ?? _source.FirstArrivalTime, _arrival);
+        if (_rows is not null) ScheduleEvent(_rows[0].Time, _arrival, CalendarEventKind.Arrival);
+        else ScheduleEvent(_clock?.Next(_source.FirstArrivalTime) ?? _source.FirstArrivalTime, _arrival, CalendarEventKind.Arrival);
     }
 
     internal override int Content => _held.Count;
@@ -77,7 +78,7 @@ internal sealed class SourceState : NodeState
             for (var made = 0; made < row.Quantity && ReceivedCount < _source.Count; made++)
                 Accept(Create(row.Type ?? NextType()));
         }
-        if (ReceivedCount < _source.Count && NextRowTime() is { } next) Run.Calendar.Schedule(next, _arrival);
+        if (ReceivedCount < _source.Count && NextRowTime() is { } next) ScheduleEvent(next, _arrival, CalendarEventKind.Arrival);
         Run.RequestTransfer(this);
         Run.DrainTransfers();
     }
@@ -125,7 +126,7 @@ internal sealed class SourceState : NodeState
     internal override void AfterTransfer()
     {
         if (_held.Count > 0) Run.RequestTransfer(this);
-        if (_rows is null && ReceivedCount < _source.Count) Run.Calendar.Schedule(NextArrivalTime(), _arrival);
+        if (_rows is null && ReceivedCount < _source.Count) ScheduleEvent(NextArrivalTime(), _arrival, CalendarEventKind.Arrival);
     }
 
     private double NextArrivalTime()

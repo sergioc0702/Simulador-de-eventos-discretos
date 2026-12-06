@@ -1,5 +1,6 @@
 using Simulador.Engine.Randomness;
 using Simulador.Model;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Engine.Flow;
 
@@ -39,12 +40,12 @@ internal sealed class StorageState : NodeState
         }
         _staying++;
         var readyAt = Run.AfterSampledDelay(_stay, ref _random);
-        Run.Calendar.Schedule(readyAt, _ =>
+        ScheduleEvent(readyAt, _ =>
         {
             _staying--;
             Ready(entity, entered, readyAt);
             Run.DrainTransfers();
-        });
+        }, CalendarEventKind.StorageReady);
     }
 
     private void Ready(FlowEntity entity, double entered, double readyAt)

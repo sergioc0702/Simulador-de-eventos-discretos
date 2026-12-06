@@ -23,6 +23,7 @@ public sealed class RunRecording
     private readonly List<Passage> _passages = [];
     private readonly Dictionary<long, int> _openPassages = [];
     private readonly List<Completion> _completions = [];
+    private Queue<CalendarEntry>? _calendarEvents;
     private readonly Dictionary<(string From, string To), long> _flows = [];
 
     internal RunRecording(Func<double> clock, RecordingLimits limits)
@@ -30,6 +31,7 @@ public sealed class RunRecording
         ArgumentOutOfRangeException.ThrowIfNegative(limits.MaxSpans);
         ArgumentOutOfRangeException.ThrowIfNegative(limits.MaxPassages);
         ArgumentOutOfRangeException.ThrowIfNegative(limits.MaxCompletions);
+        ArgumentOutOfRangeException.ThrowIfNegative(limits.MaxEvents);
         _clock = clock;
         _limits = limits;
     }
@@ -38,6 +40,25 @@ public sealed class RunRecording
     public double? SpansCutAt { get; private set; }
     public double? PassagesCutAt { get; private set; }
     public double? CompletionsCutAt { get; private set; }
+
+    public long DiscardedEventCount { get; private set; }
+    public IReadOnlyList<CalendarEntry> Events => _calendarEvents is null ? [] : Array.AsReadOnly(_calendarEvents.ToArray());
+
+    internal void AddEvent(CalendarEntry entry)
+    {
+        if (_limits.MaxEvents == 0)
+        {
+            DiscardedEventCount++;
+            return;
+        }
+        var events = _calendarEvents ??= new();
+        if (events.Count == _limits.MaxEvents)
+        {
+            events.Dequeue();
+            DiscardedEventCount++;
+        }
+        events.Enqueue(entry);
+    }
 
     public IReadOnlyList<Passage> Passages => _passages.AsReadOnly();
     public IReadOnlyList<Completion> Completions => _completions.AsReadOnly();
@@ -124,7 +145,9 @@ public sealed class RunRecording
         var time = _clock();
         var copy = new RunRecording(() => time, _limits)
         {
-            SpansCutAt = SpansCutAt, PassagesCutAt = PassagesCutAt, CompletionsCutAt = CompletionsCutAt
+            SpansCutAt = SpansCutAt, PassagesCutAt = PassagesCutAt, CompletionsCutAt = CompletionsCutAt,
+            DiscardedEventCount = DiscardedEventCount,
+            _calendarEvents = _calendarEvents is not null ? new Queue<CalendarEntry>(_calendarEvents) : null
         };
         foreach (var (id, timeline) in _machines)
         {
