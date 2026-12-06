@@ -95,6 +95,59 @@ public sealed class RoutingRuleTests
         Assert.Equal(4, snapshot.MeanCompletedTimeInSystem);
     }
 
+    [Fact]
+    public void ByExpressionSendsEachTypeToItsConnection()
+    {
+        var first = new SinkNodeDefinition("salida1") { Labels = [new("tipo_incorrecto", 0)],
+            Triggers = new([new("esta.tipo_incorrecto = esta.tipo_incorrecto + (pieza.tipo != 1)")], []) };
+        var second = new SinkNodeDefinition("salida2") { Labels = [new("tipo_incorrecto", 0)],
+            Triggers = new([new("esta.tipo_incorrecto = esta.tipo_incorrecto + (pieza.tipo != 2)")], []) };
+        var run = new NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new(0, 1, 100) { Types = [new(1, 1), new(2, 1)] }, ByExpression("pieza.tipo", first.Id, second.Id)),
+            first, second));
+        run.RunUntil(100);
+        Assert.Equal(100, run.CompletedCount);
+        foreach (var sink in new[] { first, second })
+        {
+            var snapshot = run.GetNodeSnapshot(sink.Id);
+            Assert.True(snapshot.ReceivedCount > 0);
+            Assert.Equal(0d, snapshot.Labels!["tipo_incorrecto"]);
+        }
+    }
+
+    [Fact]
+    public void ByExpressionKeepsTheChoiceWhileBlocked()
+    {
+        var run = new NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition("inicial", new(0, 1, 1), RoutingDefinition.To("m1")),
+            new SourceNodeDefinition("entrada", new(3, 1, 1), ByExpression("si(tiempo < 5; 1; 2)", "m1", "m2")),
+            new ProcessorNodeDefinition("m1", new(8), RoutingDefinition.To("salida")),
+            new ProcessorNodeDefinition("m2", new(1), RoutingDefinition.To("salida")),
+            new SinkNodeDefinition("salida")));
+        run.RunUntil(7);
+        Assert.Equal(1, run.GetNodeSnapshot("entrada").Content);
+        Assert.Equal(8, run.NextEventTime);
+        Assert.True(run.Step());
+        Assert.Equal(2, run.GetNodeSnapshot("m1").ReceivedCount);
+        Assert.Equal(0, run.GetNodeSnapshot("m2").ReceivedCount);
+    }
+
+    [Theory]
+    [InlineData("3")]
+    [InlineData("1,5")]
+    public void ByExpressionOutOfRangeStopsTheRun(string text)
+    {
+        var run = new NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new(0, 1, 1), ByExpression(text, "primera", "segunda")),
+            new SinkNodeDefinition("primera"), new SinkNodeDefinition("segunda")));
+        var error = Assert.Throws<InvalidOperationException>(() => run.RunUntil(1));
+        Assert.True(run.IsFaulted);
+        Assert.Contains("debe ser un número de conexión entero entre 1 y 2", error.Message);
+    }
+
+    private static RoutingDefinition ByExpression(string text, params string[] targets) =>
+        new(RoutingRule.ByExpression, targets.Select(id => new RouteDefinition(id)).ToArray()) { Expression = new(text) };
+
     private static NetworkRun Machines(RoutingRule rule, Distribution arrivals, params Distribution[] processing)
     {
         var machines = processing.Select((time, index) =>

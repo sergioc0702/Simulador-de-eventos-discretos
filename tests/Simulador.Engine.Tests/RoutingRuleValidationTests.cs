@@ -48,6 +48,19 @@ public sealed class RoutingRuleValidationTests
         Assert.Contains(expression, Assert.Throws<ArgumentException>(() => Plant(RoutingDefinition.To("salida"), pull).Validate()).Message);
     }
 
+    [Fact]
+    public void EditingOnlyTheRoutingExpressionIsValidated()
+    {
+        var plant = Plant(RoutingDefinition.To("salida"));
+        var queue = plant.Nodes[0];
+        var route = new RoutingDefinition(RoutingRule.ByExpression, new RouteDefinition("salida")) { Expression = new("pieza.") };
+        Assert.Throws<ArgumentException>(() => plant.ValidateNodeExpressions(queue with { Routing = route }));
+        Assert.Throws<ArgumentException>(() => plant.ValidateNodeExpressions(queue with
+        {
+            Pull = new(PullRule.InputOrder) { Requirement = new("pieza.") }
+        }));
+    }
+
     private static NetworkDefinition Plant(RoutingDefinition route, PullDefinition? pull = null) =>
         WithNode(new QueueNodeDefinition("nodo", new(), route) { Pull = pull });
 

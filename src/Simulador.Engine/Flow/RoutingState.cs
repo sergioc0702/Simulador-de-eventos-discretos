@@ -12,6 +12,7 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
             route.Condition is { } condition ? attributeSlot(condition.Attribute) : -1,
             route.ConditionExpression is { } expression ? expressions!.Compile(expression) : null)).ToArray()
         : null;
+    private readonly BoundExpression? _connection = definition.Expression is { } connection ? expressions!.Compile(connection) : null;
     // By-type routing: route index per entity type, and the route for every other type (or -1).
     private readonly Dictionary<int, int>? _byType = definition.Rule == RoutingRule.ByType
         ? definition.Routes.Select((route, index) => (route.Type, index)).Where(pair => pair.Type is not null)
@@ -28,6 +29,14 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
     // Pin weighted and by-type choices to entities so priority-queue reorders cannot change a blocked choice.
     internal int Preselect(FlowEntity entity)
     {
+        if (_connection is { } connection)
+        {
+            var port = expressions!.Evaluate(connection, entity, "número de conexión");
+            if (port < 1 || port > targets.Length || Math.Truncate(port) != port)
+                throw new InvalidOperationException(
+                    $"La expresión de envío de '{nodeId}' dio {port}; debe ser un número de conexión entero entre 1 y {targets.Length}.");
+            return (int)port - 1;
+        }
         if (_conditions is not null) return ByAttribute(entity);
         if (_byType is not null)
         {
@@ -54,7 +63,7 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
     internal int Select(FlowEntity entity)
     {
         if (definition.Rule == RoutingRule.Fixed) return targets[0].Accepts(entity) ? 0 : -1;
-        if (definition.Rule is RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute)
+        if (definition.Rule is RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute or RoutingRule.ByExpression)
             return targets[entity.PreferredDestination].Accepts(entity) ? entity.PreferredDestination : -1;
         if (definition.Rule == RoutingRule.RoundRobin)
         {

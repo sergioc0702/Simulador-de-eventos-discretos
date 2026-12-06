@@ -75,13 +75,13 @@ argumenta desde él).
     regla → excepción.
   - `RoutingAndPullExpressionsAreChecked`: `Expression = new("pieza.peso +")` o un atributo que la
     planta no tiene, en la ruta o en `Pull.Requirement` → excepción con el texto de la expresión.
-- [ ] **Paso 2:** ejecutar y ver que fallan
+- [x] **Paso 2:** ejecutar y ver que fallan
   (`dotnet test tests/Simulador.Engine.Tests --filter RoutingRuleValidationTests`).
-- [ ] **Paso 3: implementar.** Las expresiones se validan con el mismo camino que las condiciones de
+- [x] **Paso 3: implementar.** Las expresiones se validan con el mismo camino que las condiciones de
   ruta (`ValidateRouteExpressions`), con los contextos «Número de conexión de '{nodo}'», «Solo jalar
   si de '{nodo}'» y «Valor para jalar de '{nodo}'».
-- [ ] **Paso 4:** las pruebas pasan; Verify en verde.
-- [ ] **Paso 5:** commit `feat: reglas de envío nuevas y jalar en el modelo`.
+- [x] **Paso 4:** las pruebas pasan; Verify en verde.
+- [x] **Paso 5:** commit `feat: reglas de envío nuevas y jalar en el modelo`.
 
 ### Tarea 2: «Primer destino libre» y «Al azar entre los libres» en el motor
 
@@ -92,7 +92,7 @@ argumenta desde él).
 **Interfaces:** consume la tarea 1. `RoutingState.Select(FlowEntity)` devuelve el índice elegido o −1,
 como hoy; `Preselect` devuelve −1 para estas dos reglas (se eligen al salir).
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - `FirstAvailableUsesTheFirstFreeDestination`: llegadas constantes cada 1 s, una cola, máquinas
     `M1` (0,5 s) y `M2` (1 s) con «Primer destino libre», `RunUntil(10)`: `M2.ReceivedCount == 0` y
     `M1` recibió todas las piezas creadas. La misma red con `RoundRobin` reparte casi a la mitad
@@ -107,13 +107,13 @@ como hoy; `Preselect` devuelve −1 para estas dos reglas (se eligen al salir).
   - `ExistingRulesKeepTheirResults`: la línea de `tests/Shared/ProductionLineFixture.cs` con
     semilla 42 da el mismo `CompletedCount` y la misma `MeanTimeInSystem` que hoy (copiar las cifras
     de una corrida en `programa-flexsim` antes de cambiar el motor).
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar en `Select`.** `FirstAvailable`: primer índice que `Accepts`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar en `Select`.** `FirstAvailable`: primer índice que `Accepts`.
   `RandomAvailable`: suma de pesos de los que aceptan; si hay uno, ese sin sortear; si hay dos o más,
   un `NextDouble()` del generador de rutas y el acumulado; si ninguno, −1. Las otras reglas no tocan
   el generador.
-- [ ] **Paso 4:** las pruebas pasan; Verify en verde.
-- [ ] **Paso 5:** commit `feat: primer destino libre y al azar entre los libres`.
+- [x] **Paso 4:** las pruebas pasan; Verify en verde.
+- [x] **Paso 5:** commit `feat: primer destino libre y al azar entre los libres`.
 
 ### Tarea 3: «Según expresión»
 
@@ -127,7 +127,7 @@ como hoy; `Preselect` devuelve −1 para estas dos reglas (se eligen al salir).
 `Preselect`, que con expresiones ya se llama desde `TriggerRuntime.Prepare` al primer intento de
 salida; devuelve `valor − 1`.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - `ByExpressionSendsEachTypeToItsConnection`: entrada con tipos 1 y 2 (pesos iguales), expresión
     `pieza.tipo`, dos salidas: cada salida recibe solo su tipo.
   - `ByExpressionKeepsTheChoiceWhileBlocked`: expresión `si(tiempo < 5; 1; 2)`, destino 1 lleno hasta
@@ -137,12 +137,12 @@ salida; devuelve `valor − 1`.
   - `EditingOnlyTheRoutingExpressionIsValidated` (en validación): `ValidateNodeExpressions` con un nodo
     cuyo único texto es `Routing.Expression = new("pieza.")` lanza `ArgumentException`; igual con
     `Pull.Requirement`.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.** `hasExpressions` también es verdadero con `Routing.Expression`; la
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.** `hasExpressions` también es verdadero con `Routing.Expression`; la
   salida temprana de `ValidateNodeExpressions` considera `Routing.Expression` y las expresiones de
   `Pull`. El mensaje fuera de rango es el del diseño.
-- [ ] **Paso 4:** las pruebas pasan; Verify en verde.
-- [ ] **Paso 5:** commit `feat: envío según expresión`.
+- [x] **Paso 4:** las pruebas pasan; Verify en verde.
+- [x] **Paso 5:** commit `feat: envío según expresión`.
 
 ### Tarea 4: jalar piezas
 
@@ -262,3 +262,9 @@ salida; devuelve `valor − 1`.
 ## Notas de ejecución
 
 *(Codex escribe aquí lo que no encaje con el código y la decisión que tomó.)*
+
+- La prueba de elección bloqueada ejecuta con `Step` el evento a los 8 s. `RunUntil(8)` excluye
+  los eventos del horizonte por contrato.
+- La línea fija de referencia dio cuatro salidas y 4 s de permanencia media antes del cambio de
+  motor. Se añadió un caso que separa el primer destino libre de la cola más corta cuando ambas
+  colas tienen espacio.

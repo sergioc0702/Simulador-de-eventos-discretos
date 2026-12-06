@@ -190,7 +190,9 @@ public sealed class NetworkDefinition
 
     public void ValidateNodeExpressions(FlowNodeDefinition replacement)
     {
+        ValidateRoutingStrategy(replacement);
         if (replacement.Triggers is null && !HasProcessExpressions(replacement) &&
+            replacement.Routing.Expression is null && replacement.Pull is not { Requirement: not null } and not { Value: not null } &&
             !replacement.Routing.Routes.Any(route => route.ConditionExpression is not null)) return;
         var edited = WithNodes(Nodes.Select(node => node.Id == replacement.Id ? replacement : node));
         var nodes = edited.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);

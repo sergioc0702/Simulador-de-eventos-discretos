@@ -93,7 +93,7 @@ public sealed class NetworkRun
             // A waypoint's routes are aisles, not ways for entities.
             var routing = definition.Nodes[i] is WaypointNodeDefinition ? RoutingDefinition.None : definition.Nodes[i].Routing;
             var targets = routing.Routes.Select(route => _byId[route.TargetId]).ToArray();
-            var hasExpressions = routing.Routes.Any(route => route.ConditionExpression is not null);
+            var hasExpressions = routing.Expression is not null || routing.Routes.Any(route => route.ConditionExpression is not null);
             node.Routing = new RoutingState(node.Id, routing, targets, StreamSeed.Derive(seed, node.Id, StreamPurpose.Routing),
                 AttributeSlot, hasExpressions ? node.Expressions : null);
             node.ConfigureTriggers(hasExpressions, MilestonesAt(definition.Milestones, node.Id));
