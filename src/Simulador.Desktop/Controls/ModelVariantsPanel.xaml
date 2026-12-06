@@ -108,7 +108,10 @@
    <Separator Margin="0,12" />
    <TextBlock Text="Optimizar" Style="{StaticResource WorkspaceSectionTitle}" />
    <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#5B6B78" Margin="0,0,0,8"
-              Text="Busca en la rejilla del barrido la combinación con el mejor valor de una medida. Si la rejilla cabe en el presupuesto prueba todas; si no, avanza desde los valores actuales hacia los vecinos que mejoran. Cada combinación usa las réplicas y semillas del proyecto; la mejor y las que no se distinguen de ella pasan a Escenarios." />
+              Text="Usa los parámetros y límites del barrido. La búsqueda adaptativa pasa por alto el paso. Las restricciones se evalúan sobre la media de las réplicas." />
+   <TextBlock Text="Método de búsqueda" />
+   <ComboBox ItemsSource="{Binding SearchMethods}" SelectedItem="{Binding SearchMethod}" DisplayMemberPath="Label"
+             AutomationProperties.Name="Método de búsqueda" Margin="0,0,0,8" />
    <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="96" /></Grid.ColumnDefinitions>
     <StackPanel Margin="0,0,6,0">
@@ -120,6 +123,29 @@
      <TextBox Text="{Binding Budget, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Presupuesto de combinaciones" ToolTip="Combinaciones a probar como máximo (1 a 100)." />
     </StackPanel>
    </Grid>
+   <Expander Header="Restricciones de resultados" Margin="0,10,0,0">
+    <StackPanel Margin="0,6,0,0">
+     <ItemsControl ItemsSource="{Binding Constraints}">
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <StackPanel Margin="0,0,0,8">
+         <ComboBox ItemsSource="{Binding DataContext.ConstraintMeasures, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                   SelectedItem="{Binding Measure}" DisplayMemberPath="Label" AutomationProperties.Name="Indicador de la restricción" />
+         <Grid Margin="0,3,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <ComboBox ItemsSource="{Binding DataContext.ConstraintRelations, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    SelectedItem="{Binding Relation}" DisplayMemberPath="Label" AutomationProperties.Name="Tipo de límite" Margin="0,0,4,0" />
+          <TextBox Grid.Column="1" Text="{Binding Limit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valor del límite"
+                   ToolTip="Valor del límite en las unidades del indicador" Margin="0,0,4,0" />
+          <Button Grid.Column="2" Content="Quitar" Command="{Binding RemoveCommand}" AutomationProperties.Name="Quitar restricción" />
+         </Grid>
+        </StackPanel>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+     <Button Content="Agregar restricción" Command="{Binding AddConstraintCommand}" HorizontalAlignment="Left" />
+    </StackPanel>
+   </Expander>
    <Button Content="Optimizar" Command="{Binding OptimizeCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,8,0,6"
            ToolTip="Mientras optimiza, «Cancelar lote» en Ejecutar (o F6) lo detiene y conserva lo probado." />
    <TextBlock Text="{Binding OptimizeError}" Foreground="#A32932" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -143,7 +169,8 @@
      <DataGridTextColumn Header="Combinación" Binding="{Binding Name}" Width="Auto" />
      <DataGridTextColumn Header="Valor" Binding="{Binding Objective}" Width="Auto" />
      <DataGridTextColumn Header="Δ con la mejor" Binding="{Binding FromBest}" Width="Auto" />
-     <DataGridTextColumn Header="Veredicto" Binding="{Binding Verdict}" Width="*" MinWidth="90" />
+     <DataGridTextColumn Header="Veredicto" Binding="{Binding Verdict}" Width="Auto" MinWidth="90" />
+     <DataGridTextColumn Header="Límites incumplidos" Binding="{Binding Violations}" Width="*" MinWidth="130" />
     </DataGrid.Columns>
    </DataGrid>
   </StackPanel>

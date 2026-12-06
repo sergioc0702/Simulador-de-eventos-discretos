@@ -26,6 +26,7 @@ internal sealed partial class ModelVariantsViewModel : ObservableObject
         RunAllCommand = new AsyncCommand(owner.RunAllVariantsAsync, () => !owner.IsBusy && CanChooseVariant, owner.ShowError);
         GenerateCommand = new RelayCommand(GenerateSweep, () => !owner.IsBusy && CanChooseVariant && SweepParameter is not null);
         AddAxisCommand = new RelayCommand(AddAxis, () => !owner.IsBusy && CanAddAxis);
+        AddConstraintCommand = new RelayCommand(AddConstraint, () => !owner.IsBusy);
         OptimizeCommand = new AsyncCommand(OptimizeAsync, () => !owner.IsBusy && SweepParameter is not null && Objective is not null, owner.ShowError);
         Refresh(reset: true);
     }
@@ -59,6 +60,7 @@ internal sealed partial class ModelVariantsViewModel : ObservableObject
     {
         var project = _owner.Project;
         RefreshObjectives(project);
+        RefreshConstraintMeasures(project);
         if (reset) ClearOptimization();
         if (!reset && _displayed is { } previous && ReferenceEquals(project.Network, previous.Network)
             && ReferenceEquals(project.Parameters, previous.Parameters) && ReferenceEquals(project.Variants, previous.Variants)) return;

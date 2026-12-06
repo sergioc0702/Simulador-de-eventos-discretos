@@ -155,6 +155,29 @@ public sealed class MeasuresAndOptimizerTests
         Assert.Empty(vm.Scenarios.List);
     }
 
+    [Fact]
+    public async Task Adaptive_optimization_uses_bounds_without_a_step_and_shows_infeasible_results()
+    {
+        var vm = WithCycle();
+        var table = vm.ModelVariants;
+        (table.SweepFrom, table.SweepTo, table.SweepStep) = ("1", "4", "");
+        table.SearchMethod = table.SearchMethods[1];
+        table.Objective = table.Objectives.Single(measure => measure.Kind == ScenarioMeasureKind.TimeInSystem);
+        table.AddConstraintCommand.Execute(null);
+        var row = Assert.Single(table.Constraints);
+        row.Measure = table.Objective;
+        row.Relation = table.ConstraintRelations[0];
+        row.Limit = "2,5";
+
+        await table.OptimizeAsync();
+
+        Assert.Equal("", table.OptimizeError);
+        Assert.Contains("sin rejilla", table.OptimizationSummary);
+        Assert.Contains(table.OptimizationRows, trial => trial.Verdict == "Fuera de límites" && !trial.IsSelected
+            && trial.Violations.Contains("Permanencia media"));
+        Assert.Contains(table.OptimizationRows, trial => trial.IsSelected);
+    }
+
     private static MainViewModel WithCycle()
     {
         var vm = Create();

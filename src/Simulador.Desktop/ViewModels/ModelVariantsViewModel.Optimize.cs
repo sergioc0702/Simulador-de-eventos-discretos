@@ -7,8 +7,7 @@ using Simulador.Application.Execution;
 namespace Simulador.Desktop.ViewModels;
 
 /// <summary>
-/// «Optimizar»: searches the grid of the sweep for the best value of a measure with a direction and keeps
-/// the best and those that cannot be told from it in Escenarios.
+/// «Optimizar»: searches the chosen ranges and keeps the best feasible combinations in Escenarios.
 /// </summary>
 internal sealed partial class ModelVariantsViewModel
 {
@@ -49,6 +48,8 @@ internal sealed partial class ModelVariantsViewModel
     {
         OptimizeError = OptimizationSummary = "";
         Budget = OptimizationRequest.DefaultBudget.ToString(CultureInfo.InvariantCulture);
+        SearchMethod = SearchMethods[0];
+        Constraints.Clear();
         OptimizationRows = [];
         Raise(nameof(OptimizationRows));
         Raise(nameof(HasOptimization));
@@ -62,7 +63,9 @@ internal sealed partial class ModelVariantsViewModel
         {
             if (!int.TryParse(Budget.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var budget))
                 throw new ArgumentException($"Presupuesto: escribe un número entero entre 1 y {OptimizationRequest.MaxBudget}.");
-            request = new OptimizationRequest(objective, ReadRanges(), budget);
+            var mode = SearchMethod.Mode;
+            request = new OptimizationRequest(objective, ReadRanges(mode == OptimizationMode.Grid), budget)
+            { Mode = mode, Constraints = ReadConstraints() };
         }
         catch (ArgumentException error)
         {
@@ -80,7 +83,7 @@ internal sealed partial class ModelVariantsViewModel
         var selected = result.Selected;
         OptimizationRows = result.Trials.Select(trial => new OptimizationRow(trial.Number.ToString(CultureInfo.CurrentCulture), trial.Name,
             ResultsViewModel.Format(trial.Objective, measure.IsPercent, measure.Unit), FromBest(trial, measure), Verdict(trial.Verdict),
-            selected.Contains(trial))).ToArray();
+            selected.Contains(trial), string.Join(" · ", trial.Violations.Select(DescribeViolation)))).ToArray();
         OptimizationSummary = Describe(result);
         Raise(nameof(OptimizationRows));
         Raise(nameof(HasOptimization));
@@ -99,14 +102,25 @@ internal sealed partial class ModelVariantsViewModel
         TrialVerdict.NotDistinguishable => "No se distingue",
         TrialVerdict.Worse => "Peor",
         TrialVerdict.Undetermined => "Sin intervalo",
+        TrialVerdict.Infeasible => "Fuera de límites",
         _ => "Sin valor"
     };
+
+    private static string DescribeViolation(ConstraintViolation violation)
+    {
+        var constraint = violation.Constraint;
+        var sign = constraint.Relation == ConstraintRelation.AtLeast ? "≥" : "≤";
+        var observed = double.IsFinite(violation.Mean) ? $"{violation.Mean:G6}{constraint.Measure.Unit}" : "sin valor";
+        return $"{constraint.Measure.Label} {sign} {constraint.Limit:G6}{constraint.Measure.Unit} (observado {observed})";
+    }
 
     private static string Describe(OptimizationResult result)
     {
         var tried = result.Trials.Count;
         var grid = result.GridSize.ToString("N0", CultureInfo.CurrentCulture);
-        var how = result.Exhaustive ? $"todas las {grid} de la rejilla" : $"{tried:N0} de {grid} por búsqueda de patrones";
+        var how = result.Mode == OptimizationMode.Adaptive ? $"{tried:N0} por búsqueda sin rejilla"
+            : result.Exhaustive ? $"todas las {grid} de la rejilla" : $"{tried:N0} de {grid} por búsqueda de patrones";
+        var infeasible = result.Trials.Count(trial => trial.Verdict == TrialVerdict.Infeasible);
         var skipped = result.Skipped > 0 ? $" ({result.Skipped:N0} no válidas para el modelo)" : "";
         var head = result.Status switch
         {
@@ -114,14 +128,18 @@ internal sealed partial class ModelVariantsViewModel
             OptimizationStatus.Faulted => $"Detenida: {result.Error}",
             _ => $"Probadas {how}{skipped}."
         };
-        if (result.Best is not { } best) return head + " Ninguna combinación dio un valor de la medida.";
+        if (infeasible > 0) head += $" Fuera de límites: {infeasible:N0}.";
+        if (result.Best is not { } best)
+            return head + (infeasible == tried && tried > 0 ? " Ninguna combinación cumplió todos los límites."
+                : " Ninguna combinación factible dio un valor del objetivo.");
         var value = ResultsViewModel.Format(best.Objective, result.Objective.IsPercent, result.Objective.Unit);
         var group = !result.HasIntervals ? " Con una réplica no hay intervalos: sube las réplicas para saber cuáles se distinguen."
             : result.Selected.Count > 1 ? $" {result.Selected.Count - 1:N0} no se distinguen de la mejor (intervalos pareados de Bonferroni, 95 % conjunto)."
-            : " Todas las demás son claramente peores (intervalos pareados de Bonferroni, 95 % conjunto).";
+            : result.Trials.Any(trial => trial.Verdict == TrialVerdict.Worse)
+                ? " Las combinaciones marcadas como peores se distinguen con intervalos pareados de Bonferroni (95 % conjunto)." : "";
         return $"{head} La mejor: «{best.Name}», {result.Objective.Label} = {value}.{group}";
     }
 }
 
 /// <summary>A combination the optimizer tried; <see cref="IsSelected"/> marks those kept in Escenarios.</summary>
-internal sealed record OptimizationRow(string Number, string Name, string Objective, string FromBest, string Verdict, bool IsSelected);
+internal sealed record OptimizationRow(string Number, string Name, string Objective, string FromBest, string Verdict, bool IsSelected, string Violations);

@@ -60,21 +60,23 @@ internal sealed partial class ModelVariantsViewModel
     }
 
     /// <summary>The ranges as typed; a field that is not a number throws with the name of the field.</summary>
-    private IReadOnlyList<SweepRange> ReadRanges()
+    private IReadOnlyList<SweepRange> ReadRanges(bool useGrid = true)
     {
         if (SweepParameter is not { } parameter) return [];
-        var ranges = new List<SweepRange> { Range(parameter, SweepFrom, SweepTo, SweepStep, "") };
+        var ranges = new List<SweepRange> { Range(parameter, SweepFrom, SweepTo, SweepStep, "", useGrid) };
         foreach (var (axis, index) in ExtraAxes.Select((axis, index) => (axis, index)))
         {
             var suffix = $" del parámetro {index + 2}";
             if (axis.Parameter is not { } name) throw new ArgumentException($"Elige el parámetro {index + 2} del barrido o quítalo.");
-            ranges.Add(Range(name, axis.From, axis.To, axis.Step, suffix));
+            ranges.Add(Range(name, axis.From, axis.To, axis.Step, suffix, useGrid));
         }
         return ranges;
     }
 
-    private static SweepRange Range(string parameter, string from, string to, string step, string suffix) =>
-        new(parameter, EditorNumber.Time(from, "Desde" + suffix), EditorNumber.Time(to, "Hasta" + suffix), EditorNumber.Time(step, "Paso" + suffix));
+    private static SweepRange Range(string parameter, string from, string to, string step, string suffix, bool useGrid) =>
+        useGrid
+            ? new(parameter, EditorNumber.Time(from, "Desde" + suffix), EditorNumber.Time(to, "Hasta" + suffix), EditorNumber.Time(step, "Paso" + suffix))
+            : new(parameter, EditorNumber.Real(from, "Desde" + suffix), EditorNumber.Real(to, "Hasta" + suffix), 0);
 
     private void GenerateSweep()
     {

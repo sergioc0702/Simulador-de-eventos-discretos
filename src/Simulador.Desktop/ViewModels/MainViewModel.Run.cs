@@ -151,7 +151,7 @@ internal sealed partial class MainViewModel
     /// </summary>
     private bool RunsSame(Simulador.Application.SimulationProject project) => ReferenceEquals(project, Project)
         || (ReferenceEquals(project.Network, Project.Network) && project.Run == Project.Run
-            && !Simulador.Application.PlantGeometry.UsesDistances(Project.Network));
+            && (ReferenceEquals(project.Layout, Project.Layout) || !Simulador.Application.PlantGeometry.UsesDistances(Project.Network)));
 
     private void StartSession()
     {

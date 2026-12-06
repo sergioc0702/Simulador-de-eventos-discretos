@@ -1,0 +1,41 @@
+<UserControl x:Class="Simulador.Desktop.Controls.SavedExperimentsPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <DockPanel Margin="0,12,0,0">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+   <WrapPanel>
+    <TextBlock Text="Nombre del nuevo diseño" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+    <TextBox Width="190" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+             AutomationProperties.Name="Nombre del nuevo diseño" />
+    <Button Content="Guardar diseño actual" Command="{Binding SaveCommand}" Margin="8,0,12,0"
+            ToolTip="Guarda el modelo activo, el horizonte y las semillas en el archivo del proyecto." />
+   </WrapPanel>
+   <TextBlock Text="{Binding Error}" Foreground="#A32932" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+   <WrapPanel Margin="0,6,0,0">
+    <TextBlock Text="Experimento" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+    <ComboBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name"
+              Width="230" AutomationProperties.Name="Experimento guardado" />
+    <Button Content="Ejecutar diseño" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" />
+    <Button Content="Eliminar" Command="{Binding RemoveCommand}" Margin="8,0,0,0" AutomationProperties.Name="Eliminar experimento" />
+    <Button Content="Cancelar" Command="{Binding CancelCommand}" Margin="8,0,0,0"
+            Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}" />
+   </WrapPanel>
+   <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,8,0,0" />
+  </StackPanel>
+  <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+            AutomationProperties.Name="Resultados por réplica del experimento">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Réplica" Binding="{Binding Number}" Width="70" />
+    <DataGridTextColumn Header="Semilla" Binding="{Binding Seed}" Width="105" />
+    <DataGridTextColumn Header="Salidas" Binding="{Binding Completed}" Width="80" />
+    <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="100" />
+    <DataGridTextColumn Header="En el sistema" Binding="{Binding WorkInProcess}" Width="105" />
+    <DataGridTextColumn Header="Espera (s)" Binding="{Binding WaitingTime}" Width="90" />
+    <DataGridTextColumn Header="Permanencia (s)" Binding="{Binding TimeInSystem}" Width="125" />
+    <DataGridTextColumn Header="Costo total" Binding="{Binding Cost}" Width="95" />
+    <DataGridTextColumn Header="Costo por pieza" Binding="{Binding CostPerPart}" Width="120" />
+    <DataGridTextColumn Header="Medidas propias" Binding="{Binding Measures}" Width="*" MinWidth="180" />
+   </DataGrid.Columns>
+  </DataGrid>
+ </DockPanel>
+</UserControl>

@@ -234,6 +234,7 @@ internal sealed partial class MainViewModel : ObservableObject
         Scenarios.Clear();
         _modelVariants?.Refresh(reset: true);
         _observations?.Refresh(reset: true);
+        _savedExperiments?.Refresh(reset: true);
         DocumentChanged();
         _modelParameters?.ResetDraft();
         FitRequested?.Invoke();
@@ -244,6 +245,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _modelParameters?.Refresh();
         _modelVariants?.Refresh();
         _observations?.Refresh();
+        _savedExperiments?.Refresh();
         Raise(nameof(Project)); Raise(nameof(ElementsText)); RefreshTitle(); DiscardRun(); RefreshPosition();
     }
     private void ResetProjectFields()

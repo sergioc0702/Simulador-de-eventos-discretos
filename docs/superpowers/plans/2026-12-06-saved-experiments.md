@@ -16,9 +16,9 @@ Diseño en [Experimentos guardados](../specs/2026-12-06-saved-experiments-design
 
 ### Tarea 3: acceso desde el escritorio
 
-- [ ] Escribir y ver fallar las pruebas de flujos de escritorio para guardar y repetir diseños y configurar restricciones.
-- [ ] Agregar la pestaña de experimentos, los controles del optimizador y el estado de las combinaciones.
-- [ ] Pasar las pruebas dirigidas y Verify con cero advertencias. Hacer el commit de la tarea.
+- [x] Escribir y ver fallar las pruebas de flujos de escritorio para guardar y repetir diseños y configurar restricciones.
+- [x] Agregar la pestaña de experimentos, los controles del optimizador y el estado de las combinaciones.
+- [x] Pasar las pruebas dirigidas y Verify con cero advertencias. Hacer el commit de la tarea.
 
 ### Tarea 4: manuales e integración
 
