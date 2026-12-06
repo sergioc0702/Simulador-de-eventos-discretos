@@ -448,6 +448,7 @@ internal sealed class ProcessorState : NodeState
             Run.RecordConsumed(items[i]);
             items[i] = default;
         }
+        Run.Recording?.Enter(product, Id);
         items[0] = product with { PreferredDestination = PreselectOnEntry(product) };
         _content += 1 - place.Count;
         place.Head = 0;
@@ -465,6 +466,7 @@ internal sealed class ProcessorState : NodeState
         for (var i = first; i < _splitCount; i++)
         {
             var piece = Run.CreateDerived(original, _splitType == 0 ? original.Type : _splitType);
+            Run.Recording?.Enter(piece, Id);
             place.Items[i] = piece with { PreferredDestination = PreselectOnEntry(piece) };
         }
         _content += _splitCount - place.Count;

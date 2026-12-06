@@ -14,7 +14,7 @@ public sealed class NetworkRun
     private readonly Dictionary<string, NodeState> _byId;
     private readonly Queue<NodeState> _ready = new();
     private readonly Queue<NodeState>? _pullReady;
-    private readonly bool _hasTransferLogic;
+    private bool _hasTransferLogic;
     private readonly TransporterPoolState[] _fleets;
     private readonly ResourceState[] _resources;
     private readonly IReadOnlyDictionary<string, PlantPoint>? _positions;
@@ -130,6 +130,7 @@ public sealed class NetworkRun
         if (Recording is not null || EventCount != 0 || Now != 0 || IsFaulted)
             throw new InvalidOperationException("Activa el registro antes de iniciar la corrida.");
         Recording = new RunRecording(() => Now, limits ?? new());
+        _hasTransferLogic = true;
         foreach (var node in _nodes)
             if (node is ProcessorState processor) processor.RecordActivity(Recording);
     }
@@ -265,6 +266,7 @@ public sealed class NetworkRun
     /// <summary>The entity is absorbed: it gives back its resource units.</summary>
     internal void RecordConsumed(in FlowEntity entity)
     {
+        Recording?.Leave(entity.Id);
         ConsumedCount++;
         TypeOf(entity.Type).ConsumedCount++;
         _workInProcess.Set(Now, WorkInProcess);
@@ -281,7 +283,9 @@ public sealed class NetworkRun
         TypeOf(entity.Type).ConsumedCount++;
         GeneratedCount++;
         TypeOf(type).CreatedCount++;
-        return entity with { Id = keepId ? entity.Id : ++_lastEntityId, Type = type, Priority = PriorityOf(type, entity.Priority) };
+        var changed = entity with { Id = keepId ? entity.Id : ++_lastEntityId, Type = type, Priority = PriorityOf(type, entity.Priority) };
+        if (!keepId) Recording?.Retype(entity.Id, changed);
+        return changed;
     }
 
     /// <summary>The entity takes <paramref name="units"/> more units of <paramref name="resource"/> (already lent).</summary>
@@ -311,6 +315,7 @@ public sealed class NetworkRun
 
     internal void RecordExit(FlowEntity entity)
     {
+        Recording?.Complete(entity);
         GiveBackAll(entity);
         CompletedCount++;
         _meanCompletedWaitingTime += (entity.WaitingTime - _meanCompletedWaitingTime) / CompletedCount;
@@ -479,8 +484,12 @@ public sealed class NetworkRun
             throw new InvalidOperationException($"Exceeded {_maxTransfersAtSameTime} instantaneous transfers at {Now:R} seconds.");
         _transfersAtSameTime++;
         var moving = node.Take();
-        if (triggers is not null) moving = triggers.Complete(moving);
-        if (typeof(TLogic) == typeof(WithCustomLogic)) destination.Accept(moving, node);
+        if (typeof(TLogic) == typeof(WithCustomLogic))
+        {
+            Recording?.Leave(moving.Id);
+            if (triggers is not null) moving = triggers.Complete(moving);
+            destination.Accept(moving, node);
+        }
         else destination.AcceptWithoutTriggers(moving, node);
         node.Routing.Commit(selected);
         node.AfterTransfer();

@@ -98,12 +98,14 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     {
         if (Triggers is not { } triggers)
         {
+            Run.Recording?.Enter(entity, Id, from?.Id);
             AcceptWithoutTriggers(entity, from);
             return;
         }
         ReceivedCount++;
         LastReceivedEntityId = entity.Id;
         entity = triggers.Enter(entity);
+        Run.Recording?.Enter(entity, Id, from?.Id);
         Store(ChoosesRouteOnRelease || triggers.DefersRouting
             ? entity : entity with { PreferredDestination = Routing.Preselect(entity) }, from);
         ObserveContent();

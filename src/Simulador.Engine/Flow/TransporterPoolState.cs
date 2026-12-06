@@ -144,7 +144,9 @@ internal sealed class TransporterPoolState : NodeState
         trip.WaitingAtOrigin = false;
         var vehicle = trip.Vehicle;
         var entity = trip.Origin.TakeReserved(trip.Entity);
+        Run.Recording?.Leave(entity.Id);
         trip.Entity = trip.Origin.Triggers is { } triggers ? triggers.Complete(entity) : entity;
+        Run.Recording?.Enter(trip.Entity, Id);
         trip.Origin.PendingTrip = null;
         _cargo[vehicle].Add(trip);
         _loadingAt[vehicle] = trip.Origin;
@@ -218,6 +220,7 @@ internal sealed class TransporterPoolState : NodeState
             trip.Target.Reserve(trip.Entity);
             return false;
         }
+        Run.Recording?.Leave(trip.Entity.Id);
         trip.Target.Accept(trip.Entity, trip.Origin);
         var vehicle = trip.Vehicle;
         _cargo[vehicle].Remove(trip);

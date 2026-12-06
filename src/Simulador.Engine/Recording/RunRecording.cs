@@ -1,4 +1,10 @@
+using Simulador.Engine.Flow;
+
 namespace Simulador.Engine.Recording;
+
+public readonly record struct Passage(long EntityId, int Type, string NodeId, double Entered, double Left);
+public readonly record struct Completion(long EntityId, int Type, double Created, double Completed, double Waiting);
+public readonly record struct FlowCount(string From, string To, long Count);
 
 /// <summary>Exact, bounded observations owned by one simulation run.</summary>
 public sealed class RunRecording
@@ -14,6 +20,10 @@ public sealed class RunRecording
     private readonly RecordingLimits _limits;
     private readonly Dictionary<string, Timeline> _machines = new(StringComparer.Ordinal);
     private int _spanCount;
+    private readonly List<Passage> _passages = [];
+    private readonly Dictionary<long, int> _openPassages = [];
+    private readonly List<Completion> _completions = [];
+    private readonly Dictionary<(string From, string To), long> _flows = [];
 
     internal RunRecording(Func<double> clock, RecordingLimits limits)
     {
@@ -27,6 +37,51 @@ public sealed class RunRecording
     public double? SpansCutAt { get; private set; }
     public double? PassagesCutAt { get; private set; }
     public double? CompletionsCutAt { get; private set; }
+
+    public IReadOnlyList<Passage> Passages => _passages.AsReadOnly();
+    public IReadOnlyList<Completion> Completions => _completions.AsReadOnly();
+    public IReadOnlyList<FlowCount> Flows => Array.AsReadOnly(_flows.Select(edge =>
+        new FlowCount(edge.Key.From, edge.Key.To, edge.Value)).ToArray());
+
+    internal void Enter(in FlowEntity entity, string nodeId, string? from = null)
+    {
+        if (from is not null)
+        {
+            var edge = (from, nodeId);
+            _flows[edge] = _flows.GetValueOrDefault(edge) + 1;
+        }
+        if (PassagesCutAt is not null) return;
+        if (_passages.Count == _limits.MaxPassages)
+        {
+            PassagesCutAt = _clock();
+            _openPassages.Clear();
+            return;
+        }
+        _openPassages.Add(entity.Id, _passages.Count);
+        _passages.Add(new(entity.Id, entity.Type, nodeId, _clock(), double.NaN));
+    }
+
+    internal void Leave(long entityId)
+    {
+        if (_openPassages.Remove(entityId, out var index))
+            _passages[index] = _passages[index] with { Left = _clock() };
+    }
+
+    internal void Retype(long previousId, in FlowEntity entity)
+    {
+        if (!_openPassages.TryGetValue(previousId, out var index)) return;
+        Leave(previousId);
+        Enter(entity, _passages[index].NodeId);
+    }
+
+    internal void Complete(in FlowEntity entity)
+    {
+        Leave(entity.Id);
+        if (CompletionsCutAt is not null) return;
+        var now = _clock();
+        if (_completions.Count == _limits.MaxCompletions) CompletionsCutAt = now;
+        else _completions.Add(new(entity.Id, entity.Type, entity.CreatedAt, now, entity.WaitingTime));
+    }
 
     public IReadOnlyList<ActivitySpan> Activity(string machineId)
     {

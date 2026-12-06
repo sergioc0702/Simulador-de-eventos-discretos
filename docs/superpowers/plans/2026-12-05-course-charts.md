@@ -98,7 +98,7 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
 - `public readonly record struct FlowCount(string From, string To, long Count)`
 - `RunRecording.Passages`, `RunRecording.Completions`, `RunRecording.Flows`.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - `PassagesFollowTheRouting`: entrada → cola → máquina «Según tipo» → dos salidas: cada pieza tipo 1
     pasa por entrada, cola, máquina y salida 1, con entrada ≤ salida en cada paso.
   - `CompletionsMatchTheStatistics`: número de terminadas = `CompletedCount`; media de
@@ -108,10 +108,10 @@ controles propios, como `SeriesChart`; el informe HTML suma SVG.
     `ReceivedCount`.
   - Con transportador y con ensamblar/separar: las piezas consumidas o creadas dentro no rompen las
     cuentas (las consumidas no aparecen como terminadas).
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar** con avisos `Run.Recording?.…` en entrada, salida, terminada y traslado.
-- [ ] **Paso 4:** pruebas en verde, Verify y L1.
-- [ ] **Paso 5:** commit `feat: pasos, terminadas y flujo en el registro`.
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar** con avisos `Run.Recording?.…` en entrada, salida, terminada y traslado.
+- [x] **Paso 4:** pruebas en verde, Verify y L1.
+- [x] **Paso 5:** commit `feat: pasos, terminadas y flujo en el registro`.
 
 ### Tarea 3: datos de las gráficas
 
@@ -259,3 +259,6 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
   aunque una máquina de varios puestos tenga varias actividades simultáneas.
 - El registro lee la hora actual del calendario para cerrar la vista del último tramo. Esto
   incluye el avance hasta el horizonte, aunque allí no se ejecute un evento.
+- El flujo se cuenta al entregar la pieza al receptor, también con transportador. El recorrido
+  registra la estancia en el vehículo, sin sumar un tramo artificial al flujo de conexiones.
+  En las entradas, `ReceivedCount` cuenta creaciones y no corresponde a una conexión entrante.
