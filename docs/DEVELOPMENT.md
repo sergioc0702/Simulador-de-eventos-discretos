@@ -18,6 +18,7 @@
 - Verify aprobó 1592 pruebas (533 Engine, 352 Application, 357 Persistence y 350 Desktop),
   con 0 advertencias y 0 errores. L1 en 15 pares dio −3,0 % redondeado dentro del límite,
   con medianas de 2 723 101 eventos/s en la base y 2 691 158 en la rama.
+  La comprobación final de integración dio −2,1 % en 15 pares (2 650 446 y 2 558 897 eventos/s).
 
 ## Incremento 49: gráficas de curso
 
