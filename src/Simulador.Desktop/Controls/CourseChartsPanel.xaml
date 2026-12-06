@@ -1,0 +1,87 @@
+<UserControl x:Class="Simulador.Desktop.Controls.CourseChartsPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:Simulador.Desktop.Controls"
+ xmlns:vm="clr-namespace:Simulador.Desktop.ViewModels"
+ xmlns:analysis="clr-namespace:Simulador.Application.Analysis;assembly=Simulador.Application">
+ <UserControl.Resources>
+  <DataTemplate DataType="{x:Type vm:TimelinePlot}">
+   <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <local:GanttChart Data="{Binding}" AutomationProperties.Name="Línea de tiempo" />
+   </ScrollViewer>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type vm:HistogramPlot}">
+   <local:HistogramChart Data="{Binding}" AutomationProperties.Name="Histograma" />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type vm:StackedPlot}">
+   <local:StackedBarChart Data="{Binding}" AutomationProperties.Name="Gráfica de barras" />
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type analysis:FlowDiagram}">
+   <local:FlowDiagramView Data="{Binding}" AutomationProperties.Name="Diagrama de flujo entre elementos" />
+  </DataTemplate>
+ </UserControl.Resources>
+ <TabControl ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+             AutomationProperties.Name="Gráficas de la corrida" BorderBrush="{StaticResource Divider}">
+  <TabControl.ItemTemplate>
+   <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
+  </TabControl.ItemTemplate>
+  <TabControl.ContentTemplate>
+   <DataTemplate>
+    <Grid Margin="12" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type local:CourseChartsPanel}}}">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+     </Grid.RowDefinitions>
+     <DockPanel>
+      <CheckBox DockPanel.Dock="Right" Content="Ver tabla" IsChecked="{Binding ShowTable}" VerticalAlignment="Center"
+                Visibility="{Binding HasRecording, Converter={StaticResource VisibleWhenTrue}}" Margin="8,0,0,0" />
+      <StackPanel>
+       <WrapPanel Visibility="{Binding ShowTraceOptions, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,0,8">
+        <TextBlock Text="Número de pieza" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+        <TextBox Text="{Binding PartNumber, UpdateSourceTrigger=PropertyChanged}" Width="98" AutomationProperties.Name="Número de pieza" />
+        <Button Content="Buscar" Command="{Binding FindPartCommand}" Style="{StaticResource ToolButton}" Margin="8,0,0,0" />
+       </WrapPanel>
+       <WrapPanel Visibility="{Binding ShowHistogramOptions, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,0,8">
+        <ComboBox ItemsSource="{Binding HistogramTypes}" SelectedItem="{Binding HistogramType}" DisplayMemberPath="Label"
+                  MinWidth="145" AutomationProperties.Name="Tipo de pieza del histograma" />
+        <CheckBox Content="Medir espera en colas" IsChecked="{Binding ShowWaitingHistogram}" VerticalAlignment="Center" Margin="12,0,4,0" />
+        <Button Content="Aplicar" Command="{Binding ApplyHistogramCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" />
+       </WrapPanel>
+       <TextBlock Text="{Binding Error}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" />
+      </StackPanel>
+     </DockPanel>
+     <TextBlock Grid.Row="1" Text="{Binding CurrentPage.Message}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" Margin="0,0,0,8" />
+     <ContentControl Grid.Row="2" Content="{Binding CurrentPage.Graph}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+      <ContentControl.Style>
+       <Style TargetType="ContentControl">
+        <Style.Triggers><DataTrigger Binding="{Binding ShowTable}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+       </Style>
+      </ContentControl.Style>
+     </ContentControl>
+     <local:CourseTableView Grid.Row="2" Table="{Binding CurrentPage.Table}" AutoGenerateColumns="False" IsReadOnly="True"
+                            EnableRowVirtualization="True" Visibility="{Binding ShowTable, Converter={StaticResource VisibleWhenTrue}}"
+                            AutomationProperties.Name="Datos de la gráfica" Style="{StaticResource {x:Type DataGrid}}" />
+     <ItemsControl Grid.Row="3" ItemsSource="{Binding CurrentPage.Legend}" Margin="0,8,0,0">
+      <ItemsControl.Style>
+       <Style TargetType="ItemsControl">
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding CurrentPage.Legend.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+         <DataTrigger Binding="{Binding CurrentPage.Legend.Count}" Value="1"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+         <DataTrigger Binding="{Binding ShowTable}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </ItemsControl.Style>
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+       <DataTemplate>
+        <StackPanel Orientation="Horizontal" Margin="0,0,14,3">
+         <Border Background="{Binding Color}" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center" />
+         <TextBlock Text="{Binding Label}" FontSize="12" />
+        </StackPanel>
+       </DataTemplate>
+      </ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </Grid>
+   </DataTemplate>
+  </TabControl.ContentTemplate>
+ </TabControl>
+</UserControl>

@@ -7,6 +7,8 @@ namespace Simulador.Desktop.ViewModels;
 /// <summary>Analizar: exporting the finished run and keeping it as a scenario.</summary>
 internal sealed partial class MainViewModel
 {
+    public CourseChartsViewModel CourseCharts { get; } = new();
+
     private void Export()
     {
         if (_finished is not { } experiment) return;

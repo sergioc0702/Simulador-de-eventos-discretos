@@ -208,7 +208,7 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
 
 **Interfaces:** consume las tareas 3 a 5.
 
-- [ ] **Paso 1: pruebas que fallan** (sobre el view model y los controles medidos sin ventana, como
+- [x] **Paso 1: pruebas que fallan** (sobre el view model y los controles medidos sin ventana, como
   `LiveChartsTests`):
   - Con una corrida terminada, las siete pestañas tienen datos; sin corrida, cada una dice «Ejecuta
     el modelo para ver esta gráfica.»
@@ -217,13 +217,13 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
   - Reiniciar la corrida o editar la planta vacía las gráficas.
   - El Gantt con 100 000 tramos dibuja como mucho 2000 rectángulos por fila.
   - Con el registro recortado aparece el aviso del diseño.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar** con el estilo de `SeriesChart` y `MachineStateBar`; información al pasar
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar** con el estilo de `SeriesChart` y `MachineStateBar`; información al pasar
   el ratón y tabla de cada gráfica.
-- [ ] **Paso 4:** pruebas en verde; Verify. Abrir la aplicación con `samples/projects/reference.sim.json`,
+- [x] **Paso 4:** pruebas en verde; Verify. Abrir la aplicación con `samples/projects/reference.sim.json`,
   correr y revisar cada pestaña en tamaño normal y en pantalla completa (textos sin cortar, colores de
   estados iguales a la barra).
-- [ ] **Paso 5:** commit `feat: gráficas de curso en Analizar`.
+- [x] **Paso 5:** commit `feat: gráficas de curso en Analizar`.
 
 ### Tarea 7: informe HTML
 
@@ -273,3 +273,12 @@ corrida al pausar o terminar; null mientras corre o si no hay corrida.
   intermedios y resultado final.
 - `ProjectRunFactory` sigue creando corridas sin registro. Solo `RunSession` lo activa y entrega
   una copia al detenerse. La interfaz recibe `null` mientras corre, como dispone el contrato.
+- Las siete gráficas se agrupan en un control propio del modo Analizar. El Gantt dibuja solo las
+  filas visibles y agrupa tramos subpíxel por duración. La tabla del Gantt muestra los totales
+  exactos por máquina y actividad, y el puntero conserva el intervalo original.
+- Los colores del catálogo se comparten con las piezas y las series sin color usan una paleta
+  estable por número de tipo.
+- Con `reference.sim.json` se revisaron las siete pestañas en la ventana normal y maximizada
+  (F11 amplía el plano en Construir y Ejecutar). Los colores de Estados coinciden y la tabla
+  del Gantt mostró 16 s procesando y 24 s libre, el 40 % y 60 % de la barra. La referencia no
+  configura costos ni transporte, por lo que esas pestañas mostraron su estado vacío.

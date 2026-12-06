@@ -85,6 +85,7 @@ internal sealed partial class MainViewModel
         ShowMode(EditorMode.Run);
         if (_session is not { CanAdvance: true } || !RunsSame(_session.Project)) StartSession();
         var session = _session!;
+        CourseCharts.Clear();
         session.Speed = Speed.Factor;
         session.Publishes = Speed.Pictures;
         var fresh = session.State == RunSessionState.Ready;
@@ -108,6 +109,7 @@ internal sealed partial class MainViewModel
             if (stop == RunStop.Paused)
             {
                 ShowSession(session);
+                await CourseCharts.SetRunAsync(session.Project, session.Latest, session.Recording, session.ObservedCosts, null);
                 Inform(step
                     ? $"Evento {session.EventCount:N0} ejecutado en t = {Seconds(session.Now)} s."
                     : cancellation.IsCancellationRequested
@@ -120,7 +122,9 @@ internal sealed partial class MainViewModel
                 ShowSession(session);
                 Inform($"Réplica 1 terminada; corriendo las otras {Project.Run.Replications - 1:N0}… Pausar las detiene.");
             }
-            ShowResult(await session.FinishAsync(cancellation));
+            var result = await session.FinishAsync(cancellation);
+            ShowResult(result);
+            await CourseCharts.SetRunAsync(session.Project, session.Latest, session.Recording, session.ObservedCosts, result.Experiment?.Summary);
         }
         finally
         {
@@ -142,6 +146,7 @@ internal sealed partial class MainViewModel
 
     private void StartSession()
     {
+        CourseCharts.Clear();
         _session = new RunSession(Project);
         _finished = null;
         ShowSession(_session);
@@ -161,6 +166,7 @@ internal sealed partial class MainViewModel
         _session = null;
         _finished = null;
         Results.Clear();
+        CourseCharts.Clear();
         PlantSnapshot = null;
         PlantMotion = null;
         RefreshLiveCharts();
