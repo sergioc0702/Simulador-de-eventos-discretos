@@ -256,7 +256,7 @@ salida; devuelve `valor − 1`.
   «(hecho en el 43)» en el programa.
 - [x] **Paso 3:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
 - [x] **Paso 4:** commit `docs: incremento 43`.
-- [ ] **Paso 5:** integrar según la coordinación (merge de `programa-flexsim`, Verify, L1,
+- [x] **Paso 5:** integrar según la coordinación (merge de `programa-flexsim`, Verify, L1,
   `git fetch . HEAD:programa-flexsim`) y avisar al usuario.
 
 ## Notas de ejecución

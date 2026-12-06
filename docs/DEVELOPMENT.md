@@ -17,6 +17,7 @@
 - Verify aprobó 1544 pruebas (521 Engine, 325 Application, 356 Persistence y 342 Desktop),
   con 0 advertencias y 0 errores. L1 contra `programa-flexsim` en 15 pares: −2,6 % de razón
   pareada, con medianas de 2 438 889 eventos/s en la base y 2 278 220 en la rama.
+  La comprobación final de integración dio −1,0 % en 15 pares (2 486 970 y 2 405 586 eventos/s).
 
 ## Incremento 41: distribuciones completas
 
