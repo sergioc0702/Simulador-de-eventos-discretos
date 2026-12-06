@@ -223,7 +223,7 @@ salida; devuelve `valor − 1`.
 `RoutingExpression` (texto), `Pulls` (casilla), `PullChoice`, `PullRequirement`, `PullValue`,
 `ShowPull` (solo cola, máquina y almacén), `ShowPullValue`.
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - Las opciones del desplegable terminan en «Primer destino libre», «Al azar entre los libres»,
     «Según expresión».
   - Aplicar «Según expresión» sin texto → error «Número de conexión: escribe una expresión que dé un
@@ -234,13 +234,13 @@ salida; devuelve `valor − 1`.
   - `ShowPull` es falso para entradas, salidas y bloques; verdadero para cola, máquina y almacén.
   - Las conexiones muestran su número en orden (1, 2, …).
   - Deshacer devuelve la regla y el `Pull` anteriores.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar** siguiendo el patrón de «Según atributo» (visibilidad por regla, textos
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar** siguiendo el patrón de «Según atributo» (visibilidad por regla, textos
   de error que dicen cómo corregir).
-- [ ] **Paso 4:** las pruebas pasan; Verify en verde. Abrir la aplicación
+- [x] **Paso 4:** las pruebas pasan; Verify en verde. Abrir la aplicación
   (`scripts/Run-Desktop.ps1`), poner cada regla y jalar en una máquina, correr y mirar que no hay
   errores ni textos cortados.
-- [ ] **Paso 5:** commit `feat: reglas de envío y jalar en el inspector`.
+- [x] **Paso 5:** commit `feat: reglas de envío y jalar en el inspector`.
 
 ### Tarea 7: documentos e integración
 

@@ -664,6 +664,7 @@ public sealed partial class GraphSurface : FrameworkElement
         if (found is not { } state)
             return node switch
             {
+                { Pull: { } pull } => $"Jala: {NodeKinds.PullName(pull.Rule).ToLower(CultureInfo.CurrentCulture)}",
                 OperatorPoolNodeDefinition group => $"{group.Pool.Count:N0} {(group.Pool.Count == 1 ? "operario" : "operarios")}"
                     + (group.Pool.WalkSpeed is { } walk ? $" · caminan a {Metres(walk)} m/s" : ""),
                 ConveyorNodeDefinition belt => $"{Metres(belt.Conveyor.Length)} m · {Metres(belt.Conveyor.Speed)} m/s",

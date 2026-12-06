@@ -20,6 +20,7 @@ public enum ArrivalMode { Interval, Table }
 public sealed class RouteViewModel : ObservableObject
 {
     private string _weight, _type, _condition;
+    private int _number;
     public RouteViewModel(string targetId, double weight, int? type = null, AttributeCondition? condition = null, string? conditionText = null)
     {
         TargetId = targetId;
@@ -28,6 +29,7 @@ public sealed class RouteViewModel : ObservableObject
         _condition = conditionText ?? ConditionText.Format(condition) ?? "";
     }
     public string TargetId { get; }
+    public int Number { get => _number; internal set => Set(ref _number, value); }
     public string Weight { get => _weight; set => Set(ref _weight, value); }
     /// <summary>Entity type this route takes with the by-type rule; empty means every other type.</summary>
     public string Type { get => _type; set => Set(ref _type, value); }
@@ -213,7 +215,10 @@ public sealed partial class InspectorViewModel : ObservableObject
         new Choice<RoutingRule>(RoutingRule.ShortestQueue, "Cola más corta"),
         new Choice<RoutingRule>(RoutingRule.Weighted, "Por pesos"),
         new Choice<RoutingRule>(RoutingRule.ByType, "Según tipo"),
-        new Choice<RoutingRule>(RoutingRule.ByAttribute, "Según atributo")
+        new Choice<RoutingRule>(RoutingRule.ByAttribute, "Según atributo"),
+        new Choice<RoutingRule>(RoutingRule.FirstAvailable, "Primer destino libre"),
+        new Choice<RoutingRule>(RoutingRule.RandomAvailable, "Al azar entre los libres"),
+        new Choice<RoutingRule>(RoutingRule.ByExpression, "Según expresión")
     });
     public IReadOnlyList<Choice<QueueDiscipline>> DisciplineOptions { get; } = Array.AsReadOnly(new[]
     {
@@ -426,7 +431,11 @@ public sealed partial class InspectorViewModel : ObservableObject
     public string ProcessingTime { get => Service.First; set => Service.First = value; }
     public string Capacity { get => _capacity; set => Edit(ref _capacity, value); }
     public bool Unlimited { get => _unlimited; set => Edit(ref _unlimited, value); }
-    public Choice<RoutingRule> RoutingChoice { get => _routingChoice; set { Edit(ref _routingChoice, value); Raise(nameof(IsByAttribute)); } }
+    public Choice<RoutingRule> RoutingChoice
+    {
+        get => _routingChoice;
+        set { Edit(ref _routingChoice, value); Raise(nameof(IsByAttribute)); Raise(nameof(IsByExpression)); }
+    }
     /// <summary>Routes are chosen by the first condition that holds.</summary>
     public bool IsByAttribute => RoutingChoice.Value == RoutingRule.ByAttribute;
     public Choice<QueueDiscipline> DisciplineChoice { get => _disciplineChoice; set => Edit(ref _disciplineChoice, value); }
@@ -497,6 +506,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             Arrival.Load((node as SourceNodeDefinition)?.Source.ArrivalInterval ?? new ConstantDistribution(1));
             Service.Load(processing?.ProcessingTime ?? new ConstantDistribution(1));
             RoutingChoice = RoutingOptions.Single(x => x.Value == (node?.Routing.Rule ?? RoutingRule.Fixed));
+            LoadPull(node);
             DisciplineChoice = DisciplineOptions[0];
             if (node is SourceNodeDefinition source)
             {
@@ -616,12 +626,13 @@ public sealed partial class InspectorViewModel : ObservableObject
             return waypoint with { Routing = waypoint.Routing.With(waypoint.Routing.Rule, Routes.Select(route => new RouteDefinition(route.TargetId))) };
         if (_node is ResourceNodeDefinition resource) return resource with { Resource = BuildResource() };
         var routing = BuildRouting();
+        var pull = BuildPull();
         return _node switch
         {
             SourceNodeDefinition source => source with { Source = BuildSource(source.Source), Routing = routing },
-            QueueNodeDefinition queue => queue with { Queue = new QueueDefinition(BuildCapacity(), DisciplineChoice.Value), Routing = routing },
+            QueueNodeDefinition queue => queue with { Queue = new QueueDefinition(BuildCapacity(), DisciplineChoice.Value), Routing = routing, Pull = pull },
             ConveyorNodeDefinition conveyor => conveyor with { Conveyor = BuildBelt(), Routing = routing },
-            StorageNodeDefinition storage => storage with { Storage = BuildStorage(stay: true), Routing = routing },
+            StorageNodeDefinition storage => storage with { Storage = BuildStorage(stay: true), Routing = routing, Pull = pull },
             ProcessorNodeDefinition processor => processor with { Processor = new ProcessorDefinition(Service.Build("Tiempo de proceso"))
             {
                 TimesByType = TypeTimes.Select(time => new TypeTime(time.Type, time.Editor.Build($"Tiempo del tipo {time.Type}"))).ToArray(),
@@ -634,7 +645,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 Capacity = BuildMachineCapacity(),
                 Shifts = HasShifts ? BuildShifts() : null,
                 TimeAttribute = BuildTimeAttribute()
-            }, Routing = routing },
+            }, Routing = routing, Pull = pull },
             AssignNodeDefinition assign => assign with { Assign = BuildAssign(), Routing = routing },
             WaitNodeDefinition wait => wait with { Wait = BuildWait(), Routing = routing },
             AcquireNodeDefinition acquire => acquire with { Acquire = BuildAcquire(), Routing = routing },
@@ -801,7 +812,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                     ? $"Según tipo: el tipo {type} está en más de una conexión."
                     : "Según tipo: solo una conexión puede quedar sin tipo (la de los demás tipos).");
         }
-        if (rule == RoutingRule.Weighted && routes.Length > 0)
+        if ((rule is RoutingRule.Weighted or RoutingRule.RandomAvailable) && routes.Length > 0)
         {
             var total = routes.Sum(route => route.Weight);
             if (!double.IsFinite(total) || total <= 0)
@@ -811,7 +822,11 @@ public sealed partial class InspectorViewModel : ObservableObject
         var carried = UsesTransporter && CanUseTransporter;
         if (carried && (Transporter is null || !TransporterGroups.Contains(Transporter)))
             throw new ArgumentException("Usar transportador: elige un grupo de transportadores o agrega uno a la planta.");
-        return new RoutingDefinition(rule, routes) { TransporterId = carried ? Transporter : null };
+        return new RoutingDefinition(rule, routes)
+        {
+            TransporterId = carried ? Transporter : null,
+            Expression = BuildConnectionExpression()
+        };
     }
 
     private BatchDefinition? BuildBatch()
@@ -977,6 +992,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         { route.PropertyChanged -= RouteChanged; _observedRoutes.Remove(route); }
         foreach (var route in Routes)
             if (_observedRoutes.Add(route)) route.PropertyChanged += RouteChanged;
+        for (var index = 0; index < Routes.Count; index++) Routes[index].Number = index + 1;
         MarkDirty();
     }
     private void RouteChanged(object? sender, PropertyChangedEventArgs e) => MarkDirty();

@@ -5,6 +5,15 @@ namespace Simulador.Application;
 /// <summary>What each kind of element measures in the results, and its name in Spanish.</summary>
 public static class NodeKinds
 {
+    public static string PullName(PullRule rule) => rule switch
+    {
+        PullRule.InputOrder => "En orden de las entradas",
+        PullRule.LongestWaiting => "La que más esperó",
+        PullRule.HighestPriority => "La más urgente",
+        PullRule.ByExpression => "Mayor valor de una expresión",
+        _ => throw new ArgumentOutOfRangeException(nameof(rule))
+    };
+
     /// <summary>Machines, operator and transporter groups and resources: busy time over observed time.</summary>
     public static bool MeasuresUtilization(FlowNodeKind kind) =>
         kind is FlowNodeKind.Processor or FlowNodeKind.Operators or FlowNodeKind.Transporters or FlowNodeKind.Resource;

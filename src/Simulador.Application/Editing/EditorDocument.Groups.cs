@@ -46,7 +46,8 @@ public sealed partial class EditorDocument
             };
             // Likewise a copied element sends with the copied transporter group when it was copied too.
             if (copy.Routing.TransporterId is { } fleet && mapping.TryGetValue(fleet, out var copiedFleet))
-                copy = copy with { Routing = new RoutingDefinition(copy.Routing.Rule, copy.Routing.Routes.ToArray()) { TransporterId = copiedFleet } };
+                copy = copy with { Routing = new RoutingDefinition(copy.Routing.Rule, copy.Routing.Routes.ToArray())
+                    { TransporterId = copiedFleet, Expression = copy.Routing.Expression } };
             // A copied machine uses the copied group when the group was copied too, otherwise the original one.
             if (copy is ProcessorNodeDefinition { Processor.Operators: { } use } machine && mapping.TryGetValue(use.PoolId, out var pool))
                 copy = machine with { Processor = machine.Processor with { Operators = use with { PoolId = pool } } };
@@ -101,7 +102,8 @@ public sealed partial class EditorDocument
                 updated = updated with { Routing = node.Routing.With(node.Routing.Rule, node.Routing.Routes.Where(route => !ids.Contains(route.TargetId))) };
             // Elements of a removed transporter group hand over directly again.
             if (updated.Routing.TransporterId is { } fleet && ids.Contains(fleet))
-                updated = updated with { Routing = new RoutingDefinition(updated.Routing.Rule, updated.Routing.Routes.ToArray()) };
+                updated = updated with { Routing = new RoutingDefinition(updated.Routing.Rule, updated.Routing.Routes.ToArray())
+                    { Expression = updated.Routing.Expression } };
             // Machines lose the operators of a removed group, so the plant stays runnable.
             if (updated is ProcessorNodeDefinition { Processor.Operators: { } use } machine && ids.Contains(use.PoolId))
                 updated = machine with { Processor = machine.Processor with { Operators = null } };

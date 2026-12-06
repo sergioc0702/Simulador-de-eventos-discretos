@@ -687,11 +687,38 @@
          <TextBlock Text="Sin lotes procesa una entidad a la vez. Conserva lo terminado si su destino está lleno." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedInk}" Margin="0,10,0,0" />
         </StackPanel>
         <controls:CustomLogicEditor DataContext="{Binding Inspector.CustomLogic}" />
+        <StackPanel Visibility="{Binding Inspector.ShowPull, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Jalar piezas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <CheckBox IsChecked="{Binding Inspector.Pulls}" AutomationProperties.Name="Este elemento elige qué pieza entra">
+          <TextBlock Text="Este elemento elige qué pieza entra" TextWrapping="Wrap" />
+         </CheckBox>
+         <StackPanel Visibility="{Binding Inspector.Pulls, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Elegir pieza" Style="{StaticResource FieldLabel}" />
+          <ComboBox ItemsSource="{Binding Inspector.PullOptions}" SelectedItem="{Binding Inspector.PullChoice}"
+                    DisplayMemberPath="Label" AutomationProperties.Name="Regla para jalar piezas" />
+          <TextBlock Text="Solo jalar si (opcional)" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Inspector.PullRequirement, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Solo jalar si" />
+          <StackPanel Visibility="{Binding Inspector.ShowPullValue, Converter={StaticResource VisibleWhenTrue}}">
+           <TextBlock Text="Valor" Style="{StaticResource FieldLabel}" />
+           <TextBox Text="{Binding Inspector.PullValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valor para jalar" />
+          </StackPanel>
+         </StackPanel>
+        </StackPanel>
         <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" />
+         <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Regla de salida" />
+         <StackPanel Visibility="{Binding Inspector.IsByExpression, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Número de conexión" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Inspector.RoutingExpression, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número de conexión" />
+         </StackPanel>
          <TextBlock Text="Conexiones" Style="{StaticResource FieldLabel}" />
          <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
-          <DataGrid.Columns><DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" /><DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="52" /><DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" /></DataGrid.Columns>
+          <DataGrid.Columns>
+           <DataGridTextColumn Header="N.º" Binding="{Binding Number}" IsReadOnly="True" Width="38"
+              Visibility="{Binding Data.Inspector.IsByExpression, Source={StaticResource Root}, Converter={StaticResource VisibleWhenTrue}}" />
+           <DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" />
+           <DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="52" />
+           <DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" />
+          </DataGrid.Columns>
          </DataGrid>
          <TextBlock Text="Tipo solo se usa con «Según tipo»; vacío = los demás tipos." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          <StackPanel Visibility="{Binding Inspector.IsByAttribute, Converter={StaticResource VisibleWhenTrue}}">
