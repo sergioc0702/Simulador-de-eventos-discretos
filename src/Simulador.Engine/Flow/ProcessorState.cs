@@ -183,9 +183,9 @@ internal sealed class ProcessorState : NodeState
         ? !Single.Working && !Single.Releasing && Single.Count + Reserved < _batchSize && Open
         : _free > Reserved && Open;
 
-    internal override bool Accepts(in FlowEntity entity)
+    internal override bool Accepts(in FlowEntity entity, bool hasReservation)
     {
-        if (!base.Accepts(entity)) return false;
+        if (!base.Accepts(entity, hasReservation)) return false;
         if (_missing is null) return true;
         var part = PartIndex(entity.Type);
         return _missing[part] - _reservedParts![part] > 0;

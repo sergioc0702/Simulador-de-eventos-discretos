@@ -86,7 +86,8 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal abstract int Content { get; }
     internal abstract bool CanReceive { get; }
     /// <summary>Whether this node takes <paramref name="entity"/> now; assembly machines also check the recipe.</summary>
-    internal virtual bool Accepts(in FlowEntity entity) => CanReceive && (Pull is null || Pull.Accepts(entity));
+    internal virtual bool Accepts(in FlowEntity entity, bool hasReservation = false) =>
+        CanReceive && (hasReservation || Pull is null || Pull.Accepts(entity));
     protected virtual bool IsFull => false;
     internal abstract FlowEntity? Peek();
     protected abstract void Store(FlowEntity entity);

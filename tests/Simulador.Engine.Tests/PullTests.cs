@@ -98,6 +98,52 @@ public sealed class PullTests
     }
 
     [Fact]
+    public void ReservedPartIsDeliveredAfterThePullRequirementChanges()
+    {
+        var route = new RoutingDefinition(RoutingRule.Fixed, new RouteDefinition("maquina")) { TransporterId = "carros" };
+        var network = new NetworkDefinition(
+            Parts("entrada", "cola", 1, 1),
+            new QueueNodeDefinition("cola", new(), route),
+            new TransporterPoolNodeDefinition("carros", new(1, 1)),
+            Machine(new(PullRule.InputOrder) { Requirement = new("tiempo < 2") }),
+            new SinkNodeDefinition("salida"));
+        var run = new NetworkRun(network, positions: new Dictionary<string, PlantPoint>
+        {
+            ["cola"] = new(0, 0), ["carros"] = new(0, 0), ["maquina"] = new(5, 0)
+        });
+
+        run.RunUntil(1);
+        Assert.Equal(1, run.ExpressionNode("maquina").Reserved);
+        run.RunUntil(10);
+        Assert.Equal(1, run.CompletedCount);
+        Assert.Equal(0, run.ExpressionNode("maquina").Reserved);
+    }
+
+    [Fact]
+    public void PullNotificationLetsABlockedOriginUseAnotherAvailableDestination()
+    {
+        var run = new NetworkRun(new NetworkDefinition(
+            Parts("inicio", "ocupada", 1, 1),
+            Parts("entrada", "cola", 1, 1, first: 1),
+            new QueueNodeDefinition("cola", new(), new(RoutingRule.FirstAvailable, new("alternativa"), new("ocupada"))),
+            new ProcessorNodeDefinition("alternativa", new(1), RoutingDefinition.To("salida"))
+            {
+                Pull = new(PullRule.InputOrder) { Requirement = new("tiempo >= 2") }
+            },
+            new ProcessorNodeDefinition("ocupada", new(3), RoutingDefinition.To("salida"))
+            {
+                Pull = new(PullRule.InputOrder)
+            },
+            new SinkNodeDefinition("salida")));
+
+        run.RunUntil(2);
+        Assert.Equal(1, run.GetNodeSnapshot("cola").Content);
+        run.RunUntil(5);
+        Assert.Equal(1, run.GetNodeSnapshot("alternativa").ReceivedCount);
+        Assert.Equal(2, run.CompletedCount);
+    }
+
+    [Fact]
     public void SameSeedSameOrder()
     {
         Assert.Equal(Order(), Order());

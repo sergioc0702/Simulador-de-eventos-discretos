@@ -213,7 +213,7 @@ internal sealed class TransporterPoolState : NodeState
     private bool TryDeliver(TransportTrip trip)
     {
         trip.Target.Unreserve(trip.Entity);
-        if (!trip.Target.Accepts(trip.Entity))
+        if (!trip.Target.Accepts(trip.Entity, hasReservation: true))
         {
             trip.Target.Reserve(trip.Entity);
             return false;

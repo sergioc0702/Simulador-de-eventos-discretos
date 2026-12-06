@@ -272,3 +272,6 @@ salida; devuelve `valor − 1`.
   requisito de jalar. El estado de bloqueo ya conservaba su instante de inicio y se reutiliza.
 - `ProjectFixture.Create()` ya se escribía en v5. La prueba conserva esa versión y verifica v11
   por separado con una distribución paramétrica. El escritor elige la versión mínima en ambos casos.
+- La revisión agregó dos regresiones comprobadas en rojo. Un viaje conserva la decisión de jalar
+  tomada al reservar, aunque el requisito cambie antes de descargar. Al abrirse un puesto, si el
+  origen elige otro destino, se conserva la elección y se pide a ese destino que arbitre si jala.

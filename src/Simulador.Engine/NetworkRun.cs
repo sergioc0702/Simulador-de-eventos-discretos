@@ -363,10 +363,14 @@ public sealed class NetworkRun
     // Value-type specializations keep both optional paths out of the ordinary transfer loop.
     private void DrainTransfers<TLogic, TPull>() where TLogic : struct where TPull : struct
     {
+        Dictionary<NodeState, (FlowEntity Entity, int Route)>? redirected = null;
         while (true)
         {
             if (typeof(TPull) == typeof(WithPull))
-                while (_pullReady!.TryDequeue(out var destination)) PullWaiting<TLogic>(destination);
+            {
+                while (_pullReady!.TryDequeue(out var destination)) PullWaiting<TLogic>(destination, ref redirected);
+                redirected?.Clear();
+            }
             if (!_ready.TryDequeue(out var node)) return;
             node.QueuedForTransfer = false;
             if (node is TransporterPoolState fleet) { fleet.RetryDeliveries(); continue; }
@@ -385,7 +389,8 @@ public sealed class NetworkRun
         }
     }
 
-    private void PullWaiting<TLogic>(NodeState destination) where TLogic : struct
+    private void PullWaiting<TLogic>(NodeState destination,
+        ref Dictionary<NodeState, (FlowEntity Entity, int Route)>? redirected) where TLogic : struct
     {
         var pull = destination.Pull!;
         pull.Queued = false;
@@ -396,10 +401,27 @@ public sealed class NetworkRun
             {
                 var origin = destination.Incoming[order];
                 if (!origin.IsBlocked || origin.PendingTrip is not null || origin.Peek() is not { } entity) continue;
+                if (redirected is not null && redirected.TryGetValue(origin, out var choice) &&
+                    choice.Entity.Id == entity.Id && origin.Routing.Target(choice.Route).Accepts(choice.Entity, hasReservation: true))
+                {
+                    if (ReferenceEquals(origin.Routing.Target(choice.Route), destination))
+                        candidates.Add((origin, choice.Entity, choice.Route, pull.Score(origin, choice.Entity), order));
+                    continue;
+                }
+
                 if (origin.Triggers is { } triggers) entity = triggers.Prepare(entity, origin.Routing);
                 var route = origin.Routing.Select(entity);
-                if (route >= 0 && ReferenceEquals(origin.Routing.Target(route), destination))
+                if (route < 0) continue;
+
+                var target = origin.Routing.Target(route);
+                if (ReferenceEquals(target, destination))
                     candidates.Add((origin, entity, route, pull.Score(origin, entity), order));
+                else if (target.Pull is { Queued: true })
+                {
+                    // The selected receiver will arbitrate this offer without drawing the route again.
+                    (redirected ??= new())[origin] = (entity, route);
+                }
+                else Transfer<TLogic>(origin, entity, route, origin.Triggers);
             }
             candidates.Sort(static (left, right) =>
             {
@@ -410,6 +432,7 @@ public sealed class NetworkRun
             foreach (var item in candidates)
             {
                 if (!Transfer<TLogic>(item.Origin, item.Entity, item.Route, item.Origin.Triggers)) continue;
+                redirected?.Remove(item.Origin);
                 moved = true;
                 break;
             }
