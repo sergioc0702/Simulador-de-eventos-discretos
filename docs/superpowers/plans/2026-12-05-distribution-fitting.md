@@ -54,18 +54,18 @@ distribución y devuelve la elegida con `DistributionEditorViewModel.Load`.
 y `RegularizedGammaQ(double a, double x)` (a > 0, x ≥ 0), `public static double NormalTailRatio(double z)`
 (Φ(−z)/φ(z), z ≥ 0, sin desbordar para z grande).
 
-- [ ] **Paso 1: pruebas que fallan** contra valores exactos: ψ(1) = −γ, ψ(1/2) = −γ − 2 ln 2,
+- [x] **Paso 1: pruebas que fallan** contra valores exactos: ψ(1) = −γ, ψ(1/2) = −γ − 2 ln 2,
   ψ(11) = H₁₀ − γ, ψ(0,1) = −10,423754940411076, ψ(1000) = ln 1000 − 1/2000 − 1/(12·1000²) +
   1/(120·1000⁴) (13 cifras); P(1, x) = 1 − e⁻ˣ; P(3, 2) = 1 − 5e⁻²; P(1/2, 2) = erf(√2);
   P(a, x) + Q(a, x) = 1 en una rejilla; Q(n, x) = suma de Poisson; P(100, 100) con su valor de
   referencia (calculado aparte con precisión alta); `NormalTailRatio` igual a Φ(−z)/φ(z) para
   z ≤ 8 y a la fracción continua para z = 40. Tolerancia relativa 1e-13 (1e-12 en a grande).
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar.** Digamma: recurrencia hasta x ≥ 6 y serie asintótica. Gamma
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar.** Digamma: recurrencia hasta x ≥ 6 y serie asintótica. Gamma
   incompleta: serie si x < a + 1, fracción continua de Lentz si no (Numerical Recipes).
   `NormalTailRatio`: `Erfc` para z < 5 y fracción continua de Laplace para z mayores.
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: digamma, gamma incompleta y cola de la normal`.
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: digamma, gamma incompleta y cola de la normal`.
 
 ### Tarea 2: datos y familias continuas
 
@@ -90,7 +90,7 @@ y `RegularizedGammaQ(double a, double x)` (a > 0, x ≥ 0), `public static doubl
   InverseGaussian, PearsonT5, InvertedWeibull, Logistic, Laplace, ExtremeValueMax/Min, Poisson,
   Geometric, NegativeBinomial, DiscreteUniform).
 
-- [ ] **Paso 1: pruebas que fallan.**
+- [x] **Paso 1: pruebas que fallan.**
   - Lectura: `"1,5\n2.5\t3;4 5"` da 1,5 2,5 3 4 5; `"1.234,5"`, `"1,2,3"` y `"abc"` dan error que cita
     el texto; 4 valores, 100 001 valores, un negativo, `NaN` o `∞` dan su error; líneas vacías se
     ignoran.
@@ -101,14 +101,14 @@ y `RegularizedGammaQ(double a, double x)` (a > 0, x ≥ 0), `public static doubl
     parámetro continuo vale 0 (|∂ln L/∂θ|·|θ|/n < 1e-6), salvo la uniforme extendida.
   - Erlang: la forma es el entero vecino de la forma de la gamma con mayor verosimilitud.
   - `Cdf` de cada familia contra la fórmula cerrada o `SpecialFunctions` en tres puntos.
-- [ ] **Paso 2:** ejecutar y ver que fallan.
-- [ ] **Paso 3: implementar** según el diseño: cerradas (exponencial, lognormal, gaussiana inversa,
+- [x] **Paso 2:** ejecutar y ver que fallan.
+- [x] **Paso 3: implementar** según el diseño: cerradas (exponencial, lognormal, gaussiana inversa,
   normal, Laplace, log-Laplace); bisección en log para la forma gamma (ln k − ψ(k) = ln x̄ − media ln x),
   Weibull (con los datos divididos entre el máximo) y escala de valor extremo (con los datos menos el
   mínimo); Newton 2D con paso acortado para la logística; transformaciones para log-logística,
   Pearson V y Weibull invertida; uniforme extendida R/(n − 1) sin bajar de 0.
-- [ ] **Paso 4:** pruebas en verde; Verify.
-- [ ] **Paso 5:** commit `feat: lectura de datos y estimadores continuos`.
+- [x] **Paso 4:** pruebas en verde; Verify.
+- [x] **Paso 5:** commit `feat: lectura de datos y estimadores continuos`.
 
 ### Tarea 3: discretas, pruebas de ajuste y orden
 
@@ -196,3 +196,22 @@ probabilidades de la seleccionada).
 ## Notas de ejecución
 
 *(Lo que no encaje con el código y la decisión tomada.)*
+
+- **Tarea 1.** Digamma sube con la recurrencia hasta x ≥ 10 (no 6): con la serie hasta el término
+  de k⁻¹⁴ el error queda por debajo de 1e-16 desde ahí.
+- **Tarea 2, interfaz de `FitFamilies`.** `Distribution` no tiene verosimilitud ni función de
+  distribución, y los estimadores trabajan con los parámetros libres (ubicación 0 fija), así que la
+  API usa arreglos de parámetros libres y deja `Distribution` solo para `Create`:
+  `double[]? Estimate(FitFamily, FitData)`, `double LogLikelihood(FitFamily, ReadOnlySpan<double>,
+  IReadOnlyList<double>)`, `double LogDensity(…, double)`, `double Density(…, double)`,
+  `double Cdf(FitFamily, ReadOnlySpan<double>, double)`. Orden de los parámetros: exponencial
+  [media]; gamma, Erlang, Weibull, log-logística, log-Laplace, Pearson V y Weibull invertida
+  [escala, forma]; lognormal [escala = e^μ, forma = σ]; gaussiana inversa [media, forma λ]; normal
+  [media, desviación]; uniforme [mín, máx]; logística, Laplace y valores extremos [ubicación,
+  escala]; Poisson [media]; geométrica [p %]; binomial negativa [éxitos, p %]; uniforme discreta
+  [mín, máx]. Se añaden `FitData.From(IEnumerable<double>)`, `FitFamilies.All` y
+  `FitFamilies.NeedsPositive(FitFamily)` (familias con logaritmo o inversa, fuera si hay ceros).
+  En la tarea 3, KS y AD toman `(FitFamily, ReadOnlySpan<double>, IReadOnlyList<double> sorted)`.
+- **Tarea 2, pruebas.** La prueba de Laplace y log-Laplace usa el error estándar analítico b/√n (la
+  mediana no es derivable) y la de derivada nula solo en la escala; la Erlang comprueba la forma
+  exacta 3 y la escala con β/√(nk); la uniforme, la extensión de medio hueco y el tope en 0.
