@@ -33,6 +33,26 @@ public static class ExpressionParser
     public static Expression Parse(string text) => new Parser(text).Parse();
     public static ExpressionAction ParseAction(string text) => new Parser(text).ParseAction();
 
+    /// <summary>Changes only node identifiers identified by the grammar, preserving spelling and spacing elsewhere.</summary>
+    public static string RemapNodes(string text, IReadOnlyDictionary<string, string> mapping, bool action = false)
+    {
+        var edits = new List<(int Start, int Length, string Replacement)>();
+        var parser = new Parser(text, token =>
+        {
+            if (mapping.TryGetValue(token.Text, out var id) && id != token.Text)
+                edits.Add((token.Column - 1, token.Text.Length, id));
+        });
+        if (action) parser.ParseAction(); else parser.Parse();
+        if (edits.Count == 0) return text;
+        var result = new System.Text.StringBuilder(text);
+        for (var i = edits.Count - 1; i >= 0; i--)
+        {
+            var edit = edits[i];
+            result.Remove(edit.Start, edit.Length).Insert(edit.Start, edit.Replacement);
+        }
+        return result.ToString();
+    }
+
     private static bool IsNameStart(char character) => char.IsLetter(character) || character == '_';
     private static bool IsNamePart(char character) => char.IsLetterOrDigit(character) || character == '_';
 
@@ -41,8 +61,11 @@ public static class ExpressionParser
         private readonly ExpressionTokens _tokens;
         private Token _current;
 
-        internal Parser(string text)
+        private readonly Action<Token>? _nodeReference;
+
+        internal Parser(string text, Action<Token>? nodeReference = null)
         {
+            _nodeReference = nodeReference;
             _tokens = new ExpressionTokens(text);
             _current = _tokens.Next();
         }
@@ -117,6 +140,8 @@ public static class ExpressionParser
                     return new ReferenceExpression(name.Text, Expect(TokenKind.Name, "escribe el nombre del atributo.").Text)
                     { ExplicitAttribute = true };
                 }
+                if (!ExpressionValidation.IsPiece(name.Text) && !ExpressionValidation.IsCurrent(name.Text) &&
+                    !ExpressionValidation.IsParameter(name.Text)) _nodeReference?.Invoke(name);
                 return new ReferenceExpression(name.Text, member.Text);
             }
             if (name.Text.Equals("tiempo", StringComparison.OrdinalIgnoreCase) && !target)
@@ -140,6 +165,7 @@ public static class ExpressionParser
             if (TakesName(name))
             {
                 var node = Expect(TokenKind.Name, name == "hito" ? "escribe el nombre del hito." : "escribe el identificador del elemento.");
+                if (name != "hito") _nodeReference?.Invoke(node);
                 arguments.Add(new ReferenceExpression(null, node.Text));
             }
             else if (_current.Kind != TokenKind.Close)

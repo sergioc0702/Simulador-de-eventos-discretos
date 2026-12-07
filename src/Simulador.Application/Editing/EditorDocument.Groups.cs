@@ -62,7 +62,7 @@ public sealed partial class EditorDocument
                     wait with { Wait = wait.Wait with { WatchedId = copied } },
                 _ => copy
             };
-            edits[i] = new NodeEdit(null, copy, Current.Network.Nodes.Count + i, AfterPosition: position);
+            edits[i] = new NodeEdit(null, RemapExpressions(copy, mapping), Current.Network.Nodes.Count + i, AfterPosition: position);
         }
         Current = _history.Execute(Current, new NodeChange(edits));
         return Array.AsReadOnly(fragment.Nodes.Select(node => mapping[node.Id]).ToArray());
