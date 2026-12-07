@@ -15,7 +15,8 @@
   En WPF, repetir la línea de referencia produjo 4 salidas con la semilla 42 y reconstruyó las
   tablas de elementos y la serie de 40 s.
 - Verify aprobó 1602 pruebas (533 Engine, 356 Application, 360 Persistence y 353 Desktop),
-  con 0 advertencias y 0 errores.
+  con 0 advertencias y 0 errores. Compare-L1 dio +1,6 % en 15 pares, con medianas de
+  1 407 941 eventos/s en la base y 1 445 418 en la rama.
 
 ## Incremento 48: diagnóstico de la corrida
 

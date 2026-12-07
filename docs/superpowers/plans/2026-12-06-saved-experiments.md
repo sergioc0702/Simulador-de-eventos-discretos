@@ -24,10 +24,12 @@ Diseño en [Experimentos guardados](../specs/2026-12-06-saved-experiments-design
 
 - [x] Actualizar el manual, la hoja de ruta y el registro de desarrollo, y verificar el flujo de escritorio.
 - [x] Revisar el cambio, pasar Verify y hacer el commit.
-- [ ] Aplicar la coordinación con Verify y Compare-L1. Adelantar programa-flexsim si pasa el umbral.
+- [x] Aplicar la coordinación con Verify y Compare-L1. Adelantar programa-flexsim si pasa el umbral.
 
 ## Notas de ejecución
 
 Se parte de programa-flexsim en `8cb6e99`. El diseño general del programa asigna al 50 la reproducción de experimentos y la búsqueda sin rejilla con restricciones. Los mecanismos de variantes, ejecución y medición existentes sirven como base.
 
 La revisión detectó que mostrar solo las réplicas dejaba el detalle del diseño inaccesible y que la búsqueda por patrones podía detenerse antes de alcanzar un límite cercano. Se agregaron vistas de elementos y series al panel propio, y la búsqueda prioriza la proximidad al límite entre combinaciones con el mismo número de incumplimientos. La columna de medidas propias agrupa valores con su nombre y muestra «sin valor» si falta alguno.
+
+Verify aprobó 1602 pruebas con cero advertencias. Compare-L1 pasó en 15 pares con +1,6 % de razón pareada y medianas de 1 407 941 y 1 445 418 eventos/s. `programa-flexsim` avanzó a `c122bd4`.
