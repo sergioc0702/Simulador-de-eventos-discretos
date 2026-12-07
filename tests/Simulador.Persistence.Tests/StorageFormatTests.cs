@@ -39,6 +39,25 @@ public sealed class StorageFormatTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Picking_round_trips_including_an_empty_plan(bool withOrders)
+    {
+        var project = Project(null, 1);
+        var rack = (StorageNodeDefinition)project.Network.Nodes[1];
+        var plan = new StoragePickPlan(withOrders ? [new("Pedido", 12.5, 2, 3)] : []);
+        var network = new NetworkDefinition([.. project.Network.Nodes.Select(node => node.Id == rack.Id
+            ? rack with { Storage = rack.Storage with { Picking = plan } } : node)]);
+        var (json, loaded) = await RoundTrip(project with { Network = network });
+        Assert.Equal(19, (int)json["version"]!);
+        Assert.Equal(plan, ((StorageNodeDefinition)loaded.Network.Nodes[1]).Storage.Picking);
+        json["version"] = 18;
+        using var previous = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        Assert.Equal("$.nodes[1].storage.orders", (await Assert.ThrowsAsync<ProjectFormatException>(
+            () => new JsonProjectCodec().ReadAsync(previous))).JsonPath);
+    }
+
+    [Theory]
     [InlineData(3, """{"count":1,"speed":2,"loadTime":0,"unloadTime":0,"capacity":3}""")]
     [InlineData(1, """{"count":1,"speed":2,"loadTime":0,"unloadTime":0}""")]
     public async Task Vehicle_capacity_round_trips_and_is_omitted_when_one(int capacity, string json)

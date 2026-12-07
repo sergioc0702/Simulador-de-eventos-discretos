@@ -155,6 +155,7 @@ public static class PlantScene
         var states = snapshot?.Nodes.ToDictionary(state => state.Id, StringComparer.Ordinal) ?? [];
         var belts = motion?.Belts.ToDictionary(belt => belt.NodeId, StringComparer.Ordinal) ?? [];
         var waiting = motion?.Waiting.ToDictionary(line => line.NodeId, line => line.Types, StringComparer.Ordinal) ?? [];
+        var storage = motion?.Storage.ToDictionary(rack => rack.NodeId, rack => rack.Occupied, StringComparer.Ordinal) ?? [];
         var cargo = motion?.Cargo.ToDictionary(load => (load.PoolId, load.Vehicle), load => load.Types) ?? [];
         var moving = motion?.Vehicles.Select(vehicle => vehicle.PoolId).ToHashSet(StringComparer.Ordinal) ?? [];
         var walking = motion?.Operators.Select(person => person.PoolId).ToHashSet(StringComparer.Ordinal) ?? [];
@@ -188,7 +189,7 @@ public static class PlantScene
                     else if (state is { Content: > 0 } left) AddPacked(scene, node.Id, at, belt.Conveyor, left.Content);
                     break;
                 case StorageNodeDefinition rack:
-                    if (state is { Content: > 0 } stored) AddStored(scene, node.Id, at, rack.Storage, stored);
+                    if (state is { Content: > 0 } stored) AddStored(scene, node.Id, at, rack.Storage, stored, storage.GetValueOrDefault(node.Id));
                     break;
                 case TransporterPoolNodeDefinition fleet when !moving.Contains(node.Id):
                     var parked = Math.Min(fleet.Fleet.Count, MaxParked);
@@ -366,10 +367,18 @@ public static class PlantScene
         }
     }
 
-    /// <summary>Stored parts fill the rack bay by bay from the bottom level; those still staying are paler.</summary>
-    private static void AddStored(List<SceneObject> scene, string id, NodePosition at, StorageDefinition storage, NodeSnapshot state)
+    private static void AddStored(List<SceneObject> scene, string id, NodePosition at, StorageDefinition storage,
+        NodeSnapshot state, IReadOnlyList<StorageSlot>? occupied)
     {
         var left = at.X - storage.Bays / 2.0;
+        if (occupied is not null)
+        {
+            foreach (var item in occupied.Take(MaxPartsShown))
+                scene.Add(Part(id, left + item.Bay - 0.5, at.Y, ShelfBase + ShelfThickness + (item.Level - 1) * LevelHeight,
+                    item.Type) with { Pale = !item.IsReady });
+            return;
+        }
+
         var stored = Math.Min(Math.Min(state.Content, storage.Capacity), MaxPartsShown);
         var ready = Math.Min(state.ReadyCount, state.Content);
         for (var i = 0; i < stored; i++)

@@ -285,6 +285,7 @@ public sealed record StorageDefinition(int Bays, int Levels, Distribution? Minim
 {
     public const int MaxBays = 1000, MaxLevels = 100;
     public int Capacity => Bays * Levels;
+    public StoragePickPlan? Picking { get; init; }
 
     internal void Validate()
     {

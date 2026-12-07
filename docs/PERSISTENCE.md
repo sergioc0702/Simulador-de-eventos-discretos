@@ -1,5 +1,11 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 19 · Preparación de pedidos en almacenes
+
+La propiedad opcional `storage.orders` contiene los pedidos programados. Cada pedido indica `name`, `time` en segundos desde el inicio, `quantity` y, si corresponde, `type`. Una lista vacía mantiene el almacén en modo de salida por pedido, sin solicitudes programadas. Omitir la propiedad conserva la salida automática y la versión mínima anterior.
+
+Los huecos ocupados, los pedidos en curso y la asignación de stock pertenecen a cada corrida y se reconstruyen al ejecutar.
+
 ## Versión 18 · Cintas con puntos y uniones
 
 El objeto `conveyor` admite una lista opcional `checkpoints`. Cada punto tiene `name`, `position` en metros desde la entrada y `dwell` en segundos. Con espera cero funciona como sensor. `pull` conserva su formato y se admite también en nodos de cinta.

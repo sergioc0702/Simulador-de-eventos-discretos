@@ -43,6 +43,23 @@ public sealed class StorageEditorTests
     }
 
     [Fact]
+    public void Picking_is_applied_with_the_rack_and_participates_in_undo()
+    {
+        var vm = Create();
+        vm.AddNode(FlowNodeKind.Storage, new(20, 20));
+        vm.Inspector.StorageByOrder = true;
+        var plan = new StoragePickPlan([new("Turno 1", 12.5, 2, 8)]);
+        vm.Inspector.SetStoragePickPlan(plan);
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.Equal(plan, vm.Project.Network.Nodes.OfType<StorageNodeDefinition>().Single().Storage.Picking);
+        vm.UndoCommand.Execute(null);
+        Assert.Null(vm.Project.Network.Nodes.OfType<StorageNodeDefinition>().Single().Storage.Picking);
+        vm.RedoCommand.Execute(null);
+        Assert.Equal(plan, vm.Project.Network.Nodes.OfType<StorageNodeDefinition>().Single().Storage.Picking);
+    }
+
+    [Fact]
     public void Vehicles_carry_several_pieces_per_trip()
     {
         var vm = Create();

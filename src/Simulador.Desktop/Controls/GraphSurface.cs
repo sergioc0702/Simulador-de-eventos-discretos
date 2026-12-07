@@ -92,6 +92,8 @@ public sealed partial class GraphSurface : FrameworkElement
     private readonly Dictionary<(string, int), IReadOnlyList<int>> cargoTypes = new();
     private IReadOnlyDictionary<int, Brush> partBrushes = new Dictionary<int, Brush>();
 
+    private readonly Dictionary<string, IReadOnlyList<StorageSlot>> storedParts = new(StringComparer.Ordinal);
+
     private static void MotionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var surface = (GraphSurface)d;
@@ -100,12 +102,14 @@ public sealed partial class GraphSurface : FrameworkElement
         surface.beltTypes.Clear();
         surface.waitingTypes.Clear();
         surface.cargoTypes.Clear();
+        surface.storedParts.Clear();
         if (e.NewValue is not PlantMotion motion) return;
         foreach (var belt in motion.Belts)
         {
             surface.beltParts[belt.NodeId] = belt.Positions;
             surface.beltTypes[belt.NodeId] = belt.Types;
         }
+        foreach (var rack in motion.Storage) surface.storedParts[rack.NodeId] = rack.Occupied;
         foreach (var waiting in motion.Waiting) surface.waitingTypes[waiting.NodeId] = waiting.Types;
         foreach (var cargo in motion.Cargo) surface.cargoTypes[(cargo.PoolId, cargo.Vehicle)] = cargo.Types;
         foreach (var progress in motion.Work)
@@ -471,14 +475,23 @@ public sealed partial class GraphSurface : FrameworkElement
         if (Snapshot is null || !states.TryGetValue(rack.Id, out var state)) return true;
         var (stored, ready) = (Math.Min(state.Content, rack.Storage.Capacity), Math.Min(state.ReadyCount, state.Content));
         var inset = Math.Min(cellWidth, cellHeight) * .18;
-        for (var i = 0; i < stored; i++)
+        if (storedParts.TryGetValue(rack.Id, out var occupied))
         {
-            var (bay, level) = (i / levels, i % levels);
-            var cell = new Rect(inner.Left + bay * cellWidth + inset, inner.Bottom - (level + 1) * cellHeight + inset,
-                Math.Max(1, cellWidth - 2 * inset), Math.Max(1, cellHeight - 2 * inset));
-            dc.DrawRoundedRectangle(i < ready ? Item : Staying, null, cell, 1, 1);
+            foreach (var item in occupied)
+                DrawCell(item.Bay - 1, item.Level - 1, item.IsReady ? partBrushes.GetValueOrDefault(item.Type) ?? Item : Staying);
+        }
+        else
+        {
+            for (var i = 0; i < stored; i++) DrawCell(i / levels, i % levels, i < ready ? Item : Staying);
         }
         return true;
+
+        void DrawCell(int bay, int level, Brush fill)
+        {
+            var cell = new Rect(inner.Left + bay * cellWidth + inset, inner.Bottom - (level + 1) * cellHeight + inset,
+                Math.Max(1, cellWidth - 2 * inset), Math.Max(1, cellHeight - 2 * inset));
+            dc.DrawRoundedRectangle(fill, null, cell, 1, 1);
+        }
     }
 
     /// <summary>

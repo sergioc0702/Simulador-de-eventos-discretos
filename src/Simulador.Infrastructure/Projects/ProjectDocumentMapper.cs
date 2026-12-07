@@ -19,7 +19,8 @@ internal static partial class ProjectDocumentMapper
     private const int CostVersion = 13;
     private const int TableVersion = 15;
     private const int ConveyorPointsVersion = 18;
-    private const int CurrentVersion = ConveyorPointsVersion;
+    private const int StorageOrderVersion = 19;
+    private const int CurrentVersion = StorageOrderVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -83,6 +84,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node is StorageNodeDefinition { Storage.Picking: not null })) return StorageOrderVersion;
         if (project.Network.Nodes.Any(node => node is ConveyorNodeDefinition belt &&
             (!belt.Conveyor.Checkpoints.IsDefaultOrEmpty || belt.Pull is not null))) return ConveyorPointsVersion;
         if (project.Plan is { HasContent: true }) return PlanVersion;
@@ -168,7 +170,8 @@ internal static partial class ProjectDocumentMapper
         {
             Bays = storage.Storage.Bays,
             Levels = storage.Storage.Levels,
-            MinimumStay = storage.Storage.MinimumStay is { } stay ? ToDocument(stay) : null
+            MinimumStay = storage.Storage.MinimumStay is { } stay ? ToDocument(stay) : null,
+            Orders = storage.Storage.Picking?.Orders.ToArray()
         } : null,
         Conveyor = node is ConveyorNodeDefinition conveyor ? new ConveyorDocument
         {
@@ -301,6 +304,8 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < StorageOrderVersion && node.Storage?.Orders is not null)
+                throw new ProjectFormatException("La salida por pedido requiere la versión 19.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].storage.orders");
             if (document.Version < ConveyorPointsVersion && node.Kind == FlowNodeKind.Conveyor && (node.Conveyor?.Checkpoints is not null || node.Pull is not null))
                 throw new ProjectFormatException("Los puntos y las uniones con Jalar en cintas requieren la versión 18.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].conveyor");
@@ -368,7 +373,8 @@ internal static partial class ProjectDocumentMapper
                 FlowNodeKind.Storage when node.Storage is { } st && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is not null =>
                     new StorageNodeDefinition(node.Id, new StorageDefinition(st.Bays, st.Levels,
-                        st.MinimumStay is { } stay ? ReadDistribution(stay, document.Version, $"$.nodes[{i}].storage.minimumStay") : null), routing),
+                        st.MinimumStay is { } stay ? ReadDistribution(stay, document.Version, $"$.nodes[{i}].storage.minimumStay") : null)
+                    { Picking = st.Orders is { } orders ? new StoragePickPlan(orders) : null }, routing),
                 FlowNodeKind.Waypoint when node.Source is null && node.Queue is null && node.Processor is null && routing is not null =>
                     new WaypointNodeDefinition(node.Id, routing),
                 FlowNodeKind.Assign when node.Assign is { } a && plain && routing is not null =>

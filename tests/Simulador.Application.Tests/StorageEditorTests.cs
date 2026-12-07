@@ -8,6 +8,34 @@ namespace Simulador.Application.Tests;
 public sealed class StorageEditorTests
 {
     [Fact]
+    public async Task The_paused_inventory_matches_the_published_huecos_and_updates_after_an_order()
+    {
+        var project = new SimulationProject("Almacén", new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new SourceDefinition(0, 1, 2), RoutingDefinition.To("almacen")),
+            new StorageNodeDefinition("almacen", new StorageDefinition(2, 2) { Picking = new([new("Venta", 5, null, 1)]) },
+                RoutingDefinition.To("salida")),
+            new SinkNodeDefinition("salida")), new RunSettings(10));
+        var session = new RunSession(project);
+        Assert.Throws<InvalidOperationException>(() => session.ReadStorage("almacen"));
+        Assert.Equal(RunStop.Paused, await session.RunAsync(stopAt: 3));
+        var inventory = session.ReadStorage("almacen");
+        Assert.Equal(3, inventory.Time);
+        Assert.Equal(inventory.Occupied.ToArray(), Assert.Single(session.Motion.Storage).Occupied.ToArray());
+        Assert.Equal((1, 1), (inventory.Occupied[0].Bay, inventory.Occupied[0].Level));
+        Assert.False(Assert.Single(inventory.Orders).IsActive);
+
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        var finished = session.ReadStorage("almacen");
+        Assert.Equal(1, Assert.Single(finished.Orders).Picked);
+        var left = Assert.Single(finished.Occupied);
+        Assert.Equal((1, 2), (left.Bay, left.Level));
+
+        var rendered = Assert.Single(PlantScene.Contents(project, session.Latest, session.Motion),
+            part => part.Kind == SceneKind.Part && part.NodeId == "almacen");
+        Assert.True(rendered.Z >= PlantScene.LevelHeight);
+    }
+
+    [Fact]
     public async Task A_storage_is_added_connected_and_run()
     {
         var editor = new EditorDocument(new SimulationProject("Almacén", new NetworkDefinition(

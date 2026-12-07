@@ -64,6 +64,16 @@ public sealed partial class RunSession
     /// <summary><see cref="Latest"/> and <see cref="Motion"/> read together, so both describe the same instant.</summary>
     public (NetworkSnapshot Snapshot, PlantMotion Motion) Picture { get { var published = _picture; return (published.Snapshot, published.Motion); } }
     public double Now => Latest.Time;
+
+    public StorageInventory ReadStorage(string id)
+    {
+        lock (_gate)
+        {
+            if (State is not (RunSessionState.Paused or RunSessionState.Finished))
+                throw new InvalidOperationException("Pausa la corrida para consultar el inventario y los pedidos.");
+            return _run.GetStorageInventory(id);
+        }
+    }
     /// <summary>The intervals of this replication that ended so far (all of them at the horizon).</summary>
     public RunSeries Series => _series.Snapshot();
 

@@ -587,6 +587,16 @@ trazados desde él y «Quitar tramo seleccionado»; borrar un punto quita sus tr
 se avisa si un grupo y un elemento al que va no están unidos por pasillos. Los puntos de paso no
 aparecen en las tablas de resultados.
 
+## Huecos y preparación de pedidos
+
+Cada pieza ocupa el primer hueco libre y conserva su bahía y nivel hasta que se retira. Los huecos se llenan desde el nivel inferior de cada bahía. En la vista de simulación, una pieza puede dejar un hueco vacío entre otras piezas.
+
+En **Construir → Inspector**, selecciona un almacén, activa **Salida por pedido** y pulsa **Editar pedidos**. Para cada pedido, escribe un nombre, el tiempo de activación en segundos y la cantidad. Usa el número de tipo de producto o deja el tipo vacío para aceptar cualquiera. Pulsa **Aceptar** y después **Aplicar**. Con la salida por pedido activa, un almacén sin pedidos programados retiene su inventario.
+
+Un pedido toma las primeras piezas compatibles que hayan cumplido la estancia mínima. Si el stock es insuficiente, asigna lo disponible y espera el saldo. Una pieza asignada sigue en su hueco hasta salir hacia el destino o subir al vehículo.
+
+En **Ejecutar**, selecciona el almacén y abre **Inventario y pedidos** durante una pausa o al finalizar. Puedes consultar el identificador y el tipo de cada pieza por bahía y nivel. La pestaña **Pedidos** distingue las cantidades por asignar, asignadas y retiradas.
+
 ## Sensores, estaciones, desvíos y uniones de cintas
 
 Selecciona una cinta y abre **Inspector → Puntos en la cinta**. Agrega un nombre y su distancia en metros desde la entrada. Escribe **0** en la espera para un sensor. Una espera positiva convierte el punto en una estación que detiene cada pieza al llegar. Acepta y pulsa **Aplicar** en el inspector. El plano 2D marca los sensores con puntos y las estaciones con marcas rectangulares.

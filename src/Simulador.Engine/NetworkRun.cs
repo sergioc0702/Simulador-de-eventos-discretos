@@ -122,6 +122,7 @@ public sealed class NetworkRun
             var points = places.Select(id => (id, Position(id))).ToArray();
             Paths?.CheckJoined(points);
         }
+        foreach (var rack in _nodes.OfType<StorageState>()) rack.Start();
         foreach (var synchronize in _nodes.OfType<SynchronizeState>()) synchronize.Start();
         foreach (var processor in _nodes.OfType<ProcessorState>()) processor.Start(id => (OperatorPoolState)_byId[id]);
         if (processFlows is { Count: > 0 })
@@ -194,6 +195,9 @@ public sealed class NetworkRun
     /// <summary>Events executed so far.</summary>
     public long EventCount => Calendar.ProcessedCount;
     public NodeSnapshot GetNodeSnapshot(string id) => _byId[id].Snapshot();
+
+    public StorageInventory GetStorageInventory(string id) => _byId.GetValueOrDefault(id) is StorageState storage
+        ? storage.Inventory() : throw new ArgumentException("Selecciona un almacén de la planta.", nameof(id));
     public NetworkStatistics GetStatistics()
     {
         var throughput = Now == 0 ? 0 : CompletedCount / Now;
@@ -229,17 +233,19 @@ public sealed class NetworkRun
         var people = new List<OperatorMotion>();
         var waiting = new List<WaitingMotion>();
         var cargo = new List<CargoMotion>();
+        var storage = new List<StorageMotion>();
         foreach (var node in _nodes)
             switch (node)
             {
                 case ConveyorState belt: belts.Add(belt.Motion()); break;
                 case ConveyorWithPointsState belt: belts.Add(belt.Motion()); break;
+                case StorageState rack when rack.Content > 0: storage.Add(rack.Motion()); break;
                 case IWaitingLine line when node.Content > 0: waiting.Add(new WaitingMotion(node.Id, line.WaitingTypes(WaitingMotion.MaxShown))); break;
                 case ProcessorState machine: work.AddRange(machine.Motion()); break;
                 case TransporterPoolState fleet: vehicles.AddRange(fleet.Motion()); cargo.AddRange(fleet.Cargo()); break;
                 case OperatorPoolState { Walks: true } pool: people.AddRange(pool.Motion()); break;
             }
-        return new PlantMotion(Now, belts.AsReadOnly(), vehicles.AsReadOnly(), work.AsReadOnly()) { Operators = people.AsReadOnly(), Waiting = waiting.AsReadOnly(), Cargo = cargo.AsReadOnly() };
+        return new PlantMotion(Now, belts.AsReadOnly(), vehicles.AsReadOnly(), work.AsReadOnly()) { Operators = people.AsReadOnly(), Waiting = waiting.AsReadOnly(), Cargo = cargo.AsReadOnly(), Storage = storage.AsReadOnly() };
     }
 
     /// <summary>One entry per entity type created so far, in ascending type order.</summary>

@@ -15,6 +15,7 @@ public sealed record PlantMotion(double Time, IReadOnlyList<BeltMotion> Belts, I
     public IReadOnlyList<WaitingMotion> Waiting { get; init; } = [];
     /// <summary>The types of what each loaded vehicle carries.</summary>
     public IReadOnlyList<CargoMotion> Cargo { get; init; } = [];
+    public IReadOnlyList<StorageMotion> Storage { get; init; } = [];
 }
 
 /// <summary>Metres from the start of the belt of each part on it, the front first.</summary>

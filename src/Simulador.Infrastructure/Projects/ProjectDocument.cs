@@ -202,6 +202,7 @@ internal sealed class StorageDocument
     public required int Levels { get; init; }
     /// <summary>A v3 distribution; omitted when parts may leave as soon as they arrive.</summary>
     public DistributionDocument? MinimumStay { get; init; }
+    public StorageOrderDefinition[]? Orders { get; init; }
 }
 
 internal sealed class TransporterPoolDocument

@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 58 · Huecos y preparación de pedidos
+
+- Las piezas conservan su bahía y nivel hasta salir. Se reutiliza el primer hueco libre sin compactar las piezas existentes. El plano 2D y la vista 3D dibujan las posiciones publicadas.
+- En modo de salida por pedido se solicita una cantidad a una hora y, opcionalmente, de un tipo. Se cumple la estancia mínima, se atiende el saldo conforme hay stock y el almacén distingue piezas asignadas de piezas retiradas. El inventario completo se consulta tras una pausa o al terminar. El formato 19 conserva los pedidos.
+- Las pruebas comprobaron la reutilización del hueco, el pedido parcial, los tipos independientes, la espera por un destino bloqueado, la consulta durante una pausa y el guardado. Verify aprobó 1658 pruebas, con cero advertencias y errores.
+- L1 midió 2 711 954 eventos/s en la base y 2 686 330 en la rama. La variación pareada de 15 mediciones fue −0,6 %.
+
 ## Incremento 57 · Sensores, estaciones y uniones de cintas
 
 - El inspector configura puntos con nombre y distancia desde la entrada. Un sensor registra el cruce y una estación detiene la pieza el tiempo indicado. El plano 2D distingue los dos tipos de punto y la bitácora muestra su nombre y el identificador de la pieza.

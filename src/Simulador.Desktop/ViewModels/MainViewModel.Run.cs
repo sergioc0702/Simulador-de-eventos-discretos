@@ -227,6 +227,7 @@ internal sealed partial class MainViewModel
     private void RaiseRun()
     {
         Raise(nameof(RunLabel)); Raise(nameof(IsPaused)); Raise(nameof(ClockText)); Raise(nameof(RunProgress));
+        Raise(nameof(CanInspectStorage));
         RefreshPausedLabels();
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }

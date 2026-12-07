@@ -77,6 +77,9 @@
      </WrapPanel>
      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
       <Button Content="{Binding RunLabel}" Command="{Binding RunCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar o continuar · F5" />
+      <Button Content="Inventario y pedidos" Click="OpenStorageInventory" Style="{StaticResource ToolButton}"
+              Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding CanInspectStorage}"
+              ToolTip="Consultar el almacén durante una pausa o al terminar la corrida" />
       <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Style="{StaticResource ToolButton}" ToolTip="Pausar la corrida o cancelar el lote · F6" />
       <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar el siguiente evento · F10" />
       <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource ToolButton}" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />

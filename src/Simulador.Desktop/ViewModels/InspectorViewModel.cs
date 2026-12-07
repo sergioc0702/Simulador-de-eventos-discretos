@@ -505,6 +505,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 SetBeltCheckpoints(conveyor.Conveyor.Checkpoints.IsDefault ? [] : conveyor.Conveyor.Checkpoints);
             }
             StorageBays = "4"; StorageLevels = "3"; HasMinimumStay = minimumStay is not null;
+            LoadStoragePicking((node as StorageNodeDefinition)?.Storage.Picking);
             MinimumStay.Load(minimumStay ?? new ConstantDistribution(60));
             if (node is StorageNodeDefinition storage)
             {
@@ -777,7 +778,8 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (!int.TryParse((StorageLevels ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var levels)
             || levels is < 1 or > StorageDefinition.MaxLevels)
             throw new ArgumentException($"Niveles: escribe un entero entre 1 y {StorageDefinition.MaxLevels:N0}.");
-        return new StorageDefinition(bays, levels, stay && HasMinimumStay ? MinimumStay.Build("Estancia mínima") : null);
+        return new StorageDefinition(bays, levels, stay && HasMinimumStay ? MinimumStay.Build("Estancia mínima") : null)
+        { Picking = stay && StorageByOrder ? StoragePickPlan : null };
     }
 
     private ConveyorDefinition BuildBelt()
