@@ -527,6 +527,14 @@ public sealed partial class GraphSurface : FrameworkElement
             if (rollerStep >= 4)
                 for (var x = rect.Left + rollerStep; x < rect.Right - 1; x += rollerStep)
                     dc.DrawLine(Roller, new Point(x, rect.Top + 3), new Point(x, rect.Bottom - 3));
+            if (!belt.Conveyor.Checkpoints.IsDefaultOrEmpty && rect.Height >= 10)
+                foreach (var point in belt.Conveyor.Checkpoints)
+                {
+                    var x = rect.Left + point.Position * Scale;
+                    if (point.Dwell > 0)
+                        dc.DrawRectangle(Setup, null, new Rect(x - 3, rect.Top + 1, 6, 5));
+                    else dc.DrawEllipse(Item, null, new Point(x, rect.Top + 3), 2, 2);
+                }
             if (beltParts.TryGetValue(node.Id, out var parts) && Snapshot is not null && rect.Height >= 8)
             {
                 // Each part at its position on the belt, its front edge at the position.

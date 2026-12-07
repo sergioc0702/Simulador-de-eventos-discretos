@@ -221,6 +221,7 @@ internal sealed class ConveyorDocument
     public required double Length { get; init; }
     public required double Speed { get; init; }
     public required double Spacing { get; init; }
+    public ConveyorCheckpoint[]? Checkpoints { get; init; }
 }
 
 internal sealed class OperatorPoolDocument

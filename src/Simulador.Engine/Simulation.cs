@@ -35,6 +35,8 @@ public sealed class Simulation
     public CalendarEntry? LastEvent { get; private set; }
     internal Action<CalendarEntry>? EventCompleted { get; set; }
     internal bool InspectsEvents => _inspection is not null;
+    private string? _eventDetail;
+    internal void DescribeCurrentEvent(string detail) => _eventDetail = detail;
 
     public IReadOnlyList<CalendarEntry> NextEvents(int limit = 100)
     {
@@ -161,7 +163,9 @@ public sealed class Simulation
     {
         _events.TryDequeue(out var action, out var schedule);
         _inspection!.Remove(schedule.Sequence, out var entry);
+        _eventDetail = null;
         action!(this);
+        if (_eventDetail is not null) entry = entry with { Detail = _eventDetail };
         LastEvent = entry;
         EventCompleted?.Invoke(entry);
     }

@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 57 · Sensores, estaciones y uniones de cintas
+
+- El inspector configura puntos con nombre y distancia desde la entrada. Un sensor registra el cruce y una estación detiene la pieza el tiempo indicado. El plano 2D distingue los dos tipos de punto y la bitácora muestra su nombre y el identificador de la pieza.
+- Las cintas con puntos calculan el movimiento entre eventos de avance y espera. Las cintas básicas conservan su recorrido anterior. Los desvíos por tipo usan la salida de la cinta y las uniones admiten Jalar. El archivo usa v18 cuando corresponde.
+- Las pruebas comprobaron que un sensor registra cruces a los 3,5, 4,5, 14,5 y 24,5 s cuando la salida está bloqueada. Otra prueba comprueba que una estación cercana al extremo completa su espera antes de soltar la pieza. El escenario de desvío y unión separó dos tipos de producto y eligió por prioridad entre los ramales bloqueados.
+- Verify aprobó 1651 pruebas con cero advertencias y errores. L1 midió 2 658 897 eventos/s en la base y 2 715 052 en la rama. La variación pareada de 15 mediciones fue +2,5 %.
+
 ## Incremento 56 · Mover objetos en 3D
 
 - **Construir → Ver en 3D → Mover 3D** permite arrastrar un objeto y previsualizar el destino en metros. El primer plano horizontal pasa por el punto del objeto que se pulsó. Se conserva el ajuste opcional a 0,5 m.

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 
 namespace Simulador.Model;
@@ -214,6 +215,25 @@ public sealed record ConveyorDefinition(double Length, double Speed, double Spac
     /// <summary>Entities that fit, one every <see cref="Spacing"/> from the start to the end.</summary>
     public int Capacity => (int)Math.Min(Math.Floor(Length / Spacing) + 1, int.MaxValue);
     public double TravelTime => Length / Speed;
+    private readonly ImmutableArray<ConveyorCheckpoint> _checkpoints = [];
+    public ImmutableArray<ConveyorCheckpoint> Checkpoints
+    {
+        get => _checkpoints;
+        init => _checkpoints = value.IsDefaultOrEmpty ? ImmutableArray<ConveyorCheckpoint>.Empty : value;
+    }
+
+    public bool Equals(ConveyorDefinition? other) => other is not null && Length.Equals(other.Length) &&
+        Speed.Equals(other.Speed) && Spacing.Equals(other.Spacing) && Checkpoints.AsSpan().SequenceEqual(other.Checkpoints.AsSpan());
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Length);
+        hash.Add(Speed);
+        hash.Add(Spacing);
+        foreach (var point in Checkpoints) hash.Add(point);
+        return hash.ToHashCode();
+    }
 
     internal void Validate()
     {
@@ -224,6 +244,24 @@ public sealed record ConveyorDefinition(double Length, double Speed, double Spac
             throw new ArgumentOutOfRangeException(nameof(Spacing), Spacing, "The spacing between entities cannot exceed the length of the conveyor.");
         if (Math.Floor(Length / Spacing) + 1 > MaxCapacity)
             throw new ArgumentOutOfRangeException(nameof(Spacing), Spacing, $"A conveyor holds at most {MaxCapacity} entities.");
+        ValidateCheckpoints();
+    }
+
+    public void ValidateCheckpoints()
+    {
+        if (Checkpoints.IsDefaultOrEmpty) return;
+        if (Checkpoints.Length > 64) throw new ArgumentException("Usa como máximo 64 puntos por cinta.");
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var positions = new HashSet<double>();
+        foreach (var point in Checkpoints)
+        {
+            if (string.IsNullOrWhiteSpace(point.Name) || point.Name.Length > 60 || !names.Add(point.Name.Trim()))
+                throw new ArgumentException("Escribe un nombre distinto de 1 a 60 caracteres para cada punto de la cinta.");
+            if (!double.IsFinite(point.Position) || point.Position <= 0 || point.Position >= Length || !positions.Add(point.Position))
+                throw new ArgumentException($"«{point.Name}»: usa una distancia distinta, mayor que cero y menor que el largo de la cinta.");
+            if (!double.IsFinite(point.Dwell) || point.Dwell < 0)
+                throw new ArgumentException($"«{point.Name}»: indica una espera de cero o más segundos.");
+        }
     }
 
     private static void Positive(double value, string name)

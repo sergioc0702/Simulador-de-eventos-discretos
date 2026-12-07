@@ -1,5 +1,11 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 18 · Cintas con puntos y uniones
+
+El objeto `conveyor` admite una lista opcional `checkpoints`. Cada punto tiene `name`, `position` en metros desde la entrada y `dwell` en segundos. Con espera cero funciona como sensor. `pull` conserva su formato y se admite también en nodos de cinta.
+
+El escritor usa la versión 18 si una cinta contiene puntos o tiene activado Jalar. Las cintas básicas conservan la versión mínima anterior.
+
 ## Versión 17 · Plano 2D calibrado
 
 El campo opcional `plan` conserva el fondo, los muros, los textos y las vistas. El fondo usa `background.bytes` para la imagen PNG o JPEG codificada en Base64, `pixelWidth` y `pixelHeight` para sus dimensiones y `metresPerPixel` para la escala. La imagen ocupa el espacio a partir del origen del plano.

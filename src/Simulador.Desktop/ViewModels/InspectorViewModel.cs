@@ -303,7 +303,8 @@ public sealed partial class InspectorViewModel : ObservableObject
             try
             {
                 var belt = BuildBelt();
-                return $"Recorrido {belt.TravelTime.ToString("0.##", CultureInfo.CurrentCulture)} s · caben {belt.Capacity:N0} piezas";
+                var duration = belt.TravelTime + belt.Checkpoints.Sum(point => point.Dwell);
+                return $"Recorrido {duration.ToString("0.##", CultureInfo.CurrentCulture)} s · caben {belt.Capacity:N0} piezas";
             }
             catch (ArgumentException) { return ""; }
         }
@@ -483,6 +484,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 OperatorsReturnHome = pool.Pool.ReturnHome;
             }
             BeltLength = "10"; BeltSpeed = "1"; BeltSpacing = "1";
+            SetBeltCheckpoints([]);
             FleetCount = "1"; FleetSpeed = "1"; FleetLoad = "0"; FleetUnload = "0"; FleetReturnHome = false; FleetCapacity = "1";
             if (node is TransporterPoolNodeDefinition fleet)
             {
@@ -500,6 +502,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 BeltLength = Format(conveyor.Conveyor.Length);
                 BeltSpeed = Format(conveyor.Conveyor.Speed);
                 BeltSpacing = Format(conveyor.Conveyor.Spacing);
+                SetBeltCheckpoints(conveyor.Conveyor.Checkpoints.IsDefault ? [] : conveyor.Conveyor.Checkpoints);
             }
             StorageBays = "4"; StorageLevels = "3"; HasMinimumStay = minimumStay is not null;
             MinimumStay.Load(minimumStay ?? new ConstantDistribution(60));
@@ -642,7 +645,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         {
             SourceNodeDefinition source => source with { Source = BuildSource(source.Source), Routing = routing },
             QueueNodeDefinition queue => queue with { Queue = new QueueDefinition(BuildCapacity(), DisciplineChoice.Value), Routing = routing, Pull = pull },
-            ConveyorNodeDefinition conveyor => conveyor with { Conveyor = BuildBelt(), Routing = routing },
+            ConveyorNodeDefinition conveyor => conveyor with { Conveyor = BuildBelt(), Routing = routing, Pull = pull },
             StorageNodeDefinition storage => storage with { Storage = BuildStorage(stay: true), Routing = routing, Pull = pull },
             ProcessorNodeDefinition processor => processor with { Processor = new ProcessorDefinition(Service.Build("Tiempo de proceso"))
             {
@@ -785,7 +788,9 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (spacing > length) throw new ArgumentException("Espacio entre piezas: no puede superar el largo.");
         if (Math.Floor(length / spacing) + 1 > ConveyorDefinition.MaxCapacity)
             throw new ArgumentException($"En una cinta caben como máximo {ConveyorDefinition.MaxCapacity:N0} piezas: aumenta el espacio entre piezas o acorta el largo.");
-        return new ConveyorDefinition(length, speed, spacing);
+        var belt = new ConveyorDefinition(length, speed, spacing) { Checkpoints = _beltCheckpoints };
+        belt.ValidateCheckpoints();
+        return belt;
     }
 
     private static double PositiveNumber(string text, string label)

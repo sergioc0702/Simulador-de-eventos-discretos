@@ -233,6 +233,7 @@ public sealed class NetworkRun
             switch (node)
             {
                 case ConveyorState belt: belts.Add(belt.Motion()); break;
+                case ConveyorWithPointsState belt: belts.Add(belt.Motion()); break;
                 case IWaitingLine line when node.Content > 0: waiting.Add(new WaitingMotion(node.Id, line.WaitingTypes(WaitingMotion.MaxShown))); break;
                 case ProcessorState machine: work.AddRange(machine.Motion()); break;
                 case TransporterPoolState fleet: vehicles.AddRange(fleet.Motion()); cargo.AddRange(fleet.Cargo()); break;
@@ -584,6 +585,7 @@ public sealed class NetworkRun
     {
         SourceNodeDefinition source => new SourceState(this, source),
         QueueNodeDefinition queue => new QueueState(this, queue),
+        ConveyorNodeDefinition { Conveyor.Checkpoints.IsDefaultOrEmpty: false } conveyor => new ConveyorWithPointsState(this, conveyor),
         ConveyorNodeDefinition conveyor => new ConveyorState(this, conveyor),
         ProcessorNodeDefinition processor => new ProcessorState(this, processor),
         SinkNodeDefinition sink => new SinkState(this, sink),

@@ -15,7 +15,7 @@ public sealed partial class InspectorViewModel
     public IReadOnlyList<Choice<PullRule>> PullOptions => PullRuleOptions;
     public bool IsByExpression => RoutingChoice.Value == RoutingRule.ByExpression;
     public string RoutingExpression { get => _routingExpression; set => Edit(ref _routingExpression, value); }
-    public bool ShowPull => _node is QueueNodeDefinition or ProcessorNodeDefinition or StorageNodeDefinition;
+    public bool ShowPull => _node is QueueNodeDefinition or ProcessorNodeDefinition or StorageNodeDefinition or ConveyorNodeDefinition;
     public bool Pulls { get => _pulls; set => Edit(ref _pulls, value); }
     public Choice<PullRule> PullChoice
     {

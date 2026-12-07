@@ -18,7 +18,8 @@ internal static partial class ProjectDocumentMapper
     private const int RoutingVersion = 12;
     private const int CostVersion = 13;
     private const int TableVersion = 15;
-    private const int CurrentVersion = PlanVersion;
+    private const int ConveyorPointsVersion = 18;
+    private const int CurrentVersion = ConveyorPointsVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -82,6 +83,8 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node is ConveyorNodeDefinition belt &&
+            (!belt.Conveyor.Checkpoints.IsDefaultOrEmpty || belt.Pull is not null))) return ConveyorPointsVersion;
         if (project.Plan is { HasContent: true }) return PlanVersion;
         if (project.ProcessFlows.Count > 0) return ProcessFlowVersion;
         if (project.Network.Tables.Count > 0) return TableVersion;
@@ -171,7 +174,8 @@ internal static partial class ProjectDocumentMapper
         {
             Length = conveyor.Conveyor.Length,
             Speed = conveyor.Conveyor.Speed,
-            Spacing = conveyor.Conveyor.Spacing
+            Spacing = conveyor.Conveyor.Spacing,
+            Checkpoints = conveyor.Conveyor.Checkpoints.IsDefaultOrEmpty ? null : conveyor.Conveyor.Checkpoints.ToArray()
         } : null,
         Source = node is SourceNodeDefinition source ? new SourceDocument
         {
@@ -297,6 +301,9 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < ConveyorPointsVersion && node.Kind == FlowNodeKind.Conveyor && (node.Conveyor?.Checkpoints is not null || node.Pull is not null))
+                throw new ProjectFormatException("Los puntos y las uniones con Jalar en cintas requieren la versión 18.",
+                    ProjectFormatError.InvalidProject, $"$.nodes[{i}].conveyor");
             if (document.Version < RoutingVersion && node.Pull is not null) throw RequiresRouting($"$.nodes[{i}].pull");
             if (document.Version < 4) RejectTypeFields(node, i, document.Version);
             if (document.Version < 5) RejectLogicFields(node, i, document.Version);
@@ -352,7 +359,8 @@ internal static partial class ProjectDocumentMapper
                     new OperatorPoolNodeDefinition(node.Id, new OperatorPoolDefinition(o.Count, o.WalkSpeed) { ReturnHome = o.ReturnHome ?? false }),
                 FlowNodeKind.Conveyor when node.Conveyor is { } c && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is not null =>
-                    new ConveyorNodeDefinition(node.Id, new ConveyorDefinition(c.Length, c.Speed, c.Spacing), routing),
+                    new ConveyorNodeDefinition(node.Id, new ConveyorDefinition(c.Length, c.Speed, c.Spacing)
+                    { Checkpoints = [.. c.Checkpoints ?? []] }, routing),
                 FlowNodeKind.Transporters when node.Transporters is { } t && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is null =>
                     new TransporterPoolNodeDefinition(node.Id, new TransporterPoolDefinition(t.Count, t.Speed, t.LoadTime, t.UnloadTime)

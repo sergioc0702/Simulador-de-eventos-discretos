@@ -24,7 +24,7 @@ Máquinas por lotes: tamaño de lote y espera máxima, un tiempo de proceso por 
 Ensamblar (receta por tipo → producto) y separar (una pieza → varias, con tipo nuevo opcional).
 Réplicas con semillas consecutivas, calentamiento y resultados como media ± IC 95 %.
 Operarios (Nivel 2): grupos compartidos que las máquinas piden para procesar, preparar o ambos.
-Cintas transportadoras con acumulación: largo, velocidad y espacio entre piezas.
+Cintas transportadoras con acumulación, sensores y estaciones. Desvíos según tipo y uniones con reglas de entrada.
 Transportadores: vehículos compartidos que viajan según la distancia del plano.
 Control de corrida: pausar, continuar, avanzar por eventos y reiniciar, viendo la planta en cada instante.
 Observación 2D: velocidad elegida, parar en un tiempo y planta animada (cintas, vehículos, máquinas, colas).
@@ -73,7 +73,7 @@ El programa por niveles está en
    despachador, calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
-4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), cintas completas, almacén y tráfico.
+4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), almacén y tráfico.
 5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.
 
 ## Próximas entregas

@@ -4,7 +4,10 @@ public enum CalendarEventKind
 {
     Custom, Arrival, ProcessComplete, SetupComplete, BatchDeadline, Failure, Repair,
     ShiftStart, ShiftEnd, ShiftPause, BeltReady, BeltRoom, StorageReady,
-    OperatorArrival, OperatorReturn, VehicleArrival, VehicleLoaded, VehicleUnloaded, ProcessToken
+    OperatorArrival, OperatorReturn, VehicleArrival, VehicleLoaded, VehicleUnloaded, ProcessToken, BeltMotion
 }
 
-public readonly record struct CalendarEntry(double Time, int Priority, long Sequence, CalendarEventKind Kind, string? ElementId);
+public readonly record struct CalendarEntry(double Time, int Priority, long Sequence, CalendarEventKind Kind, string? ElementId)
+{
+    public string? Detail { get; init; }
+}

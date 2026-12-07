@@ -30,6 +30,30 @@ public sealed class ConveyorFormatTests
         Assert.Equal("out", Assert.Single(loaded.Network.Nodes[1].Routing.Routes).TargetId);
     }
 
+    [Fact]
+    public async Task Only_advanced_conveyors_require_version_18()
+    {
+        var project = new SimulationProject("Cintas", new NetworkDefinition(
+            new SourceNodeDefinition("s", new SourceDefinition(0, 1, 10), RoutingDefinition.To("cinta")),
+            new ConveyorNodeDefinition("cinta", new ConveyorDefinition(10, 1, 1) { Checkpoints = [new("Control", 2, 3)] },
+                RoutingDefinition.To("out")) { Pull = new(PullRule.HighestPriority) },
+            new SinkNodeDefinition("out")), new RunSettings(100));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, project);
+        stream.Position = 0;
+        var loaded = await codec.ReadAsync(stream);
+        var belt = Assert.IsType<ConveyorNodeDefinition>(loaded.Network.Nodes[1]);
+        Assert.Equal(((ConveyorNodeDefinition)project.Network.Nodes[1]).Conveyor, belt.Conveyor);
+        Assert.Equal(new ConveyorCheckpoint("Control", 2, 3), Assert.Single(belt.Conveyor.Checkpoints));
+        Assert.Equal(PullRule.HighestPriority, belt.Pull?.Rule);
+        var json = JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(18, (int)json["version"]!);
+        json["version"] = 17;
+        using var previous = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        Assert.Equal("$.nodes[1].conveyor", (await Assert.ThrowsAsync<ProjectFormatException>(() => codec.ReadAsync(previous))).JsonPath);
+    }
+
     private const string Routing = """ "routing": { "rule": "fixed", "routes": [ { "targetId": "out", "weight": 1 } ] } """;
 
     [Theory]

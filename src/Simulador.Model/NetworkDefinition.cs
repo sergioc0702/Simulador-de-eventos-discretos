@@ -304,8 +304,8 @@ public sealed class NetworkDefinition
         if (routing.Rule != RoutingRule.ByExpression && routing.Expression is not null)
             throw new ArgumentException($"La expresión de envío de '{node.Id}' se usa con «Según expresión».");
         if (node.Pull is not { } pull) return;
-        if (node is not (QueueNodeDefinition or ProcessorNodeDefinition or StorageNodeDefinition))
-            throw new ArgumentException($"'{node.Id}' no puede jalar piezas. Usa una cola, máquina o almacén.");
+        if (node is not (QueueNodeDefinition or ProcessorNodeDefinition or StorageNodeDefinition or ConveyorNodeDefinition))
+            throw new ArgumentException($"'{node.Id}' no puede jalar piezas. Usa una cola, máquina, almacén o cinta.");
         if (!Enum.IsDefined(pull.Rule))
             throw new ArgumentException($"Elige una regla válida para jalar piezas en '{node.Id}'.");
         if (pull.Rule == PullRule.ByExpression && string.IsNullOrWhiteSpace(pull.Value?.Text))

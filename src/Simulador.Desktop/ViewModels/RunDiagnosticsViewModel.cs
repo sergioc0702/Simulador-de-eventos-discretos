@@ -166,6 +166,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         CalendarEventKind.ShiftPause => "Pausa del turno",
         CalendarEventKind.BeltReady => "Pieza al final de la cinta",
         CalendarEventKind.BeltRoom => "Espacio al inicio de la cinta",
+        CalendarEventKind.BeltMotion => entry.Detail ?? "Avance de la cinta",
         CalendarEventKind.StorageReady => "Pieza lista en el almacén",
         CalendarEventKind.OperatorArrival => "Llegada de operarios",
         CalendarEventKind.OperatorReturn => "Regreso de un operario",

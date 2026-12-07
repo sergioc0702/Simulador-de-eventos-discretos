@@ -587,6 +587,14 @@ trazados desde él y «Quitar tramo seleccionado»; borrar un punto quita sus tr
 se avisa si un grupo y un elemento al que va no están unidos por pasillos. Los puntos de paso no
 aparecen en las tablas de resultados.
 
+## Sensores, estaciones, desvíos y uniones de cintas
+
+Selecciona una cinta y abre **Inspector → Puntos en la cinta**. Agrega un nombre y su distancia en metros desde la entrada. Escribe **0** en la espera para un sensor. Una espera positiva convierte el punto en una estación que detiene cada pieza al llegar. Acepta y pulsa **Aplicar** en el inspector. El plano 2D marca los sensores con puntos y las estaciones con marcas rectangulares.
+
+En **Ejecutar → Diagnóstico**, activa **Registrar eventos** para ver la hora, el nombre del sensor o estación y el identificador de la pieza que llegó. Las piezas que esperan detrás de una estación conservan la separación de la cinta.
+
+Para un **desvío**, conecta una cinta a varios destinos y elige **Según tipo** en su regla de salida. Asigna el tipo de producto en cada destino según corresponda. Para una **unión**, conecta los ramales de entrada a una misma cinta. Puedes activar **Jalar piezas** en esa cinta para elegir entre los ramales que ya tienen piezas esperando, por ejemplo, por prioridad.
+
 ## Vista 3D
 
 «Ver en 3D» (barra de la planta, en Construir y en Ejecutar) muestra la misma planta en tres

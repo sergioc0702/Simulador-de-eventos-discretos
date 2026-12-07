@@ -37,6 +37,24 @@ public sealed class ConveyorEditorTests
         Assert.Equal("0.5", vm.Inspector.BeltSpeed);
     }
 
+    [Fact]
+    public void Points_and_pull_are_applied_together_and_can_be_undone()
+    {
+        var vm = Create();
+        AddBelt(vm);
+        vm.Inspector.SetBeltCheckpoints([new("Inspección", 3, 2), new("Sensor", 5)]);
+        Assert.True(vm.Inspector.ShowPull);
+        vm.Inspector.Pulls = true;
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        var belt = vm.Project.Network.Nodes.OfType<ConveyorNodeDefinition>().Single();
+        Assert.Equal(2, belt.Conveyor.Checkpoints.Length);
+        Assert.NotNull(belt.Pull);
+        Assert.Contains("12 s", vm.Inspector.BeltSummary);
+        vm.UndoCommand.Execute(null);
+        Assert.Empty(vm.Project.Network.Nodes.OfType<ConveyorNodeDefinition>().Single().Conveyor.Checkpoints);
+    }
+
     [Theory]
     [InlineData("0", "1", "1", "Largo (m)")]
     [InlineData("10", "0", "1", "Velocidad (m/s)")]
