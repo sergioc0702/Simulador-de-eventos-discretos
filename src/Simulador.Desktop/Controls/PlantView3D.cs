@@ -13,11 +13,10 @@ using Simulador.Model;
 namespace Simulador.Desktop.Controls;
 
 /// <summary>
-/// The plant in 3D, from the same project, state and motion as the plan. Only to look and select: the
-/// left button orbits, the right or middle one pans, the wheel zooms; arrows orbit and + and − zoom.
-/// A click selects the element under the pointer and a card in the corner says what it is doing.
+/// The plant in 3D, from the same project, state and motion as the plan. The left button orbits or moves
+/// a fixture with the move tool, the right or middle button pans and the wheel zooms.
 /// </summary>
-public sealed class PlantView3D : Grid
+public sealed partial class PlantView3D : Grid
 {
     public static readonly DependencyProperty ProjectProperty = DependencyProperty.Register(nameof(Project), typeof(SimulationProject), typeof(PlantView3D), new PropertyMetadata(null, ProjectChanged));
     public static readonly DependencyProperty SnapshotProperty = DependencyProperty.Register(nameof(Snapshot), typeof(NetworkSnapshot), typeof(PlantView3D), new PropertyMetadata(null, StateChanged));
@@ -77,7 +76,8 @@ public sealed class PlantView3D : Grid
         };
         Children.Add(_card);
         System.Windows.Automation.AutomationProperties.SetName(this, "Vista 3D de la planta");
-        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); };
+        _selection.Transform = _previewOffset;
+        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); else CancelObjectMove(); };
         UpdateCamera();
     }
 
@@ -87,6 +87,7 @@ public sealed class PlantView3D : Grid
     internal void FocusElement(string id)
     {
         if (Project is not { } project || PlantScene.Volume(project, id) is not { } volume) return;
+        CancelObjectMove();
         _target = new Point3D(volume.X, volume.Z + volume.Height / 2, volume.Y);
         var extent = Math.Max(volume.Width, Math.Max(volume.Depth, volume.Height));
         var aspect = ActualHeight > 0 ? Math.Max(0.3, Math.Min(1, ActualWidth / ActualHeight)) : 1;
@@ -98,6 +99,7 @@ public sealed class PlantView3D : Grid
     /// <summary>A part of the plan (metres) seen from the front and above, as close as it fits.</summary>
     public void FitTo(SceneBounds bounds)
     {
+        CancelObjectMove();
         _target = new Point3D(bounds.CentreX, 0, bounds.CentreY);
         (_yaw, _pitch) = (DefaultYaw, DefaultPitch);
         var (yaw, pitch) = (_yaw * Math.PI / 180, _pitch * Math.PI / 180);
@@ -134,6 +136,7 @@ public sealed class PlantView3D : Grid
     private static void ProjectChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var view = (PlantView3D)d;
+        view.CancelObjectMove();
         view._fixturesDirty = true;
         // An add and its property edit can publish two projects before WPF draws the next frame.
         view.ScheduleContents();
@@ -144,6 +147,7 @@ public sealed class PlantView3D : Grid
     private static void SelectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var view = (PlantView3D)d;
+        if (view._objectMove is { } move && view.SelectedNodeId != move.Id) view.CancelObjectMove();
         if (view.IsVisible) view.UpdateSelection();
     }
 
@@ -231,7 +235,9 @@ public sealed class PlantView3D : Grid
         var kind = NodeKinds.Of(node);
         var state = Snapshot?.Nodes.FirstOrDefault(item => item.Id == node.Id);
         _cardName.Text = node.Id;
-        _cardStatus.Text = $"{NodeKinds.Name(kind)} · {GraphSurface.Status(node, kind, state is { Id: not null } found ? found : null)}";
+        _cardStatus.Text = _objectMove?.Destination is { } at
+            ? $"Destino · X {at.X:0.##} m · Y {at.Y:0.##} m"
+            : $"{NodeKinds.Name(kind)} · {GraphSurface.Status(node, kind, state is { Id: not null } found ? found : null)}";
         _card.Visibility = Visibility.Visible;
     }
 
@@ -275,6 +281,8 @@ public sealed class PlantView3D : Grid
         Focus();
         if (_dragging is not null) return;
         _pressed = _last = e.GetPosition(this);
+        if (e.ChangedButton == MouseButton.Left && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            TryStartObjectMove(e.GetPosition(_viewport));
         _dragging = e.ChangedButton;
         _moved = false;
         CaptureMouse();
@@ -285,6 +293,11 @@ public sealed class PlantView3D : Grid
     {
         base.OnMouseMove(e);
         if (_dragging is not { } button) return;
+        if (_objectMove is not null)
+        {
+            PreviewObjectMove(e.GetPosition(_viewport));
+            return;
+        }
         var point = e.GetPosition(this);
         var drag = point - _last;
         _last = point;
@@ -298,29 +311,43 @@ public sealed class PlantView3D : Grid
     {
         base.OnMouseUp(e);
         if (_dragging != e.ChangedButton) return;
+        if (_objectMove is not null)
+        {
+            FinishObjectMove(e.GetPosition(_viewport));
+            e.Handled = true;
+            return;
+        }
         _dragging = null;
         ReleaseMouseCapture();
         if (!_moved && e.ChangedButton == MouseButton.Left)
-            SelectionRequest?.Invoke(ElementAt(e.GetPosition(_viewport)), Keyboard.Modifiers.HasFlag(ModifierKeys.Control), false);
+            SelectionRequest?.Invoke(HitElement(e.GetPosition(_viewport))?.Id, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), false);
         e.Handled = true;
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
+        CancelObjectMove();
         _dragging = null;
     }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
         base.OnMouseWheel(e);
-        Zoom(Math.Pow(0.88, e.Delta / 120.0));
+        if (_objectMove is null) Zoom(Math.Pow(0.88, e.Delta / 120.0));
         e.Handled = true;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (_objectMove is not null)
+        {
+            if (e.Key == Key.Escape) CancelObjectMove();
+            if (e.Key is Key.Escape or Key.Left or Key.Right or Key.Up or Key.Down or Key.Add or Key.OemPlus or Key.Subtract or Key.OemMinus)
+                e.Handled = true;
+            return;
+        }
         switch (e.Key)
         {
             case Key.Left: Orbit(5, 0); break;
@@ -335,20 +362,23 @@ public sealed class PlantView3D : Grid
     }
 
     /// <summary>The element of the nearest thing under the point; null over the floor, an aisle or nothing.</summary>
-    private string? ElementAt(Point point)
+    private (string Id, double Height)? HitElement(Point point, bool fixturesOnly = false)
     {
-        string? owner = null;
+        (string Id, double Height)? element = null;
         VisualTreeHelper.HitTest(_viewport, null, result =>
         {
             if (result is RayMeshGeometry3DHitTestResult hit && hit.ModelHit is GeometryModel3D model)
             {
-                var scene = hit.VisualHit == _fixtures ? _fixtureModel : hit.VisualHit == _contents ? _contentModel : null;
-                owner = scene?.Owner(model, hit.VertexIndex1);
-                if (owner is not null) return HitTestResultBehavior.Stop;
+                var scene = hit.VisualHit == _fixtures ? _fixtureModel : !fixturesOnly && hit.VisualHit == _contents ? _contentModel : null;
+                if (scene?.Owner(model, hit.VertexIndex1) is { } id)
+                {
+                    element = (id, hit.PointHit.Y);
+                    return HitTestResultBehavior.Stop;
+                }
             }
             return HitTestResultBehavior.Continue;
         }, new PointHitTestParameters(point));
-        return owner;
+        return element;
     }
 
     private static Brush Ink() => new SolidColorBrush(Color.FromRgb(0x17, 0x2B, 0x3A));

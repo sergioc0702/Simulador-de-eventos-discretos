@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 56 · Mover objetos en 3D
+
+- **Construir → Ver en 3D → Mover 3D** permite arrastrar un objeto y previsualizar el destino en metros. El primer plano horizontal pasa por el punto del objeto que se pulsó. Se conserva el ajuste opcional a 0,5 m.
+- El destino se aplica una sola vez al soltar dentro de la vista. Escape, pérdida de captura y salida de la herramienta cancelan el arrastre. El plano 2D, el historial y el archivo comparten las posiciones del proyecto.
+- Las pruebas comprobaron la proyección, el botón en la ventana, la cancelación, el ajuste, el movimiento reflejado en 2D y la recuperación tras guardar. Verify aprobó 1644 pruebas con cero advertencias y errores.
+- L1 midió 2 662 872 eventos/s en la base y 2 636 925 en la rama. La variación pareada de 15 mediciones fue −2,1 %.
+
 ## Incremento 55 · Plano de fondo calibrado
 
 - **Construir → Plano 2D** importa PNG y JPEG, calibra su escala con dos referencias y mide tramos en metros. La escala parte del origen y conserva la geometría de la planta.

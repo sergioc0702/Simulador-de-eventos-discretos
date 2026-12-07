@@ -590,15 +590,21 @@ aparecen en las tablas de resultados.
 ## Vista 3D
 
 «Ver en 3D» (barra de la planta, en Construir y en Ejecutar) muestra la misma planta en tres
-dimensiones, con el mismo modelo, el mismo motor y la misma corrida; «Ver en 2D» vuelve al plano. En 3D
-se mira y se selecciona: un clic elige el elemento (Ctrl+clic agrega o quita de la selección), el
-inspector y la lista lo siguen, y una tarjeta arriba a la izquierda dice su nombre, tipo y estado.
-Eliminar, copiar, pegar y deshacer actúan sobre la selección como siempre; mover, agregar
-arrastrando y «Conectar» se hacen en 2D («Conectar» se desactiva en 3D; el botón de la paleta agrega
-igual, en el hueco que elegiría el plano).
+dimensiones. «Ver en 2D» vuelve al plano. En 3D
+un clic elige el elemento (Ctrl+clic modifica la selección). El inspector y la lista siguen el cambio.
+La tarjeta de la esquina muestra el nombre, el tipo y el estado del elemento.
 
-Cámara: arrastrar con el botón izquierdo gira alrededor de la planta, con el derecho o el central la
-desplaza y la rueda acerca. Con el foco en la vista, las flechas giran y + y − acercan. «Ajustar»
+En **Construir**, activa **Mover 3D** y arrastra un elemento con el botón izquierdo. El contorno y la
+tarjeta indican el destino en metros mientras arrastras. Suelta dentro de la vista para confirmar o
+pulsa Escape para cancelar. Si está activado **Ajustar a la cuadrícula**, la posición se ajusta a 0,5 m.
+El plano 2D refleja la nueva posición. Puedes guardarla, deshacerla o rehacerla.
+
+Para dibujar conexiones o arrastrar un objeto desde la paleta, usa el plano 2D. También puedes agregar
+objetos con los botones de la paleta mientras miras la planta en 3D.
+
+Para girar alrededor de la planta, arrastra el fondo con el botón izquierdo. Arrastra con el botón derecho o
+central para desplazar la cámara y usa la rueda para cambiar el zoom. Con el foco en la vista, las flechas
+giran la cámara y + y − cambian el zoom. «Ajustar»
 vuelve a mirar la planta entera desde delante y arriba. La cámara no se guarda en el archivo.
 
 Cada elemento ocupa su huella del plano con una altura propia: entrada 1 m, salida 0,6 m, máquina

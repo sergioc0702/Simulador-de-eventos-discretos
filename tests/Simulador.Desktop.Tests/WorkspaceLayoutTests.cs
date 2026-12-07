@@ -138,6 +138,19 @@ public sealed class WorkspaceLayoutTests
             Assert.True(Find<FrameworkElement>("ProjectHeader").IsVisible);
             Assert.Equal(width, plant.ActualWidth);
 
+            var move3D = Assert.IsType<ToggleButton>(ribbon.FindName("Move3DToggle"));
+            Assert.False(move3D.IsVisible);
+            view.Is3D = true;
+            Flush();
+            Assert.True(move3D.IsVisible);
+            move3D.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            Flush();
+            Assert.True(view.IsMove3D);
+            Assert.True(Find<PlantView3D>("View3D").IsMoveToolActive);
+            view.Is3D = false;
+            Flush();
+            Assert.False(view.IsMove3D);
+
             view.Mode = EditorMode.Run;
             Flush();
             Assert.True(ribbon.IsVisible);

@@ -15,7 +15,7 @@ internal sealed partial class MainViewModel
 {
     private EditorMode _mode = EditorMode.Build;
     private string _cursorText = "", _positionX = "", _positionY = "";
-    private bool _snapToGrid = true, _is3D;
+    private bool _snapToGrid = true, _is3D, _isMove3D;
 
     public IReadOnlyList<ModeOption> ModeOptions { get; } =
         [new(EditorMode.Build, "Construir"), new(EditorMode.Run, "Ejecutar"), new(EditorMode.Analyze, "Analizar")];
@@ -40,6 +40,7 @@ internal sealed partial class MainViewModel
     private void ShowMode(EditorMode mode)
     {
         _mode = mode;
+        if (mode != EditorMode.Build) IsMove3D = false;
         RaiseMode();
     }
 
@@ -60,8 +61,7 @@ internal sealed partial class MainViewModel
         ? $"X {p.X.ToString("0.##", CultureInfo.CurrentCulture)} m · Y {p.Y.ToString("0.##", CultureInfo.CurrentCulture)} m" : "";
 
     /// <summary>
-    /// The plant seen in 3D: to look and select. Moving, connecting and dropping elements are done in 2D;
-    /// deleting, copying, pasting and undoing act on the selection as always.
+    /// Both views share the project's placement data and edit history.
     /// </summary>
     public bool Is3D
     {
@@ -70,15 +70,31 @@ internal sealed partial class MainViewModel
         {
             if (!Set(ref _is3D, value)) return;
             if (value) IsConnecting = false;
+            else IsMove3D = false;
             Raise(nameof(Is2D)); Raise(nameof(ViewLabel)); Raise(nameof(ViewHint));
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
-            Inform(value ? "Vista 3D: arrastra para girar, con el botón derecho para desplazar y la rueda para acercar. Para mover o conectar, vuelve a 2D."
+            Inform(value ? "Vista 3D: arrastra para girar. En Construir, activa Mover 3D para cambiar la posición de un elemento."
                 : "Vista 2D: selecciona o arrastra un elemento. Arrastra el fondo para mover el plano.");
         }
     }
     public bool Is2D => !_is3D;
     public string ViewLabel => _is3D ? "Ver en 2D" : "Ver en 3D";
-    public string ViewHint => _is3D ? "Arrastrar: girar · Botón derecho: mover · Rueda: zoom" : "Rueda: zoom";
+    public string ViewHint => _is3D
+        ? IsMove3D ? "Arrastra un objeto · Escape cancela" : "Arrastrar: girar · Botón derecho: desplazar · Rueda: zoom"
+        : "Rueda: zoom";
+
+    public bool IsMove3D
+    {
+        get => _isMove3D;
+        set
+        {
+            if (value && (!Is3D || !CanEditPlant)) return;
+            if (!Set(ref _isMove3D, value)) return;
+            Raise(nameof(ViewHint));
+            if (value) Inform("Mover 3D: arrastra un elemento y suéltalo en su nueva posición. Escape cancela.");
+            else if (Is3D && IsBuildMode) Inform("Vista 3D: arrastra para girar y usa la rueda para cambiar el zoom.");
+        }
+    }
 
     /// <summary>Moves on the plant land on the half-metre grid.</summary>
     public bool SnapToGrid { get => _snapToGrid; set => Set(ref _snapToGrid, value); }

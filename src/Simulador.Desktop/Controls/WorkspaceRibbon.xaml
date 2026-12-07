@@ -56,6 +56,9 @@
       <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
       <Button Content="Plano 2D" Click="OpenPlanTools" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}"
               Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Imagen, medida, muros, textos y vistas" />
+      <ToggleButton x:Name="Move3DToggle" Content="Mover 3D" Style="{StaticResource WorkspaceToggle}" IsChecked="{Binding IsMove3D}"
+                    Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding CanEditPlant}"
+                    ToolTip="Arrastra un objeto para moverlo. Escape cancela el movimiento." />
       <Button Content="Fichas" Click="OpenProcessCanvas" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}" ToolTip="Editar los flujos de fichas" />
       <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
       <Button Content="Conectar" Command="{Binding ConnectCommand}">

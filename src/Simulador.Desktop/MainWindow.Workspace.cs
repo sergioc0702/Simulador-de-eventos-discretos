@@ -65,6 +65,11 @@ public partial class MainWindow
             return true;
         }
         if (e.Key != Key.Escape) return false;
+        if (View3D.CancelObjectMove())
+        {
+            _viewModel.Inform("Movimiento 3D cancelado.");
+            return true;
+        }
         if (Surface.CancelPlanPick())
         {
             _viewModel.Inform("Herramienta de plano cancelada.");

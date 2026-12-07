@@ -232,7 +232,7 @@ public sealed class Plant3DTests
         vm.ToggleViewCommand.Execute(null);
         Assert.Equal((true, false, false), (vm.Is3D, vm.Is2D, vm.IsConnecting));
         Assert.False(vm.ConnectCommand.CanExecute(null));
-        Assert.Equal(("Ver en 2D", "Arrastrar: girar · Botón derecho: mover · Rueda: zoom"), (vm.ViewLabel, vm.ViewHint));
+        Assert.Equal(("Ver en 2D", "Arrastrar: girar · Botón derecho: desplazar · Rueda: zoom"), (vm.ViewLabel, vm.ViewHint));
         Assert.StartsWith("Vista 3D", vm.Status);
 
         Assert.True(vm.SelectNode("cola"));

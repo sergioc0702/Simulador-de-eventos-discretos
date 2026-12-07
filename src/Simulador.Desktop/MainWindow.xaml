@@ -127,7 +127,9 @@
     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
     <controls:GraphSurface x:Name="Surface" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" AllowEditing="{Binding CanEditPlant}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
-    <controls:PlantView3D x:Name="View3D" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
+    <controls:PlantView3D x:Name="View3D" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}"
+                          SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" AllowEditing="{Binding CanEditPlant}"
+                          IsMoveToolActive="{Binding IsMove3D}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
     <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
     <Border HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
             BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="White" Padding="12"
