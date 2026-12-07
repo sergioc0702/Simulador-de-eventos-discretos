@@ -19,6 +19,11 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v15 de tablas globales
+
+La red guarda `tables` con un nombre y una matriz numérica rectangular por tabla.
+Una entrada vinculada guarda `source.tableName`. Un proyecto sin tablas conserva su versión mínima.
+
 ## Formato v14: experimentos guardados
 
 El escritor usa v14 cuando el proyecto tiene al menos un experimento. El lector admite de v1

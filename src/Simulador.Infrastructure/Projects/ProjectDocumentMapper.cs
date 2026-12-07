@@ -17,7 +17,8 @@ internal static partial class ProjectDocumentMapper
     private const int DistributionVersion = 11;
     private const int RoutingVersion = 12;
     private const int CostVersion = 13;
-    private const int CurrentVersion = ExperimentVersion;
+    private const int TableVersion = 15;
+    private const int CurrentVersion = TableVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -66,6 +67,8 @@ internal static partial class ProjectDocumentMapper
             }).ToArray(),
             Experiments = project.Experiments.Count == 0 ? null
                 : project.Experiments.Select(experiment => WriteExperiment(experiment, cancellationToken)).ToArray(),
+            Tables = project.Network.Tables.Count == 0 ? null : project.Network.Tables.Select(table =>
+                new GlobalTableDocument(table.Name, table.Rows.Select(row => row.ToArray()).ToArray())).ToArray(),
             Nodes = nodes,
             Layout = project.Network.Nodes.Where(node => project.Layout?.Positions.ContainsKey(node.Id) == true)
                 .Select(node => new LayoutDocument
@@ -77,6 +80,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Tables.Count > 0) return TableVersion;
         if (project.Experiments.Count > 0) return ExperimentVersion;
         if (project.Network.Nodes.Any(node => node.Cost is not null)) return CostVersion;
         if (project.Network.Nodes.Any(node => node.Pull is not null || node.Routing.Expression is not null || IsNewRouting(node.Routing.Rule)))
@@ -177,6 +181,7 @@ internal static partial class ProjectDocumentMapper
                 Cycle = schedule.Cycle,
                 Periods = schedule.Periods.Select(period => new WorkPeriodDocument { Start = period.Start, End = period.End }).ToArray()
             } : null,
+            TableName = source.Source.TableName,
             Table = source.Source.Table is { } table ? new ArrivalTableDocument
             {
                 Rows = table.Rows.Select(row => new ArrivalRowDocument { Time = row.Time, Quantity = row.Quantity, Type = row.Type }).ToArray(),
@@ -247,6 +252,8 @@ internal static partial class ProjectDocumentMapper
         if (document.Version is < 1 or > CurrentVersion)
             throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {CurrentVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Version < TableVersion && document.Tables is not null)
+            throw new ProjectFormatException("Las tablas globales requieren la versión 15.", ProjectFormatError.InvalidProject, "$.tables");
         if (document.Version < ExperimentVersion && document.Experiments is not null)
             throw new ProjectFormatException($"Los experimentos guardados requieren la versión {ExperimentVersion}.",
                 ProjectFormatError.InvalidProject, "$.experiments");
@@ -276,6 +283,8 @@ internal static partial class ProjectDocumentMapper
             cancellationToken.ThrowIfCancellationRequested();
             var node = document.Nodes[i];
             if (node is null) throw InvalidNode(i);
+            if (document.Version < TableVersion && node.Source?.TableName is not null)
+                throw new ProjectFormatException("La tabla compartida requiere la versión 15.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].source.tableName");
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
@@ -302,6 +311,7 @@ internal static partial class ProjectDocumentMapper
                             Types = ReadShares(s.Types, i),
                             Schedule = s.Schedule is { } schedule
                                 ? new ShiftDefinition(schedule.Cycle, ReadPeriods(schedule.Periods, $"$.nodes[{i}].source.schedule.periods")) : null,
+                            TableName = s.TableName,
                             Table = s.Table is { } table ? new ArrivalTable(ReadRows(table.Rows, i)) { Cycle = table.Cycle } : null,
                             Attributes = ReadAttributes(s.Attributes, i, document.Version)
                         }, routing),
@@ -394,7 +404,9 @@ internal static partial class ProjectDocumentMapper
         var measures = (document.Measures ?? []).Select((measure, i) => measure is null
             ? throw new ProjectFormatException("Se esperaba una medida.", ProjectFormatError.InvalidProject, $"$.measures[{i}]")
             : new ProjectMeasure(measure.Name, measure.Expression, measure.Goal ?? MeasureGoal.None)).ToArray();
-        return new SimulationProject(document.Name, new NetworkDefinition(nodes) { Types = types, Globals = globals, Milestones = milestones },
+        return new SimulationProject(document.Name, new NetworkDefinition(nodes) { Types = types, Globals = globals, Milestones = milestones,
+            Tables = (document.Tables ?? []).Select(table => table is null ? throw new ArgumentException("Se esperaba una tabla.")
+                : new GlobalTable(table.Name, table.Rows)).ToArray() },
             new RunSettings(document.Run.Horizon,
             document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime)
         {

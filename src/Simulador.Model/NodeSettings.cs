@@ -31,6 +31,7 @@ public sealed record SourceDefinition(double FirstArrivalTime, Distribution Arri
     /// <see cref="ArrivalInterval"/> are not used. <see cref="Count"/> still caps the total.
     /// </summary>
     public ArrivalTable? Table { get; init; }
+    public string? TableName { get; init; }
     private readonly ReadOnlyCollection<AttributeAssignment>? _attributes;
     /// <summary>Attributes given to each entity when it is created, in order; null means none.</summary>
     public IReadOnlyList<AttributeAssignment>? Attributes { get => _attributes; init => _attributes = TypedList.Copy(value); }
@@ -45,6 +46,8 @@ public sealed record SourceDefinition(double FirstArrivalTime, Distribution Arri
         if (Schedule is { AtEnd: not ShiftEnd.Finish })
             throw new ArgumentException("A source schedule only sets when arrivals happen; it cannot pause.", nameof(Schedule));
         Table?.Validate();
+        if (TableName is not null && (Table is not null || Schedule is not null))
+            throw new ArgumentException("Usa un único origen para las llegadas de la entrada.");
         if (Schedule is not null && Table is not null)
             throw new ArgumentException("A source uses either a schedule or an arrival table, not both.", nameof(Table));
         if (_attributes is not null)
@@ -75,12 +78,12 @@ public sealed record SourceDefinition(double FirstArrivalTime, Distribution Arri
     public bool Equals(SourceDefinition? other) =>
         other is not null && FirstArrivalTime.Equals(other.FirstArrivalTime) && Equals(ArrivalInterval, other.ArrivalInterval)
         && Count == other.Count && Priority == other.Priority && TypedList.SameItems(_types, other._types)
-        && Equals(Schedule, other.Schedule) && Equals(Table, other.Table) && TypedList.SameItems(_attributes, other._attributes);
+        && Equals(Schedule, other.Schedule) && Equals(Table, other.Table) && TableName == other.TableName && TypedList.SameItems(_attributes, other._attributes);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
-        hash.Add(FirstArrivalTime); hash.Add(ArrivalInterval); hash.Add(Count); hash.Add(Priority); hash.Add(Schedule); hash.Add(Table);
+        hash.Add(FirstArrivalTime); hash.Add(ArrivalInterval); hash.Add(Count); hash.Add(Priority); hash.Add(Schedule); hash.Add(Table); hash.Add(TableName);
         TypedList.AddItems(ref hash, _attributes);
         TypedList.AddItems(ref hash, _types);
         return hash.ToHashCode();

@@ -449,6 +449,11 @@
          <StackPanel Grid.Column="2"><TextBlock Text="Y (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionY, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición Y del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
         </Grid>
         <StackPanel Visibility="{Binding Inspector.IsSource, Converter={StaticResource VisibleWhenTrue}}">
+         <StackPanel Visibility="{Binding Inspector.IsSharedArrival, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Tabla global de llegadas" />
+          <ComboBox ItemsSource="{Binding Project.Network.Tables}" DisplayMemberPath="Name" SelectedValuePath="Name"
+                    SelectedValue="{Binding Inspector.SharedTableName}" AutomationProperties.Name="Tabla global de llegadas" />
+         </StackPanel>
          <TextBlock Text="Llegadas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.ArrivalModeOptions}" SelectedItem="{Binding Inspector.ArrivalModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Cómo llegan las piezas" />
          <StackPanel Visibility="{Binding Inspector.IsIntervalArrival, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Primera llegada (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
@@ -812,6 +817,7 @@
      <TabItem x:Name="ParametersTab" Header="Parámetros">
       <controls:ModelParametersPanel DataContext="{Binding ModelParameters}" />
      </TabItem>
+     <TabItem Header="Tablas"><controls:GlobalTablesPanel IsEnabled="{Binding IsEditable}" /></TabItem>
      <TabItem x:Name="VariantsTab" Header="Variantes">
       <controls:ModelVariantsPanel x:Name="VariantsPanel" DataContext="{Binding ModelVariants}" />
      </TabItem>

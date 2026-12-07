@@ -340,6 +340,15 @@ de la fila en **Escenarios**. Quitar una variante conserva su resultado como esc
 Deshacer un cambio de nombre restaura la variante del modelo. La fila de resultados conserva el
 nombre con el que quedó guardada.
 
+## Tablas y listas globales
+
+En **Construir → Inspector → Tablas**, escribe un nombre y una fila por línea. Separa columnas
+con punto y coma. Una columna forma una lista. Guarda la tabla y selecciónala en **Cómo llegan las
+piezas → Tabla global** de cada entrada que deba usarla. Las columnas de llegadas son tiempo en
+segundos, cantidad y, opcionalmente, tipo. El límite de piezas configurado en cada entrada se aplica.
+Las reglas y medidas pueden consultar `tabla.turno(2; 1)` o la primera columna con `tabla.turno(2)`.
+Filas y columnas se numeran desde uno.
+
 ## Experimentos guardados
 
 1. En **Analizar → Experimentos**, escribe un nombre y elige **Guardar diseño actual**. El diseño

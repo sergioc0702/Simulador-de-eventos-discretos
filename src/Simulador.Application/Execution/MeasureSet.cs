@@ -86,6 +86,7 @@ internal sealed class MeasureSet
 
         internal Bound Bind(Expression expression) => expression switch
         {
+            TableExpression table => BindTable(table),
             NumberExpression number => (_, _) => number.Value,
             ReferenceExpression reference => BindReference(reference),
             UnaryExpression { Operator: UnaryOperator.Negate } unary => Negate(Bind(unary.Operand)),
@@ -94,6 +95,14 @@ internal sealed class MeasureSet
             CallExpression call => BindCall(call),
             _ => throw new ArgumentException("No se reconoce la expresión.")
         };
+
+        private Bound BindTable(TableExpression expression)
+        {
+            var table = network.FindTable(expression.Name);
+            var row = Bind(expression.Row);
+            var column = Bind(expression.Column);
+            return (window, end) => table.Read(row(window, end), column(window, end));
+        }
 
         private static Bound Negate(Bound operand) => (window, end) => -operand(window, end);
 

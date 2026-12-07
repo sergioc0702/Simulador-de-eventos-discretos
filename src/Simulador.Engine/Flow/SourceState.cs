@@ -29,7 +29,9 @@ internal sealed class SourceState : NodeState
 
     internal SourceState(NetworkRun run, SourceNodeDefinition definition) : base(run, definition, FlowNodeKind.Source)
     {
-        _source = definition.Source;
+        _source = definition.Source.TableName is { } name
+            ? definition.Source with { Table = run.Definition.FindTable(name).AsArrivals(), TableName = null }
+            : definition.Source;
         _rows = _source.Table?.Rows;
         _arrival = _rows is null ? OnArrival : OnTableArrival;
         _clock = _source.Schedule is { } schedule ? new WorkClock(schedule) : null;

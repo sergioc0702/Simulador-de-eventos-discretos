@@ -1,5 +1,9 @@
 # Registro de desarrollo
 
+## Incremento 51: tablas y listas globales
+
+El inspector permite guardar matrices numéricas y listas. Las reglas, medidas, expresiones y entradas leen los datos por nombre. Cada entrada tiene su propio cursor de llegadas. La edición participa en el historial y el proyecto usa v15 si contiene tablas. Dos entradas compartieron el horario y ambas cambiaron su producción al modificar una sola fila. Verify aprobó 1605 pruebas con cero advertencias.
+
 ## Incremento 50: experimentos guardados
 
 - **Analizar → Experimentos** guarda con nombre una copia del modelo y los ajustes de corrida.
