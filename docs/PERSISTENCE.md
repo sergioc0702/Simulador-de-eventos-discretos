@@ -387,3 +387,9 @@ corresponda; no se infieren al abrir este formato. El siguiente incremento es el
 
 Referencias de API: [opciones JSON estrictas y duplicados de .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/libraries)
 y [Flush a disco](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush).
+
+## Archivos de biblioteca de objetos
+
+Cada archivo `.simcelda` contiene un objeto JSON con `format` igual a `simulador-celda` y `version` igual a 1. El campo `nodeVersion` identifica la versión mínima del formato de proyecto que conserva los ajustes de sus nodos. Los campos `nodes` y `layout` usan las representaciones del proyecto. Hay una posición relativa en metros por objeto, con origen en el mínimo X e Y de la selección.
+
+La celda admite conexiones de flujo abiertas en el límite de la selección. Los recursos y los objetos a los que se refieren sus ajustes o expresiones deben pertenecer a la misma celda. Al insertar se asignan identificadores nuevos y se traducen las referencias. El proyecto guarda las copias como objetos normales. La escritura del archivo de biblioteca usa un temporal en la misma carpeta y un reemplazo atómico.

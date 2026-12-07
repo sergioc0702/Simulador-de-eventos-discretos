@@ -103,6 +103,15 @@ objetos, lista e inspector aparecen encima del plano y conservan la posición y 
 - Usa **Pantalla completa** o `F11` en **Construir** y **Ejecutar**. La cinta de herramientas
   queda disponible. Usa `F11` de nuevo o `Esc` para recuperar la ventana anterior.
 
+## Crear una biblioteca de objetos
+
+1. En **Construir**, selecciona un objeto o un grupo. Incluye los recursos, operarios, vehículos y elementos que usan sus expresiones o disparadores.
+2. Pulsa **Guardar celda** y elige un nombre y una carpeta. Cada archivo `.simcelda` guarda una selección. Puedes compartir la carpeta o copiar archivos a otro equipo.
+3. Abre la planta de destino y pulsa **Insertar celda**. El grupo queda seleccionado y desplazado respecto a la selección anterior. Arrástralo hasta su posición y conecta sus entradas y salidas a la planta.
+4. Para agregar otra copia, vuelve a insertar el mismo archivo. Cada copia tiene identificadores propios. Puedes editarla, moverla o deshacer toda la inserción en un paso. Al guardar el proyecto, las copias quedan dentro del `.sim.json`.
+
+La celda conserva las posiciones relativas, ajustes, rutas internas y referencias entre sus objetos. Los números de tipo se interpretan según el catálogo del proyecto de destino. Las expresiones de una celda deben poder evaluarse con sus propios objetos y atributos. Si usan un valor libre de proyecto, reemplázalo por una etiqueta local antes de guardar la celda.
+
 ## Llegadas por horario o por tabla
 
 En el inspector de una entrada, «Llegadas» elige «Cada cierto tiempo» (primera llegada e intervalo,

@@ -8,7 +8,7 @@ verifica antes de ampliar el alcance; estas etapas no significan que ya exista p
 
 Calendario determinista, línea básica y redes, capacidades/bloqueo/rutas, estadísticas acumuladas,
 persistencia v1/v2, editor 2D, deshacer/rehacer acotado, selección múltiple, copiar/pegar y acciones
-de grupo. Flujos aleatorios propios (xoshiro256**) por Id de nodo y propósito.
+de grupo. Las bibliotecas de objetos guardan una selección en un archivo de celda e insertan copias independientes. Flujos aleatorios propios (xoshiro256**) por Id de nodo y propósito.
 Distribuciones en todos los tiempos, atributos y expresiones: constante, uniforme, exponencial con
 ubicación, triangular, normal, tablas empíricas exacta y continuas, y 29 familias de FlexSim (gamma,
 Erlang, Weibull, lognormales, log-logística, Pearson, Johnson, beta, logística, valor extremo, Poisson,

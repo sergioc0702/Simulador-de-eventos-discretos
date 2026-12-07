@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## Incremento 54 · Bibliotecas propias de objetos
+
+- **Construir → Guardar celda** conserva una selección en un archivo portátil. **Insertar celda** crea un grupo independiente que se puede mover o deshacer en un paso.
+- El archivo guarda nodos y posiciones relativas con los mismos tipos JSON que el proyecto. La validación permite conexiones de flujo abiertas y comprueba las dependencias entre objetos antes de aceptar la celda. Las expresiones y los disparadores se traducen con el analizador para mantener las referencias dentro de cada copia.
+- Cuatro pruebas nuevas cubren el remapeo de expresiones, el guardado de grupos abiertos, el rechazo de dependencias ausentes sin sobrescribir un archivo y la doble inserción con edición y reapertura. Verify en la rama del incremento pasó las 1.606 pruebas, con 0 advertencias y 0 errores.
+
 ## Incremento 50: experimentos guardados
 
 - **Analizar → Experimentos** guarda con nombre una copia del modelo y los ajustes de corrida.
