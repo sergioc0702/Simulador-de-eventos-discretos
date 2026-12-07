@@ -118,7 +118,22 @@ public static class ExpressionParser
                     Expect(TokenKind.Close, "se esperaba ')'.");
                     return expression;
                 case TokenKind.Name:
-                    if (_current.Kind == TokenKind.Dot) return ReadReference(token);
+                    if (_current.Kind == TokenKind.Dot)
+                    {
+                        var reference = ReadReference(token);
+                        if (!StartsTableLookup(token))
+                            return reference;
+                        Advance();
+                        var row = ReadExpression(1, depth + 1);
+                        Expression column = new NumberExpression(1);
+                        if (_current.Kind == TokenKind.Separator)
+                        {
+                            Advance();
+                            column = ReadExpression(1, depth + 1);
+                        }
+                        Expect(TokenKind.Close, "se esperaba ')' al final de la consulta de tabla.");
+                        return new TableExpression(reference.Name, row, column);
+                    }
                     if (_current.Kind == TokenKind.Open) return ReadCall(token, depth);
                     if (token.Text.Equals("no", StringComparison.OrdinalIgnoreCase))
                         return new UnaryExpression(UnaryOperator.Not, ReadExpression(4, depth + 1));
@@ -127,6 +142,9 @@ public static class ExpressionParser
                     throw Error(token, "se esperaba un número, un nombre o '('.");
             }
         }
+
+        private bool StartsTableLookup(Token owner) =>
+            owner.Text.Equals("tabla", StringComparison.OrdinalIgnoreCase) && _current.Kind == TokenKind.Open;
 
         private ReferenceExpression ReadReference(Token name, bool target = false)
         {
@@ -140,8 +158,9 @@ public static class ExpressionParser
                     return new ReferenceExpression(name.Text, Expect(TokenKind.Name, "escribe el nombre del atributo.").Text)
                     { ExplicitAttribute = true };
                 }
-                if (!ExpressionValidation.IsPiece(name.Text) && !ExpressionValidation.IsCurrent(name.Text) &&
-                    !ExpressionValidation.IsParameter(name.Text)) _nodeReference?.Invoke(name);
+                if (!StartsTableLookup(name) && !ExpressionValidation.IsPiece(name.Text) &&
+                    !ExpressionValidation.IsCurrent(name.Text) && !ExpressionValidation.IsParameter(name.Text))
+                    _nodeReference?.Invoke(name);
                 return new ReferenceExpression(name.Text, member.Text);
             }
             if (name.Text.Equals("tiempo", StringComparison.OrdinalIgnoreCase) && !target)

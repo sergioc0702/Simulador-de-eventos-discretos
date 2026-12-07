@@ -15,7 +15,7 @@ namespace Simulador.Desktop.ViewModels;
 public sealed record Choice<T>(T Value, string Label);
 
 /// <summary>How a source makes its parts arrive.</summary>
-public enum ArrivalMode { Interval, Table }
+public enum ArrivalMode { Interval, Table, Shared }
 
 public sealed class RouteViewModel : ObservableObject
 {
@@ -354,14 +354,18 @@ public sealed partial class InspectorViewModel : ObservableObject
     public IReadOnlyList<Choice<ArrivalMode>> ArrivalModeOptions { get; } = Array.AsReadOnly(new[]
     {
         new Choice<ArrivalMode>(ArrivalMode.Interval, "Cada cierto tiempo"),
-        new Choice<ArrivalMode>(ArrivalMode.Table, "Según una tabla")
+        new Choice<ArrivalMode>(ArrivalMode.Table, "Según una tabla"),
+        new Choice<ArrivalMode>(ArrivalMode.Shared, "Tabla global")
     });
     public Choice<ArrivalMode> ArrivalModeChoice
     {
         get => _arrivalModeChoice;
-        set { Edit(ref _arrivalModeChoice, value); Raise(nameof(IsIntervalArrival)); Raise(nameof(IsTableArrival)); }
+        set { Edit(ref _arrivalModeChoice, value); Raise(nameof(IsIntervalArrival)); Raise(nameof(IsTableArrival)); Raise(nameof(IsSharedArrival)); }
     }
     public bool IsIntervalArrival => _arrivalModeChoice.Value == ArrivalMode.Interval;
+    private string _sharedTableName = "";
+    public string SharedTableName { get => _sharedTableName; set => Edit(ref _sharedTableName, value ?? ""); }
+    public bool IsSharedArrival => _arrivalModeChoice.Value == ArrivalMode.Shared;
     public bool IsTableArrival => _arrivalModeChoice.Value == ArrivalMode.Table;
     /// <summary>Arrivals by interval only inside the periods of <see cref="ArrivalPeriods"/>.</summary>
     public bool HasArrivalSchedule { get => _hasArrivalSchedule; set { Edit(ref _hasArrivalSchedule, value); Raise(nameof(ArrivalScheduleSummary)); } }
@@ -452,6 +456,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             var minimumStay = (node as StorageNodeDefinition)?.Storage.MinimumStay;
             FirstArrival = "0"; Count = "1"; Priority = "0"; Capacity = "1"; Unlimited = true; EntityTypes = "";
             ArrivalModeChoice = ArrivalModeOptions[0];
+            SharedTableName = "";
             HasArrivalSchedule = false; ArrivalCycle = "24"; ArrivalPeriods = DefaultArrivalPeriods;
             ArrivalRows = DefaultArrivalRows; RepeatsTable = true; TableCycle = "24";
             TypeTimes.Clear(); NewTimeType = "2"; TypeTimeError = "";
@@ -522,6 +527,11 @@ public sealed partial class InspectorViewModel : ObservableObject
                     HasArrivalSchedule = true;
                     ArrivalCycle = Format(schedule.Cycle / 3600);
                     ArrivalPeriods = ShiftText.Format(schedule.Periods);
+                }
+                if (source.Source.TableName is { } shared)
+                {
+                    ArrivalModeChoice = ArrivalModeOptions.Single(option => option.Value == ArrivalMode.Shared);
+                    SharedTableName = shared;
                 }
                 if (source.Source.Table is { } table)
                 {
@@ -698,6 +708,9 @@ public sealed partial class InspectorViewModel : ObservableObject
         var priority = EditorNumber.Int(Priority, "Prioridad");
         var types = BuildTypes();
         var attributes = BuildAttributes();
+        if (IsSharedArrival)
+            return stored with { Count = count, Priority = priority, Types = types, Attributes = attributes,
+                TableName = SharedTableName.Trim(), Table = null, Schedule = null };
         if (IsTableArrival)
             return new SourceDefinition(stored.FirstArrivalTime, stored.ArrivalInterval, count, priority)
                 { Types = types, Table = BuildArrivalTable(), Attributes = attributes };

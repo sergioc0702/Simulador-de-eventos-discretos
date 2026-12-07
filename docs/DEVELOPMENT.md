@@ -6,6 +6,24 @@
 - El archivo guarda nodos y posiciones relativas con los mismos tipos JSON que el proyecto. La validación permite conexiones de flujo abiertas y comprueba las dependencias entre objetos antes de aceptar la celda. Las expresiones y los disparadores se traducen con el analizador para mantener las referencias dentro de cada copia.
 - Cuatro pruebas nuevas cubren el remapeo de expresiones, el guardado de grupos abiertos, el rechazo de dependencias ausentes sin sobrescribir un archivo y la doble inserción con edición y reapertura. Verify en la rama del incremento pasó las 1.606 pruebas, con 0 advertencias y 0 errores.
 
+- Tras incorporar las tablas globales, una prueba de regresión distingue la consulta a una tabla de la etiqueta de un objeto llamado `tabla`, incluso dentro de los índices y las asignaciones. Verify conjunto pasó las 1.622 pruebas.
+
+## Incremento 52: intercambio con Excel
+
+- El inspector importa y exporta tablas empíricas `.xlsx`. La bitácora exporta los eventos por orden
+  cronológico. El lector y escritor tabulares usan ZIP y XML de .NET.
+- Con el archivo original `probabilidades.xlsx` se verificaron las frecuencias 24, 56, 66, 40 y 14
+  sobre los umbrales 0, 5, 10, 15 y 20. El último intervalo abierto coloca su frecuencia en 20 s
+  y el editor explica cómo completar su límite superior.
+- Las tres modalidades empíricas conservan puntos, pesos e interpolación al volver a importar.
+  Un lector independiente abrió la hoja exportada y obtuvo los mismos cinco pares numéricos.
+- Verify aprobó 1614 pruebas (533 Engine, 356 Application, 370 Persistence y 355 Desktop),
+  con 0 advertencias y 0 errores, en la rama individual del incremento.
+
+## Incremento 51: tablas y listas globales
+
+El inspector permite guardar matrices numéricas y listas. Las reglas, medidas, expresiones y entradas leen los datos por nombre. Cada entrada tiene su propio cursor de llegadas. La edición participa en el historial y el proyecto usa v15 si contiene tablas. Dos entradas compartieron el horario y ambas cambiaron su producción al modificar una sola fila. Verify aprobó 1605 pruebas con cero advertencias.
+
 ## Incremento 50: experimentos guardados
 
 - **Analizar → Experimentos** guarda con nombre una copia del modelo y los ajustes de corrida.

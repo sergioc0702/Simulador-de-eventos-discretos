@@ -8,6 +8,25 @@ namespace Simulador.Application.Tests;
 public sealed class LibraryReferenceTests
 {
     [Fact]
+    public void PasteDistinguishesTableQueriesFromNodeOwnersInsideIndicesAndAssignments()
+    {
+        var owner = new SinkNodeDefinition("tabla") { Labels = [new("i", 1)] };
+        var machine = new ProcessorNodeDefinition("m", new ProcessorDefinition(
+            new ExpressionDistribution("tabla.i + tabla.i(tabla.i; contenido(m) + 1)")), RoutingDefinition.To("tabla"))
+        {
+            Triggers = new([new("tabla.i = tabla.i(1; tabla.i)")], [])
+        };
+        var editor = new EditorDocument(new("Planta", new NetworkDefinition(owner, machine)
+            .WithTables([new GlobalTable("i", [[10]])]), new()));
+        var ids = editor.Paste(editor.CopyNodes(["tabla", "m"]), new(10, 10));
+        var copy = Assert.IsType<ProcessorNodeDefinition>(editor.Current.Network.Nodes.Last());
+        Assert.Equal($"{ids[0]}.i + tabla.i({ids[0]}.i; contenido({ids[1]}) + 1)",
+            Assert.IsType<ExpressionDistribution>(copy.Processor.ProcessingTime).Text);
+        Assert.Equal($"{ids[0]}.i = tabla.i(1; {ids[0]}.i)", copy.Triggers!.Enter.Single().Text);
+        editor.Current.Validate();
+    }
+
+    [Fact]
     public void PastedExpressionsUseOnlyTheirOwnCellAndPreserveOtherText()
     {
         var machine = new ProcessorNodeDefinition("m", new ProcessorDefinition(new ExpressionDistribution("q.n + contenido( q )"))
