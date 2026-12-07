@@ -20,7 +20,7 @@ public sealed partial class GraphSurface : FrameworkElement
     public const double PixelsPerMetre = 24;
     /// <summary>Thickness of the rulers along the top and left edges.</summary>
     public const double RulerSize = 22;
-    private const double MinZoom = .05, MaxZoom = 8;
+    private const double MinZoom = SavedPlanView.MinZoom, MaxZoom = SavedPlanView.MaxZoom;
     public static readonly DependencyProperty ProjectProperty = DependencyProperty.Register(nameof(Project), typeof(SimulationProject), typeof(GraphSurface), new FrameworkPropertyMetadata(null, Changed));
     public static readonly DependencyProperty SnapshotProperty = DependencyProperty.Register(nameof(Snapshot), typeof(NetworkSnapshot), typeof(GraphSurface), new FrameworkPropertyMetadata(null, Changed));
     /// <summary>What moves at the snapshot's instant: belt parts, vehicles and machine progress.</summary>
@@ -129,6 +129,7 @@ public sealed partial class GraphSurface : FrameworkElement
         Focusable = true;
         AllowDrop = true;
         ClipToBounds = true;
+        IsVisibleChanged += (_, _) => { if (!IsVisible) CancelPlanPick(); };
         Cursor = Cursors.Arrow;
         System.Windows.Automation.AutomationProperties.SetName(this, "Planta de simulación en metros. Ctrl+clic agrega o quita selección. Mayús+arrastrar el fondo selecciona un área. Ctrl+A selecciona todo. Rueda para zoom.");
     }
@@ -142,6 +143,7 @@ public sealed partial class GraphSurface : FrameworkElement
         var surface = (GraphSurface)d;
         if (e.Property == ProjectProperty)
         {
+            surface.CancelPlanPick();
             surface.CancelGesture();
             surface.positions.Clear();
             surface.nodes.Clear();
@@ -169,6 +171,7 @@ public sealed partial class GraphSurface : FrameworkElement
     private static void ConnectingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var s = (GraphSurface)d;
+        s.CancelPlanPick();
         s.CancelGesture();
         s.connectionOrigin = null;
         s.Cursor = s.IsConnecting ? Cursors.Cross : Cursors.Arrow;
@@ -196,9 +199,10 @@ public sealed partial class GraphSurface : FrameworkElement
 
     public void FitToContent()
     {
-        if (positions.Count == 0 || ActualWidth < 1 || ActualHeight < 1) return;
-        var bounds = Rect.Empty;
+        if (ActualWidth < 1 || ActualHeight < 1) return;
+        var bounds = PlanBounds();
         foreach (var id in nodes.Keys) bounds.Union(Footprint(id));
+        if (bounds.IsEmpty) return;
         bounds.Inflate(2, 2.5);
         var width = Math.Max(1, ActualWidth - RulerSize - 40); var height = Math.Max(1, ActualHeight - RulerSize - 40);
         zoom = Math.Clamp(Math.Min(width / bounds.Width, height / bounds.Height) / PixelsPerMetre, MinZoom, MaxZoom);
@@ -254,10 +258,13 @@ public sealed partial class GraphSurface : FrameworkElement
         dc.DrawRectangle(Paper, null, area);
         dc.PushClip(new RectangleGeometry(new Rect(RulerSize, RulerSize, Math.Max(0, ActualWidth - RulerSize), Math.Max(0, ActualHeight - RulerSize))));
         var (minor, major) = GridSteps();
+        DrawPlanBackground(dc);
         DrawGrid(dc, minor, major);
-        if (Project is null || Project.Network.Nodes.Count == 0)
+        DrawPlanAnnotations(dc);
+        if (Project is null || Project.Network.Nodes.Count == 0 && Project.Plan is null)
             dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Muted), new Point(RulerSize + 24, RulerSize + 24));
-        else DrawPlant(dc);
+        else if (positions.Count != 0) DrawPlant(dc);
+        DrawPlanMeasurement(dc);
         if (selectingArea) dc.DrawRectangle(SelectionFill, FocusBorder, new Rect(pressed, pointer));
         DrawScaleBar(dc);
         dc.Pop();

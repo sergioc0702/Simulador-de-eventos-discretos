@@ -27,6 +27,8 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
 
 public sealed record SimulationProject(string Name, NetworkDefinition Network, RunSettings Run, ProjectLayout? Layout = null)
 {
+    public PlantPlan? Plan { get; init; }
+
     private readonly IReadOnlyList<ModelParameter> _parameters = Array.Empty<ModelParameter>();
     private readonly IReadOnlyList<ModelScenario> _variants = Array.Empty<ModelScenario>();
     private readonly IReadOnlyList<ProjectMeasure> _measures = Array.Empty<ProjectMeasure>();

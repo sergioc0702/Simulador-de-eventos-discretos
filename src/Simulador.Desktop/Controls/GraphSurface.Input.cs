@@ -14,6 +14,7 @@ public sealed partial class GraphSurface
         base.OnMouseLeftButtonDown(e);
         Focus();
         pressed = pointer = e.GetPosition(this);
+        if (PickPlanPoint(pressed)) { e.Handled = true; return; }
         var id = Hit(pressed);
         var toggle = !IsConnecting && Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         if (!IsConnecting && id is null && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
@@ -88,6 +89,7 @@ public sealed partial class GraphSurface
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
+        if (planPick is not null) { e.Handled = true; return; }
         IReadOnlyDictionary<string, NodePosition>? moved = null;
         string[]? selected = null;
         if (selectingArea)
@@ -141,6 +143,12 @@ public sealed partial class GraphSurface
     {
         base.OnKeyDown(e);
         if (e.Key != Key.Escape) return;
+        if (CancelPlanPick())
+        {
+            InstructionChanged?.Invoke("Herramienta de plano cancelada.");
+            e.Handled = true;
+            return;
+        }
         CancelGesture();
         connectionOrigin = null;
         InstructionChanged?.Invoke(IsConnecting ? "Conexión cancelada. Seleccione un origen." : "Movimiento o selección cancelados.");

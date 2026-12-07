@@ -1,5 +1,15 @@
 # Incremento 6: editor mínimo 2D
 
+## Calibrar el plano 2D
+
+1. En **Construir → Plano 2D**, elige **Importar imagen**. Selecciona un PNG o JPEG de hasta 8 MB y 16 megapíxeles.
+2. Pulsa **Calibrar con dos puntos** y haz clic en dos referencias de la imagen cuya distancia real conozcas. Escribe esa distancia en metros.
+3. Usa **Medir distancia** para comprobar un segundo tramo. Pulsa Escape para limpiar la medición o cancelar la herramienta actual.
+
+El fondo parte del origen y se escala desde ese punto. La calibración deja las máquinas, las rutas y las anotaciones en sus coordenadas actuales. Calibra primero y después usa **Dibujar muro** o **Añadir texto**. Los muros sirven como referencias visuales para distribuir la planta.
+
+**Guardar vista actual** conserva el centro y el zoom con un nombre. **Abrir vista** recupera ambos. La imagen se guarda dentro del proyecto junto con las anotaciones y las vistas. Puedes deshacer los cambios del plano desde Construir.
+
 ## Controlar un recurso con fichas
 
 En **Construir → Fichas**, pulsa **Nuevo flujo**. Dale un nombre y un inicio en segundos. Deja el inicio vacío para crear un subflujo que se ejecuta cuando otro lo llama. Selecciona un flujo para ver sus tarjetas en orden; agrega actividades con los botones del lienzo. **Subir** y **Bajar** cambian el orden de la tarjeta seleccionada.

@@ -54,6 +54,8 @@
                     IsChecked="{Binding ShowInspector, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                     ToolTip="Ver propiedades del elemento y del proyecto" />
       <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
+      <Button Content="Plano 2D" Click="OpenPlanTools" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}"
+              Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Imagen, medida, muros, textos y vistas" />
       <Button Content="Fichas" Click="OpenProcessCanvas" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}" ToolTip="Editar los flujos de fichas" />
       <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
       <Button Content="Conectar" Command="{Binding ConnectCommand}">

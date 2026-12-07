@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 55 · Plano de fondo calibrado
+
+- **Construir → Plano 2D** importa PNG y JPEG, calibra su escala con dos referencias y mide tramos en metros. La escala parte del origen y conserva la geometría de la planta.
+- El proyecto guarda la imagen, los muros, los textos y las vistas con nombre en la versión 17. La edición del plano admite deshacer y rehacer.
+- Las pruebas comprobaron una segunda referencia de 20 m, la lectura de un PNG, el dibujo en WPF, la recuperación de una vista y la reapertura del proyecto.
+- Verify aprobó 1642 pruebas, con cero advertencias y errores. L1 midió 2 672 516 eventos/s en la base y 2 635 910 en la rama. La variación pareada de 15 mediciones fue −2,4 %.
+
 ## Incremento 54 · Bibliotecas propias de objetos
 
 - **Construir → Guardar celda** conserva una selección en un archivo portátil. **Insertar celda** crea un grupo independiente que se puede mover o deshacer en un paso.

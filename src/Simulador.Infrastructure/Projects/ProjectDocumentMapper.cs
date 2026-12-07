@@ -18,7 +18,7 @@ internal static partial class ProjectDocumentMapper
     private const int RoutingVersion = 12;
     private const int CostVersion = 13;
     private const int TableVersion = 15;
-    private const int CurrentVersion = ProcessFlowVersion;
+    private const int CurrentVersion = PlanVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -32,6 +32,7 @@ internal static partial class ProjectDocumentMapper
         {
             Format = Format,
             Version = VersionOf(project),
+            Plan = WritePlan(project.Plan),
             Name = project.Name,
             Run = new RunDocument
             {
@@ -81,6 +82,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Plan is { HasContent: true }) return PlanVersion;
         if (project.ProcessFlows.Count > 0) return ProcessFlowVersion;
         if (project.Network.Tables.Count > 0) return TableVersion;
         if (project.Experiments.Count > 0) return ExperimentVersion;
@@ -254,6 +256,8 @@ internal static partial class ProjectDocumentMapper
         if (document.Version is < 1 or > CurrentVersion)
             throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {CurrentVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Version < PlanVersion && document.Plan is not null)
+            throw new ProjectFormatException("El plano calibrado requiere la versión 17.", ProjectFormatError.InvalidProject, "$.plan");
         if (document.Version < ProcessFlowVersion && document.ProcessFlows is not null)
             throw new ProjectFormatException($"Los flujos de fichas requieren la versión {ProcessFlowVersion}.",
                 ProjectFormatError.InvalidProject, "$.processFlows");
@@ -419,6 +423,7 @@ internal static partial class ProjectDocumentMapper
             Replications = document.Run.Replications ?? 1
         }, layout)
         {
+            Plan = ReadPlan(document.Plan),
             Parameters = (document.Parameters ?? []).Select((parameter, index) => ReadParameter(parameter, index, document.Version)).ToArray(),
             Variants = (document.Variants ?? []).Select((variant, index) => variant is null
                 ? throw new ProjectFormatException("Se esperaba una variante.", ProjectFormatError.InvalidProject, $"$.variants[{index}]")

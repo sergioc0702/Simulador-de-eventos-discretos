@@ -8,6 +8,11 @@ public partial class WorkspaceRibbon : UserControl
 {
     public WorkspaceRibbon() => InitializeComponent();
 
+    private void OpenPlanTools(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && Window.GetWindow(this) is MainWindow main) main.OpenPlanMenu(button);
+    }
+
     private void OpenProcessCanvas(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel { CanEditPlant: true } model)

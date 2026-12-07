@@ -65,6 +65,11 @@ public partial class MainWindow
             return true;
         }
         if (e.Key != Key.Escape) return false;
+        if (Surface.CancelPlanPick())
+        {
+            _viewModel.Inform("Herramienta de plano cancelada.");
+            return true;
+        }
         if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned)
         {
             ShowObjects = false;

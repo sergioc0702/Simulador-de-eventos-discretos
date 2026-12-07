@@ -73,7 +73,7 @@ El programa por niveles está en
    despachador, calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
-4. Planta y visual (55 a 59): plano calibrado, edición 3D, cintas completas, almacén y tráfico.
+4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), edición 3D, cintas completas, almacén y tráfico.
 5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.
 
 ## Próximas entregas
@@ -113,7 +113,7 @@ El programa por niveles está en
 10. Vista 3D: la misma planta en 3D para mirar y seleccionar, con estados, piezas, carros y operarios,
     ya disponible (modelos OBJ opcionales). Pendiente: editar en 3D, modelos propios por elemento,
     glTF, sombras, texto en 3D, recorrido en primera persona, grabar video, animación interpolada entre
-    refrescos e importación de referencias espaciales (planos de fondo).
+    refrescos e importación de referencias espaciales en 3D. El plano de fondo calibrado está disponible en 2D.
 
 En paralelo, completar alineación/renombrado/borradores del editor, navegación accesible del plano,
 pruebas de carga visual y mensajes de validación. Incorporar cada una cuando su contrato sea claro;

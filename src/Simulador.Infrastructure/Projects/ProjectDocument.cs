@@ -25,6 +25,7 @@ internal sealed class ProjectDocument
     public SavedExperimentDocument[]? Experiments { get; init; }
     public required NodeDocument[] Nodes { get; init; }
     public LayoutDocument[]? Layout { get; init; }
+    public PlanDocument? Plan { get; init; }
 }
 
 internal sealed record GlobalTableDocument(string Name, double[][] Rows);

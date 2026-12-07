@@ -1,5 +1,11 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 17 · Plano 2D calibrado
+
+El campo opcional `plan` conserva el fondo, los muros, los textos y las vistas. El fondo usa `background.bytes` para la imagen PNG o JPEG codificada en Base64, `pixelWidth` y `pixelHeight` para sus dimensiones y `metresPerPixel` para la escala. La imagen ocupa el espacio a partir del origen del plano.
+
+Los muros se guardan como `walls` con dos puntos en metros (`start` y `end`). Los textos se guardan como `labels`, con `position` y `text`. Cada vista en `views` conserva `name`, `center` en metros y el factor de `zoom`. El escritor reserva la versión 17 para proyectos con datos de plano.
+
 ## Versión 16 · Fichas de proceso
 
 El campo opcional «processFlows» es una lista ordenada. Cada flujo tiene «name», «activities» y, si arranca automáticamente, «startAt» en segundos. Un subflujo omite «startAt». El orden de «activities» determina la posición de las tarjetas y su ejecución.
