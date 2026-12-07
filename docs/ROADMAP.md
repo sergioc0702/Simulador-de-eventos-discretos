@@ -70,7 +70,7 @@ El programa por niveles está en
    ajuste a datos, reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
    despachador, calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
-3. Datos y lógica (51 a 54): tablas globales, Excel, lienzo de lógica con fichas y bibliotecas.
+3. Datos y lógica (51 a 54): tablas globales, Excel (hecho en el 52), lienzo de lógica con fichas y bibliotecas.
 4. Planta y visual (55 a 59): plano calibrado, edición 3D, cintas completas, almacén y tráfico.
 5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.
 

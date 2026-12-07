@@ -45,6 +45,10 @@
      <TextBlock Text="{Binding FourthLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Fourth, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FourthLabel}" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowPoints, Converter={StaticResource VisibleWhenTrue}}">
+     <WrapPanel Margin="0,5,0,0">
+      <Button Content="Importar Excel…" Style="{StaticResource ToolButton}" Click="ImportEmpiricalExcel" Margin="0,0,4,3" />
+      <Button Content="Exportar Excel…" Style="{StaticResource ToolButton}" Click="ExportEmpiricalExcel" Margin="0,0,0,3" />
+     </WrapPanel>
      <TextBlock Text="Valores y pesos" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
     </StackPanel>
     <TextBlock Text="{Binding Summary}" Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />

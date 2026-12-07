@@ -1,5 +1,16 @@
 # Incremento 5: proyectos JSON versionados
 
+## Intercambio de hojas Excel
+
+El intercambio de tablas usa libros `.xlsx` independientes del archivo de proyecto. Cada exportación
+crea una hoja con celdas de texto, numéricas, lógicas o vacías. Para preservar el libro anterior,
+se escribe un archivo temporal en la misma carpeta antes de reemplazarlo.
+
+El lector resuelve las hojas y las cadenas compartidas por sus relaciones internas. Lee el resultado
+que Excel guardó para cada fórmula. Recalcula y guarda el libro si una fórmula carece de resultado.
+El intercambio se limita a dos millones de posiciones por hoja y 64 MiB por parte XML al leer.
+Las distribuciones importadas se guardan en el proyecto con el formato empírico que ya usaba el modelo.
+
 ## Usar los proyectos
 
 Desde la raíz del repositorio, PowerShell:
