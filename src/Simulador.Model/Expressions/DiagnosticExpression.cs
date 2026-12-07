@@ -14,7 +14,7 @@ public static class DiagnosticExpression
         var context = elementId is null ? network.Nodes.FirstOrDefault()
             : ExpressionValidation.FindNode(elementId, nodes);
         if (context is null) throw new ArgumentException("Agrega un elemento antes de configurar una condición de parada.");
-        ExpressionValidation.Validate(expression, context, nodes, new HashSet<string>(), network.GlobalNames);
+        ExpressionValidation.Validate(expression, context, nodes, new HashSet<string>(), network.GlobalNames, network.Tables);
         return expression;
     }
 
@@ -28,6 +28,10 @@ public static class DiagnosticExpression
                 throw new ArgumentException("La condición de parada se evalúa entre eventos. Usa el reloj o el estado del modelo en vez de atributos de pieza.");
             case ReferenceExpression { Owner: { } owner } when ExpressionValidation.IsCurrent(owner) && !hasElement:
                 throw new ArgumentException("Para leer una etiqueta con «esta», elige un elemento para el punto de parada.");
+            case TableExpression table:
+                ValidateReads(table.Row, hasElement);
+                ValidateReads(table.Column, hasElement);
+                break;
             case UnaryExpression unary:
                 ValidateReads(unary.Operand, hasElement);
                 break;

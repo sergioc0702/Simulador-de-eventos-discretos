@@ -51,7 +51,7 @@ public sealed record ModelParameter(string Name, string NodeId, ModelParameterFi
             case TransporterPoolNodeDefinition:
                 fields.Add(ModelParameterField.TransporterCount);
                 break;
-            case SourceNodeDefinition { Source: var source } when source.Schedule is null && source.Table is null &&
+            case SourceNodeDefinition { Source: var source } when source.Schedule is null && source.Table is null && source.TableName is null &&
                 source.ArrivalInterval is ConstantDistribution or ExponentialDistribution { Location: 0 }:
                 fields.Add(ModelParameterField.ArrivalMean);
                 break;
@@ -110,7 +110,7 @@ public sealed record ModelParameter(string Name, string NodeId, ModelParameterFi
         (ModelParameterField.QueueCapacity, QueueNodeDefinition) =>
             throw new ArgumentException($"«{Name}» controla la capacidad de la cola: quita el parámetro para dejarla sin límite."),
         (ModelParameterField.TransporterCount, TransporterPoolNodeDefinition fleet) => fleet.Fleet.Count,
-        (ModelParameterField.ArrivalMean, SourceNodeDefinition { Source: { Schedule: null, Table: null } source })
+        (ModelParameterField.ArrivalMean, SourceNodeDefinition { Source: { Schedule: null, Table: null, TableName: null } source })
             when source.ArrivalInterval is ConstantDistribution or ExponentialDistribution { Location: 0 } => source.ArrivalInterval switch
             {
                 ConstantDistribution constant => constant.Value,

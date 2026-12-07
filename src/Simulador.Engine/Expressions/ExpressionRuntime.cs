@@ -32,6 +32,7 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node, bool obs
 
     internal BoundExpression Bind(Expression expression) => expression switch
     {
+        TableExpression table => BindTable(table),
         NumberExpression number => (in FlowEntity _) => number.Value,
         ReferenceExpression reference => BindReference(reference),
         UnaryExpression unary => BindUnary(unary),
@@ -39,6 +40,14 @@ internal sealed class ExpressionRuntime(NetworkRun run, NodeState node, bool obs
         CallExpression call => BindCall(call),
         _ => throw new InvalidOperationException("No se reconoce la expresión.")
     };
+
+    private BoundExpression BindTable(TableExpression expression)
+    {
+        var table = run.Definition.FindTable(expression.Name);
+        var row = Bind(expression.Row);
+        var column = Bind(expression.Column);
+        return (in FlowEntity entity) => Finite(table.Read(row(entity), column(entity)));
+    }
 
     private BoundExpression BindReference(ReferenceExpression reference)
     {

@@ -12,6 +12,26 @@ public sealed class NetworkDefinition
     private readonly ReadOnlyCollection<GlobalValue> _globals = Array.AsReadOnly(Array.Empty<GlobalValue>());
     private readonly ReadOnlyCollection<MilestoneDefinition> _milestones = Array.AsReadOnly(Array.Empty<MilestoneDefinition>());
 
+    private readonly IReadOnlyList<GlobalTable> _tables = Array.Empty<GlobalTable>();
+    public IReadOnlyList<GlobalTable> Tables
+    {
+        get => _tables;
+        init
+        {
+            var copy = value.ToArray();
+            if (copy.Any(table => table is null) || copy.Select(table => table.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != copy.Length)
+                throw new ArgumentException("Cada tabla debe tener un nombre único.");
+            _tables = Array.AsReadOnly(copy);
+        }
+    }
+
+    public GlobalTable FindTable(string name) => Tables.FirstOrDefault(table =>
+        string.Equals(table.Name, name, StringComparison.OrdinalIgnoreCase))
+        ?? throw new ArgumentException($"No existe la tabla «{name}».");
+
+    public NetworkDefinition WithTables(IEnumerable<GlobalTable> tables) =>
+        new([.. Nodes]) { Types = Types, Globals = Globals, Milestones = Milestones, Tables = tables.ToArray() };
+
     public ReadOnlyCollection<FlowNodeDefinition> Nodes { get; }
     /// <summary>Names, colours and priorities of entity types; types not listed have none.</summary>
     public IReadOnlyList<EntityTypeDefinition> Types { get => _types; init => _types = Array.AsReadOnly((value ?? []).ToArray()); }
@@ -23,13 +43,13 @@ public sealed class NetworkDefinition
 
     /// <summary>A copy with other nodes and the same types, values and milestones.</summary>
     public NetworkDefinition WithNodes(IEnumerable<FlowNodeDefinition> nodes) =>
-        new(nodes.ToArray()) { Types = Types, Globals = Globals, Milestones = Milestones };
+        new(nodes.ToArray()) { Types = Types, Globals = Globals, Milestones = Milestones, Tables = Tables };
     public NetworkDefinition WithTypes(IEnumerable<EntityTypeDefinition> types) =>
-        new([.. Nodes]) { Types = types.ToArray(), Globals = Globals, Milestones = Milestones };
+        new([.. Nodes]) { Types = types.ToArray(), Globals = Globals, Milestones = Milestones, Tables = Tables };
     public NetworkDefinition WithGlobals(IEnumerable<GlobalValue> globals) =>
-        new([.. Nodes]) { Types = Types, Globals = globals.ToArray(), Milestones = Milestones };
+        new([.. Nodes]) { Types = Types, Globals = globals.ToArray(), Milestones = Milestones, Tables = Tables };
     public NetworkDefinition WithMilestones(IEnumerable<MilestoneDefinition> milestones) =>
-        new([.. Nodes]) { Types = Types, Globals = Globals, Milestones = milestones.ToArray() };
+        new([.. Nodes]) { Types = Types, Globals = Globals, Milestones = milestones.ToArray(), Tables = Tables };
 
     public NetworkDefinition(params FlowNodeDefinition[] nodes)
     {
@@ -73,6 +93,7 @@ public sealed class NetworkDefinition
                 case SourceNodeDefinition source:
                     ArgumentNullException.ThrowIfNull(source.Source);
                     source.Source.Validate();
+                    if (source.Source.TableName is { } name) FindTable(name).AsArrivals();
                     break;
                 case QueueNodeDefinition queue:
                     ArgumentNullException.ThrowIfNull(queue.Queue);
@@ -133,7 +154,7 @@ public sealed class NetworkDefinition
             throw new ArgumentException($"A plant uses at most {MaxAttributes} different attributes.");
         foreach (var node in Nodes)
         {
-            node.Triggers?.Validate(node, byId, attributes, globals);
+            node.Triggers?.Validate(node, byId, attributes, globals, Tables);
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
             ValidateRoutingStrategy(node);
@@ -191,6 +212,7 @@ public sealed class NetworkDefinition
 
     public void ValidateNodeExpressions(FlowNodeDefinition replacement)
     {
+        if (replacement is SourceNodeDefinition { Source.TableName: { } name }) FindTable(name).AsArrivals();
         ValidateRoutingStrategy(replacement);
         replacement.Cost?.Validate(replacement);
         if (replacement.Triggers is null && !HasProcessExpressions(replacement) &&
@@ -200,7 +222,7 @@ public sealed class NetworkDefinition
         var nodes = edited.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var attributes = edited.AttributeNames.ToHashSet(StringComparer.Ordinal);
         var globals = GlobalNames;
-        replacement.Triggers?.Validate(replacement, nodes, attributes, globals);
+        replacement.Triggers?.Validate(replacement, nodes, attributes, globals, Tables);
         ValidateRouteExpressions(replacement, nodes, attributes, globals);
         ValidateProcessExpressions(replacement, nodes, attributes, globals);
     }
@@ -217,7 +239,7 @@ public sealed class NetworkDefinition
         (machine.Processor.ProcessingTime is ExpressionDistribution ||
             machine.Processor.TimesByType?.Any(time => time.Time is ExpressionDistribution) == true);
 
-    private static void ValidateProcessExpressions(FlowNodeDefinition node,
+    private void ValidateProcessExpressions(FlowNodeDefinition node,
         IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string> globals)
     {
         if (node is not ProcessorNodeDefinition machine) return;
@@ -227,7 +249,7 @@ public sealed class NetworkDefinition
 
         void ValidateText(string text, string label)
         {
-            try { ExpressionValidation.Validate(ExpressionParser.Parse(text), node, nodes, attributes, globals); }
+            try { ExpressionValidation.Validate(ExpressionParser.Parse(text), node, nodes, attributes, globals, Tables); }
             catch (Exception error) when (error is ArgumentException or ExpressionException)
             {
                 throw new ArgumentException($"«{node.Id}», {label}: {error.Message}", error);
@@ -235,7 +257,7 @@ public sealed class NetworkDefinition
         }
     }
 
-    private static void ValidateRouteExpressions(FlowNodeDefinition node,
+    private void ValidateRouteExpressions(FlowNodeDefinition node,
         IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string> globals)
     {
         ValidateText(node.Routing.Expression, $"Número de conexión de '{node.Id}'");
@@ -250,7 +272,7 @@ public sealed class NetworkDefinition
             try
             {
                 if (route.Condition is not null) throw new ArgumentException("Usa una sola condición por conexión.");
-                ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes, globals);
+                ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes, globals, Tables);
             }
             catch (Exception error) when (error is ArgumentException or ExpressionException)
             {
@@ -261,7 +283,7 @@ public sealed class NetworkDefinition
         void ValidateText(ExpressionDefinition? expression, string label)
         {
             if (expression is null) return;
-            try { ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes, globals); }
+            try { ExpressionValidation.Validate(ExpressionParser.Parse(expression.Text), node, nodes, attributes, globals, Tables); }
             catch (Exception error) when (error is ArgumentException or ExpressionException)
             {
                 throw new ArgumentException($"{label} («{expression.Text}»): {error.Message}", error);
