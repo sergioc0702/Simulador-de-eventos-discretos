@@ -1,5 +1,13 @@
 # Registro de desarrollo
 
+## Incremento 53 · Lienzo de fichas
+
+- Construir permite editar flujos automáticos y subflujos mediante tarjetas, reordenarlas y deshacer su aplicación.
+- Fichas y piezas piden unidades al mismo recurso. El calendario avanza entre actividades, preserva el orden de espera y contabiliza por separado las fichas terminadas.
+- El formato 16 conserva las secuencias y sus llamadas. La validación compone el efecto de cada subflujo sobre las reservas y detecta llamadas circulares.
+- Pruebas de contención en ambas direcciones, ocupación, inventario, llamadas, validación de reservas, edición y persistencia. La prueba WPF abre la ventana, agrega una tarjeta y aplica y deshace el cambio. Verify pasó las 1611 pruebas con cero advertencias y errores.
+
+
 ## Incremento 50: experimentos guardados
 
 - **Analizar → Experimentos** guarda con nombre una copia del modelo y los ajustes de corrida.

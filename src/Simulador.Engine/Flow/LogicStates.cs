@@ -152,12 +152,14 @@ internal sealed class WaitState(NetworkRun run, WaitNodeDefinition definition)
 
 /// <summary>Parts wait in line until the resource lends them their units, and take them along.</summary>
 internal sealed class AcquireState(NetworkRun run, AcquireNodeDefinition definition)
-    : LineState(run, definition, FlowNodeKind.Acquire, definition.Acquire.Capacity)
+    : LineState(run, definition, FlowNodeKind.Acquire, definition.Acquire.Capacity), IResourceRequester
 {
     private readonly int _units = definition.Acquire.Units;
     private bool _granted;
     internal string ResourceId { get; } = definition.Acquire.ResourceId;
     internal ResourceState Resource { get; set; } = null!;
+
+    public void NotifyAvailable() => Run.RequestTransfer(this);
 
     // The units are taken here, right before the part moves on.
     internal override bool MayRelease(in FlowEntity entity) => _granted = Resource.TryLend(this, FrontSince, _units);
@@ -183,9 +185,9 @@ internal sealed class AcquireState(NetworkRun run, AcquireNodeDefinition definit
 internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition definition) : NodeState(run, definition, FlowNodeKind.Resource)
 {
     private readonly int _size = definition.Resource.Count;
-    private readonly SortedSet<(double Since, long Order, AcquireState Block)> _waiting = new(Comparer<(double Since, long Order, AcquireState Block)>.Create(
+    private readonly SortedSet<(double Since, long Order, IResourceRequester Block)> _waiting = new(Comparer<(double Since, long Order, IResourceRequester Block)>.Create(
         (left, right) => left.Since != right.Since ? left.Since.CompareTo(right.Since) : left.Order.CompareTo(right.Order)));
-    private readonly Dictionary<AcquireState, (double Since, long Order, AcquireState Block)> _entries = new();
+    private readonly Dictionary<IResourceRequester, (double Since, long Order, IResourceRequester Block)> _entries = new();
     private long _order;
     private int _inUse;
 
@@ -199,7 +201,7 @@ internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition defin
     internal bool IsWaiting(AcquireState block) => _entries.ContainsKey(block);
 
     /// <summary>Lends the units when they are free and no block waiting before it; otherwise the block waits.</summary>
-    internal bool TryLend(AcquireState block, double since, int units)
+    internal bool TryLend(IResourceRequester block, double since, int units)
     {
         var registered = _entries.TryGetValue(block, out var entry);
         var first = _waiting.Count == 0 || (registered ? ReferenceEquals(_waiting.Min.Block, block) : since < _waiting.Min.Since);
@@ -234,7 +236,7 @@ internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition defin
         NotifyFirst();
     }
 
-    private void Forget((double Since, long Order, AcquireState Block) entry)
+    private void Forget((double Since, long Order, IResourceRequester Block) entry)
     {
         _waiting.Remove(entry);
         _entries.Remove(entry.Block);
@@ -242,7 +244,7 @@ internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition defin
 
     private void NotifyFirst()
     {
-        if (_waiting.Count > 0 && _inUse < _size) Run.RequestTransfer(_waiting.Min.Block);
+        if (_waiting.Count > 0 && _inUse < _size) _waiting.Min.Block.NotifyAvailable();
     }
 
     private void Change(int delta)

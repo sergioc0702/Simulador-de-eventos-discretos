@@ -162,6 +162,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         CalendarEventKind.OperatorReturn => "Regreso de un operario",
         CalendarEventKind.VehicleArrival => "Llegada del vehículo",
         CalendarEventKind.VehicleLoaded => "Fin de carga",
+        CalendarEventKind.ProcessToken => "Actividad de ficha",
         CalendarEventKind.VehicleUnloaded => "Fin de descarga",
         _ => "Evento de calendario"
     });

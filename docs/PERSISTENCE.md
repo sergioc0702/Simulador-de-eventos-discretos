@@ -1,5 +1,18 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 16 · Fichas de proceso
+
+El campo opcional «processFlows» es una lista ordenada. Cada flujo tiene «name», «activities» y, si arranca automáticamente, «startAt» en segundos. Un subflujo omite «startAt». El orden de «activities» determina la posición de las tarjetas y su ejecución.
+
+| kind | Propiedades |
+| --- | --- |
+| acquire | target (id del recurso), units (entero positivo) |
+| delay | seconds (duración finita desde cero) |
+| release | target (id del recurso) |
+| call | target (nombre de un subflujo) |
+
+El lector comprueba propiedades de cada actividad, nombres, tamaños de las reservas, llamadas y devoluciones. El escritor omite la colección vacía y selecciona la versión mínima adecuada.
+
 ## Usar los proyectos
 
 Desde la raíz del repositorio, PowerShell:

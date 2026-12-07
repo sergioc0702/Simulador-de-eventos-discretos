@@ -1,5 +1,13 @@
 # Incremento 6: editor mínimo 2D
 
+## Controlar un recurso con fichas
+
+En **Construir → Fichas**, pulsa **Nuevo flujo**. Dale un nombre y un inicio en segundos. Deja el inicio vacío para crear un subflujo que se ejecuta cuando otro lo llama. Selecciona un flujo para ver sus tarjetas en orden; agrega actividades con los botones del lienzo. **Subir** y **Bajar** cambian el orden de la tarjeta seleccionada.
+
+Para reservar un molde durante cuatro segundos, agrega un elemento **Recurso** de una unidad a la planta. En el lienzo crea el subflujo «Pausa» con una tarjeta **Esperar** de 4 s. En otro flujo que empiece en 0 agrega **Tomar** (el recurso, una unidad), **Llamar** («Pausa») y **Devolver** (el mismo recurso). Pulsa **Aplicar**. El botón **Deshacer** de la planta recupera la versión anterior del lienzo.
+
+Al ejecutar, una pieza que llegue en el segundo 1 a un bloque que pide ese molde espera hasta el segundo 4. El recurso registra cuatro segundos de ocupación por la ficha. El contador de piezas creadas solo aumenta cuando llega la pieza. En **Ejecutar → Diagnóstico**, el calendario identifica las actividades de la ficha por el nombre de su flujo automático.
+
 ## Inicio y caso de referencia
 
 Windows con .NET 10. Desde la raíz: `./scripts/Run-Desktop.ps1`.

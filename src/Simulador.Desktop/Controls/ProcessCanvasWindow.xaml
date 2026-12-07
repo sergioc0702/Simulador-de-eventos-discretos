@@ -1,0 +1,82 @@
+<Window x:Class="Simulador.Desktop.Controls.ProcessCanvasWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Lienzo de fichas" Width="870" Height="620" MinWidth="720" MinHeight="450"
+ WindowStartupLocation="CenterOwner" Background="{StaticResource PanelSurface}">
+ <Window.Resources>
+  <BooleanToVisibilityConverter x:Key="Visible" />
+  <Style x:Key="CardField" TargetType="StackPanel">
+   <Setter Property="Margin" Value="0,6,12,0"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="18">
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+   <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+    <Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0"/>
+    <Button x:Name="ApplyButton" Content="Aplicar" Click="Apply" Style="{StaticResource PrimaryButton}"/>
+   </StackPanel>
+   <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+              AutomationProperties.LiveSetting="Polite"/>
+  </DockPanel>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Text="Flujos" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+     <Button x:Name="AddFlowButton" Content="Nuevo flujo" Click="NewFlow"/>
+     <Button Content="Quitar flujo" Click="RemoveFlow" Margin="0,4,0,0"/>
+    </StackPanel>
+    <ListBox x:Name="Flows" ItemsSource="{Binding Flows}" DisplayMemberPath="Name" AutomationProperties.Name="Flujos de fichas"/>
+   </DockPanel>
+   <DockPanel Grid.Column="2" DataContext="{Binding SelectedItem, ElementName=Flows}">
+    <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><DataTrigger Binding="{Binding}" Value="{x:Null}">
+     <Setter Property="IsEnabled" Value="False"/>
+    </DataTrigger></Style.Triggers></Style></DockPanel.Style>
+    <Grid DockPanel.Dock="Top">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+     <StackPanel Margin="0,0,12,0"><TextBlock Text="Nombre del flujo"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del flujo"/></StackPanel>
+     <StackPanel Grid.Column="1"><TextBlock Text="Inicio (s)"/><TextBox Text="{Binding StartAt, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Inicio en segundos"/><TextBlock Text="Vacío para subflujo" Foreground="{StaticResource MutedInk}" FontSize="11"/></StackPanel>
+    </Grid>
+    <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,10">
+     <Button Content="+ Tomar" Click="AddTake" Margin="0,0,5,0"/><Button x:Name="AddDelayButton" Content="+ Esperar" Click="AddDelay" Margin="0,0,5,0"/>
+     <Button Content="+ Devolver" Click="AddReturn" Margin="0,0,5,0"/><Button Content="+ Llamar" Click="AddCall"/>
+    </WrapPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+     <Button Content="Subir" Click="MoveUp" Margin="0,0,5,0"/><Button Content="Bajar" Click="MoveDown" Margin="0,0,5,0"/>
+     <Button Content="Quitar actividad" Click="RemoveCard"/>
+    </StackPanel>
+    <ListBox x:Name="Cards" ItemsSource="{Binding Cards}" HorizontalContentAlignment="Stretch"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Secuencia de actividades">
+     <ListBox.ItemTemplate><DataTemplate>
+      <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4" Margin="4,2" Padding="12,8">
+       <StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+        <WrapPanel>
+         <ContentControl Content="{Binding}">
+          <ContentControl.Style><Style TargetType="ContentControl">
+           <Setter Property="Visibility" Value="Collapsed"/>
+           <Style.Triggers>
+            <DataTrigger Binding="{Binding UsesResource}" Value="True"><Setter Property="Visibility" Value="Visible"/>
+             <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><StackPanel Style="{StaticResource CardField}">
+              <TextBlock Text="Recurso"/><ComboBox Width="154" ItemsSource="{Binding DataContext.Resources, RelativeSource={RelativeSource AncestorType=Window}}" SelectedItem="{Binding Target}" AutomationProperties.Name="Recurso"/>
+             </StackPanel></DataTemplate></Setter.Value></Setter>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsCall}" Value="True"><Setter Property="Visibility" Value="Visible"/>
+             <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><StackPanel Style="{StaticResource CardField}">
+              <TextBlock Text="Subflujo"/><ComboBox Width="154" IsEditable="True" IsTextSearchEnabled="False" ItemsSource="{Binding DataContext.Flows, RelativeSource={RelativeSource AncestorType=Window}}" DisplayMemberPath="Name" Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Subflujo"/>
+             </StackPanel></DataTemplate></Setter.Value></Setter>
+            </DataTrigger>
+           </Style.Triggers>
+          </Style></ContentControl.Style>
+         </ContentControl>
+         <StackPanel Style="{StaticResource CardField}" Visibility="{Binding HasValue, Converter={StaticResource Visible}}">
+          <TextBlock Text="{Binding ValueLabel}"/><TextBox Width="95" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ValueLabel}"/>
+         </StackPanel>
+        </WrapPanel>
+       </StackPanel>
+      </Border>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </DockPanel>
+  </Grid>
+ </DockPanel>
+</Window>

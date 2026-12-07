@@ -14,6 +14,6 @@ internal static class ProjectRunFactory
         {
             MaxEventsAtSameTime = project.Run.MaxEventsAtSameTime,
             MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime
-        }, PlantGeometry.UsesDistances(project.Network) ? PlantGeometry.Points(project) : null, inspectEvents);
+        }, PlantGeometry.UsesDistances(project.Network) ? PlantGeometry.Points(project) : null, inspectEvents, project.ProcessFlows);
     }
 }

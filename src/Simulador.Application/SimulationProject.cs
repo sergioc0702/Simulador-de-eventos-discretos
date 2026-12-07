@@ -31,6 +31,13 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
     private readonly IReadOnlyList<ModelScenario> _variants = Array.Empty<ModelScenario>();
     private readonly IReadOnlyList<ProjectMeasure> _measures = Array.Empty<ProjectMeasure>();
 
+    private readonly IReadOnlyList<ProcessFlowDefinition> _processFlows = [];
+    public IReadOnlyList<ProcessFlowDefinition> ProcessFlows
+    {
+        get => _processFlows;
+        init => _processFlows = Array.AsReadOnly(value.ToArray());
+    }
+
     public IReadOnlyList<ModelParameter> Parameters
     {
         get => _parameters;
@@ -85,6 +92,7 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         ArgumentNullException.ThrowIfNull(Run);
         Run.Validate();
         Network.Validate();
+        ProcessFlowDefinition.Validate(ProcessFlows, Network);
         Layout?.Validate(Network.Nodes.Select(node => node.Id));
         ValidateParameters();
         Execution.MeasureSet.Validate(this);

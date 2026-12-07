@@ -54,6 +54,7 @@ public sealed class WorkspaceLayoutTests
             var inspectorFields = Find<ScrollViewer>("InspectorScroll");
             var results = Find<TabControl>("ResultTabs");
 
+            CheckProcessCanvas(window, view);
             var width = plant.ActualWidth;
             Assert.True(width >= ribbon.ActualWidth - 24);
             Assert.False(library.IsVisible);
@@ -175,6 +176,34 @@ public sealed class WorkspaceLayoutTests
                 RoutedEvent = routedEvent ?? Keyboard.KeyDownEvent
             });
         }
+    }
+
+    private static void CheckProcessCanvas(Window owner, MainViewModel view)
+    {
+        var canvas = new ProcessCanvasWindow(view) { Owner = owner, ShowInTaskbar = false, ShowActivated = false,
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+        Exception? error = null;
+        canvas.ContentRendered += (_, _) =>
+        {
+            try
+            {
+                void Click(string name) => Assert.IsType<Button>(canvas.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Click("AddFlowButton");
+                Click("AddDelayButton");
+                Flush();
+                var cards = Assert.IsType<ListBox>(canvas.FindName("Cards"));
+                Assert.IsType<ProcessCardDraft>(Assert.Single(cards.Items.Cast<object>()));
+                Click("ApplyButton");
+            }
+            catch (Exception caught) { error = caught; }
+            finally { if (canvas.IsVisible) canvas.Close(); }
+        };
+        var applied = canvas.ShowDialog();
+        Assert.Null(error);
+        Assert.True(applied);
+        Assert.Equal(new ProcessDelay(1), Assert.Single(Assert.Single(view.Project.ProcessFlows).Activities));
+        view.UndoCommand.Execute(null);
+        Assert.Empty(view.Project.ProcessFlows);
     }
 
     private static void Flush() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);

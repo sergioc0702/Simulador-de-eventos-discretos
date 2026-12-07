@@ -6,6 +6,8 @@ verifica antes de ampliar el alcance; estas etapas no significan que ya exista p
 
 ## Disponible
 
+Lienzo de fichas en Construir, con subflujos y reservas de unidades de un recurso compartido con la planta (incremento 53).
+
 Calendario determinista, línea básica y redes, capacidades/bloqueo/rutas, estadísticas acumuladas,
 persistencia v1/v2, editor 2D, deshacer/rehacer acotado, selección múltiple, copiar/pegar y acciones
 de grupo. Flujos aleatorios propios (xoshiro256**) por Id de nodo y propósito.
