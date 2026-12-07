@@ -138,21 +138,20 @@ internal sealed class OperatorPoolState : NodeState
         var target = Walks ? _position(machine.Id) : default;
         var now = Run.Now;
         var chosen = Enumerable.Range(0, _size).Where(person => !_busyOperator[person])
-            .OrderBy(person => Walks ? Run.TravelLength(_people[person].SpotAt(now), target) : 0).ThenBy(person => person).Take(count).ToArray();
+            .OrderBy(person => Walks ? Run.TravelLength(_people[person], target) : 0).ThenBy(person => person).Take(count).ToArray();
         foreach (var person in chosen) _busyOperator[person] = true;
         Change(count);
         var assignment = new Assignment(machine, chosen);
         _assigned[machine] = assignment;
-        if (_speed is not { } speed) return true;
+        if (!Walks) return true;
 
         var last = now;
         foreach (var person in chosen)
         {
             var walker = _people[person];
             if (walker.OnTheWay) StopWalking(person, now); // was going home
-            var route = Run.Route(walker.SpotAt(now), target);
-            if (route.Length == 0) continue;
-            walker.Depart(route, now, Run.AfterDelay(route.Length / speed));
+            Run.StartTravel(walker, target, startIfStationary: false);
+            if (!walker.OnTheWay) continue;
             last = Math.Max(last, walker.ArriveAt);
         }
         if (last == now) return true;
@@ -173,11 +172,10 @@ internal sealed class OperatorPoolState : NodeState
     private void GoHome(int person)
     {
         var walker = _people[person];
-        var now = Run.Now;
-        var route = Run.Route(walker.SpotAt(now), _home);
-        if (route.Length == 0) return;
-        walker.Depart(route, now, Run.AfterDelay(route.Length / _speed!.Value));
+        var previous = walker.Trip;
+        Run.StartTravel(walker, _home, startIfStationary: false);
         var trip = walker.Trip;
+        if (trip == previous) return;
         ScheduleEvent(walker.ArriveAt, _ =>
         {
             if (walker.Trip == trip) StopWalking(person, walker.ArriveAt);
@@ -188,7 +186,8 @@ internal sealed class OperatorPoolState : NodeState
     private void StopWalking(int person, double now)
     {
         var walker = _people[person];
-        _walkTime += Math.Min(now, walker.ArriveAt) - walker.DepartAt;
+        if (walker.IsProtectedAt(now)) return;
+        _walkTime += walker.MovingTimeAt(now);
         if (now >= walker.ArriveAt) _walkTrips++;
         walker.Stop(now);
     }
@@ -200,7 +199,7 @@ internal sealed class OperatorPoolState : NodeState
         for (var person = 0; person < _people.Length; person++)
         {
             var walker = _people[person];
-            yield return new OperatorMotion(Id, person, walker.SpotAt(now).Point, walker.OnTheWay && now < walker.ArriveAt);
+            yield return new OperatorMotion(Id, person, walker.SpotAt(now).Point, walker.OnTheWay && now < walker.ArriveAt && !walker.IsWaitingForTraffic(now));
         }
     }
 
@@ -211,7 +210,7 @@ internal sealed class OperatorPoolState : NodeState
         foreach (var walker in _people)
         {
             if (!walker.OnTheWay) continue;
-            time += Math.Min(now, walker.ArriveAt) - walker.DepartAt;
+            time += walker.MovingTimeAt(now);
             if (now >= walker.ArriveAt) trips++;
         }
         return (time, trips);

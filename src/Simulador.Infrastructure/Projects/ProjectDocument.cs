@@ -396,6 +396,8 @@ internal sealed class RouteDocument
     public required string TargetId { get; init; }
     public required double Weight { get; init; }
     public int? Type { get; init; }
+    public bool? OneWay { get; init; }
+    public bool? Exclusive { get; init; }
     /// <summary>Version 4, by-attribute routing only; omitted on the route taken otherwise.</summary>
     public ConditionDocument? Condition { get; init; }
     public string? ConditionText { get; init; }

@@ -21,6 +21,9 @@ public sealed class RouteViewModel : ObservableObject
 {
     private string _weight, _type, _condition;
     private int _number;
+    private bool _oneWay, _exclusive;
+    public bool OneWay { get => _oneWay; set => Set(ref _oneWay, value); }
+    public bool Exclusive { get => _exclusive; set => Set(ref _exclusive, value); }
     public RouteViewModel(string targetId, double weight, int? type = null, AttributeCondition? condition = null, string? conditionText = null)
     {
         TargetId = targetId;
@@ -603,7 +606,9 @@ public sealed partial class InspectorViewModel : ObservableObject
             SelectedRoute = null;
             Routes.Clear();
             if (node is not null)
-                foreach (var route in node.Routing.Routes) Routes.Add(new RouteViewModel(route.TargetId, route.Weight, route.Type, route.Condition, route.ConditionExpression?.Text));
+                foreach (var route in node.Routing.Routes)
+                    Routes.Add(new RouteViewModel(route.TargetId, route.Weight, route.Type, route.Condition, route.ConditionExpression?.Text)
+                    { OneWay = route.OneWay, Exclusive = route.Exclusive });
             LoadLogic(node);
             CustomLogic.Load(node);
             foreach (var name in new[] { nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role) }) Raise(name);
@@ -638,7 +643,8 @@ public sealed partial class InspectorViewModel : ObservableObject
             return transporters with { Fleet = BuildFleet() with { ReturnHome = FleetReturnHome, Capacity = pieces } };
         }
         if (_node is WaypointNodeDefinition waypoint)
-            return waypoint with { Routing = waypoint.Routing.With(waypoint.Routing.Rule, Routes.Select(route => new RouteDefinition(route.TargetId))) };
+            return waypoint with { Routing = waypoint.Routing.With(waypoint.Routing.Rule, Routes.Select(route =>
+                new RouteDefinition(route.TargetId) { OneWay = route.OneWay, Exclusive = route.Exclusive })) };
         if (_node is ResourceNodeDefinition resource) return resource with { Resource = BuildResource() };
         var routing = BuildRouting();
         var pull = BuildPull();

@@ -85,6 +85,26 @@ public sealed class PathFormatTests
     }
 
     [Fact]
+    public async Task Only_aisles_with_rules_require_version_20()
+    {
+        var project = Project(home: false);
+        var (plain, _) = await RoundTrip(project);
+        Assert.NotEqual(20, (int)plain["version"]!);
+        Assert.Null(plain["nodes"]![5]!["routing"]!["routes"]![0]!["oneWay"]);
+        var waypoint = (WaypointNodeDefinition)project.Network.Nodes[5];
+        var route = new RouteDefinition("paso_2") { OneWay = true, Exclusive = true };
+        var edited = waypoint with { Routing = waypoint.Routing.With(waypoint.Routing.Rule, [route]) };
+        var network = new NetworkDefinition([.. project.Network.Nodes.Select(node => node.Id == edited.Id ? edited : node)]);
+        var (json, loaded) = await RoundTrip(project with { Network = network });
+        Assert.Equal(20, (int)json["version"]!);
+        Assert.Equal(route, Assert.Single(loaded.Network.Nodes[5].Routing.Routes));
+        json["version"] = 19;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        var error = await Assert.ThrowsAsync<ProjectFormatException>(() => new JsonProjectCodec().ReadAsync(stream));
+        Assert.Equal("$.nodes[5].routing.routes[0]", error.JsonPath);
+    }
+
+    [Fact]
     public async Task Waypoints_need_version_4()
     {
         var (json, _) = await RoundTrip(new SimulationProject("Viejo", new NetworkDefinition(new SinkNodeDefinition("out")), new RunSettings(10)));

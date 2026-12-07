@@ -299,6 +299,8 @@ public sealed class NetworkDefinition
     private static void ValidateRoutingStrategy(FlowNodeDefinition node)
     {
         var routing = node.Routing;
+        if (node is not WaypointNodeDefinition && routing.Routes.Any(route => route is { OneWay: true } or { Exclusive: true }))
+            throw new ArgumentException($"«{node.Id}»: configura el sentido único y la exclusión en un tramo entre puntos de paso.");
         if (routing.Rule == RoutingRule.ByExpression && string.IsNullOrWhiteSpace(routing.Expression?.Text))
             throw new ArgumentException($"Número de conexión de '{node.Id}': escribe una expresión.");
         if (routing.Rule != RoutingRule.ByExpression && routing.Expression is not null)
@@ -394,7 +396,25 @@ public sealed class NetworkDefinition
             if (route.Condition is not null) throw new ArgumentException($"The aisles of '{waypoint.Id}' cannot carry conditions.");
             if (target.Id == waypoint.Id || !joined.Add(target.Id))
                 throw new ArgumentException($"The waypoint '{waypoint.Id}' has an aisle to itself or a repeated one.");
+            CheckAisleRules(waypoint.Id, route, target);
         }
+    }
+
+    public void ValidateAisleRules(WaypointNodeDefinition waypoint)
+    {
+        foreach (var route in waypoint.Routing.Routes)
+        {
+            if (!route.OneWay && !route.Exclusive) continue;
+            if (Nodes.FirstOrDefault(node => node.Id == route.TargetId) is not WaypointNodeDefinition target)
+                throw new ArgumentException($"«{route.TargetId}» debe ser un punto de paso de la planta.");
+            CheckAisleRules(waypoint.Id, route, target);
+        }
+    }
+
+    private static void CheckAisleRules(string origin, RouteDefinition route, FlowNodeDefinition target)
+    {
+        if ((route.OneWay || route.Exclusive) && target.Routing.Routes.Any(reverse => reverse?.TargetId == origin))
+            throw new ArgumentException($"El tramo «{origin}» a «{target.Id}» está duplicado. Quita el tramo inverso para configurar el sentido o la exclusión.");
     }
 
     private static void ValidateOperators(ProcessorNodeDefinition machine, OperatorUse use, Dictionary<string, FlowNodeDefinition> byId)

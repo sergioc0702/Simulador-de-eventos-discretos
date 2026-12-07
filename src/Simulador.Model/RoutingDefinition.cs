@@ -17,6 +17,8 @@ public sealed record RouteDefinition(string TargetId, double Weight = 1, int? Ty
     /// </summary>
     public AttributeCondition? Condition { get; init; }
     public ExpressionDefinition? ConditionExpression { get; init; }
+    public bool OneWay { get; init; }
+    public bool Exclusive { get; init; }
     public bool HasCondition => Condition is not null || ConditionExpression is not null;
 }
 

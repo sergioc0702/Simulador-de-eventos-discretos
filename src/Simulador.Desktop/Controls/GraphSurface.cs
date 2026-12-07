@@ -69,7 +69,7 @@ public sealed partial class GraphSurface : FrameworkElement
     // A machine outside its work periods during a run.
     private static readonly Brush OffShiftFill = Brush("#E6EBEF");
     // Aisles: a 1 m band in a light grey under everything else.
-    private static readonly Brush AisleFill = Brush("#DDE4E9");
+    private static readonly Brush AisleFill = Brush("#DDE4E9"), ExclusiveAisleFill = Brush("#F0D08B");
     private static readonly Pen Border = Stroke(Brush("#8EA396"), 1.2), Link = Stroke(Muted, 1.6), Selection = Stroke(Accent, 2.5), FocusBorder = Stroke(Accent, 1),
         MinorGrid = Stroke(Brush("#E6EDE7"), 1), MajorGrid = Stroke(Brush("#C9D8CE"), 1), RulerEdge = Stroke(Brush("#CDD9D1"), 1),
         MinorTick = Stroke(Brush("#8EA396"), 1), MajorTick = Stroke(Muted, 1), Roller = Stroke(Brush("#B7C2CA"), 1), Dimension = Stroke(Accent, 1.2),
@@ -404,6 +404,8 @@ public sealed partial class GraphSurface : FrameworkElement
     {
         var band = new Pen(AisleFill, Math.Max(3, Scale)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         band.Freeze();
+        var exclusiveBand = new Pen(ExclusiveAisleFill, band.Thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        exclusiveBand.Freeze();
         foreach (var node in Project!.Network.Nodes)
         {
             if (node is not WaypointNodeDefinition) continue;
@@ -415,7 +417,17 @@ public sealed partial class GraphSurface : FrameworkElement
                 var bounds = new Rect(start, end);
                 bounds.Inflate(band.Thickness, band.Thickness);
                 if (!view.IntersectsWith(bounds)) continue;
-                dc.DrawLine(band, start, end);
+                dc.DrawLine(route.Exclusive ? exclusiveBand : band, start, end);
+                var direction = end - start;
+                if (route.OneWay && direction.Length >= 25)
+                {
+                    var tip = start + direction * .72;
+                    direction.Normalize();
+                    var back = tip - direction * 7;
+                    var wing = new Vector(-direction.Y, direction.X) * 3;
+                    dc.DrawLine(Link, back + wing, tip);
+                    dc.DrawLine(Link, back - wing, tip);
+                }
                 if (!lengths) continue;
                 var middle = new Point((start.X + end.X) / 2, (start.Y + end.Y) / 2);
                 if (!view.Contains(middle) || (end - start).Length < 60) continue;

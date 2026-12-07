@@ -73,7 +73,7 @@ El programa por niveles está en
    despachador, calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
-4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico.
+4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).
 5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.
 
 ## Próximas entregas
@@ -99,7 +99,7 @@ El programa por niveles está en
 7. Transporte/almacenamiento: cintas con acumulación, transportadores, pasillos entre puntos de
    paso, vuelta a la base, varias piezas por viaje y almacenes ya disponibles. Pendiente: recoger en
    varios orígenes por viaje, elegir hueco del almacén, cintas sin acumulación o con largo por pieza,
-   y pasillos de un solo sentido o con congestión.
+   y rutas que se desvíen automáticamente por congestión. Los pasillos admiten sentido único y exclusión.
 8. Lógica visual: bloques Asignar, Esperar, Tomar y Soltar recurso, Sincronizar y recursos ya
    disponibles. Los elementos admiten expresiones y disparadores. El lienzo de fichas permite llamar a
    subflujos y compartir recursos con las piezas. Quedan pendientes las señales entre bloques,

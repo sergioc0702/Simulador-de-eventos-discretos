@@ -96,7 +96,7 @@ public sealed partial class EditorDocument
             if (source is not WaypointNodeDefinition || target is not WaypointNodeDefinition || sourceId == targetId)
                 throw new ArgumentException("Los puntos de paso solo se unen con otros puntos de paso: cada unión es un tramo de pasillo.");
             if (source.Routing.Routes.Any(route => route.TargetId == targetId) || target.Routing.Routes.Any(route => route.TargetId == sourceId))
-                throw new ArgumentException("Ese tramo de pasillo ya existe (sirve en los dos sentidos).");
+                throw new ArgumentException("Ese tramo de pasillo ya existe. Ajusta su sentido y exclusión desde el inspector del punto de origen.");
             ReplaceNode(source with { Routing = source.Routing.With(source.Routing.Rule, [.. source.Routing.Routes, new RouteDefinition(targetId)]) });
             return;
         }
@@ -122,6 +122,7 @@ public sealed partial class EditorDocument
         if (SameConfiguration(original, replacement)) return;
         if (replacement is ResourceNodeDefinition resized) CheckTokenResource(resized.Id, resized.Resource.Count);
         if (replacement is ConveyorNodeDefinition belt) belt.Conveyor.ValidateCheckpoints();
+        if (replacement is WaypointNodeDefinition waypoint) Current.Network.ValidateAisleRules(waypoint);
         Simulador.Model.Expressions.ExpressionValidation.ValidateLabels(replacement);
         Current.Network.ValidateNodeExpressions(replacement);
         if (original is ProcessorNodeDefinition machine && replacement is ProcessorNodeDefinition updated

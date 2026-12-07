@@ -39,6 +39,7 @@ public sealed class NetworkRun
     internal Simulation Calendar { get; }
     /// <summary>The aisles, or null when trips go in a straight line.</summary>
     private PlantPaths? Paths { get; }
+    private readonly AisleTraffic? _traffic;
     /// <summary>Master seed: each node derives its own streams from it and its Id.</summary>
     internal int Seed { get; }
 
@@ -68,7 +69,11 @@ public sealed class NetworkRun
         _milestoneCounts = new long[_milestoneNames.Length];
         _milestoneTotals = new double[_milestoneNames.Length];
         var waypoints = definition.Nodes.OfType<WaypointNodeDefinition>().ToArray();
-        if (waypoints.Length > 0 && positions is not null) Paths = new PlantPaths(waypoints, Position);
+        if (waypoints.Length > 0 && positions is not null)
+        {
+            Paths = new PlantPaths(waypoints, Position);
+            if (Paths.HasTrafficRules) _traffic = new(Paths);
+        }
         _nodes = definition.Nodes.Select(CreateNode).ToArray();
         _byId = _nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         _fleets = _nodes.OfType<TransporterPoolState>().ToArray();
@@ -555,7 +560,22 @@ public sealed class NetworkRun
     internal PlantRoute Route(PlantSpot from, PlantPoint to) => Paths?.Route(from, to) ?? PlantRoute.Straight(from.Point, to);
 
     /// <summary>The metres of <see cref="Route"/>, without building it.</summary>
-    internal double TravelLength(PlantSpot from, PlantPoint to) => Paths?.Length(from, to) ?? from.Point.DistanceTo(to);
+    internal double TravelLength(Traveller traveller, PlantPoint to)
+    {
+        var from = traveller.StartingSpot(Now);
+        var length = Paths?.Length(from, to) ?? from.Point.DistanceTo(to);
+        return traveller.IsProtectedAt(Now) ? length + (traveller.ArriveAt - Now) * traveller.Speed : length;
+    }
+
+    internal double StartTravel(Traveller traveller, PlantPoint to, bool startIfStationary = true)
+    {
+        var route = Route(traveller.StartingSpot(Now), to);
+        if (route.Length == 0 && !startIfStationary && !traveller.IsProtectedAt(Now)) return 0;
+        if (_traffic is { } traffic && (traveller.IsProtectedAt(Now) || Paths!.HasTrafficOn(route)))
+            traveller.DepartManaged(route, Now, traffic);
+        else traveller.Depart(route, Now, AfterDelay(route.Length / traveller.Speed));
+        return route.Length;
+    }
 
     internal PlantPoint Position(string id) => _positions is not null && _positions.TryGetValue(id, out var point)
         ? point : throw new ArgumentException($"'{id}' needs a position on the plant (transporters or walking operators use the distances).");

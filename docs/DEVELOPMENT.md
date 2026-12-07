@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 59 · Tráfico en pasillos
+
+- El inspector de puntos de paso permite configurar el sentido único y la exclusión de cada tramo. El plano 2D indica el sentido con una flecha y la exclusión con una banda ámbar. Los proyectos con reglas usan la versión 20.
+- Vehículos y operarios reservan los tramos exclusivos en un calendario compartido y esperan en la entrada si coincide otra reserva. El motor usa el recorrido permitido de menor distancia. Un encargo nuevo durante un recorrido protegido se inicia después del recorrido ya reservado.
+- Las pruebas comprobaron el cruce entre vehículos en sentidos opuestos, el uso compartido con operarios, el desvío de regreso, la edición y reapertura de tramos y la gestión de reservas consecutivas. Verify aprobó 1668 pruebas con cero advertencias y errores.
+- L1 midió 2 715 270 eventos/s en la base y 2 748 688 en la rama. La variación pareada de 15 mediciones fue +1,1 %.
+
 ## Incremento 58 · Huecos y preparación de pedidos
 
 - Las piezas conservan su bahía y nivel hasta salir. Se reutiliza el primer hueco libre sin compactar las piezas existentes. El plano 2D y la vista 3D dibujan las posiciones publicadas.

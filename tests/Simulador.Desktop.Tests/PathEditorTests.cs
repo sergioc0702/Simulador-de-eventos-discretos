@@ -42,6 +42,29 @@ public sealed class PathEditorTests
     }
 
     [Fact]
+    public void Aisle_rules_are_applied_and_undoable_in_the_waypoint_inspector()
+    {
+        var vm = Create();
+        var first = AddWaypoint(vm, 10, 30);
+        var second = AddWaypoint(vm, 30, 30);
+        vm.Connect(first, second);
+        Assert.True(vm.SelectNode(first));
+        var row = Assert.Single(vm.Inspector.Routes);
+        Assert.False(row.OneWay);
+        Assert.False(row.Exclusive);
+        row.OneWay = true;
+        row.Exclusive = true;
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.Equal(new RouteDefinition(second) { OneWay = true, Exclusive = true },
+            Assert.Single(vm.Project.Network.Nodes.Single(node => node.Id == first).Routing.Routes));
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(new RouteDefinition(second), Assert.Single(vm.Project.Network.Nodes.Single(node => node.Id == first).Routing.Routes));
+        vm.RedoCommand.Execute(null);
+        Assert.True(Assert.Single(vm.Inspector.Routes).Exclusive);
+    }
+
+    [Fact]
     public void Vehicles_and_walking_operators_can_go_home()
     {
         var vm = Create();

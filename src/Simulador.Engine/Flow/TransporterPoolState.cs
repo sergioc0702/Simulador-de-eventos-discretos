@@ -92,14 +92,17 @@ internal sealed class TransporterPoolState : NodeState
             return;
         }
         var from = _position(trip.Origin.Id);
-        var now = Run.Now;
+        var hasFreeVehicle = false;
         var (chosen, nearest) = (-1, double.PositiveInfinity);
         for (var i = 0; i < _vehicles.Length; i++)
         {
             if (_activity[i] is not (Activity.Idle or Activity.Returning)) continue;
-            var length = Run.TravelLength(_vehicles[i].SpotAt(now), from);
+            hasFreeVehicle = true;
+            var length = Run.TravelLength(_vehicles[i], from);
             if (length < nearest) (chosen, nearest) = (i, length);
         }
+        if (chosen < 0 && hasFreeVehicle && _busy == 0)
+            throw new InvalidOperationException($"Ningún vehículo de «{Id}» puede llegar a «{trip.Origin.Id}». Revisa el sentido de los pasillos.");
         if (chosen < 0) _requests.AddLast(trip);
         else Dispatch(chosen, trip);
     }
@@ -117,10 +120,8 @@ internal sealed class TransporterPoolState : NodeState
         var traveller = _vehicles[vehicle];
         var now = Run.Now;
         _distance -= traveller.Stop(now); // only the way home is ever cut short
-        var route = Run.Route(traveller.SpotAt(now), destination);
-        _distance += route.Length;
+        _distance += Run.StartTravel(traveller, destination);
         Become(vehicle, activity);
-        traveller.Depart(route, now, Run.AfterDelay(route.Length / _fleet.Speed));
         var trip = traveller.Trip;
         ScheduleEvent(traveller.ArriveAt, _ =>
         {
@@ -263,7 +264,8 @@ internal sealed class TransporterPoolState : NodeState
         for (var i = 0; i < _vehicles.Length; i++)
         {
             var moving = _activity[i] is Activity.EmptyTravel or Activity.LoadedTravel or Activity.Returning;
-            yield return new VehicleMotion(Id, i, _vehicles[i].SpotAt(now).Point, _cargo[i].Count, moving);
+            yield return new VehicleMotion(Id, i, _vehicles[i].SpotAt(now).Point, _cargo[i].Count,
+                moving && !_vehicles[i].IsWaitingForTraffic(now));
         }
     }
 

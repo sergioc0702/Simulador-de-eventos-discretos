@@ -20,7 +20,8 @@ internal static partial class ProjectDocumentMapper
     private const int TableVersion = 15;
     private const int ConveyorPointsVersion = 18;
     private const int StorageOrderVersion = 19;
-    private const int CurrentVersion = StorageOrderVersion;
+    private const int AisleTrafficVersion = 20;
+    private const int CurrentVersion = AisleTrafficVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -84,6 +85,8 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.OfType<WaypointNodeDefinition>().Any(node => node.Routing.Routes.Any(route => route.OneWay || route.Exclusive)))
+            return AisleTrafficVersion;
         if (project.Network.Nodes.Any(node => node is StorageNodeDefinition { Storage.Picking: not null })) return StorageOrderVersion;
         if (project.Network.Nodes.Any(node => node is ConveyorNodeDefinition belt &&
             (!belt.Conveyor.Checkpoints.IsDefaultOrEmpty || belt.Pull is not null))) return ConveyorPointsVersion;
@@ -250,6 +253,8 @@ internal static partial class ProjectDocumentMapper
                 Weight = route.Weight,
                 Type = route.Type,
                 ConditionText = route.ConditionExpression?.Text,
+                OneWay = route.OneWay ? true : null,
+                Exclusive = route.Exclusive ? true : null,
                 Condition = route.Condition is { } condition
                     ? new ConditionDocument { Attribute = condition.Attribute, Comparison = condition.Comparison, Value = condition.Value } : null
             }).ToArray()
@@ -484,6 +489,9 @@ internal static partial class ProjectDocumentMapper
             if (route is null)
                 throw new ProjectFormatException("Una ruta no puede ser null.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{nodeIndex}].routing.routes[{i}]");
+            if (version < AisleTrafficVersion && (route.OneWay is not null || route.Exclusive is not null))
+                throw new ProjectFormatException("El sentido único y los tramos exclusivos requieren la versión 20.", ProjectFormatError.InvalidProject,
+                    $"$.nodes[{nodeIndex}].routing.routes[{i}]");
             if (route.ConditionText is not null)
             {
                 var path = $"$.nodes[{nodeIndex}].routing.routes[{i}].conditionText";
@@ -494,7 +502,9 @@ internal static partial class ProjectDocumentMapper
             routes[i] = new RouteDefinition(route.TargetId, route.Weight, route.Type)
             {
                 Condition = route.Condition is { } condition ? new AttributeCondition(condition.Attribute, condition.Comparison, condition.Value) : null,
-                ConditionExpression = route.ConditionText is { } text ? new ExpressionDefinition(text) : null
+                ConditionExpression = route.ConditionText is { } text ? new ExpressionDefinition(text) : null,
+                OneWay = route.OneWay ?? false,
+                Exclusive = route.Exclusive ?? false
             };
         }
         return new RoutingDefinition(routing.Rule, routes)

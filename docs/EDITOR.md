@@ -577,15 +577,20 @@ el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno
 
 ## Pasillos
 
-«Punto de paso» (biblioteca) agrega un punto de 1 × 1 m. Con «Conectar» entre dos puntos de paso se
-traza un tramo de pasillo, que sirve en los dos sentidos (no se puede repetir ni en sentido
-contrario); un punto de paso solo se une con otros. En la planta los tramos se dibujan como bandas
-grises de 1 m con su largo en Construir y los puntos como círculos pequeños con su nombre. Vehículos y
-operarios que caminan entran al pasillo por el punto de paso más cercano a cada elemento y siguen el
-camino más corto; sin puntos de paso, van en línea recta. El inspector del punto lista los tramos
-trazados desde él y «Quitar tramo seleccionado»; borrar un punto quita sus tramos. Antes de ejecutar
-se avisa si un grupo y un elemento al que va no están unidos por pasillos. Los puntos de paso no
-aparecen en las tablas de resultados.
+En **Construir**, agrega **Punto de paso** desde la biblioteca. Usa **Conectar** para trazar un tramo
+entre dos puntos. Selecciona el punto de origen y abre **Inspector → Tramos de pasillo**.
+
+- **Sentido único** permite circular desde el origen al destino. Una flecha indica el sentido en el plano.
+- **Exclusivo** permite ocupar el tramo a un solo vehículo u operario a la vez. El plano lo marca en ámbar. Si el tramo está reservado, quien va a cruzar espera en su entrada.
+
+Las opciones son independientes. Pulsa **Aplicar** después de editarlas. Si hay un tramo duplicado en
+sentido inverso, quítalo antes de configurar las reglas. Los vehículos y operarios entran por el punto
+de paso más cercano a cada elemento y usan el recorrido permitido más corto. La corrida informa si
+no hay recorrido para un trayecto solicitado.
+
+En un recorrido con tramos regulados, quien recibe otro encargo termina el recorrido ya reservado
+antes de iniciar el siguiente. Las métricas de distancia y caminata cuentan el movimiento efectivo.
+**Quitar tramo seleccionado** borra el tramo. Borrar un punto también retira los tramos que lo usan.
 
 ## Huecos y preparación de pedidos
 

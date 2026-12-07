@@ -29,6 +29,9 @@ internal sealed class PlantRoute
 
     internal double Length { get; }
     internal PlantPoint End => _points[^1];
+    internal int SegmentCount => _points.Length - 1;
+    internal RouteSegment SegmentAt(int index) => new(_points[index], _points[index + 1], _waypoints[index],
+        _waypoints[index + 1], _points[index].DistanceTo(_points[index + 1]));
 
     /// <summary>The metres still to cover, measured like <see cref="SpotAt"/>.</summary>
     internal double Left(double done, double metres) =>
@@ -56,7 +59,7 @@ internal sealed class PlantRoute
 }
 
 /// <summary>
-/// The aisles of the plant: waypoints joined by stretches walkable both ways. A trip goes from where it
+/// The aisles of the plant: waypoints joined by directed or two-way stretches. A trip goes from where it
 /// is to a waypoint, along the shortest aisles to the waypoint nearest the destination and on to the
 /// destination's centre. A spot on an aisle enters by the better of its two ends; any other spot, by
 /// its nearest waypoint (lowest number on ties). Shortest paths are computed once per destination.
@@ -64,7 +67,10 @@ internal sealed class PlantRoute
 internal sealed class PlantPaths
 {
     private readonly PlantPoint[] _points;
-    private readonly List<(int To, double Length)>[] _aisles;
+    private readonly string[] _ids;
+    private readonly List<(int From, double Length)>[] _incoming;
+    private readonly HashSet<(int From, int To)> _exclusive = [];
+    private readonly HashSet<(int From, int To)> _ruled = [];
     private readonly int[] _area; // waypoints joined by aisles share an area
     private readonly Dictionary<PlantPoint, int> _nearest = new();
     private readonly Dictionary<int, (double[] Metres, int[] Next)> _towards = new();
@@ -72,15 +78,25 @@ internal sealed class PlantPaths
     internal PlantPaths(IReadOnlyList<WaypointNodeDefinition> waypoints, Func<string, PlantPoint> position)
     {
         var index = waypoints.Select((waypoint, i) => (waypoint.Id, i)).ToDictionary(pair => pair.Id, pair => pair.i, StringComparer.Ordinal);
-        _points = waypoints.Select(waypoint => position(waypoint.Id)).ToArray();
-        _aisles = _points.Select(_ => new List<(int, double)>()).ToArray();
+        _ids = waypoints.Select(waypoint => waypoint.Id).ToArray();
+        _points = _ids.Select(position).ToArray();
+        _incoming = _points.Select(_ => new List<(int, double)>()).ToArray();
+        var neighbours = _points.Select(_ => new List<int>()).ToArray();
         for (var from = 0; from < waypoints.Count; from++)
             foreach (var route in waypoints[from].Routing.Routes)
             {
                 var to = index[route.TargetId];
                 var length = _points[from].DistanceTo(_points[to]);
-                _aisles[from].Add((to, length));
-                _aisles[to].Add((from, length));
+                neighbours[from].Add(to);
+                neighbours[to].Add(from);
+                _incoming[to].Add((from, length));
+                if (!route.OneWay) _incoming[from].Add((to, length));
+                if (route.OneWay || route.Exclusive)
+                {
+                    _ruled.Add(AisleKey(from, to));
+                    if (length == 0) throw new ArgumentException($"Separa los puntos «{_ids[from]}» y «{_ids[to]}» para aplicar las reglas de tráfico.");
+                }
+                if (route.Exclusive) _exclusive.Add(AisleKey(from, to));
             }
         _area = Enumerable.Repeat(-1, _points.Length).ToArray();
         var pending = new Stack<int>();
@@ -90,7 +106,7 @@ internal sealed class PlantPaths
             _area[start] = start;
             pending.Push(start);
             while (pending.TryPop(out var waypoint))
-                foreach (var (next, _) in _aisles[waypoint])
+                foreach (var next in neighbours[waypoint])
                     if (_area[next] < 0)
                     {
                         _area[next] = start;
@@ -107,17 +123,39 @@ internal sealed class PlantPaths
                 throw new ArgumentException($"'{places[0].Id}' and '{places[i].Id}' are not joined by aisles.");
     }
 
+    internal bool HasTrafficRules => _ruled.Count != 0;
+    private static (int From, int To) AisleKey(int from, int to) => from < to ? (from, to) : (to, from);
+    internal bool IsExclusive(int from, int to) => _exclusive.Contains(AisleKey(from, to));
+
+    internal bool HasTrafficOn(PlantRoute route)
+    {
+        for (var i = 0; i < route.SegmentCount; i++)
+        {
+            var leg = route.SegmentAt(i);
+            if (_ruled.Contains(AisleKey(leg.FromWaypoint, leg.ToWaypoint))) return true;
+        }
+        return false;
+    }
+
     internal double Length(PlantSpot from, PlantPoint to) => Best(from, to).Metres;
 
     internal PlantRoute Route(PlantSpot from, PlantPoint to)
     {
         var (entry, exit, metres) = Best(from, to);
+        if (double.IsPositiveInfinity(metres))
+            throw new InvalidOperationException($"No hay un camino permitido de «{_ids[Nearest(from.Point)]}» a «{_ids[exit]}». Revisa el sentido de los pasillos.");
         if (metres == 0) return new PlantRoute([to], [-1]);
         var points = new List<PlantPoint> { from.Point };
         var corners = new List<int> { -1 };
         void Add(PlantPoint point, int waypoint)
         {
-            if (point == points[^1]) { corners[^1] = Math.Max(corners[^1], waypoint); return; }
+            var previous = corners[^1];
+            if (point == points[^1] && (!HasTrafficRules || previous < 0 || waypoint < 0 || previous == waypoint))
+            {
+                corners[^1] = Math.Max(previous, waypoint);
+                return;
+            }
+            // Coincident waypoints can be distinct ends of regulated segments.
             points.Add(point);
             corners.Add(waypoint);
         }
@@ -139,7 +177,6 @@ internal sealed class PlantPaths
             var length = from.Point.DistanceTo(_points[candidate]) + metres[candidate];
             if (length < best) (entry, best) = (candidate, length);
         }
-        if (entry < 0) throw new InvalidOperationException("No aisle leads to the destination.");
         return (entry, exit, best + _points[exit].DistanceTo(to));
     }
 
@@ -165,7 +202,7 @@ internal sealed class PlantPaths
         while (queue.TryDequeue(out var waypoint, out var priority))
         {
             if (priority.Item1 > metres[waypoint]) continue;
-            foreach (var (neighbour, length) in _aisles[waypoint])
+            foreach (var (neighbour, length) in _incoming[waypoint])
             {
                 var through = metres[waypoint] + length;
                 if (through >= metres[neighbour]) continue;
@@ -187,12 +224,18 @@ internal sealed class Traveller(PlantPoint home, double speed)
     private PlantSpot _spot = new(home); // where it rests, or the end of its route
     private PlantRoute? _route;
     internal int Trip { get; private set; }
-    internal bool OnTheWay => _route is not null;
+    private TimedTrip? _timed;
+    internal bool OnTheWay => _route is not null || _timed is not null;
+    internal double Speed => speed;
+    internal bool IsProtectedAt(double now) => _timed is not null && now < ArriveAt;
+    internal bool IsWaitingForTraffic(double now) => _timed?.IsWaiting(now) == true;
+    internal PlantSpot StartingSpot(double now) => IsProtectedAt(now) ? _spot : SpotAt(now);
     internal double DepartAt { get; private set; }
     internal double ArriveAt { get; private set; }
 
     internal PlantSpot SpotAt(double now)
     {
+        if (_timed is { } timed) return timed.SpotAt(now);
         if (_route is null || now >= ArriveAt || ArriveAt <= DepartAt) return _spot;
         var elapsed = Math.Max(0, now - DepartAt);
         return _route.SpotAt(elapsed / (ArriveAt - DepartAt), elapsed * speed);
@@ -207,10 +250,27 @@ internal sealed class Traveller(PlantPoint home, double speed)
         Trip++;
     }
 
-    internal void Arrive() => _route = null;
+    internal void DepartManaged(PlantRoute route, double now, AisleTraffic traffic)
+    {
+        if (!IsProtectedAt(now))
+        {
+            _timed = new(SpotAt(now).Point, now);
+            DepartAt = now;
+        }
+        var timed = _timed!;
+        traffic.Plan(timed, route, speed, now);
+        _spot = new PlantSpot(timed.End);
+        ArriveAt = timed.ArrivesAt;
+        Trip++;
+    }
+
+    internal void Arrive() { _route = null; _timed = null; }
+
+    internal double MovingTimeAt(double now) => _timed is { } timed ? timed.DistanceAt(now) / speed : Math.Min(now, ArriveAt) - DepartAt;
 
     internal double DistanceRemainingAt(double now)
     {
+        if (_timed is { } timed) return timed.Length - timed.DistanceAt(now);
         if (_route is null || now >= ArriveAt || ArriveAt <= DepartAt) return 0;
         var elapsed = Math.Max(0, now - DepartAt);
         return _route.Left(elapsed / (ArriveAt - DepartAt), elapsed * speed);
@@ -219,10 +279,10 @@ internal sealed class Traveller(PlantPoint home, double speed)
     /// <summary>Stops where it is now and returns the metres of the route it will not cover.</summary>
     internal double Stop(double now)
     {
-        if (_route is null) return 0;
+        if (!OnTheWay || IsProtectedAt(now)) return 0;
         var left = DistanceRemainingAt(now);
         _spot = SpotAt(now);
-        _route = null;
+        Arrive();
         Trip++;
         return left;
     }

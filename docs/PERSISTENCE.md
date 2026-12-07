@@ -1,5 +1,11 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 20 · Sentido y exclusión en pasillos
+
+Los tramos entre puntos de paso admiten `oneWay` y `exclusive` en la ruta del punto de origen. Un valor verdadero indica sentido único hacia `targetId` o capacidad de un viajero, respectivamente. El escritor omite las opciones desactivadas. Un proyecto requiere la versión 20 cuando algún tramo tiene una de estas reglas.
+
+Cada tramo con reglas debe declararse una sola vez entre sus dos extremos. Las reservas se calculan al ejecutar y pertenecen a cada réplica.
+
 ## Versión 19 · Preparación de pedidos en almacenes
 
 La propiedad opcional `storage.orders` contiene los pedidos programados. Cada pedido indica `name`, `time` en segundos desde el inicio, `quantity` y, si corresponde, `type`. Una lista vacía mantiene el almacén en modo de salida por pedido, sin solicitudes programadas. Omitir la propiedad conserva la salida automática y la versión mínima anterior.

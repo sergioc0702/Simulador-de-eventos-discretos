@@ -150,7 +150,7 @@ internal sealed partial class MainViewModel
             DocumentChanged();
             ReloadInspector();
             Inform(Project.Network.Nodes.Any(node => node.Id == source && node is WaypointNodeDefinition)
-                ? "Tramo de pasillo creado; sirve en los dos sentidos. Vehículos y operarios que caminan van por los pasillos."
+                ? "Tramo de pasillo creado. Puedes configurar su sentido y exclusión en el inspector del punto de origen."
                 : "Conexión creada. Con varias salidas, la regla inicial es alternancia.");
         }
         catch (ArgumentException error) { ShowError(error); }

@@ -644,10 +644,14 @@
         <StackPanel Visibility="{Binding Inspector.IsWaypoint, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Tramos de pasillo" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
          <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="45" MaxHeight="135" SelectionMode="Single" AutomationProperties.Name="Tramos de pasillo">
-          <DataGrid.Columns><DataGridTextColumn Header="Hasta" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" /></DataGrid.Columns>
+          <DataGrid.Columns>
+           <DataGridTextColumn Header="Hasta" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" />
+           <DataGridCheckBoxColumn Header="Sentido único" Binding="{Binding OneWay, UpdateSourceTrigger=PropertyChanged}" Width="95" />
+           <DataGridCheckBoxColumn Header="Exclusivo" Binding="{Binding Exclusive, UpdateSourceTrigger=PropertyChanged}" Width="76" />
+          </DataGrid.Columns>
          </DataGrid>
          <Button Content="Quitar tramo seleccionado" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
-         <TextBlock Text="Con «Conectar», une este punto con otro: cada tramo sirve en los dos sentidos. Aquí aparecen los tramos trazados desde este punto. Vehículos y operarios que caminan entran por el punto de paso más cercano a cada elemento y siguen el camino más corto." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Con «Conectar», une este punto con otro. Sentido único permite ir desde este punto hasta el destino. Exclusivo deja entrar a un solo vehículo u operario a la vez." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Service}" Focusable="False" />
