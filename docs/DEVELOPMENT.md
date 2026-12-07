@@ -8,6 +8,19 @@
 
 - Tras incorporar las tablas globales, una prueba de regresión distingue la consulta a una tabla de la etiqueta de un objeto llamado `tabla`, incluso dentro de los índices y las asignaciones. Verify conjunto pasó las 1.622 pruebas.
 
+La integración de los incrementos 51 a 54 aprobó 1639 pruebas (538 de motor, 362 de aplicación, 382 de persistencia y 357 de escritorio), con cero advertencias y errores. La comparación L1 de 15 pares dio +1,8 % frente al incremento 53.
+
+Con el plano 2D abierto, `scripts/Measure-PlantEditing.ps1 -Vista 2D -Repeticiones 3` armó 120 elementos y 100 conexiones por los comandos del editor. En dos series consecutivas se midieron 1,988 / 2,406 / 5,216 s y 2,634 / 2,376 / 2,089 s. La mediana conjunta fue de 2,391 s. Cinco de los seis armados quedaron por debajo de 5 s. En el más lento, 4,471 s transcurrieron durante las actualizaciones de WPF.
+
+## Incremento 53 · Lienzo de fichas
+
+- Construir permite editar flujos automáticos y subflujos mediante tarjetas, reordenarlas y deshacer su aplicación.
+- Fichas y piezas piden unidades al mismo recurso. El calendario avanza entre actividades, preserva el orden de espera y contabiliza por separado las fichas terminadas.
+- El formato 16 conserva las secuencias y sus llamadas. La validación compone el efecto de cada subflujo sobre las reservas y detecta llamadas circulares.
+- Pruebas de contención en ambas direcciones, ocupación, inventario, llamadas, validación de reservas, edición y persistencia. La prueba WPF abre la ventana, agrega una tarjeta y aplica y deshace el cambio. Verify pasó las 1611 pruebas con cero advertencias y errores. Al incorporar el 52, el caso combinado de tabla y fichas se reabrió en v16; Verify pasó las 1632 pruebas (538 Engine, 358 Application, 380 Persistence y 356 Desktop).
+
+La integración con la rama del programa aprobó 1634 pruebas sin advertencias ni errores. La comparación L1 de 15 pares dio −1,0 % respecto al incremento 52.
+
 ## Incremento 52: intercambio con Excel
 
 - El inspector importa y exporta tablas empíricas `.xlsx`. La bitácora exporta los eventos por orden
@@ -15,10 +28,15 @@
 - Con el archivo original `probabilidades.xlsx` se verificaron las frecuencias 24, 56, 66, 40 y 14
   sobre los umbrales 0, 5, 10, 15 y 20. El último intervalo abierto coloca su frecuencia en 20 s
   y el editor explica cómo completar su límite superior.
+- **Construir → Inspector → Tablas** importa la matriz numérica de Excel en el borrador y exporta
+  sus valores actuales. Una matriz de llegadas con tiempo, cantidad y tipo conservó las filas y sus
+  tipos al volver a abrir el libro. La prueba de listas verificó que se conservan los valores negativos y cero.
 - Las tres modalidades empíricas conservan puntos, pesos e interpolación al volver a importar.
   Un lector independiente abrió la hoja exportada y obtuvo los mismos cinco pares numéricos.
 - Verify aprobó 1614 pruebas (533 Engine, 356 Application, 370 Persistence y 355 Desktop),
-  con 0 advertencias y 0 errores, en la rama individual del incremento.
+  con 0 advertencias y 0 errores, en la rama individual del incremento. Al integrar el 51 y el panel
+  de Excel pasaron 1622 pruebas (535 Engine, 356 Application, 376 Persistence y 355 Desktop),
+  también con cero advertencias y errores. La integración aprobó 1624 pruebas, incluidas dos que protegen los hitos utilizados como índices. En 15 pares L1 obtuvo +2,7 % frente al incremento 51.
 
 ## Incremento 51: tablas y listas globales
 

@@ -204,6 +204,21 @@ public sealed class ProjectMeasureTests
         Assert.Empty(editor.Current.Measures);
     }
 
+    [Theory]
+    [InlineData("tabla.datos(hito(proceso); 1)")]
+    [InlineData("tabla.datos(1; hito(proceso))")]
+    public void MilestonesUsedInTableIndicesCannotBeRemoved(string expression)
+    {
+        var editor = new EditorDocument(Line());
+        editor.SetTables([new GlobalTable("datos", [[1d]])]);
+        editor.SetMeasures([new ProjectMeasure("indice", expression)]);
+
+        var error = Assert.Throws<ArgumentException>(() => editor.SetMilestones([]));
+
+        Assert.Contains("«indice»", error.Message);
+        Assert.Single(editor.Current.Network.Milestones);
+    }
+
     [Fact]
     public void RemovingAnElementRemovesItsMilestonesInTheSameStep()
     {

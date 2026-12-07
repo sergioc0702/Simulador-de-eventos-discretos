@@ -46,10 +46,12 @@ public sealed class NetworkRun
     /// Centres of the elements in metres; required for transporter groups, walking operators, the elements
     /// they serve and the waypoints, whose aisles they then follow.
     /// </param>
-    public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null, IReadOnlyDictionary<string, PlantPoint>? positions = null, bool inspectEvents = false)
+    public NetworkRun(NetworkDefinition definition, int seed = 42, SimulationOptions? options = null, IReadOnlyDictionary<string, PlantPoint>? positions = null, bool inspectEvents = false,
+        IReadOnlyList<ProcessFlowDefinition>? processFlows = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         definition.Validate();
+        if (processFlows is { Count: > 0 }) ProcessFlowDefinition.Validate(processFlows, definition);
         Definition = definition;
         _positions = positions;
         Calendar = new Simulation(options, inspectEvents);
@@ -122,8 +124,22 @@ public sealed class NetworkRun
         }
         foreach (var synchronize in _nodes.OfType<SynchronizeState>()) synchronize.Start();
         foreach (var processor in _nodes.OfType<ProcessorState>()) processor.Start(id => (OperatorPoolState)_byId[id]);
+        if (processFlows is { Count: > 0 })
+        {
+            var flows = processFlows.ToDictionary(flow => flow.Name);
+            var resources = _resources.ToDictionary(resource => resource.Id);
+            foreach (var flow in processFlows.Where(flow => flow.StartAt.HasValue))
+            {
+                _startedTokenCount++;
+                _ = new ProcessToken(this, flow, flows, resources);
+            }
+        }
         foreach (var source in _nodes.OfType<SourceState>()) source.Start();
     }
+
+    public long CompletedTokenCount { get; private set; }
+    private readonly int _startedTokenCount;
+    internal void CompleteToken() => CompletedTokenCount++;
 
     public RunRecording? Recording { get; private set; }
 
@@ -167,7 +183,7 @@ public sealed class NetworkRun
     public long ConsumedCount { get; private set; }
     public long WorkInProcess => CreatedCount + GeneratedCount - CompletedCount - ConsumedCount;
     public bool IsFaulted => Calendar.IsFaulted;
-    public bool IsStalled => !IsFaulted && PendingEventCount == 0 && WorkInProcess != 0;
+    public bool IsStalled => !IsFaulted && PendingEventCount == 0 && (WorkInProcess != 0 || CompletedTokenCount < _startedTokenCount);
     public int PendingEventCount => Calendar.PendingCount;
     public bool Step(CancellationToken cancellationToken = default) => Calendar.Step(cancellationToken);
     public long RunUntil(double horizon, CancellationToken cancellationToken = default) => Calendar.RunUntil(horizon, cancellationToken);

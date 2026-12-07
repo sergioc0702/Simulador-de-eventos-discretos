@@ -94,6 +94,7 @@ public sealed partial class EditorDocument
             var node = Current.Network.Nodes[i];
             if (ids.Contains(node.Id))
             {
+                if (node is ResourceNodeDefinition) CheckTokenResource(node.Id, 0);
                 edits.Add(new(node, null, i, BeforePosition: Current.Layout!.Positions[node.Id]));
                 continue;
             }

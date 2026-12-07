@@ -120,6 +120,7 @@ public sealed partial class EditorDocument
         var original = GetNode(replacement.Id);
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
+        if (replacement is ResourceNodeDefinition resized) CheckTokenResource(resized.Id, resized.Resource.Count);
         Simulador.Model.Expressions.ExpressionValidation.ValidateLabels(replacement);
         Current.Network.ValidateNodeExpressions(replacement);
         if (original is ProcessorNodeDefinition machine && replacement is ProcessorNodeDefinition updated

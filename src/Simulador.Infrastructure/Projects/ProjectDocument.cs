@@ -20,6 +20,7 @@ internal sealed class ProjectDocument
     public MilestoneDocument[]? Milestones { get; init; }
     /// <summary>Version 10: the user's measures; omitted when there are none.</summary>
     public MeasureDocument[]? Measures { get; init; }
+    public ProcessFlowDocument[]? ProcessFlows { get; init; }
     public GlobalTableDocument[]? Tables { get; init; }
     public SavedExperimentDocument[]? Experiments { get; init; }
     public required NodeDocument[] Nodes { get; init; }
