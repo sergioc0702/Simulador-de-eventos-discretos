@@ -7,6 +7,10 @@
   <TextBlock Text="Una fila por línea. Separa las columnas con punto y coma. Para una lista, escribe un valor por línea." TextWrapping="Wrap" Margin="0,6"/>
   <TextBox x:Name="Cells" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MinHeight="90" MaxHeight="260" AutomationProperties.Name="Datos de la tabla"/>
   <WrapPanel Margin="0,6"><Button Content="Nueva" Click="NewTable"/><Button Content="Guardar tabla" Click="SaveTable"/><Button Content="Eliminar" Click="RemoveTable"/></WrapPanel>
+  <WrapPanel Margin="0,0,0,6">
+   <Button Content="Importar Excel…" Click="ImportExcel" Margin="0,0,4,0" />
+   <Button Content="Exportar Excel…" Click="ExportExcel" />
+  </WrapPanel>
   <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
  </StackPanel></ScrollViewer>
 </UserControl>

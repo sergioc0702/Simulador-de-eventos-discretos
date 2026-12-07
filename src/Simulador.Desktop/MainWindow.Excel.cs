@@ -9,7 +9,7 @@ public partial class MainWindow
     private void ImportEmpiricalExcel(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: DistributionEditorViewModel editor })
-            ExcelDialogs.Import(this, editor.ImportSpreadsheet);
+            ExcelDialogs.Import(this, "Importar tabla de frecuencias", editor.ImportSpreadsheet);
     }
 
     private void ExportEmpiricalExcel(object sender, RoutedEventArgs e)
