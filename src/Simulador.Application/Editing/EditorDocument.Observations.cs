@@ -52,6 +52,9 @@ public sealed partial class EditorDocument
                 yield return call;
                 foreach (var inner in call.Arguments.SelectMany(Calls)) yield return inner;
                 break;
+            case TableExpression table:
+                foreach (var inner in Calls(table.Row).Concat(Calls(table.Column))) yield return inner;
+                break;
             case UnaryExpression unary:
                 foreach (var inner in Calls(unary.Operand)) yield return inner;
                 break;

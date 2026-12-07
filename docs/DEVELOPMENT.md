@@ -7,6 +7,8 @@
 - El formato 16 conserva las secuencias y sus llamadas. La validación compone el efecto de cada subflujo sobre las reservas y detecta llamadas circulares.
 - Pruebas de contención en ambas direcciones, ocupación, inventario, llamadas, validación de reservas, edición y persistencia. La prueba WPF abre la ventana, agrega una tarjeta y aplica y deshace el cambio. Verify pasó las 1611 pruebas con cero advertencias y errores. Al incorporar el 52, el caso combinado de tabla y fichas se reabrió en v16; Verify pasó las 1632 pruebas (538 Engine, 358 Application, 380 Persistence y 356 Desktop).
 
+La integración con la rama del programa aprobó 1634 pruebas sin advertencias ni errores. La comparación L1 de 15 pares dio −1,0 % respecto al incremento 52.
+
 ## Incremento 52: intercambio con Excel
 
 - El inspector importa y exporta tablas empíricas `.xlsx`. La bitácora exporta los eventos por orden
@@ -22,7 +24,7 @@
 - Verify aprobó 1614 pruebas (533 Engine, 356 Application, 370 Persistence y 355 Desktop),
   con 0 advertencias y 0 errores, en la rama individual del incremento. Al integrar el 51 y el panel
   de Excel pasaron 1622 pruebas (535 Engine, 356 Application, 376 Persistence y 355 Desktop),
-  también con cero advertencias y errores.
+  también con cero advertencias y errores. La integración aprobó 1624 pruebas, incluidas dos que protegen los hitos utilizados como índices. En 15 pares L1 obtuvo +2,7 % frente al incremento 51.
 
 ## Incremento 51: tablas y listas globales
 
