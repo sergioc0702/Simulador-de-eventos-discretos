@@ -5,8 +5,28 @@
 - Construir permite editar flujos automáticos y subflujos mediante tarjetas, reordenarlas y deshacer su aplicación.
 - Fichas y piezas piden unidades al mismo recurso. El calendario avanza entre actividades, preserva el orden de espera y contabiliza por separado las fichas terminadas.
 - El formato 16 conserva las secuencias y sus llamadas. La validación compone el efecto de cada subflujo sobre las reservas y detecta llamadas circulares.
-- Pruebas de contención en ambas direcciones, ocupación, inventario, llamadas, validación de reservas, edición y persistencia. La prueba WPF abre la ventana, agrega una tarjeta y aplica y deshace el cambio. Verify pasó las 1611 pruebas con cero advertencias y errores.
+- Pruebas de contención en ambas direcciones, ocupación, inventario, llamadas, validación de reservas, edición y persistencia. La prueba WPF abre la ventana, agrega una tarjeta y aplica y deshace el cambio. Verify pasó las 1611 pruebas con cero advertencias y errores. Al incorporar el 52, el caso combinado de tabla y fichas se reabrió en v16; Verify pasó las 1632 pruebas (538 Engine, 358 Application, 380 Persistence y 356 Desktop).
 
+## Incremento 52: intercambio con Excel
+
+- El inspector importa y exporta tablas empíricas `.xlsx`. La bitácora exporta los eventos por orden
+  cronológico. El lector y escritor tabulares usan ZIP y XML de .NET.
+- Con el archivo original `probabilidades.xlsx` se verificaron las frecuencias 24, 56, 66, 40 y 14
+  sobre los umbrales 0, 5, 10, 15 y 20. El último intervalo abierto coloca su frecuencia en 20 s
+  y el editor explica cómo completar su límite superior.
+- **Construir → Inspector → Tablas** importa la matriz numérica de Excel en el borrador y exporta
+  sus valores actuales. Una matriz de llegadas con tiempo, cantidad y tipo conservó las filas y sus
+  tipos al volver a abrir el libro. La prueba de listas verificó que se conservan los valores negativos y cero.
+- Las tres modalidades empíricas conservan puntos, pesos e interpolación al volver a importar.
+  Un lector independiente abrió la hoja exportada y obtuvo los mismos cinco pares numéricos.
+- Verify aprobó 1614 pruebas (533 Engine, 356 Application, 370 Persistence y 355 Desktop),
+  con 0 advertencias y 0 errores, en la rama individual del incremento. Al integrar el 51 y el panel
+  de Excel pasaron 1622 pruebas (535 Engine, 356 Application, 376 Persistence y 355 Desktop),
+  también con cero advertencias y errores.
+
+## Incremento 51: tablas y listas globales
+
+El inspector permite guardar matrices numéricas y listas. Las reglas, medidas, expresiones y entradas leen los datos por nombre. Cada entrada tiene su propio cursor de llegadas. La edición participa en el historial y el proyecto usa v15 si contiene tablas. Dos entradas compartieron el horario y ambas cambiaron su producción al modificar una sola fila. Verify aprobó 1605 pruebas con cero advertencias.
 
 ## Incremento 50: experimentos guardados
 

@@ -26,6 +26,12 @@ explican antes de aplicar y el cambio se deshace como cualquier otra propiedad.
 
 ## Distribuciones
 
+### Tablas de frecuencia de Excel
+
+En el inspector, elige una distribución **Empírica** y pulsa **Importar Excel…**. La primera hoja debe incluir los encabezados **Valor** o **Intervalo** y **Frecuencia**, **Peso** o **Probabilidad**. Puedes dejar títulos encima o columnas vacías a la izquierda. Si aparecen frecuencia y probabilidad, se usan las frecuencias. Pulsa **Aplicar** para incorporar la distribución al proyecto.
+
+En `probabilidades.xlsx`, las cuatro primeras clases reparten su frecuencia uniformemente dentro de cada intervalo. La clase `>=20` asigna sus 14 casos a 20 s. Si conoces el límite superior de esa clase, añade ese límite al final con peso cero antes de aplicar. **Exportar Excel…** guarda los valores y pesos actuales como números, con un encabezado que conserva la modalidad de interpolación al reimportar.
+
 El selector ofrece constante, uniforme, exponencial, triangular, normal, tres tablas empíricas y
 29 familias más. Están en todos los campos de tiempo: llegadas, proceso, tiempos por tipo, averías,
 preparación, estancia mínima, atributos y cambios del bloque Asignar. Cada familia muestra sus
@@ -347,6 +353,17 @@ Renombrar una variante actualiza el vínculo de su resultado y, si el nombre est
 de la fila en **Escenarios**. Quitar una variante conserva su resultado como escenario guardado.
 Deshacer un cambio de nombre restaura la variante del modelo. La fila de resultados conserva el
 nombre con el que quedó guardada.
+
+## Tablas y listas globales
+
+En **Construir → Inspector → Tablas**, escribe un nombre y una fila por línea. Separa columnas
+con punto y coma. Una columna forma una lista. Guarda la tabla y selecciónala en **Cómo llegan las
+piezas → Tabla global** de cada entrada que deba usarla. Las columnas de llegadas son tiempo en
+segundos, cantidad y, opcionalmente, tipo. El límite de piezas configurado en cada entrada se aplica.
+Las reglas y medidas pueden consultar `tabla.turno(2; 1)` o la primera columna con `tabla.turno(2)`.
+Filas y columnas se numeran desde uno.
+
+**Importar Excel…** carga la primera hoja en el borrador. Usa una matriz rectangular de números sin encabezados. Los márgenes vacíos pueden quedar fuera de la matriz. Pulsa **Guardar tabla** para aplicar los cambios al proyecto. Si tienes una tabla seleccionada se conserva su nombre. **Exportar Excel…** guarda los valores actuales del borrador como números. Los nombres de más de 31 caracteres se exportan en una hoja llamada **Datos** por el límite de Excel.
 
 ## Experimentos guardados
 
@@ -673,6 +690,7 @@ la corrida falla.
 
 - **Próximos eventos** muestra hasta 100 eventos programados, con el tiempo, el elemento
   y la actividad. Los que coinciden en el reloj respetan el orden de prioridad y programación.
+- **Exportar bitácora a Excel…** guarda los eventos que siguen en la bitácora, desde el más antiguo hasta el más reciente. La hoja contiene tiempo en segundos, elemento y actividad.
 - **Bitácora** se activa con **Registrar eventos**. Guarda hasta los 10 000 eventos más recientes
   desde que se activó y muestra cuántos antiguos se descartaron. Al desactivarla conserva lo
   que ya se registró. Una transferencia inmediata forma parte del evento que la desencadenó.

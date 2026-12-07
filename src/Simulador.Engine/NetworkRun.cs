@@ -52,6 +52,7 @@ public sealed class NetworkRun
         ArgumentNullException.ThrowIfNull(definition);
         definition.Validate();
         if (processFlows is { Count: > 0 }) ProcessFlowDefinition.Validate(processFlows, definition);
+        Definition = definition;
         _positions = positions;
         Calendar = new Simulation(options, inspectEvents);
         Seed = seed;
@@ -273,6 +274,8 @@ public sealed class NetworkRun
         _milestoneTotals[index] += Now - startedAt;
     }
     internal NodeState ExpressionNode(string id) => _byId[id];
+    internal NetworkDefinition Definition { get; }
+
     internal double GlobalValue(string name) => _globals[name];
     internal ExpressionRuntime CreateExpressionRuntime(string id) => _byId[id].Expressions;
     internal bool HasCatalogType(int type) => _catalogTypes.Contains(type);

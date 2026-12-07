@@ -19,6 +19,7 @@ public sealed record ReferenceExpression(string? Owner, string Name) : Expressio
     public bool IsPieceType => !ExplicitAttribute && Owner is not null &&
         ExpressionValidation.IsPiece(Owner) && ExpressionValidation.IsType(Name);
 }
+public sealed record TableExpression(string Name, Expression Row, Expression Column) : Expression;
 public sealed record UnaryExpression(UnaryOperator Operator, Expression Operand) : Expression;
 public sealed record BinaryExpression(BinaryOperator Operator, Expression Left, Expression Right) : Expression;
 public sealed record CallExpression(string Name, ImmutableArray<Expression> Arguments) : Expression;

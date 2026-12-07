@@ -26,6 +26,23 @@ public sealed class ProcessFlowFormatTests
     }
 
     [Fact]
+    public async Task Global_table_and_token_flow_share_a_version_16_project()
+    {
+        var editor = new Simulador.Application.Editing.EditorDocument(ProjectFixture.Create());
+        editor.SetTables([new GlobalTable("horario", [[0, 2], [5, 4]])]);
+        editor.SetSourceTable("entrada", "horario");
+        editor.SetProcessFlows([new("Turno", 0, [new ProcessDelay(2)])]);
+        var json = await Write(editor.Current);
+        Assert.Equal(16, (int)json["version"]!);
+        var restored = await Read(json);
+        Assert.Equal(4, restored.Network.FindTable("horario").Read(2, 2));
+        Assert.Equal("horario", Assert.IsType<SourceNodeDefinition>(restored.Network.Nodes[0]).Source.TableName);
+        Assert.Equal(new ProcessDelay(2), Assert.Single(Assert.Single(restored.ProcessFlows).Activities));
+        json["version"] = 15;
+        Assert.Equal("$.processFlows", (await Assert.ThrowsAsync<ProjectFormatException>(() => Read(json))).JsonPath);
+    }
+
+    [Fact]
     public async Task The_reopened_project_runs_a_token_through_the_normal_run_factory()
     {
         var project = new SimulationProject("Molde", new NetworkDefinition(new ResourceNodeDefinition("R", new(1))), new RunSettings(3))

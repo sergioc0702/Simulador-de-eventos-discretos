@@ -1,6 +1,7 @@
 using System.Globalization;
 using Simulador.Application.Editing;
 using Simulador.Model;
+using Simulador.Infrastructure.Spreadsheets;
 using Simulador.Model.Expressions;
 
 namespace Simulador.Desktop.ViewModels;
@@ -182,6 +183,17 @@ public sealed class DistributionEditorViewModel : ObservableObject
             return text + ".";
         }
     }
+
+    internal string ImportSpreadsheet(SpreadsheetTable table)
+    {
+        var result = EmpiricalSpreadsheet.Import(table);
+        Load(result.Distribution);
+        return result.Note;
+    }
+
+    internal SpreadsheetTable ExportSpreadsheet() =>
+        Build("Distribución") is EmpiricalDistribution empirical ? EmpiricalSpreadsheet.Export(empirical) :
+        throw new ArgumentException("Selecciona una distribución empírica para exportar sus valores y pesos.");
 
     public void Load(Distribution distribution)
     {

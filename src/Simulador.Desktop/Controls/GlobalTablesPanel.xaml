@@ -1,0 +1,16 @@
+<UserControl x:Class="Simulador.Desktop.Controls.GlobalTablesPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="10">
+  <TextBlock Text="Tablas y listas globales" Style="{StaticResource WorkspaceSectionTitle}"/>
+  <ListBox x:Name="Catalog" ItemsSource="{Binding Project.Network.Tables}" DisplayMemberPath="Name" SelectionChanged="SelectTable" MaxHeight="150"/>
+  <TextBlock Text="Nombre" Margin="0,8,0,0"/><TextBox x:Name="TableName" AutomationProperties.Name="Nombre de la tabla"/>
+  <TextBlock Text="Una fila por línea. Separa las columnas con punto y coma. Para una lista, escribe un valor por línea." TextWrapping="Wrap" Margin="0,6"/>
+  <TextBox x:Name="Cells" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MinHeight="90" MaxHeight="260" AutomationProperties.Name="Datos de la tabla"/>
+  <WrapPanel Margin="0,6"><Button Content="Nueva" Click="NewTable"/><Button Content="Guardar tabla" Click="SaveTable"/><Button Content="Eliminar" Click="RemoveTable"/></WrapPanel>
+  <WrapPanel Margin="0,0,0,6">
+   <Button Content="Importar Excel…" Click="ImportExcel" Margin="0,0,4,0" />
+   <Button Content="Exportar Excel…" Click="ExportExcel" />
+  </WrapPanel>
+  <TextBlock x:Name="Message" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+ </StackPanel></ScrollViewer>
+</UserControl>

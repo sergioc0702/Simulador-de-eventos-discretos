@@ -5,6 +5,7 @@ using Simulador.Application.Execution;
 using Simulador.Desktop.Commands;
 using Simulador.Engine.Recording;
 using Simulador.Model;
+using Simulador.Infrastructure.Spreadsheets;
 
 namespace Simulador.Desktop.ViewModels;
 
@@ -56,6 +57,14 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
     public ICommand RemoveBreakpointCommand { get; }
     public IReadOnlyList<DiagnosticEventRow> Upcoming { get; private set; } = [];
     public IReadOnlyList<DiagnosticEventRow> Journal { get; private set; } = [];
+    public bool HasJournal => Journal.Count > 0;
+    internal static SpreadsheetTable JournalSpreadsheet(IReadOnlyList<DiagnosticEventRow> newestFirst)
+    {
+        var rows = new List<IReadOnlyList<object?>> { new object?[] { "Tiempo (s)", "Elemento", "Actividad" } };
+        foreach (var entry in newestFirst.Reverse()) rows.Add([entry.Time, entry.Element, entry.Activity]);
+        return new("Bitácora", rows);
+    }
+
     public string AgendaText => !CanConfigure
         ? "Pausa la corrida para actualizar la agenda."
         : _snapshot is not { } snapshot ? "Ejecuta o avanza un evento para consultar la agenda."
@@ -96,7 +105,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         _snapshot = snapshot;
         Upcoming = snapshot?.Upcoming.Select(Row).ToArray() ?? [];
         Journal = snapshot?.Events.Reverse().Select(Row).ToArray() ?? [];
-        Raise(nameof(Upcoming)); Raise(nameof(Journal)); Raise(nameof(AgendaText)); Raise(nameof(JournalText)); Raise(nameof(StopText));
+        Raise(nameof(Upcoming)); Raise(nameof(Journal)); Raise(nameof(HasJournal)); Raise(nameof(AgendaText)); Raise(nameof(JournalText)); Raise(nameof(StopText));
     }
 
     internal void ResetProject()

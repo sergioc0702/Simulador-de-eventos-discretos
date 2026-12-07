@@ -21,10 +21,13 @@ internal sealed class ProjectDocument
     /// <summary>Version 10: the user's measures; omitted when there are none.</summary>
     public MeasureDocument[]? Measures { get; init; }
     public ProcessFlowDocument[]? ProcessFlows { get; init; }
+    public GlobalTableDocument[]? Tables { get; init; }
     public SavedExperimentDocument[]? Experiments { get; init; }
     public required NodeDocument[] Nodes { get; init; }
     public LayoutDocument[]? Layout { get; init; }
 }
+
+internal sealed record GlobalTableDocument(string Name, double[][] Rows);
 
 internal sealed class GlobalDocument
 {
@@ -245,6 +248,7 @@ internal sealed class SourceDocument
     /// <summary>Periods in which arrivals happen; omitted when they can happen at any time.</summary>
     public ScheduleDocument? Schedule { get; init; }
     /// <summary>Arrivals at set times; omitted when the source arrives by interval.</summary>
+    public string? TableName { get; init; }
     public ArrivalTableDocument? Table { get; init; }
     /// <summary>Version 4: numeric attributes each part gets when it is made; omitted when there are none.</summary>
     public AttributeDocument[]? Attributes { get; init; }

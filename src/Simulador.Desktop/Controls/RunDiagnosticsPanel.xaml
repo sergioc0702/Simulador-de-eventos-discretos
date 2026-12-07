@@ -37,6 +37,8 @@
     <DockPanel Margin="0,8,0,0">
      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,7">
       <CheckBox Content="Registrar eventos" IsEnabled="{Binding CanConfigure}" IsChecked="{Binding LogEvents}" Margin="0,0,0,6" />
+      <Button Content="Exportar bitácora a Excel…" Click="ExportJournalExcel" IsEnabled="{Binding HasJournal}"
+              Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,0,0,6" />
       <TextBlock Text="{Binding JournalText}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
      </StackPanel>
      <ContentControl Content="{Binding Journal}" ContentTemplate="{StaticResource EventTable}"
