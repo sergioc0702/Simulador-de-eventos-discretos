@@ -47,6 +47,8 @@ internal sealed partial class MainViewModel : ObservableObject
         DeleteCommand = new RelayCommand(DeleteSelected, () => !IsBusy && SelectedNodeId is not null);
         CopyCommand = new RelayCommand(CopySelection, () => !IsBusy && SelectedNodeIds.Count > 0);
         PasteCommand = new RelayCommand(PasteSelection, () => !IsBusy && _clipboard is not null);
+        SaveCellCommand = new AsyncCommand(SaveCellAsync, () => CanEditPlant && SelectedNodeIds.Count > 0, ShowError);
+        InsertCellCommand = new AsyncCommand(InsertCellAsync, () => CanEditPlant, ShowError);
         SelectAllCommand = new RelayCommand(() => SetSelectedNodes(Project.Network.Nodes.Select(node => node.Id)), () => !IsBusy && Project.Network.Nodes.Count > 0);
         UndoCommand = new RelayCommand(() => RestoreHistory(redo: false), () => !IsBusy && (_editor.CanUndo || Inspector.IsDirty || SettingsChanged));
         RedoCommand = new RelayCommand(() => RestoreHistory(redo: true), () => !IsBusy && _editor.CanRedo);

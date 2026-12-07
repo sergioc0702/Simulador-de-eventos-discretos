@@ -65,6 +65,8 @@
       <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
       <Button Content="Copiar" Command="{Binding CopyCommand}" Style="{StaticResource ToolButton}" ToolTip="Copiar selección · Ctrl+C" />
       <Button Content="Pegar" Command="{Binding PasteCommand}" Style="{StaticResource ToolButton}" ToolTip="Pegar grupo · Ctrl+V" />
+      <Button Content="Guardar celda" Command="{Binding SaveCellCommand}" Style="{StaticResource ToolButton}" ToolTip="Guardar la selección en un archivo de biblioteca" />
+      <Button Content="Insertar celda" Command="{Binding InsertCellCommand}" Style="{StaticResource ToolButton}" ToolTip="Insertar un objeto o grupo de biblioteca" />
       <Button Content="Seleccionar todo" Command="{Binding SelectAllCommand}" Style="{StaticResource ToolButton}" ToolTip="Seleccionar todos los elementos · Ctrl+A" />
      </WrapPanel>
      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">

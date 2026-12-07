@@ -9,6 +9,8 @@ internal interface IWindowDialogs
     string? Open();
     string? Save(string? currentPath);
     SaveChoice Unsaved();
+    string? OpenCell() => null;
+    string? SaveCell() => null;
     /// <summary>Where to export the results: the tables go next to it as «name-elementos.csv» and so on.</summary>
     string? Export() => null;
     string? Report() => null;
@@ -27,6 +29,19 @@ internal sealed class WindowDialogs(Window owner) : IWindowDialogs
         var dialog = new SaveFileDialog { Filter = Filter, Title = "Guardar proyecto", DefaultExt = ".sim.json", FileName = currentPath ?? "planta.sim.json", AddExtension = true };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
+    private const string CellFilter = "Celdas de biblioteca (*.simcelda)|*.simcelda";
+    public string? OpenCell()
+    {
+        var dialog = new OpenFileDialog { Title = "Insertar celda de biblioteca", Filter = CellFilter, CheckFileExists = true };
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+    public string? SaveCell()
+    {
+        var dialog = new SaveFileDialog { Title = "Guardar selección como celda", Filter = CellFilter,
+            FileName = "Celda", DefaultExt = ".simcelda", AddExtension = true };
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+
     public string? Export()
     {
         var dialog = new SaveFileDialog
