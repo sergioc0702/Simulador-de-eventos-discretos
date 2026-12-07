@@ -351,9 +351,21 @@ public static class Optimizer
             if (a is null) return false;
             if (b is null) return double.IsFinite(a.Objective.Mean);
             if (a.Violations.Count != b.Violations.Count) return a.Violations.Count < b.Violations.Count;
+            var gap = a.Violations.Sum(ViolationGap).CompareTo(b.Violations.Sum(ViolationGap));
+            if (gap != 0) return gap < 0;
             if (!double.IsFinite(a.Objective.Mean)) return false;
             if (!double.IsFinite(b.Objective.Mean)) return true;
             return _higher ? a.Objective.Mean > b.Objective.Mean : a.Objective.Mean < b.Objective.Mean;
+        }
+
+        private static double ViolationGap(ConstraintViolation violation)
+        {
+            // Normalization allows comparison across units and avoids overflow near double's limits.
+            var mean = violation.Mean;
+            if (!double.IsFinite(mean)) return 3;
+            var limit = violation.Constraint.Limit;
+            var scale = Math.Max(1, Math.Max(Math.Abs(mean), Math.Abs(limit)));
+            return Math.Abs(mean / scale - limit / scale);
         }
 
         private OptimizationResult Select(bool exhaustive)

@@ -19,10 +19,25 @@ semilla, horizonte y límites del motor. Abrirlo crea una definición inmutable;
 estado nuevo, con reloj cero y sus propios generadores aleatorios. Se preserva la reproducción
 del modelo con la misma versión del motor, semilla e Ids; el runtime de .NET y el orden de nodos no influyen.
 
+## Formato v14: experimentos guardados
+
+El escritor usa v14 cuando el proyecto tiene al menos un experimento. El lector admite de v1
+a v14. Los archivos sin experimentos conservan su versión mínima.
+
+- `experiments[i].name` identifica el diseño sin distinguir mayúsculas.
+- `experiments[i].design` guarda una copia del proyecto con su propia versión mínima, sin
+  catálogos de experimentos ni de variantes. Conserva la red, la geometría y los ajustes de corrida.
+- `experiments[i].results` es opcional hasta que el diseño completa una corrida. Cada fila guarda
+  `number`, `seed`, `completed` y `stalled`, los campos `meanWorkInProcess`,
+  `meanWaitingTime`, `meanTimeInSystem`, `cost` y `costPerPart` cuando hay valor, y el
+  diccionario `measures` para las medidas propias. Una medida propia indefinida se guarda como
+  `null`. Los números y las semillas corresponden al número de réplicas del diseño.
+- Una versión anterior con `experiments` se rechaza en la ruta `$.experiments`.
+
 ## Formato v13: costos por elemento
 
 El escritor usa v13 cuando algún elemento tiene costos configurados. Los demás proyectos
-conservan su versión mínima. El lector admite de v1 a v13.
+conservan su versión mínima.
 
 El objeto opcional `nodes[i].cost` guarda los importes como números finitos mayores o iguales
 a cero. Los campos omitidos valen cero.
@@ -36,8 +51,8 @@ a cero. Los campos omitidos valen cero.
 
 Por ejemplo, `"cost": {"perHourWorking": 10, "perPart": 0.5}` configura una máquina.
 Un archivo anterior a v13 con `cost` se rechaza con «Los costos requieren la versión 13.» y
-la ruta del campo. El archivo guarda las tarifas. Los resultados y el registro de cada
-corrida se calculan al ejecutar.
+la ruta del campo. Las tarifas se guardan en el modelo. Los experimentos guardados pueden
+conservar el costo calculado por réplica en v14.
 
 ## Formato v12: reglas de envío y jalar
 

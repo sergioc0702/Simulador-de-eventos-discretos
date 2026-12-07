@@ -55,7 +55,8 @@ Parámetros del modelo (operarios de un grupo, velocidad de cinta, tiempo base d
 cola, puestos de máquina, vehículos e intervalo de llegada) y valores libres leídos en las expresiones;
 variantes con valores alternativos, ejecutadas una a una y registradas en Escenarios.
 Medidas propias con objetivo, hitos entre dos elementos, barridos de hasta tres parámetros y
-optimizador sobre la rejilla con selección honesta (intervalos pareados de Bonferroni).
+optimizador con rejilla o búsqueda adaptativa, restricciones y comparaciones pareadas de Bonferroni.
+Experimentos guardados con diseño reproducible y resultados por réplica en el archivo del proyecto.
 Validación contra teoría de colas (M/M/1, Erlang C, Pollaczek–Khinchine, redes de Jackson y
 prioridades de Cobham): 37 cifras dentro de su intervalo; detalle en STATISTICS.md.
 
@@ -68,7 +69,7 @@ El programa por niveles está en
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
    ajuste a datos, reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
    despachador, calendario y horarios compartidos, disparadores y mensajes.
-2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados.
+2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales, Excel, lienzo de lógica con fichas y bibliotecas.
 4. Planta y visual (55 a 59): plano calibrado, edición 3D, cintas completas, almacén y tráfico.
 5. Módulos especiales: AGV, robots, grúas, personas, fluidos, mapas, agentes y PLC.

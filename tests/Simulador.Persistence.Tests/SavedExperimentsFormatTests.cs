@@ -34,12 +34,18 @@ public sealed class SavedExperimentsFormatTests
     [Fact]
     public async Task Missing_indicators_round_trip_and_old_versions_reject_the_catalog()
     {
-        var project = ProjectFixture.Create() with { Run = new RunSettings(0) };
+        var project = ProjectFixture.Create() with
+        {
+            Run = new RunSettings(0),
+            Measures = [new ProjectMeasure("permanencia", "permanencia_media")]
+        };
         var design = new SavedExperiment("Sin salidas", project);
         var result = design.WithResult((await new ProjectRunner().RunAsync(design.Design)).Experiment!);
         var document = await Write(project with { Experiments = [result] });
         var saved = Assert.Single((await Read(document)).Experiments);
-        Assert.Null(Assert.Single(saved.Results).MeanTimeInSystem);
+        var row = Assert.Single(saved.Results);
+        Assert.Null(row.MeanTimeInSystem);
+        Assert.Null(row.Measures["permanencia"]);
         document["version"] = 13;
         Assert.Equal("$.experiments", (await Assert.ThrowsAsync<ProjectFormatException>(() => Read(document))).JsonPath);
         document["version"] = 14;

@@ -148,6 +148,10 @@ public sealed class WorkspaceLayoutTests
             Assert.False(ribbon.IsVisible);
             Assert.False(plant.IsVisible);
             Assert.True(results.IsVisible);
+            var prompt = Find<TextBlock>("EmptyActiveResults");
+            results.SelectedItem = Find<TabItem>("ExperimentsTab");
+            Flush();
+            Assert.False(prompt.IsVisible);
             RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
             Assert.Equal(WindowState.Normal, window.WindowState);
         }

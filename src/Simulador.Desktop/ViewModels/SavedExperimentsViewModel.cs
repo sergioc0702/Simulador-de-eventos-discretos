@@ -8,7 +8,8 @@ namespace Simulador.Desktop.ViewModels;
 internal sealed class SavedExperimentsViewModel : ObservableObject
 {
     private readonly MainViewModel _owner;
-    private SavedExperiment? _selected;
+    private SavedExperiment? _selected, _detailedExperiment;
+    private ResultsViewModel? _resultDetails;
     private string _name = "", _error = "";
     private bool _refreshing, _isRunning;
 
@@ -37,6 +38,7 @@ internal sealed class SavedExperimentsViewModel : ObservableObject
             Rows = value?.Results.Select(row => new SavedReplicationRow(row)).ToArray() ?? [];
             Raise(nameof(Rows));
             Raise(nameof(Details));
+            RaiseResultDetails();
             CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -50,10 +52,36 @@ internal sealed class SavedExperimentsViewModel : ObservableObject
     public string Error { get => _error; private set => Set(ref _error, value); }
     public bool IsRunning { get => _isRunning; private set => Set(ref _isRunning, value); }
 
+    public ResultsViewModel? ResultDetails => ReferenceEquals(Selected, _detailedExperiment) ? _resultDetails : null;
+    public bool HasResultDetails => ResultDetails is not null;
+
     public string Details => Selected is { } item
         ? $"Horizonte {item.Design.Run.Horizon:G} s · Calentamiento {item.Design.Run.WarmUp:G} s · Semilla inicial {item.Design.Run.Seed} · "
-            + (item.Results.Count == 0 ? $"{item.Design.Run.Replications:N0} réplicas pendientes" : $"{item.Results.Count:N0} réplicas guardadas")
+            + DescribeReplications(item)
         : "Guarda un diseño con nombre para repetir la misma corrida desde este proyecto.";
+
+    private static string DescribeReplications(SavedExperiment item) => item.Results.Count switch
+    {
+        0 => item.Design.Run.Replications == 1 ? "1 réplica pendiente" : $"{item.Design.Run.Replications:N0} réplicas pendientes",
+        1 => "1 réplica guardada",
+        _ => $"{item.Results.Count:N0} réplicas guardadas"
+    };
+
+    internal void ShowDetails(SavedExperiment experiment, ExecutionResult result)
+    {
+        var details = new ResultsViewModel { Catalog = experiment.Design.Network.Types };
+        details.Show(result.Snapshot, result.Experiment);
+        details.ShowSeries(result.Experiment?.Series, experiment.Design.Run.WarmUp);
+        _detailedExperiment = experiment;
+        _resultDetails = details;
+        RaiseResultDetails();
+    }
+
+    private void RaiseResultDetails()
+    {
+        Raise(nameof(ResultDetails));
+        Raise(nameof(HasResultDetails));
+    }
 
     internal void Refresh(bool reset = false)
     {
@@ -61,6 +89,8 @@ internal sealed class SavedExperimentsViewModel : ObservableObject
         if (reset)
         {
             Name = Error = "";
+            _detailedExperiment = null;
+            _resultDetails = null;
             Selected = null;
         }
         if (ReferenceEquals(items, Items)) return;

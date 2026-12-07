@@ -26,6 +26,10 @@ public sealed class SavedExperimentsTests
         var saved = Assert.Single(vm.Project.Experiments);
         Assert.Equal(3, saved.Results.Count);
         Assert.True(vm.HasUnsavedChanges);
+        Assert.False(vm.Results.HasResult);
+        Assert.True(panel.ResultDetails?.HasSeries);
+        Assert.Equal(40, panel.ResultDetails?.Snapshot?.Time);
+        Assert.Contains(panel.ResultDetails!.Rows, row => row.Element == "maquina");
 
         await panel.RunAsync();
         Assert.Equal(saved.Results.Select(row => (row.Seed, row.Completed, row.MeanTimeInSystem)),

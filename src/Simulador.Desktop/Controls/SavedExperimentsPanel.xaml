@@ -1,6 +1,7 @@
 <UserControl x:Class="Simulador.Desktop.Controls.SavedExperimentsPanel"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="clr-namespace:Simulador.Desktop.Controls">
  <DockPanel Margin="0,12,0,0">
   <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
    <WrapPanel>
@@ -22,20 +23,50 @@
    </WrapPanel>
    <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,8,0,0" />
   </StackPanel>
-  <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-            AutomationProperties.Name="Resultados por réplica del experimento">
-   <DataGrid.Columns>
-    <DataGridTextColumn Header="Réplica" Binding="{Binding Number}" Width="70" />
-    <DataGridTextColumn Header="Semilla" Binding="{Binding Seed}" Width="105" />
-    <DataGridTextColumn Header="Salidas" Binding="{Binding Completed}" Width="80" />
-    <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="100" />
-    <DataGridTextColumn Header="En el sistema" Binding="{Binding WorkInProcess}" Width="105" />
-    <DataGridTextColumn Header="Espera (s)" Binding="{Binding WaitingTime}" Width="90" />
-    <DataGridTextColumn Header="Permanencia (s)" Binding="{Binding TimeInSystem}" Width="125" />
-    <DataGridTextColumn Header="Costo total" Binding="{Binding Cost}" Width="95" />
-    <DataGridTextColumn Header="Costo por pieza" Binding="{Binding CostPerPart}" Width="120" />
-    <DataGridTextColumn Header="Medidas propias" Binding="{Binding Measures}" Width="*" MinWidth="180" />
-   </DataGrid.Columns>
-  </DataGrid>
+  <TabControl>
+   <TabItem Header="Réplicas">
+    <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+              AutomationProperties.Name="Resultados por réplica del experimento">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Réplica" Binding="{Binding Number}" Width="70" />
+      <DataGridTextColumn Header="Semilla" Binding="{Binding Seed}" Width="105" />
+      <DataGridTextColumn Header="Salidas" Binding="{Binding Completed}" Width="80" />
+      <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="100" />
+      <DataGridTextColumn Header="En el sistema" Binding="{Binding WorkInProcess}" Width="105" />
+      <DataGridTextColumn Header="Espera (s)" Binding="{Binding WaitingTime}" Width="90" />
+      <DataGridTextColumn Header="Permanencia (s)" Binding="{Binding TimeInSystem}" Width="125" />
+      <DataGridTextColumn Header="Costo total" Binding="{Binding Cost}" Width="95" />
+      <DataGridTextColumn Header="Costo por pieza" Binding="{Binding CostPerPart}" Width="120" />
+      <DataGridTextColumn Header="Medidas propias" Binding="{Binding Measures}" Width="*" MinWidth="180" />
+     </DataGrid.Columns>
+    </DataGrid>
+   </TabItem>
+   <TabItem Header="Elementos del diseño" IsEnabled="{Binding HasResultDetails}" ToolTipService.ShowOnDisabled="True"
+            ToolTip="Ejecuta este diseño para consultar sus elementos.">
+    <DataGrid DataContext="{Binding ResultDetails}" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+              AutomationProperties.Name="Elementos de la última ejecución del diseño">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Elemento" Binding="{Binding Element}" Width="*" />
+      <DataGridTextColumn Header="Estado" Binding="{Binding State}" Width="130" />
+      <DataGridTextColumn Header="Contenido" Binding="{Binding Content}" Width="100" />
+      <DataGridTextColumn Header="Transferidas" Binding="{Binding Outputs}" Width="115" />
+      <DataGridTextColumn Header="Contenido medio" Binding="{Binding MeanContent}" Width="125" />
+      <DataGridTextColumn Header="Utilización" Binding="{Binding Utilization}" Width="105" />
+     </DataGrid.Columns>
+    </DataGrid>
+   </TabItem>
+   <TabItem Header="Series del diseño" IsEnabled="{Binding HasResultDetails}" ToolTipService.ShowOnDisabled="True"
+            ToolTip="Ejecuta este diseño para reconstruir su serie temporal.">
+    <DockPanel DataContext="{Binding ResultDetails}" Margin="0,6,0,0">
+     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+      <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding SeriesMeasures}" SelectedItem="{Binding SeriesMeasure}"
+                DisplayMemberPath="Label" MinWidth="180" AutomationProperties.Name="Medida de la serie del experimento" />
+      <TextBlock Text="{Binding SeriesNote}" Style="{StaticResource WorkspaceHelp}" TextWrapping="Wrap" Margin="0,0,8,0" />
+     </DockPanel>
+     <controls:SeriesChart Series="{Binding Series}" MeasureIndex="{Binding SeriesIndex}" WarmUp="{Binding SeriesWarmUp}"
+                           AutomationProperties.Name="{Binding SeriesTitle}" />
+    </DockPanel>
+   </TabItem>
+  </TabControl>
  </DockPanel>
 </UserControl>

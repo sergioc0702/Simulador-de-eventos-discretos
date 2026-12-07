@@ -216,6 +216,22 @@ public sealed class OptimizerTests
         });
     }
 
+    [Fact]
+    public async Task Grid_search_can_approach_a_feasible_point_when_the_objective_deliberately_gets_worse()
+    {
+        var project = Line() with { Measures = [new ProjectMeasure("variacion", "parametro.dummy", MeasureGoal.Minimize)] };
+        var measure = new ScenarioMeasure(ScenarioMeasureKind.Measure, "variacion");
+        var request = new OptimizationRequest(measure, [new SweepRange("dummy", 5, 100, 1)], 20)
+        {
+            Constraints = [new(measure, ConstraintRelation.AtLeast, 8)]
+        };
+
+        var result = await Optimizer.RunAsync(project, request);
+
+        Assert.Equal(8, result.Best?.Values["dummy"]);
+        Assert.Contains(result.Trials, trial => trial.Objective.Mean < 8 && trial.Verdict == TrialVerdict.Infeasible);
+    }
+
     private sealed class Immediate(Action<OptimizationProgress> report) : IProgress<OptimizationProgress>
     {
         public void Report(OptimizationProgress value) => report(value);

@@ -1,5 +1,22 @@
 # Registro de desarrollo
 
+## Incremento 50: experimentos guardados
+
+- **Analizar → Experimentos** guarda con nombre una copia del modelo y los ajustes de corrida.
+  La versión 14 conserva ese diseño y los indicadores de cada réplica en el archivo. Los proyectos
+  sin experimentos conservan su versión mínima.
+- Repetir un diseño usa su red, geometría, horizonte, calentamiento y semillas. La última corrida
+  completa queda guardada aunque se cancele una repetición. La ejecución reconstruye en la misma
+  pestaña el detalle por elemento y las series del diseño.
+- **Variantes → Optimizar** ofrece una búsqueda adaptativa sin rejilla. Los dos métodos pueden
+  aplicar mínimos y máximos a las medias de los indicadores, las medidas y los hitos. Las
+  combinaciones fuera de límites se muestran en la tabla y se excluyen de la recomendación.
+- Las pruebas de guardado y reapertura comparan semillas y resultados tras modificar el proyecto.
+  En WPF, repetir la línea de referencia produjo 4 salidas con la semilla 42 y reconstruyó las
+  tablas de elementos y la serie de 40 s.
+- Verify aprobó 1602 pruebas (533 Engine, 356 Application, 360 Persistence y 353 Desktop),
+  con 0 advertencias y 0 errores.
+
 ## Incremento 48: diagnóstico de la corrida
 
 - El calendario observado expone los próximos eventos en orden de tiempo, prioridad y

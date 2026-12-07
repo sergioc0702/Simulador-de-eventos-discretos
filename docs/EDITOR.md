@@ -307,30 +307,54 @@ valores. Los resultados de comparación se conservan durante la sesión.
 
 **Barrido** crea variantes en conjunto. Elige un parámetro e indica **Desde**, **Hasta** y **Paso**. Con **Agregar parámetro** suma un segundo y un tercero, cada uno con su rango: se crea una variante por combinación, como máximo 20, con nombres como `ciclo = 2; puestos = 1`. Pulsa **Generar variantes**. Los demás parámetros heredan su valor base. Puedes deshacer con una sola acción todas las variantes creadas por el barrido.
 
-**Optimizar**, debajo del barrido, busca en la misma rejilla la combinación con el mejor valor de una
-**Medida a mejorar**: las de la planta (salidas por hora, en el sistema, espera y permanencia), las
-medidas propias con objetivo y los hitos. **Presupuesto** es el máximo de combinaciones a probar
-(1 a 100, 30 por omisión).
+**Optimizar**, debajo del barrido, busca el mejor valor de la **Medida a mejorar** en los intervalos
+de los parámetros elegidos. El objetivo puede ser un indicador de planta (salidas por hora, en el
+sistema, espera o permanencia), una medida propia con objetivo o un hito. El **Presupuesto** limita
+las combinaciones simuladas a entre 1 y 100, con un valor inicial de 30.
 
-- Si la rejilla cabe en el presupuesto se prueban todas. Si no, la búsqueda parte del punto de la
-  rejilla más cercano a los valores actuales, prueba los vecinos (un paso arriba o abajo en cada
-  parámetro, en orden fijo) y avanza al mejor mientras mejore. Nunca repite una combinación; las que
-  el modelo no admite (por ejemplo 0 puestos) se saltan y se cuentan aparte.
+- **Rejilla** usa **Desde**, **Hasta** y **Paso**. Si caben todas las combinaciones en el
+  presupuesto, se prueban todas. En rejillas mayores, se empieza cerca de los valores actuales
+  y se exploran los vecinos por pasos.
+- **Adaptativa sin rejilla** solo necesita **Desde** y **Hasta**. Combina puntos repartidos en el
+  intervalo con propuestas cercanas a la mejor combinación factible. Los parámetros de conteo
+  se prueban con enteros. El resultado depende del presupuesto y de los puntos explorados.
+- En **Restricciones de resultados**, usa **Agregar restricción** para exigir un mínimo o máximo
+  a un indicador, una medida o un hito. Cada límite se compara con la media de las réplicas con
+  valor. Una combinación sin valor para alguna restricción queda fuera de límites.
+- Ambas búsquedas prueban cada punto una vez. Los puntos que el modelo no admite se cuentan aparte.
 - Cada combinación corre con las réplicas y semillas del proyecto, así las comparaciones son pareadas.
   El mejor se compara con cada una de las demás con intervalos pareados corregidos por Bonferroni
   (95 % conjunto). La tabla da el valor, la diferencia con el mejor y el veredicto: **La mejor**,
-  **No se distingue**, **Peor**, **Sin intervalo** (con una réplica) o **Sin valor**.
+  **No se distingue**, **Peor**, **Sin intervalo**, **Sin valor** o **Fuera de límites**.
+  La última columna muestra qué límites incumplió cada combinación.
 - El mejor y los que no se distinguen de él (5 como máximo, en negrita) pasan a **Escenarios**.
   Con una sola réplica solo pasa el mejor: sube las réplicas para saber cuáles se distinguen.
 - Mientras optimiza la aplicación muestra **Ejecutar**; **Cancelar lote** (F6) detiene la búsqueda y
   conserva lo probado. Al terminar vuelve a **Construir** con la tabla. El modelo no cambia: para
   quedarte con una combinación, guárdala como variante o copia sus valores a la columna **Base**.
-- Mismo modelo, semilla y presupuesto dan las mismas combinaciones y el mismo resultado.
+- Con el mismo modelo, método, intervalos, restricciones, semillas y presupuesto se obtienen
+  las mismas combinaciones y resultados.
 
 Renombrar una variante actualiza el vínculo de su resultado y, si el nombre está libre, el nombre
 de la fila en **Escenarios**. Quitar una variante conserva su resultado como escenario guardado.
 Deshacer un cambio de nombre restaura la variante del modelo. La fila de resultados conserva el
 nombre con el que quedó guardada.
+
+## Experimentos guardados
+
+1. En **Analizar → Experimentos**, escribe un nombre y elige **Guardar diseño actual**. El diseño
+   conserva el modelo activo, la geometría, las medidas, las semillas, el horizonte y las réplicas.
+2. Selecciona el diseño y pulsa **Ejecutar diseño**. La tabla **Réplicas** muestra número, semilla,
+   salidas, estado, trabajo en proceso, espera, permanencia y, si están configurados, costos y
+   medidas propias. **Elementos del diseño** y **Series del diseño** muestran el detalle de la
+   última repetición en esta sesión.
+3. Guarda el archivo del proyecto. Cuando vuelvas a abrirlo, podrás consultar las filas guardadas y
+   repetir el diseño con sus ajustes originales aunque después hayas editado la planta.
+
+**Cancelar** o **F6** conserva las filas de la última corrida completa. Puedes deshacer el
+guardado, la actualización de resultados o la eliminación de un experimento. Los resultados de
+experimentos se consultan dentro de su pestaña. El informe y la exportación generales siguen
+asociados a la corrida activa.
 
 ## Medidas propias e hitos
 

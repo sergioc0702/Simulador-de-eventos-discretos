@@ -51,8 +51,10 @@ internal sealed partial class MainViewModel
             var updated = experiment.WithResult(result.Experiment!);
             _editor.SaveExperiment(experiment.Name, updated);
             ExperimentsChanged();
+            _savedExperiments?.ShowDetails(updated, result);
             var stalled = result.Status == ExecutionStatus.Stalled ? " Hay réplicas con la planta estancada." : "";
-            Inform($"«{experiment.Name}» terminó con {updated.Results.Count:N0} réplicas.{stalled}");
+            var count = updated.Results.Count == 1 ? "una réplica" : $"{updated.Results.Count:N0} réplicas";
+            Inform($"«{experiment.Name}» terminó con {count}.{stalled}");
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {

@@ -287,7 +287,7 @@
      <TabItem Header="Gráficas de la corrida">
       <controls:CourseChartsPanel DataContext="{Binding CourseCharts}" Margin="0,8,0,0" />
      </TabItem>
-     <TabItem Header="Experimentos">
+     <TabItem x:Name="ExperimentsTab" Header="Experimentos">
       <controls:SavedExperimentsPanel DataContext="{Binding SavedExperiments}" />
      </TabItem>
      <TabItem x:Name="ScenariosTab" Header="Escenarios">
@@ -334,8 +334,8 @@
       </DockPanel>
      </TabItem>
     </TabControl>
-    <TextBlock Grid.Row="2" Text="Ejecuta el modelo para ver sus indicadores." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" IsHitTestVisible="False">
-     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Results.Snapshot}" Value="{x:Null}" /><Condition Binding="{Binding Scenarios.HasScenarios}" Value="False" /></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style>
+    <TextBlock x:Name="EmptyActiveResults" Grid.Row="2" Text="Ejecuta el modelo para ver sus indicadores." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" IsHitTestVisible="False">
+     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Results.Snapshot}" Value="{x:Null}" /><Condition Binding="{Binding Scenarios.HasScenarios}" Value="False" /><Condition Binding="{Binding IsSelected, ElementName=ExperimentsTab}" Value="False" /></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style>
     </TextBlock>
     </Grid>
    </Border>
