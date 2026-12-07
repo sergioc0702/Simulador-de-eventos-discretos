@@ -355,6 +355,8 @@ segundos, cantidad y, opcionalmente, tipo. El límite de piezas configurado en c
 Las reglas y medidas pueden consultar `tabla.turno(2; 1)` o la primera columna con `tabla.turno(2)`.
 Filas y columnas se numeran desde uno.
 
+**Importar Excel…** carga la primera hoja en el borrador. Usa una matriz rectangular de números sin encabezados. Los márgenes vacíos pueden quedar fuera de la matriz. Pulsa **Guardar tabla** para aplicar los cambios al proyecto. Si tienes una tabla seleccionada se conserva su nombre. **Exportar Excel…** guarda los valores actuales del borrador como números. Los nombres de más de 31 caracteres se exportan en una hoja llamada **Datos** por el límite de Excel.
+
 ## Experimentos guardados
 
 1. En **Analizar → Experimentos**, escribe un nombre y elige **Guardar diseño actual**. El diseño

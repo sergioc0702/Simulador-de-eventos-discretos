@@ -9,14 +9,14 @@ internal static class ExcelDialogs
 {
     private const string Filter = "Libro de Excel (*.xlsx)|*.xlsx";
 
-    internal static void Import(Window owner, Func<SpreadsheetTable, string> apply)
+    internal static void Import(Window owner, string title, Func<SpreadsheetTable, string> apply)
     {
-        var dialog = new OpenFileDialog { Title = "Importar tabla de frecuencias", Filter = Filter };
+        var dialog = new OpenFileDialog { Title = title, Filter = Filter };
         if (dialog.ShowDialog(owner) != true) return;
         try
         {
             var note = apply(XlsxWorkbook.Read(dialog.FileName));
-            if (note.Length != 0) MessageBox.Show(owner, note, "Distribución importada", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (note.Length != 0) MessageBox.Show(owner, note, "Tabla importada", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception error) when (IsFileError(error))
         {

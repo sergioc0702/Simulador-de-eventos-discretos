@@ -7,10 +7,15 @@
 - Con el archivo original `probabilidades.xlsx` se verificaron las frecuencias 24, 56, 66, 40 y 14
   sobre los umbrales 0, 5, 10, 15 y 20. El último intervalo abierto coloca su frecuencia en 20 s
   y el editor explica cómo completar su límite superior.
+- **Construir → Inspector → Tablas** importa la matriz numérica de Excel en el borrador y exporta
+  sus valores actuales. Una matriz de llegadas con tiempo, cantidad y tipo conservó las filas y sus
+  tipos al volver a abrir el libro. La prueba de listas verificó que se conservan los valores negativos y cero.
 - Las tres modalidades empíricas conservan puntos, pesos e interpolación al volver a importar.
   Un lector independiente abrió la hoja exportada y obtuvo los mismos cinco pares numéricos.
 - Verify aprobó 1614 pruebas (533 Engine, 356 Application, 370 Persistence y 355 Desktop),
-  con 0 advertencias y 0 errores, en la rama individual del incremento.
+  con 0 advertencias y 0 errores, en la rama individual del incremento. Al integrar el 51 y el panel
+  de Excel pasaron 1622 pruebas (535 Engine, 356 Application, 376 Persistence y 355 Desktop),
+  también con cero advertencias y errores. La integración aprobó 1624 pruebas, incluidas dos que protegen los hitos utilizados como índices. En 15 pares L1 obtuvo +2,7 % frente al incremento 51.
 
 ## Incremento 51: tablas y listas globales
 
