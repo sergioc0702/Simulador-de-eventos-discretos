@@ -7,7 +7,7 @@ namespace Simulador.Infrastructure.Projects;
 
 public sealed class JsonProjectCodec
 {
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,

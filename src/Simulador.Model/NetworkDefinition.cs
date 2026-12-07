@@ -48,7 +48,12 @@ public sealed class NetworkDefinition
         .Concat(Nodes.SelectMany(TriggerDefinition.DeclaredAttributes))
         .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
-    public void Validate()
+    public void Validate() => Validate(openConnections: false);
+
+    /// <summary>Checks an isolated selection whose external flow connections will be made after insertion.</summary>
+    public void ValidateCell() => Validate(openConnections: true);
+
+    private void Validate(bool openConnections)
     {
         foreach (var type in _types)
         {
@@ -140,7 +145,7 @@ public sealed class NetworkDefinition
             if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)
                 RequireAttribute(timeAttribute, attributes, $"the machine '{timed.Id}'");
             if (node is ProcessorNodeDefinition { Processor.Operators: { } use } machine) ValidateOperators(machine, use, byId);
-            ValidateLogic(node, byId, attributes);
+            ValidateLogic(node, byId, attributes, openConnections);
             if (node is WaypointNodeDefinition)
             {
                 ValidateAisles(node, byId);
@@ -154,7 +159,7 @@ public sealed class NetworkDefinition
             }
             if (routing.TransporterId is { } fleetId && (!byId.TryGetValue(fleetId, out var fleetNode) || fleetNode is not TransporterPoolNodeDefinition))
                 throw new ArgumentException($"'{node.Id}' uses a transporter group that does not exist.");
-            if (routing.Routes.Count == 0 || (routing.Rule == RoutingRule.Fixed && routing.Routes.Count != 1))
+            if ((routing.Routes.Count == 0 && !openConnections) || (routing.Rule == RoutingRule.Fixed && routing.Routes.Count > 1))
                 throw new ArgumentException("Every non-sink needs routes; fixed routing requires exactly one.");
             var destinations = new HashSet<string>(StringComparer.Ordinal);
             var weightSum = 0d;
@@ -175,7 +180,7 @@ public sealed class NetworkDefinition
                     throw new ArgumentOutOfRangeException(nameof(route.Weight));
                 weightSum += route.Weight;
             }
-            if (!double.IsFinite(weightSum) || weightSum <= 0)
+            if (routing.Routes.Count > 0 && (!double.IsFinite(weightSum) || weightSum <= 0))
             {
                 if (routing.Rule == RoutingRule.Weighted)
                     throw new ArgumentException("Weighted routing needs a positive finite total weight.");
@@ -316,7 +321,7 @@ public sealed class NetworkDefinition
     public static bool HoldsParts(FlowNodeDefinition node) =>
         node is not (SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or WaypointNodeDefinition or ResourceNodeDefinition);
 
-    private void ValidateLogic(FlowNodeDefinition node, Dictionary<string, FlowNodeDefinition> byId, HashSet<string> attributes)
+    private void ValidateLogic(FlowNodeDefinition node, Dictionary<string, FlowNodeDefinition> byId, HashSet<string> attributes, bool openConnections)
     {
         ResourceDefinition Resource(string? id, string block) =>
             id is not null && byId.TryGetValue(id, out var target) && target is ResourceNodeDefinition resource
@@ -348,7 +353,7 @@ public sealed class NetworkDefinition
                 break;
             case SynchronizeNodeDefinition { Synchronize: var synchronize }:
                 var inputs = Nodes.Count(other => other is not WaypointNodeDefinition && other.Routing.Routes.Any(route => route?.TargetId == node.Id));
-                if (inputs < 2) throw new ArgumentException($"The synchronize block '{node.Id}' needs at least two inputs.");
+                if (!openConnections && inputs < 2) throw new ArgumentException($"The synchronize block '{node.Id}' needs at least two inputs.");
                 if (synchronize.MatchAttribute is { } match) RequireAttribute(match, attributes, $"the synchronize block '{node.Id}'");
                 break;
         }
