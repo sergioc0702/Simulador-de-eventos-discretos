@@ -28,6 +28,10 @@ public sealed partial class GraphSurface : FrameworkElement
     public static readonly DependencyProperty SelectedNodeIdProperty = DependencyProperty.Register(nameof(SelectedNodeId), typeof(string), typeof(GraphSurface), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
     public static readonly DependencyProperty SelectedNodeIdsProperty = DependencyProperty.Register(nameof(SelectedNodeIds), typeof(IReadOnlySet<string>), typeof(GraphSurface), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, SelectionChanged));
     public static readonly DependencyProperty IsConnectingProperty = DependencyProperty.Register(nameof(IsConnecting), typeof(bool), typeof(GraphSurface), new FrameworkPropertyMetadata(false, ConnectingChanged));
+    private static readonly DependencyPropertyKey ConnectionInstructionPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(ConnectionInstruction), typeof(string), typeof(GraphSurface), new FrameworkPropertyMetadata("Conectar · Elige el origen"));
+    public static readonly DependencyProperty ConnectionInstructionProperty = ConnectionInstructionPropertyKey.DependencyProperty;
+    public string ConnectionInstruction => (string)GetValue(ConnectionInstructionProperty);
     public static readonly DependencyProperty SnapToGridProperty = DependencyProperty.Register(nameof(SnapToGrid), typeof(bool), typeof(GraphSurface), new FrameworkPropertyMetadata(true));
     public static readonly DependencyProperty ShowDimensionsProperty = DependencyProperty.Register(nameof(ShowDimensions), typeof(bool), typeof(GraphSurface), new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty AllowEditingProperty = DependencyProperty.Register(nameof(AllowEditing), typeof(bool), typeof(GraphSurface), new FrameworkPropertyMetadata(true, ConnectingChanged));
@@ -58,6 +62,7 @@ public sealed partial class GraphSurface : FrameworkElement
     private static Pen DashedStroke(Brush brush, double width) { var p = new Pen(brush, width) { DashStyle = new DashStyle([4, 3], 0) }; p.Freeze(); return p; }
     private static readonly Brush Paper = Brush("#FAFBF8"), Ink = Brush("#172720"), Muted = Brush("#4B6357"), Accent = Brush("#265844"),
         SelectionFill = Brush("#26265844"), White = Brushes.White, RulerFill = Brush("#F0F4F0"), BeltFill = Brush("#E9EDF0"), Item = Brush("#735B19"), Setup = Brush("#B7791F");
+    private static readonly Pen RouteHighlight = Stroke(Accent, 3), RoutePreview = DashedStroke(Accent, 1.8);
     private static readonly Pen VehicleEdge = Stroke(Brushes.White, 1.2);
     private static readonly Brush[] Roles = [Brush("#126A58"), Brush("#735B19"), Brush("#176B91"), Brush("#654E87"), Brush("#9A4A2F"), Brush("#56606B"), Brush("#8C3B6E"), Brush("#5B6F7E"), Brush("#4D6B2E"),
         // Logic blocks share indigo (the glyph tells them apart); resources are crimson.
@@ -124,6 +129,21 @@ public sealed partial class GraphSurface : FrameworkElement
     private Point pressed, pointer;
     private Vector originalPan;
     private string? connectionOrigin, dragAnchor;
+    private (string From, string To)? highlightedConnection;
+
+    internal void HighlightConnection((string From, string To)? link)
+    {
+        if (highlightedConnection == link) return;
+        highlightedConnection = link;
+        InvalidateVisual();
+    }
+
+    private void SetConnectionOrigin(string? id)
+    {
+        connectionOrigin = id;
+        SetValue(ConnectionInstructionPropertyKey, id is null ? "Conectar · Elige el origen" : "Conectar · Elige el destino");
+        InvalidateVisual();
+    }
     private readonly Dictionary<string, NodePosition> dragOrigins = new(StringComparer.Ordinal);
     private Vector dragOffset;
     private bool panning, selectingArea;
@@ -161,7 +181,7 @@ public sealed partial class GraphSurface : FrameworkElement
                 }
             // Applying inspector edits replaces the immutable project during selection.
             // Keep the origin when it still exists so that the destination click completes the edge.
-            if (surface.connectionOrigin is { } origin && !surface.positions.ContainsKey(origin)) surface.connectionOrigin = null;
+            if (surface.connectionOrigin is { } origin && !surface.positions.ContainsKey(origin)) surface.SetConnectionOrigin(null);
         }
         if (e.Property == SnapshotProperty)
         {
@@ -177,7 +197,7 @@ public sealed partial class GraphSurface : FrameworkElement
         var s = (GraphSurface)d;
         s.CancelPlanPick();
         s.CancelGesture();
-        s.connectionOrigin = null;
+        s.SetConnectionOrigin(null);
         s.Cursor = s.IsConnecting ? Cursors.Cross : Cursors.Arrow;
         if (e.Property != IsConnectingProperty) return;
         s.InstructionChanged?.Invoke((bool)e.NewValue ? "Seleccione el origen y después el destino. Escape cancela." : "Arrastre objetos para moverlos; arrastre el fondo para desplazar.");
@@ -215,10 +235,17 @@ public sealed partial class GraphSurface : FrameworkElement
         InvalidateVisual();
     }
 
-    internal void FocusElement(string id)
+    internal void PreviewConnectionTo(string id)
+    {
+        if (!positions.TryGetValue(id, out var position)) return;
+        pointer = Screen(position.X, position.Y) - new Vector(14, 0);
+        InvalidateVisual();
+    }
+
+    internal void FocusElement(string id, bool keepZoom = false)
     {
         if (!positions.TryGetValue(id, out var position) || ActualWidth <= RulerSize || ActualHeight <= RulerSize) return;
-        zoom = Math.Max(zoom, 0.75);
+        if (!keepZoom) zoom = Math.Max(zoom, 0.75);
         pan = new Vector((ActualWidth + RulerSize) / 2 - position.X * Scale,
             (ActualHeight + RulerSize) / 2 - position.Y * Scale);
         ZoomChanged?.Invoke(zoom);
@@ -356,7 +383,7 @@ public sealed partial class GraphSurface : FrameworkElement
                     if (nodes.ContainsKey(route.TargetId))
                     {
                         var carried = node.Routing.TransporterId is not null;
-                        DrawLink(dc, Screen(Footprint(node.Id)), Screen(Footprint(route.TargetId)), view, carried ? TransportLink : Link, arrow: true);
+                        DrawLink(dc, Screen(Footprint(node.Id)), Screen(Footprint(route.TargetId)), view, highlightedConnection == (node.Id, route.TargetId) ? RouteHighlight : carried ? TransportLink : Link, arrow: true);
                         // With aisles a trip is longer than the straight line, so that distance would mislead.
                         if (carried && showText && !aisles) DrawDistance(dc, node.Id, route.TargetId, view);
                     }
@@ -370,7 +397,7 @@ public sealed partial class GraphSurface : FrameworkElement
         if (connectionOrigin is { } origin && nodes.ContainsKey(origin))
         {
             var from = Screen(Footprint(origin));
-            DrawLink(dc, from, new Rect(pointer, new Size(0, 0)), view, Link, arrow: true);
+            DrawLink(dc, from, new Rect(pointer, new Size(0, 0)), view, RoutePreview, arrow: false);
         }
         foreach (var node in Project.Network.Nodes)
         {

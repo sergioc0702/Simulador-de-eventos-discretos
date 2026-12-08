@@ -16,7 +16,7 @@ public sealed class ModeTests
         var vm = Create();
         Assert.Equal(EditorMode.Build, vm.Mode);
         Assert.True(vm.IsBuildMode);
-        Assert.Equal(["Construir", "Ejecutar", "Analizar"], vm.ModeOptions.Select(option => option.Label));
+        Assert.Equal(["Construir", "Simulación", "Analizar"], vm.ModeOptions.Select(option => option.Label));
     }
 
     [Fact]

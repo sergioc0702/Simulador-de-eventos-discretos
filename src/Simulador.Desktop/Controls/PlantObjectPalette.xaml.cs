@@ -40,7 +40,6 @@ public partial class PlantObjectPalette : UserControl
         ObjectGroups.ItemsSource = _groups;
     }
 
-    internal bool IsPinned => PinObjects.IsChecked == true;
     internal event Action<FlowNodeKind>? AddRequested;
 
     internal void FocusSearch()

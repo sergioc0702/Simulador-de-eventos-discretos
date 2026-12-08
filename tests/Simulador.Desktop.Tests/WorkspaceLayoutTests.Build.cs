@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Simulador.Desktop.Controls;
+using Simulador.Desktop.Services;
 using Simulador.Desktop.ViewModels;
 using Simulador.Model;
 using Xunit;
@@ -11,6 +13,21 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Fact]
+    public void WorkspaceLayoutCanBeRestoredAndDamagedPreferencesUseDefaults()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            var layout = new WorkspacePreferences(false, true, true, true, false);
+            layout.Save(path);
+            Assert.Equal(layout, WorkspacePreferences.Load(path));
+            System.IO.File.WriteAllText(path, "{");
+            Assert.Null(WorkspacePreferences.Load(path));
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
     private static void CheckBuildPanels(MainWindow window, MainViewModel view)
     {
         var inspector = Control<Border>(window, "ElementInspector");
@@ -51,7 +68,7 @@ public sealed partial class WorkspaceLayoutTests
         var inspector = Control<Border>(window, "ElementInspector");
         var inspectorFields = Control<ScrollViewer>(window, "InspectorScroll");
         var library = Control<UserControl>(window, "ElementLibrary");
-        var pin = Control<CheckBox>(library, "PinObjects");
+        var pin = Control<ToggleButton>(window, "ExplorerPin");
         var search = Control<TextBox>(library, "ObjectsSearch");
         var connect = Control<Button>(Control<UserControl>(window, "PlantRibbon"), "ConnectButton");
         var plant = Control<GraphSurface>(window, "Surface");
@@ -92,8 +109,8 @@ public sealed partial class WorkspaceLayoutTests
             ReferenceEquals(box.DataContext, view.Inspector.Service)
             && box.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "First");
         duration.Text = "6";
-        var header = Control<FrameworkElement>(window, "ProjectHeader");
-        var run = Descendants<Button>(header).Single(button => button.Command == view.RunCommand);
+        var ribbon = Control<UserControl>(window, "PlantRibbon");
+        var run = Control<Button>(ribbon, "WorkspaceRunButton");
         Assert.True(run.IsVisible);
         run.Command.Execute(null);
         var timeout = Stopwatch.StartNew();
@@ -103,5 +120,79 @@ public sealed partial class WorkspaceLayoutTests
         Assert.True(view.PlantSnapshot?.CompletedCount > 0, view.Status);
         Assert.Equal(new ConstantDistribution(6), view.Project.Network.Nodes.OfType<ProcessorNodeDefinition>()
             .Single().Processor.ProcessingTime);
+    }
+    private static void CheckDockedWorkspace(MainWindow window, MainViewModel view)
+    {
+        view.Mode = EditorMode.Build;
+        var plant = Control<GraphSurface>(window, "Surface");
+        var explorer = Control<Border>(window, "PlantExplorer");
+        var inspector = Control<Border>(window, "ElementInspector");
+        var ribbon = Control<UserControl>(window, "PlantRibbon");
+        var connect = Control<Button>(ribbon, "ConnectButton");
+        var prompt = Control<TextBlock>(window, "ConnectionPrompt");
+        var diagnostics = Control<Expander>(window, "BuildDiagnostics");
+        var issues = Control<ListBox>(window, "BuildIssues");
+        window.ShowSettings = window.ShowInspector = window.ShowInventory = window.ShowObjects = false;
+        Flush();
+        var original = plant.ActualWidth;
+        window.ExplorerPinned = false;
+        TogglePanel(window, "ObjectsToggle", true);
+        Control<ToggleButton>(window, "ExplorerPin").IsChecked = true;
+        Flush();
+        Assert.True(explorer.IsVisible);
+        Assert.True(plant.ActualWidth < original);
+        var docked = plant.ActualWidth;
+        Control<ToggleButton>(window, "ModelTab").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Flush();
+        Assert.Equal(docked, plant.ActualWidth);
+        Assert.True(Control<ListBox>(window, "PlantInventory").IsVisible);
+
+        var machine = Assert.Single(view.Project.Network.Nodes.OfType<ProcessorNodeDefinition>());
+        var sink = Assert.Single(view.Project.Network.Nodes.OfType<SinkNodeDefinition>());
+        view.SelectNode(machine.Id);
+        view.Inspector.SelectedRoute = Assert.Single(view.Inspector.Routes);
+        view.RemoveRouteCommand.Execute(null);
+        view.ApplyCommand.Execute(null);
+        diagnostics.IsExpanded = true;
+        Flush();
+        Assert.Single(issues.Items);
+        var locate = Descendants<Button>(issues).Single(button => Equals(button.Content, "Ir al elemento"));
+        locate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Flush();
+        Assert.Equal(machine.Id, view.SelectedNodeId);
+        Assert.True(inspector.IsVisible);
+        Assert.Contains(Descendants<Button>(inspector), button => Equals(button.Content,
+            Assert.Single(view.Project.Network.Nodes.OfType<QueueNodeDefinition>()).Id));
+
+        connect.Command.Execute(null);
+        Flush();
+        Assert.True(view.IsConnecting, view.Status);
+        Assert.True(plant.IsConnecting);
+        Assert.True(plant.AllowEditing);
+        Assert.Contains("origen", prompt.Text);
+        plant.ChooseConnectionEndpoint(machine.Id);
+        Flush();
+        Assert.Contains("destino", prompt.Text);
+        RaiseKey(window, Key.Escape, Keyboard.PreviewKeyDownEvent);
+        Flush();
+        Assert.False(view.IsConnecting);
+        Assert.False(prompt.IsVisible);
+        connect.Command.Execute(null);
+        Flush();
+        plant.ChooseConnectionEndpoint(machine.Id);
+        plant.ChooseConnectionEndpoint(sink.Id);
+        Flush();
+        Assert.Empty(issues.Items);
+        Assert.Equal(sink.Id, Assert.Single(view.Inspector.Routes).TargetId);
+
+        RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
+        Flush();
+        Assert.False(explorer.IsVisible);
+        Assert.False(inspector.IsVisible);
+        RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
+        Flush();
+        Assert.True(explorer.IsVisible);
+        Assert.True(inspector.IsVisible);
+        Assert.True(window.ShowInventory);
     }
 }

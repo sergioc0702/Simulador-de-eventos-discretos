@@ -69,6 +69,8 @@ internal sealed partial class MainViewModel
         ? $"{session.Project.Run.Calendar?.FormatRange(session.Horizon, session.Now) ?? $"t = {Seconds(session.Now)} de {Seconds(session.Horizon)} s"} · " +
             $"{session.EventCount:N0} {(session.EventCount == 1 ? "evento" : "eventos")}"
         : Project.Run.Calendar is not null ? CalendarRange : Results.TimeText;
+    public string WorkspaceClockText => _session is not null || Project.Run.Calendar is not null ? ClockText : "t = 0 s";
+    public bool ShowStorageRunButton => IsRunMode && Inspector.IsStorage;
     public double RunProgress => _session?.Progress ?? 0;
 
     private async Task RunAsync() => await AdvanceAsync(step: false);
@@ -227,7 +229,7 @@ internal sealed partial class MainViewModel
 
     private void RaiseRun()
     {
-        Raise(nameof(RunLabel)); Raise(nameof(IsPaused)); Raise(nameof(ClockText)); Raise(nameof(RunProgress));
+        Raise(nameof(RunLabel)); Raise(nameof(IsPaused)); Raise(nameof(ClockText)); Raise(nameof(WorkspaceClockText)); Raise(nameof(RunProgress));
         Raise(nameof(CanInspectStorage));
         RefreshPausedLabels();
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();

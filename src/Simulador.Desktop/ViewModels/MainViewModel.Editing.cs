@@ -56,10 +56,12 @@ internal sealed partial class MainViewModel
         Raise(nameof(SelectedNodeId));
         Raise(nameof(SelectedNodeIds));
         RefreshPausedLabels();
-        Raise(nameof(CanInspectStorage));
+        Raise(nameof(CanInspectStorage)); Raise(nameof(ShowStorageRunButton));
         RefreshLiveCharts();
         RefreshTitle();
     }
+
+    internal IEnumerable<string> ElementsWithoutDestination() => _editor.ElementsWithoutDestination();
 
     private void LoadInspector(FlowNodeDefinition? node)
     {

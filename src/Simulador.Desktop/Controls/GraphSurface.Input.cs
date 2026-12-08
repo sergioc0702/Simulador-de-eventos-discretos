@@ -24,21 +24,13 @@ public sealed partial class GraphSurface
             e.Handled = true;
             return;
         }
-        if (SelectionRequest?.Invoke(id, toggle, !IsConnecting && !toggle) == false) { e.Handled = true; return; }
         if (IsConnecting)
         {
-            if (id is null) connectionOrigin = null;
-            else if (connectionOrigin is null) { connectionOrigin = id; InstructionChanged?.Invoke("Seleccione el destino. Escape cancela la conexión."); }
-            else if (connectionOrigin != id)
-            {
-                var origin = connectionOrigin;
-                connectionOrigin = null;
-                ConnectionRequested?.Invoke(origin, id);
-            }
-            InvalidateVisual();
+            ChooseConnectionEndpoint(id);
             e.Handled = true;
             return;
         }
+        if (SelectionRequest?.Invoke(id, toggle, !toggle) == false) { e.Handled = true; return; }
         if (toggle && id is not null) { e.Handled = true; return; }
         if (id is not null && AllowEditing)
         {
@@ -57,6 +49,27 @@ public sealed partial class GraphSurface
         else { panning = true; originalPan = pan; Cursor = Cursors.ScrollAll; }
         CaptureMouse();
         e.Handled = true;
+    }
+
+    internal void ChooseConnectionEndpoint(string? id)
+    {
+        if (!IsConnecting || !AllowEditing) return;
+        if (id is null)
+        {
+            SetConnectionOrigin(null);
+            return;
+        }
+        if (!nodes.ContainsKey(id)) return;
+        if (connectionOrigin is null)
+        {
+            if (SelectionRequest?.Invoke(id, false, false) == false) return;
+            SetConnectionOrigin(id);
+            return;
+        }
+        if (connectionOrigin == id) return;
+        var origin = connectionOrigin;
+        SetConnectionOrigin(null);
+        ConnectionRequested?.Invoke(origin, id);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -150,7 +163,7 @@ public sealed partial class GraphSurface
             return;
         }
         CancelGesture();
-        connectionOrigin = null;
+        SetConnectionOrigin(null);
         InstructionChanged?.Invoke(IsConnecting ? "Conexión cancelada. Seleccione un origen." : "Movimiento o selección cancelados.");
         e.Handled = true;
     }

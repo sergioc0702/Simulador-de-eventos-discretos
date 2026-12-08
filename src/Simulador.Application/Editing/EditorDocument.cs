@@ -167,11 +167,13 @@ public sealed partial class EditorDocument
     {
         if (ReferenceEquals(snapshot, Current)) _history.MarkSaved();
     }
+    public IEnumerable<string> ElementsWithoutDestination() =>
+        Current.Network.Nodes.Where(node => node is not (SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition
+            or WaypointNodeDefinition or ResourceNodeDefinition) && node.Routing.Routes.Count == 0).Select(node => node.Id);
+
     public IReadOnlyList<string> Validate()
     {
-        var errors = Current.Network.Nodes.Where(node => node is not (SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition
-                or WaypointNodeDefinition or ResourceNodeDefinition) && node.Routing.Routes.Count == 0)
-            .Select(node => $"{node.Id}: conecta al menos un destino.").ToList();
+        var errors = ElementsWithoutDestination().Select(id => $"{id}: conecta al menos un destino.").ToList();
         var pools = Current.Network.Nodes.OfType<OperatorPoolNodeDefinition>().ToDictionary(pool => pool.Id, StringComparer.Ordinal);
         foreach (var machine in Current.Network.Nodes.OfType<ProcessorNodeDefinition>())
         {

@@ -69,7 +69,7 @@ public sealed partial class WorkspaceLayoutTests
             Assert.True(library.IsVisible);
             Assert.Equal(width, plant.ActualWidth);
             var search = Assert.IsType<TextBox>(library.FindName("ObjectsSearch"));
-            var pin = Assert.IsType<CheckBox>(library.FindName("PinObjects"));
+            var pin = Find<ToggleButton>("ExplorerPin");
             var count = view.Project.Network.Nodes.Count;
             search.Text = "xyzz";
             RaiseKey(search, Key.Enter);
@@ -96,7 +96,8 @@ public sealed partial class WorkspaceLayoutTests
             Assert.False(library.IsVisible);
             Assert.True(inventory.IsVisible);
             Assert.Same(view.PlantItems, inventory.ItemsSource);
-            Assert.Equal(width, plant.ActualWidth);
+            Assert.True(plant.ActualWidth < width);
+            var dockedWidth = plant.ActualWidth;
             var prior = view.SelectedNodeId;
             Find<TextBox>("InventorySearch").Text = "MAQUINA";
             Flush();
@@ -130,9 +131,9 @@ public sealed partial class WorkspaceLayoutTests
             var connect = Assert.IsType<Button>(ribbon.FindName("ConnectButton"));
             Assert.Same(view.ConnectCommand, connect.Command);
             Assert.True(connect.IsVisible);
-            Assert.True(ribbon.ActualHeight < 65, $"La cinta ocupa {ribbon.ActualHeight} DIP.");
+            Assert.True(ribbon.ActualHeight < 83, $"La cinta ocupa {ribbon.ActualHeight} DIP.");
             Flush();
-            Assert.Equal(width, plant.ActualWidth);
+            Assert.Equal(dockedWidth, plant.ActualWidth);
 
             RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
             Flush();
@@ -141,14 +142,14 @@ public sealed partial class WorkspaceLayoutTests
             Assert.False(Find<FrameworkElement>("ProjectHeader").IsVisible);
             Assert.False(inspector.IsVisible);
             Assert.True(ribbon.IsVisible);
-            Assert.True(Assert.IsType<Button>(ribbon.FindName("FullScreenRunButton")).IsVisible);
+            Assert.True(Assert.IsType<Button>(ribbon.FindName("WorkspaceRunButton")).IsVisible);
             RaiseKey(window, Key.Escape, Keyboard.PreviewKeyDownEvent);
             Flush();
             Assert.Equal(WindowStyle.SingleBorderWindow, window.WindowStyle);
             Assert.Equal(WindowState.Normal, window.WindowState);
             Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
             Assert.True(Find<FrameworkElement>("ProjectHeader").IsVisible);
-            Assert.Equal(width, plant.ActualWidth);
+            Assert.Equal(dockedWidth, plant.ActualWidth);
 
             var move3D = Assert.IsType<ToggleButton>(ribbon.FindName("Move3DToggle"));
             Assert.False(move3D.IsVisible);
@@ -182,6 +183,7 @@ public sealed partial class WorkspaceLayoutTests
             Assert.Equal(WindowState.Normal, window.WindowState);
 
             CheckBuildAndRun(window, view);
+            CheckDockedWorkspace(window, view);
         }
         finally { window.Close(); }
 

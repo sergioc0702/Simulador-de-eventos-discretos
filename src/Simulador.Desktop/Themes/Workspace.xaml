@@ -118,6 +118,22 @@
   </Style.Triggers>
  </Style>
 
+ <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="MinHeight" Value="25" /><Setter Property="Padding" Value="8,2" />
+ </Style>
+ <Style x:Key="ViewToggle" TargetType="ToggleButton" BasedOn="{StaticResource WorkspaceToggle}">
+  <Setter Property="MinHeight" Value="25" /><Setter Property="Padding" Value="8,2" />
+  <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
+  <Style.Triggers><Trigger Property="IsChecked" Value="True">
+   <Setter Property="Opacity" Value="1" /><Setter Property="Background" Value="{StaticResource AccentTint}" />
+  </Trigger></Style.Triggers>
+ </Style>
+ <Style x:Key="DockPin" TargetType="ToggleButton" BasedOn="{StaticResource ViewToggle}">
+  <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+   <Path Data="M3,1 L11,1 M5,1 L5,6 L2,9 L12,9 L9,6 L9,1 M7,9 L7,14"
+         Stroke="{StaticResource Accent}" Width="12" Height="14" Stretch="Uniform" />
+  </DataTemplate></Setter.Value></Setter>
+ </Style>
   <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
    <Setter Property="Padding" Value="9,4" /><Setter Property="MinHeight" Value="31" /><Setter Property="Margin" Value="0,0,5,0" />
   </Style>

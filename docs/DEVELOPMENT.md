@@ -1,5 +1,13 @@
 # Registro de desarrollo
 
+## Modo Construir · Explorador, conexiones y diagnóstico
+
+- Biblioteca y Modelo comparten un lateral que se puede fijar. Propiedades queda a la derecha y puede mostrar las herramientas de vista al seleccionar el fondo. F11 recupera la distribución anterior y los laterales se recuerdan entre sesiones.
+- El plano indica si hay que elegir el origen o el destino. Propiedades muestra ambos sentidos de las conexiones y permite localizar el otro equipo. En 2D también resalta la ruta.
+- El diagnóstico de Construir comprueba salidas pendientes cuando se abre y al editar el proyecto mientras está visible. La comprobación reutiliza el criterio de validación de la corrida.
+- Las pruebas de escritorio cubren la edición en una ventana de 1000 × 620, el centrado desde Modelo, la conexión pendiente, la vuelta de pantalla completa y la recuperación de preferencias.
+- Verify aprobó 1917 pruebas con cero advertencias y errores. La comparación L1 en 15 pares registró 2 355 621 eventos/s en la base y 2 357 940 en la rama. La razón pareada fue de −2,9 %.
+
 ## Modo Construir · Plano, Inspector y configuración del proyecto
 
 - La cinta compacta mantiene Agregar y Conectar a mano y agrupa las acciones de edición. El plano conserva su tamaño y su cámara al abrir o plegar los paneles.

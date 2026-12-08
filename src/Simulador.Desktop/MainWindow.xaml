@@ -106,7 +106,7 @@
  </Window.InputBindings>
  <Grid Background="{StaticResource ShellSurface}">
   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
-  <controls:WorkspaceHeader x:Name="ProjectHeader" Height="64">
+  <controls:WorkspaceHeader x:Name="ProjectHeader" Height="49">
    <controls:WorkspaceHeader.Style>
     <Style TargetType="controls:WorkspaceHeader"><Style.Triggers>
      <DataTrigger Binding="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
@@ -122,18 +122,38 @@
    </controls:WorkspaceRibbon.Style>
   </controls:WorkspaceRibbon>
 
-  <Grid x:Name="WorkspaceBody" Grid.Row="2" Margin="12,10,12,8" PreviewMouseDown="WorkspaceMouseDown">
+  <Grid x:Name="WorkspaceBody" Grid.Row="2" Margin="6,5" PreviewMouseDown="WorkspaceMouseDown">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="Auto" />
+    <ColumnDefinition Width="*" />
+    <ColumnDefinition Width="Auto" />
+   </Grid.ColumnDefinitions>
    <!-- The plant: shared by Construir and Ejecutar. -->
-   <Grid Background="{StaticResource PanelSurface}">
+   <Grid Grid.Column="1" Background="{StaticResource PanelSurface}">
     <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
-    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-    <controls:GraphSurface x:Name="Surface" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" AllowEditing="{Binding CanEditPlant}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
-    <controls:PlantView3D x:Name="View3D" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}"
-                          SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" AllowEditing="{Binding CanEditPlant}"
+    <Border x:Name="PlantCaption" Grid.ColumnSpan="2" Background="{StaticResource PanelSurface}"
+            BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,3">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+       <ToggleButton Content="2D" IsChecked="{Binding Is2D, Mode=OneWay}" IsEnabled="{Binding Is3D}" Command="{Binding ToggleViewCommand}"
+                     Style="{StaticResource ViewToggle}" AutomationProperties.Name="Vista en dos dimensiones" />
+       <ToggleButton Content="3D" IsChecked="{Binding Is3D, Mode=OneWay}" IsEnabled="{Binding Is2D}" Command="{Binding ToggleViewCommand}"
+                     Style="{StaticResource ViewToggle}" AutomationProperties.Name="Vista en tres dimensiones" />
+       <Button Content="Ajustar" Command="{Binding FitCommand}" Style="{StaticResource CaptionButton}" ToolTip="Mostrar toda la planta" Margin="8,0,0,0" />
+       <ToggleButton Content="Pantalla completa" Style="{StaticResource ViewToggle}" Margin="4,0,0,0" ToolTip="Pantalla completa · F11"
+                     IsChecked="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" />
+      </StackPanel>
+      <TextBlock Text="Planta" FontWeight="SemiBold" VerticalAlignment="Center" />
+     </DockPanel>
+    </Border>
+    <controls:GraphSurface Grid.Row="1" x:Name="Surface" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
+    <controls:PlantView3D Grid.Row="1" x:Name="View3D" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}"
+                          SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}"
                           IsMoveToolActive="{Binding IsMove3D}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
-    <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
-    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
+    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+    <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
             BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="White" Padding="12"
             Margin="12" Visibility="{Binding HasPausedLabels, Converter={StaticResource VisibleWhenTrue}}">
      <DockPanel>
@@ -155,7 +175,7 @@
       </ScrollViewer>
      </DockPanel>
     </Border>
-    <ContentControl x:Name="LiveChartsHost" Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+    <ContentControl Grid.Row="1" x:Name="LiveChartsHost" Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
      <ContentControl.Resources>
       <DataTemplate x:Key="LiveChartsTemplate">
        <Border Width="318" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6">
@@ -176,7 +196,7 @@
       </Style>
      </ContentControl.Style>
     </ContentControl>
-    <ContentControl Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+    <ContentControl Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
      <ContentControl.Resources>
       <DataTemplate x:Key="DiagnosticTemplate">
        <Border Width="368" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6">
@@ -197,14 +217,25 @@
       </Style>
      </ContentControl.Style>
     </ContentControl>
-    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+    <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,33,0,0"
+            Background="{StaticResource AccentTint}" BorderBrush="{StaticResource Accent}" BorderThickness="1"
+            CornerRadius="3" Padding="9,4" IsHitTestVisible="False" Visibility="{Binding IsConnecting, Converter={StaticResource VisibleWhenTrue}}">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock x:Name="ConnectionPrompt" Text="{Binding ConnectionInstruction, ElementName=Surface}" FontWeight="SemiBold"
+                 AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" />
+      <Border BorderThickness="1" BorderBrush="{StaticResource StrongDivider}" Padding="4,1" Margin="13,0,0,0" CornerRadius="2">
+       <TextBlock Text="Esc" FontSize="10" />
+      </Border>
+     </StackPanel>
+    </Border>
+    <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
      <Button DockPanel.Dock="Right" Content="Ver análisis" Click="ShowAnalysis" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="Consultar las tablas y gráficas de la corrida" />
      <ContentControl Content="{Binding Results}" ContentTemplate="{StaticResource ResultIndicators}" />
     </DockPanel>
    </Grid>
 
    <!-- Analizar: results across the whole window. -->
-   <Border Background="White" Padding="20,15,20,7" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6"
+   <Border Grid.Column="1" Background="White" Padding="20,15,20,7" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6"
            Visibility="{Binding IsAnalyzeMode, Converter={StaticResource VisibleWhenTrue}}">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
@@ -349,34 +380,48 @@
    </Border>
 
    <!-- Plant tools overlay the view without moving or resizing the canvas. -->
-   <Border Width="268" MaxHeight="550" HorizontalAlignment="Left" VerticalAlignment="Top" ClipToBounds="True"
-           IsEnabled="{Binding IsEditable}">
+   <Border x:Name="PlantExplorer" Width="218" HorizontalAlignment="Left" ClipToBounds="True" Panel.ZIndex="1">
     <Border.Style>
      <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
-      <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding IsBuildMode}" Value="True" />
-       <Condition Binding="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
-      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers>
+      <Setter Property="Grid.Column" Value="1" />
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding ExplorerPinned, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+        <Setter Property="Grid.Column" Value="0" /><Setter Property="Margin" Value="0,0,5,0" />
+       </DataTrigger>
+       <MultiDataTrigger><MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding IsBuildMode}" Value="True" />
+        <Condition Binding="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+       </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger>
+       <MultiDataTrigger><MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding IsAnalyzeMode}" Value="False" />
+        <Condition Binding="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+       </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger>
+      </Style.Triggers>
      </Style>
     </Border.Style>
-    <controls:PlantObjectPalette x:Name="ElementLibrary" IsVisibleChanged="ObjectsVisibilityChanged" />
-   </Border>
-
-   <Border x:Name="InventoryPane" Width="268" MaxHeight="550" HorizontalAlignment="Left" VerticalAlignment="Top"
-           IsVisibleChanged="InventoryVisibilityChanged">
-    <Border.Style>
-     <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
-      <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
-       <Condition Binding="{Binding IsAnalyzeMode}" Value="False" />
-       <Condition Binding="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
-      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers>
-     </Style>
-    </Border.Style>
-    <DockPanel Margin="8,8,8,6">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+     <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="4,3" Background="{StaticResource ShellSurface}">
+      <DockPanel>
+       <ToggleButton x:Name="ExplorerPin" DockPanel.Dock="Right" Style="{StaticResource DockPin}"
+                     IsChecked="{Binding ExplorerPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                     ToolTip="Fijar o superponer el explorador" AutomationProperties.Name="Fijar el explorador" />
+       <WrapPanel>
+        <ToggleButton Content="Biblioteca" Style="{StaticResource ViewToggle}" Click="ShowLibraryTab"
+                      IsEnabled="{Binding CanEditPlant}" IsChecked="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
+        <ToggleButton x:Name="ModelTab" Content="Modelo" Style="{StaticResource ViewToggle}" Click="ShowModelTab"
+                      IsChecked="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
+       </WrapPanel>
+      </DockPanel>
+     </Border>
+     <controls:PlantObjectPalette x:Name="ElementLibrary" Grid.Row="1" IsVisibleChanged="ObjectsVisibilityChanged" IsEnabled="{Binding IsEditable}"
+              Visibility="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}" />
+    <DockPanel x:Name="InventoryPane" Grid.Row="1" Margin="8,8,8,6" IsVisibleChanged="InventoryVisibilityChanged"
+               Visibility="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}">
      <StackPanel DockPanel.Dock="Top" Margin="4,0,4,6">
-      <TextBlock Text="En la planta" Style="{StaticResource PanelHeading}" />
-      <Label Content="Buscar por nombre o tipo" Target="{Binding ElementName=InventorySearch}" FontSize="12" Padding="0,4,0,3" />
+      <Label Content="Buscar en el modelo" Target="{Binding ElementName=InventorySearch}" FontSize="12" Padding="0,4,0,3" />
       <TextBox x:Name="InventorySearch" TextChanged="InventorySearchChanged" KeyDown="InventorySearchKeyDown" AutomationProperties.Name="Buscar en la planta" />
+      <TextBlock Text="{Binding Project.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="4,10,0,0" />
      </StackPanel>
      <Grid MinHeight="110">
       <TextBlock Margin="8" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" IsHitTestVisible="False"
@@ -406,12 +451,17 @@
       </ListBox>
      </Grid>
     </DockPanel>
+    </Grid>
    </Border>
    <!-- Build panels share the right edge of the plant. -->
-   <Border x:Name="ElementInspector" Background="White" HorizontalAlignment="Right" Width="352" IsEnabled="{Binding IsEditable}">
+   <Border x:Name="ElementInspector" IsVisibleChanged="RefreshConnectionPanel" Background="White" HorizontalAlignment="Right" Width="324" Panel.ZIndex="1" IsEnabled="{Binding IsEditable}">
     <Border.Style>
      <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
+      <Setter Property="Grid.Column" Value="1" />
       <Style.Triggers>
+       <DataTrigger Binding="{Binding InspectorPinned, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+        <Setter Property="Grid.Column" Value="2" /><Setter Property="Margin" Value="5,0,0,0" />
+       </DataTrigger>
        <MultiDataTrigger><MultiDataTrigger.Conditions>
         <Condition Binding="{Binding IsBuildMode}" Value="True" />
         <Condition Binding="{Binding ShowInspector, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
@@ -425,18 +475,42 @@
        <Trigger Property="IsVisible" Value="False"><Setter Property="DataContext" Value="{x:Null}" /></Trigger>
       </Style.Triggers></Style>
      </DockPanel.Style>
-     <Border DockPanel.Dock="Top" Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}"
-             BorderThickness="0,0,0,1" CornerRadius="5,5,0,0" Padding="14,10">
-      <StackPanel>
-       <TextBlock Text="{Binding SelectionTitle}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-       <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" TextWrapping="Wrap" />
+     <StackPanel DockPanel.Dock="Top">
+      <Border Background="{StaticResource ShellSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="9,3">
+       <DockPanel>
+        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource DockPin}"
+                      IsChecked="{Binding InspectorPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                      ToolTip="Fijar o superponer Propiedades" AutomationProperties.Name="Fijar Propiedades" />
+        <TextBlock Text="Propiedades" FontWeight="SemiBold" VerticalAlignment="Center" />
+       </DockPanel>
+      </Border>
+      <StackPanel Margin="12,7,10,3">
+       <TextBlock FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap">
+        <TextBlock.Style><Style TargetType="TextBlock">
+         <Setter Property="Text" Value="{Binding SelectionTitle}" />
+         <Style.Triggers><DataTrigger Binding="{Binding ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+          <Setter Property="Text" Value="Vista de planta" />
+         </DataTrigger></Style.Triggers>
+        </Style></TextBlock.Style>
+       </TextBlock>
+       <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
+        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+         <DataTrigger Binding="{Binding ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+        </Style.Triggers></Style></TextBlock.Style>
+       </TextBlock>
       </StackPanel>
-     </Border>
+     </StackPanel>
        <StackPanel DockPanel.Dock="Bottom" Margin="10,8,10,12" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}">
         <Button x:Name="ApplyProperties" Content="Aplicar propiedades" ToolTip="También se aplican al cambiar de elemento, guardar o ejecutar." Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
        </StackPanel>
       <ScrollViewer x:Name="InspectorScroll" VerticalScrollBarVisibility="Auto" Padding="10,10,10,16">
        <StackPanel>
+        <StackPanel Visibility="{Binding ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}">
+         <CheckBox Content="Ajustar a la cuadrícula" IsChecked="{Binding SnapToGrid}" Margin="0,6,0,8" />
+         <Button Content="Ajustar vista" Command="{Binding FitCommand}" HorizontalAlignment="Left" />
+         <Button Content="Imagen, anotaciones y vistas guardadas…" Click="OpenViewTools" IsEnabled="{Binding CanEditPlant}"
+                 Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" Margin="0,8,0,0" />
+        </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsSource, Converter={StaticResource VisibleWhenTrue}}">
          <StackPanel Visibility="{Binding Inspector.IsSharedArrival, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Tabla global de llegadas" />
@@ -653,8 +727,11 @@
          <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Service}" Focusable="False" />
          <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
         </StackPanel>
+        <controls:PlantConnectionsPanel x:Name="ConnectionsPanel" />
         <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Conexiones de salida" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <Expander x:Name="RoutingDetails" Header="Editar rutas y transporte" Margin="0,8,0,0">
+          <StackPanel>
+         <TextBlock Text="Rutas de salida" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
          <DataGrid AutomationProperties.Name="Conexiones de salida" ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
           <DataGrid.Columns>
            <DataGridTextColumn Header="N.º" Binding="{Binding Number}" IsReadOnly="True" Width="38" MinWidth="38"
@@ -664,8 +741,6 @@
            <DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" MinWidth="46" />
           </DataGrid.Columns>
          </DataGrid>
-         <Expander x:Name="RoutingDetails" Header="Regla de salida y transporte" Margin="0,8,0,0">
-          <StackPanel>
            <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Regla de salida" />
            <StackPanel Visibility="{Binding Inspector.IsByExpression, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="Número de conexión" Style="{StaticResource FieldLabel}" />
@@ -742,7 +817,7 @@
       </ScrollViewer>
     </DockPanel>
    </Border>
-   <Border Background="White" HorizontalAlignment="Right" Width="540"
+   <Border Grid.Column="1" Panel.ZIndex="2" Background="White" HorizontalAlignment="Right" Width="540"
            MaxWidth="{Binding ActualWidth, ElementName=WorkspaceBody, Converter={StaticResource InspectorWidthLimit}}"
            IsEnabled="{Binding IsEditable}">
     <Border.Style>
@@ -764,12 +839,41 @@
   </Grid>
 
   <!-- Messages from the editor and the run. -->
-  <Border Grid.Row="3" Padding="16,7" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}">
-   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#DCE8DF" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="{StaticResource ErrorTint}" /></DataTrigger></Style.Triggers></Style></Border.Style>
+  <StackPanel Grid.Row="3">
+   <Border Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}">
+   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#DCE8DF" /><Style.Triggers>
+     <MultiDataTrigger><MultiDataTrigger.Conditions>
+      <Condition Binding="{Binding IsConnecting}" Value="True" />
+      <Condition Binding="{Binding IsError}" Value="False" />
+     </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed" /></MultiDataTrigger>
+     <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="{StaticResource ErrorTint}" /></DataTrigger>
+    </Style.Triggers></Style></Border.Style>
    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" MaxHeight="54">
     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>
   </Border>
+   <Expander x:Name="BuildDiagnostics" Header="Diagnóstico" Expanded="BuildDiagnosticsChanged"
+             Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}"
+             Background="{StaticResource PanelSurface}" Padding="10,4">
+    <DockPanel Margin="3,2,3,4">
+     <TextBlock DockPanel.Dock="Top" Margin="3" Text="Todas las salidas requeridas están conectadas." Foreground="{StaticResource MutedInk}">
+      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+       <DataTrigger Binding="{Binding HasItems, ElementName=BuildIssues}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+      </Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
+     <ListBox x:Name="BuildIssues" MaxHeight="128" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+              VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Salidas pendientes">
+      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style></ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate><DataTemplate>
+       <DockPanel Margin="3,1">
+        <Button DockPanel.Dock="Right" Content="Ir al elemento" Click="LocateIssue" Style="{StaticResource CaptionButton}" Margin="10,0,0,0" />
+        <TextBlock Text="{Binding StringFormat='{}{0} · falta una conexión de salida.'}" TextWrapping="Wrap" Foreground="#704C12" VerticalAlignment="Center" />
+       </DockPanel>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </Expander>
+  </StackPanel>
   <!-- Status bar: where the pointer is, the grid and the size of the model. -->
   <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="16,0" Background="{StaticResource PanelSurface}">
    <DockPanel VerticalAlignment="Center">

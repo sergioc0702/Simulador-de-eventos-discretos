@@ -2,18 +2,11 @@
 
 ## Distribución
 
-La ventana WPF organiza el trabajo en **Construir**, **Ejecutar** y **Analizar**. El encabezado
-verde oscuro agrupa el proyecto, los modos y las acciones de archivo. Una línea lima debajo del
-modo activo y el mayor peso del texto muestran dónde estás. Ejecutar o continuar se distingue por
-su relleno lima.
+La ventana WPF organiza el trabajo en **Construir**, **Simulación** y **Analizar**. El encabezado verde oscuro identifica el proyecto y el modo. Dos filas compactas agrupan la edición y los controles de corrida. **Ejecutar** usa el acento lima y la pestaña de modo activa tiene un subrayado.
 
-En **Construir** y **Ejecutar**, la planta ocupa todo el ancho disponible. **+ Agregar** abre la biblioteca con búsqueda, arrastre y fijación. **Conectar** activa la herramienta de rutas. **Editar** agrupa las acciones de selección, historial y biblioteca de celdas. **Lista** permite centrar un equipo en 2D o 3D.
+En **Construir**, el plano central usa la misma escala en los cambios de distribución. A la izquierda, **Biblioteca** y **Modelo** comparten un explorador. A la derecha, **Propiedades** prioriza los campos del equipo, sus conexiones y los grupos plegados. Los dos laterales se pueden acoplar o superponer. El panel inferior **Diagnóstico** lista las salidas requeridas que faltan y permite localizar su equipo.
 
-El **Inspector** muestra la selección y prioriza las propiedades de uso frecuente. En una máquina, el tiempo de proceso, los puestos y las conexiones preceden a las secciones plegables. **Configuración** reúne la corrida y su calendario, los parámetros, las tablas, las variantes y las medidas. Los dos paneles comparten el borde derecho del plano, se abren de uno en uno y conservan la cámara. **Pantalla completa** oculta el encabezado y mantiene la cinta con **Ejecutar**.
-
-En **Ejecutar**, la marcha y el reloj tienen su propia línea. La planta admite gráficas plegables a
-la derecha. En **Analizar**, los indicadores se leen en una banda horizontal seguida de tablas y
-gráficas. Guardar escenario, exportar tablas e informe están junto al título del resultado.
+La cabecera del plano alterna 2D, 3D y pantalla completa. Los dos pasos de **Conectar** aparecen sobre la cuadrícula. Las rutas provisionales son punteadas. En **Simulación** están las gráficas y el diagnóstico de corrida. En **Analizar** se reúnen indicadores, tablas, gráficas, exportación e informes.
 
 ## Sistema visual
 
@@ -25,7 +18,7 @@ gráficas. Guardar escenario, exportar tablas e informe están junto al título 
   El color de un elemento sigue indicando su función y el color de la baliza indica el estado.
 - Bordes #CDD9D1 en divisiones del espacio de trabajo y #9BAFA2 en controles. Botones, tabla y
   pestañas tienen estados de selección y foco. Los estados de máquina incluyen nombre y porcentaje.
-- Barra superior de 64 DIP, biblioteca y lista de 268 DIP, inspector de elemento de 352 DIP y barra de
+- Barra superior de 49 DIP, explorador de 218 DIP, panel de propiedades de 324 DIP y barra de
   estado de 28 DIP. La cinta y la línea de mensajes ajustan su altura al contenido.
 
 ## La planta

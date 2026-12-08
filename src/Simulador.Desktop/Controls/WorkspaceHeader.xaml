@@ -18,18 +18,17 @@
     </DockPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" AutomationProperties.Name="Modo de trabajo">
      <RadioButton Content="Construir" GroupName="Mode" IsChecked="{Binding IsBuildMode}" Style="{StaticResource ModeButton}" ToolTip="Dibujar y configurar la planta" />
-     <RadioButton Content="Ejecutar" GroupName="Mode" IsChecked="{Binding IsRunMode}" Style="{StaticResource ModeButton}" ToolTip="Correr el modelo y ver el estado de la planta" />
+     <RadioButton Content="Simulación" GroupName="Mode" IsChecked="{Binding IsRunMode}" Style="{StaticResource ModeButton}" ToolTip="Correr el modelo y ver el estado de la planta" />
      <RadioButton Content="Analizar" GroupName="Mode" IsChecked="{Binding IsAnalyzeMode}" Style="{StaticResource ModeButton}" ToolTip="Consultar los resultados de la corrida" />
     </StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <Button Content="Nuevo" Command="{Binding NewCommand}" Style="{StaticResource HeaderButton}" ToolTip="Nuevo proyecto · Ctrl+N" />
-     <Button Content="Abrir" Command="{Binding OpenCommand}" Style="{StaticResource HeaderButton}" ToolTip="Abrir proyecto · Ctrl+O" />
+     <Button Content="Nuevo" Command="{Binding NewCommand}" Style="{StaticResource HeaderButton}" ToolTip="Nuevo proyecto · Ctrl+N"
+             Visibility="{Binding ShowHeaderFileActions, Converter={StaticResource VisibleWhenTrue}}" />
+     <Button Content="Abrir" Command="{Binding OpenCommand}" Style="{StaticResource HeaderButton}" ToolTip="Abrir proyecto · Ctrl+O"
+             Visibility="{Binding ShowHeaderFileActions, Converter={StaticResource VisibleWhenTrue}}" />
      <Button Content="Guardar" Command="{Binding SaveCommand}" Style="{StaticResource HeaderButton}" ToolTip="Guardar · Ctrl+S" />
-     <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Style="{StaticResource HeaderButton}" />
-     <Border Width="1" Height="25" Background="{StaticResource HeaderLine}" Margin="4,0,8,0" />
-     <Button Command="{Binding RunCommand}" Style="{StaticResource HeaderRun}" MinWidth="100" ToolTip="Ejecutar o continuar hasta el horizonte · F5" AutomationProperties.Name="{Binding RunLabel}">
-      <StackPanel Orientation="Horizontal"><Path Data="M0,0 L0,10 L8,5 Z" Fill="{StaticResource Header}" Margin="0,0,7,0" VerticalAlignment="Center" /><TextBlock Text="{Binding RunLabel}" /></StackPanel>
-     </Button>
+     <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Style="{StaticResource HeaderButton}"
+             Visibility="{Binding ShowHeaderFileActions, Converter={StaticResource VisibleWhenTrue}}" />
     </StackPanel>
    </Grid>
   </Border>

@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Simulador.Application;
 using Simulador.Desktop.Controls;
+using Simulador.Desktop.Services;
 using Simulador.Desktop.ViewModels;
 using Simulador.Model;
 
@@ -41,6 +42,16 @@ public partial class MainWindow
         nameof(IsPlantFullScreen), typeof(bool), typeof(MainWindow), new PropertyMetadata(false,
             (owner, change) => ((MainWindow)owner).ApplyFullScreen((bool)change.NewValue)));
 
+    public static readonly DependencyProperty ExplorerPinnedProperty = DependencyProperty.Register(
+        nameof(ExplorerPinned), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    public static readonly DependencyProperty InspectorPinnedProperty = DependencyProperty.Register(
+        nameof(InspectorPinned), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    public static readonly DependencyProperty ShowPlantPropertiesProperty = DependencyProperty.Register(
+        nameof(ShowPlantProperties), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    private (bool Library, bool Model, bool Properties, bool Settings, bool Diagnostics) _windowedPanels;
     private (WindowStyle Style, ResizeMode Resize, WindowState State) _windowedChrome;
 
     public bool ShowObjects { get => (bool)GetValue(ShowObjectsProperty); set => SetValue(ShowObjectsProperty, value); }
@@ -49,12 +60,72 @@ public partial class MainWindow
     public bool ShowSettings { get => (bool)GetValue(ShowSettingsProperty); set => SetValue(ShowSettingsProperty, value); }
     public bool IsPlantFullScreen { get => (bool)GetValue(IsPlantFullScreenProperty); set => SetValue(IsPlantFullScreenProperty, value); }
 
+    public bool ExplorerPinned { get => (bool)GetValue(ExplorerPinnedProperty); set => SetValue(ExplorerPinnedProperty, value); }
+    public bool InspectorPinned { get => (bool)GetValue(InspectorPinnedProperty); set => SetValue(InspectorPinnedProperty, value); }
+    public bool ShowPlantProperties { get => (bool)GetValue(ShowPlantPropertiesProperty); private set => SetValue(ShowPlantPropertiesProperty, value); }
+
+    private void LoadWorkspace()
+    {
+        if (WorkspacePreferences.Load() is not { } layout)
+        {
+            ResetWorkspace();
+            return;
+        }
+
+        ExplorerPinned = layout.ExplorerPinned;
+        InspectorPinned = layout.InspectorPinned;
+        ShowObjects = layout.Library && !layout.Model;
+        ShowInventory = layout.Model;
+        ShowInspector = layout.Properties;
+    }
+
+    private void SaveWorkspace()
+    {
+        var panels = IsPlantFullScreen ? _windowedPanels : (ShowObjects, ShowInventory, ShowInspector, ShowSettings, BuildDiagnostics.IsExpanded);
+        new WorkspacePreferences(panels.Item1, panels.Item2, panels.Item3, ExplorerPinned, InspectorPinned).Save();
+    }
+
+    internal void ResetWorkspace()
+    {
+        var dock = !IsPlantFullScreen && ActualWidth >= 1200;
+        SetCurrentValue(ExplorerPinnedProperty, dock);
+        SetCurrentValue(InspectorPinnedProperty, dock);
+        SetCurrentValue(ShowInventoryProperty, false);
+        SetCurrentValue(ShowSettingsProperty, false);
+        SetCurrentValue(ShowObjectsProperty, dock);
+        SetCurrentValue(ShowInspectorProperty, dock);
+        BuildDiagnostics.IsExpanded = false;
+    }
+
+    internal void SetExplorerTab(bool model)
+    {
+        if (model) SetCurrentValue(ShowInventoryProperty, true);
+        else if (_viewModel.IsBuildMode) SetCurrentValue(ShowObjectsProperty, true);
+    }
+
+    private void ShowLibraryTab(object sender, RoutedEventArgs e) => ActivateExplorerTab(sender, model: false);
+    private void ShowModelTab(object sender, RoutedEventArgs e) => ActivateExplorerTab(sender, model: true);
+
+    private void ActivateExplorerTab(object sender, bool model)
+    {
+        SetExplorerTab(model);
+        if (sender is ToggleButton tab) tab.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+    }
+
+    internal void ToggleProperties() => SetCurrentValue(ShowInspectorProperty, !ShowInspector);
+    internal void ToggleBuildDiagnostics() => BuildDiagnostics.IsExpanded = !BuildDiagnostics.IsExpanded;
+
     private void ApplyFullScreen(bool enabled)
     {
         if (enabled)
         {
             _windowedChrome = (WindowStyle, ResizeMode, WindowState);
-            ShowObjects = ShowInventory = ShowInspector = ShowSettings = false;
+            _windowedPanels = (ShowObjects, ShowInventory, ShowInspector, ShowSettings, BuildDiagnostics.IsExpanded);
+            SetCurrentValue(ShowObjectsProperty, false);
+            SetCurrentValue(ShowInventoryProperty, false);
+            SetCurrentValue(ShowInspectorProperty, false);
+            SetCurrentValue(ShowSettingsProperty, false);
+            BuildDiagnostics.IsExpanded = false;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;
@@ -65,6 +136,11 @@ public partial class MainWindow
             WindowStyle = _windowedChrome.Style;
             ResizeMode = _windowedChrome.Resize;
             WindowState = _windowedChrome.State;
+            SetCurrentValue(ShowObjectsProperty, _windowedPanels.Library);
+            SetCurrentValue(ShowInventoryProperty, _windowedPanels.Model);
+            SetCurrentValue(ShowInspectorProperty, _windowedPanels.Properties);
+            SetCurrentValue(ShowSettingsProperty, _windowedPanels.Settings);
+            BuildDiagnostics.IsExpanded = _windowedPanels.Diagnostics;
         }
     }
 
@@ -76,6 +152,12 @@ public partial class MainWindow
             return true;
         }
         if (e.Key != Key.Escape) return false;
+        if (_viewModel.IsConnecting)
+        {
+            _viewModel.IsConnecting = false;
+            FocusPlant();
+            return true;
+        }
         if (View3D.CancelObjectMove())
         {
             _viewModel.Inform("Movimiento 3D cancelado.");
@@ -86,7 +168,7 @@ public partial class MainWindow
             _viewModel.Inform("Herramienta de plano cancelada.");
             return true;
         }
-        if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned)
+        if (ElementLibrary.IsVisible && !ExplorerPinned)
         {
             ShowObjects = false;
             FocusPlant();
@@ -125,7 +207,7 @@ public partial class MainWindow
 
     private void WorkspaceMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned && !ElementLibrary.IsMouseOver) ShowObjects = false;
+        if (ElementLibrary.IsVisible && !ExplorerPinned && !PlantExplorer.IsMouseOver) ShowObjects = false;
     }
 
     private string? _inspectedNodeId;
@@ -140,8 +222,8 @@ public partial class MainWindow
     private bool SelectPlantElement(string? id, bool toggle, bool preserveExisting)
     {
         if (!_viewModel.SelectNode(id, toggle, preserveExisting)) return false;
-        if (id is not null && !toggle && _viewModel.IsBuildMode && !_viewModel.IsConnecting && !_viewModel.IsMove3D)
-            ShowInspector = true;
+        if (id is not null && !toggle && _viewModel.IsBuildMode && !_viewModel.IsConnecting && !_viewModel.IsMove3D && !IsPlantFullScreen)
+            SetCurrentValue(ShowInspectorProperty, true);
         return true;
     }
 
@@ -151,7 +233,7 @@ public partial class MainWindow
     {
         var previous = _viewModel.Project;
         _viewModel.AddNode(kind, position);
-        if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned && !ReferenceEquals(previous, _viewModel.Project) && !_viewModel.IsError)
+        if (ElementLibrary.IsVisible && !ExplorerPinned && !ReferenceEquals(previous, _viewModel.Project) && !_viewModel.IsError)
         {
             ShowObjects = false;
             FocusPlant();
@@ -180,14 +262,20 @@ public partial class MainWindow
 
     private void LocateInventoryItem(PlantItem item)
     {
-        if (_viewModel.SelectNode(item.Id)) CenterPlantElement(item.Id);
+        if (_viewModel.SelectNode(item.Id))
+        {
+            if (_viewModel.IsBuildMode && !IsPlantFullScreen) SetCurrentValue(ShowInspectorProperty, true);
+            LocatePlantElement(item.Id, keepZoom: true);
+        }
         else PlantInventory.GetBindingExpression(Selector.SelectedValueProperty)?.UpdateTarget();
     }
 
-    private void CenterPlantElement(string id) => Dispatcher.BeginInvoke(() =>
+    private void CenterPlantElement(string id) => LocatePlantElement(id, keepZoom: false);
+
+    private void LocatePlantElement(string id, bool keepZoom) => Dispatcher.BeginInvoke(() =>
     {
-        if (_viewModel.Is3D) View3D.FocusElement(id);
-        else Surface.FocusElement(id);
+        if (_viewModel.Is3D) View3D.FocusElement(id, keepZoom);
+        else Surface.FocusElement(id, keepZoom);
     }, DispatcherPriority.Loaded);
 
     private void FocusPlant()

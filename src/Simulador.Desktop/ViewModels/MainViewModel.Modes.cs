@@ -18,7 +18,7 @@ internal sealed partial class MainViewModel
     private bool _snapToGrid = true, _is3D, _isMove3D;
 
     public IReadOnlyList<ModeOption> ModeOptions { get; } =
-        [new(EditorMode.Build, "Construir"), new(EditorMode.Run, "Ejecutar"), new(EditorMode.Analyze, "Analizar")];
+        [new(EditorMode.Build, "Construir"), new(EditorMode.Run, "Simulación"), new(EditorMode.Analyze, "Analizar")];
 
     /// <summary>Leaving Construir applies the inspector first; when that fails the mode stays and the error shows.</summary>
     public EditorMode Mode
@@ -35,6 +35,7 @@ internal sealed partial class MainViewModel
 
     public bool IsBuildMode { get => _mode == EditorMode.Build; set { if (value) Mode = EditorMode.Build; } }
     public bool IsRunMode { get => _mode == EditorMode.Run; set { if (value) Mode = EditorMode.Run; } }
+    public bool ShowHeaderFileActions => !IsBuildMode;
     public bool IsAnalyzeMode { get => _mode == EditorMode.Analyze; set { if (value) Mode = EditorMode.Analyze; } }
 
     private void ShowMode(EditorMode mode)
@@ -49,8 +50,8 @@ internal sealed partial class MainViewModel
 
     private void RaiseMode()
     {
-        Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode)); Raise(nameof(HasPausedLabels));
-        Raise(nameof(CanInspectStorage));
+        Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode)); Raise(nameof(ShowHeaderFileActions)); Raise(nameof(HasPausedLabels));
+        Raise(nameof(CanInspectStorage)); Raise(nameof(ShowStorageRunButton));
         RefreshLiveChartsVisibility();
         RefreshDiagnosticsVisibility();
     }

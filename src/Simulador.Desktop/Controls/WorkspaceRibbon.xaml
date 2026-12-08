@@ -2,57 +2,17 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-  <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="14,7">
+  <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="8,3">
    <StackPanel>
-    <DockPanel>
-     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-      <Button x:Name="FullScreenRunButton" Content="Ejecutar" Command="{Binding RunCommand}" Margin="0,0,5,0"
-              ToolTip="Ejecutar la simulación · F5">
-       <Button.Style>
-        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-         <Setter Property="Visibility" Value="Collapsed" />
-         <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
-          <Condition Binding="{Binding IsBuildMode}" Value="True" />
-          <Condition Binding="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
-         </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers>
-        </Style>
-       </Button.Style>
-      </Button>
-      <Button Content="{Binding ViewLabel}" Command="{Binding ToggleViewCommand}" Style="{StaticResource ToolButton}" ToolTip="{Binding ViewHint}" AutomationProperties.Name="Cambiar entre vista 2D y 3D" />
-      <Button Content="Ajustar" Command="{Binding FitCommand}" Style="{StaticResource ToolButton}" ToolTip="Mostrar toda la planta" />
-      <ToggleButton x:Name="InventoryToggle" Content="Lista" Style="{StaticResource WorkspaceToggle}" Margin="0,0,5,0"
-                    IsChecked="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
-                    ToolTip="Buscar y centrar un elemento del plano" AutomationProperties.Name="Lista de planta" />
-      <ToggleButton x:Name="FullScreenToggle" ToolTip="Pantalla completa · F11"
-                    IsChecked="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}">
-       <ToggleButton.Style>
-        <Style TargetType="ToggleButton" BasedOn="{StaticResource WorkspaceToggle}">
-         <Setter Property="Content" Value="Pantalla completa" />
-         <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="Content" Value="Salir de pantalla completa" /></Trigger></Style.Triggers>
-        </Style>
-       </ToggleButton.Style>
-      </ToggleButton>
-      <ToggleButton Content="Gráficas" IsChecked="{Binding LiveChartsExpanded}" Style="{StaticResource WorkspaceToggle}" Margin="5,0,0,0"
-                    Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}"
-                    AutomationProperties.Name="Mostrar u ocultar gráficas en vivo" />
-      <ToggleButton Content="Diagnóstico" IsChecked="{Binding DiagnosticsExpanded}" Style="{StaticResource WorkspaceToggle}" Margin="5,0,0,0"
-                    Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}"
-                    AutomationProperties.Name="Mostrar u ocultar diagnóstico de la corrida" />
-     </StackPanel>
-     <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
-      <ToggleButton x:Name="ObjectsToggle" Content="+ Agregar" ToolTip="Abrir la biblioteca de objetos" Margin="0,0,5,0"
-                    AutomationProperties.Name="Agregar objeto" IsEnabled="{Binding IsEditable}"
-                    IsChecked="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}">
-       <ToggleButton.Style>
-        <Style TargetType="ToggleButton" BasedOn="{StaticResource WorkspaceToggle}">
-         <Setter Property="FontWeight" Value="SemiBold" />
-         <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
-        </Style>
-       </ToggleButton.Style>
-      </ToggleButton>
-      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige el origen y después el destino. Escape cancela la conexión." Command="{Binding ConnectCommand}">
-       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger></Style.Triggers></Style></Button.Style>
-      </Button>
+    <WrapPanel x:Name="BuildTools" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
+      <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
+       <MenuItem Header="Archivo" Padding="8,6">
+        <MenuItem Header="Nuevo" Command="{Binding NewCommand}" InputGestureText="Ctrl+N" />
+        <MenuItem Header="Abrir…" Command="{Binding OpenCommand}" InputGestureText="Ctrl+O" />
+        <MenuItem Header="Guardar" Command="{Binding SaveCommand}" InputGestureText="Ctrl+S" />
+        <MenuItem Header="Guardar como…" Command="{Binding SaveAsCommand}" />
+       </MenuItem>
+      </Menu>
       <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
        <MenuItem x:Name="EditMenu" Padding="8,6" AutomationProperties.Name="Edición de la planta">
         <MenuItem.Header>
@@ -64,7 +24,6 @@
         <MenuItem Header="Deshacer" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" />
         <MenuItem Header="Rehacer" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" />
         <Separator />
-        <MenuItem Header="Seleccionar" Command="{Binding SelectCommand}" />
         <MenuItem Header="Seleccionar todo" Command="{Binding SelectAllCommand}" InputGestureText="Ctrl+A" />
         <MenuItem Header="Copiar" Command="{Binding CopyCommand}" InputGestureText="Ctrl+C" />
         <MenuItem Header="Pegar" Command="{Binding PasteCommand}" InputGestureText="Ctrl+V" />
@@ -74,6 +33,31 @@
         <MenuItem Header="Insertar celda…" Command="{Binding InsertCellCommand}" />
        </MenuItem>
       </Menu>
+      <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,8,0">
+       <MenuItem Header="Vista" Padding="8,6" AutomationProperties.Name="Vista">
+        <MenuItem Header="Mostrar biblioteca" Click="ShowLibrary" />
+        <MenuItem Header="Mostrar modelo" Click="ShowModel" />
+        <MenuItem Header="Mostrar u ocultar Propiedades" Click="ToggleProperties" />
+        <MenuItem Header="Mostrar u ocultar diagnóstico" Click="ToggleBuildDiagnostics" />
+        <Separator />
+        <MenuItem Header="Pantalla completa" Click="ToggleFullScreen" InputGestureText="F11" />
+        <MenuItem Header="Restablecer distribución" Click="ResetWorkspace" />
+       </MenuItem>
+      </Menu>
+      <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
+      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige el origen y después el destino. Escape cancela la conexión." Command="{Binding ConnectCommand}">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <ToggleButton x:Name="ObjectsToggle" Content="+ Agregar" ToolTip="Abrir la biblioteca de objetos" Margin="0,0,5,0"
+                    AutomationProperties.Name="Agregar objeto" IsEnabled="{Binding IsEditable}"
+                    IsChecked="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}">
+       <ToggleButton.Style>
+        <Style TargetType="ToggleButton" BasedOn="{StaticResource WorkspaceToggle}">
+         <Setter Property="FontWeight" Value="SemiBold" />
+         <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        </Style>
+       </ToggleButton.Style>
+      </ToggleButton>
       <Button Content="Plano 2D" Click="OpenPlanTools" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}"
               Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Imagen, medida, muros, textos y vistas" />
       <ToggleButton x:Name="Move3DToggle" Content="Mover 3D" Style="{StaticResource WorkspaceToggle}" IsChecked="{Binding IsMove3D}"
@@ -81,35 +65,53 @@
                     ToolTip="Arrastra un objeto para moverlo. Escape cancela el movimiento." />
       <Button Content="Fichas" Click="OpenProcessCanvas" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}" ToolTip="Editar los flujos de fichas" />
       <Border Width="1" Height="20" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
-      <ToggleButton x:Name="InspectorToggle" Content="Inspector" Style="{StaticResource WorkspaceToggle}" Margin="0,0,5,0"
+      <ToggleButton x:Name="InspectorToggle" Content="Propiedades" Style="{StaticResource WorkspaceToggle}" Margin="0,0,5,0"
                     IsChecked="{Binding ShowInspector, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                     ToolTip="Editar las propiedades del elemento seleccionado" />
       <ToggleButton x:Name="SettingsToggle" Content="Configuración" Style="{StaticResource WorkspaceToggle}"
                     IsChecked="{Binding ShowSettings, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                     ToolTip="Configurar la corrida, el calendario y los datos del proyecto" />
-     </WrapPanel>
-     <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
-      <Button Content="{Binding RunLabel}" Command="{Binding RunCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar o continuar · F5" />
+    </WrapPanel>
+    <DockPanel Margin="0,3,0,0">
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+      <ToggleButton x:Name="InventoryToggle" Content="Modelo" Style="{StaticResource WorkspaceToggle}" Margin="0,0,5,0"
+                    IsChecked="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                    ToolTip="Buscar y centrar un elemento del plano" AutomationProperties.Name="Modelo de planta" />
+      <ToggleButton Content="Gráficas" IsChecked="{Binding LiveChartsExpanded}" Style="{StaticResource WorkspaceToggle}" Margin="0,0,5,0"
+                    Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" />
+      <ToggleButton Content="Diagnóstico" IsChecked="{Binding DiagnosticsExpanded}" Style="{StaticResource WorkspaceToggle}"
+                    Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" />
+     </StackPanel>
+     <WrapPanel VerticalAlignment="Center">
+      <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
+      <Button x:Name="WorkspaceRunButton" Command="{Binding RunCommand}" MinHeight="25"
+              Style="{StaticResource HeaderRun}" Margin="0,0,5,0" ToolTip="Ejecutar o continuar · F5"
+              AutomationProperties.Name="{Binding RunLabel}">
+       <StackPanel Orientation="Horizontal">
+        <Path Data="M0,0 L0,10 L8,5 Z" Fill="{StaticResource Header}" Margin="0,0,6,0" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding RunLabel}" />
+       </StackPanel>
+      </Button>
       <Button Content="Inventario y pedidos" Click="OpenStorageInventory" Style="{StaticResource ToolButton}"
-              Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding CanInspectStorage}"
+              Visibility="{Binding ShowStorageRunButton, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding CanInspectStorage}"
               ToolTip="Consultar el almacén durante una pausa o al terminar la corrida" />
-      <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Style="{StaticResource ToolButton}" ToolTip="Pausar la corrida o cancelar el lote · F6" />
-      <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar el siguiente evento · F10" />
-      <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource ToolButton}" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
+      <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Pausar la corrida o cancelar el lote · F6" />
+      <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Ejecutar el siguiente evento · F10" />
+      <TextBlock Text="{Binding WorkspaceClockText}" Style="{StaticResource StatusText}" FontFamily="Consolas" Margin="5,0,10,0" />
       <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,10,0" />
       <StackPanel Orientation="Horizontal" Margin="0,0,9,0">
        <TextBlock Text="Velocidad" Style="{StaticResource StatusText}" Margin="0,0,6,0" />
        <ComboBox ItemsSource="{Binding SpeedOptions}" SelectedItem="{Binding Speed}" DisplayMemberPath="Label" MinWidth="86" VerticalAlignment="Center" AutomationProperties.Name="Velocidad de la simulación" ToolTip="Segundos simulados por segundo real" />
       </StackPanel>
-      <StackPanel Orientation="Horizontal">
+      <StackPanel Orientation="Horizontal" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
        <TextBlock Text="Parar en (s)" Style="{StaticResource StatusText}" Margin="0,0,6,0" />
        <TextBox Text="{Binding StopAt, UpdateSourceTrigger=PropertyChanged}" Width="54" VerticalAlignment="Center" AutomationProperties.Name="Parar en el tiempo simulado" ToolTip="Vacío si la corrida debe llegar al horizonte" />
       </StackPanel>
      </WrapPanel>
     </DockPanel>
-    <DockPanel Margin="1,7,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+    <DockPanel Margin="1,4,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
      <ProgressBar DockPanel.Dock="Left" Value="{Binding RunProgress, Mode=OneWay}" Maximum="1" Width="144" Height="5" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Avance hasta el horizonte" />
-     <TextBlock Text="{Binding ClockText}" Style="{StaticResource StatusText}" Typography.NumeralAlignment="Tabular" />
+
     </DockPanel>
    </StackPanel>
   </Border>

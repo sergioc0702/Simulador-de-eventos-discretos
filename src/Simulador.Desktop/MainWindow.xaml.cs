@@ -815,6 +815,9 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel(dialogs ?? new WindowDialogs(this), projects);
         DataContext = _viewModel;
         _viewModel.PropertyChanged += ResetInspectorScrollOnSelection;
+        _viewModel.PropertyChanged += RefreshPlantNavigation;
+        ApplyPlantEditability();
+        ConnectionsPanel.LinkRequested += InspectLink;
         Surface.SelectionRequest = SelectPlantElement;
         Surface.AddRequested += AddPlantObject;
         ElementLibrary.AddRequested += AddPaletteObject;
@@ -829,7 +832,12 @@ public partial class MainWindow : Window
         _viewModel.ScenariosRequested += () => ResultTabs.SelectedItem = ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
         _viewModel.ParameterFocusRequested += CenterPlantElement;
-        Loaded += (_, _) => Surface.FitToContent();
+        Loaded += (_, _) =>
+        {
+            if (!CaptureMode) LoadWorkspace();
+            Surface.FitToContent();
+        };
+        Closed += (_, _) => { if (!CaptureMode) SaveWorkspace(); };
     }
     private void ShowAnalysis(object sender, RoutedEventArgs e) => _viewModel.Mode = EditorMode.Analyze;
 

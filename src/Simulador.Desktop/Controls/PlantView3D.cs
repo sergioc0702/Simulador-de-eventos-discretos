@@ -84,14 +84,17 @@ public sealed partial class PlantView3D : Grid
     /// <summary>The whole plant from the front and above, a little from the left, as close as it fits.</summary>
     public void FitToContent() => FitTo(Project is null ? new SceneBounds(0, 0, 20, 12) : PlantScene.Bounds(Project));
 
-    internal void FocusElement(string id)
+    internal void FocusElement(string id, bool keepZoom = false)
     {
         if (Project is not { } project || PlantScene.Volume(project, id) is not { } volume) return;
         CancelObjectMove();
         _target = new Point3D(volume.X, volume.Z + volume.Height / 2, volume.Y);
-        var extent = Math.Max(volume.Width, Math.Max(volume.Depth, volume.Height));
-        var aspect = ActualHeight > 0 ? Math.Max(0.3, Math.Min(1, ActualWidth / ActualHeight)) : 1;
-        _distance = Math.Clamp(_distance, Math.Min(5000, 1.5 * extent / aspect), Math.Min(5000, Math.Max(14, 3 * extent / aspect)));
+        if (!keepZoom)
+        {
+            var extent = Math.Max(volume.Width, Math.Max(volume.Depth, volume.Height));
+            var aspect = ActualHeight > 0 ? Math.Max(0.3, Math.Min(1, ActualWidth / ActualHeight)) : 1;
+            _distance = Math.Clamp(_distance, Math.Min(5000, 1.5 * extent / aspect), Math.Min(5000, Math.Max(14, 3 * extent / aspect)));
+        }
         _fitted = true;
         UpdateCamera();
     }

@@ -16,7 +16,7 @@ En **Construir → Fichas**, pulsa **Nuevo flujo**. Dale un nombre y un inicio e
 
 Para reservar un molde durante cuatro segundos, agrega un elemento **Recurso** de una unidad a la planta. En el lienzo crea el subflujo «Pausa» con una tarjeta **Esperar** de 4 s. En otro flujo que empiece en 0 agrega **Tomar** (el recurso, una unidad), **Llamar** («Pausa») y **Devolver** (el mismo recurso). Pulsa **Aplicar**. El botón **Deshacer** de la planta recupera la versión anterior del lienzo.
 
-Al ejecutar, una pieza que llegue en el segundo 1 a un bloque que pide ese molde espera hasta el segundo 4. El recurso registra cuatro segundos de ocupación por la ficha. El contador de piezas creadas solo aumenta cuando llega la pieza. En **Ejecutar → Diagnóstico**, el calendario identifica las actividades de la ficha por el nombre de su flujo automático.
+Al ejecutar, una pieza que llegue en el segundo 1 a un bloque que pide ese molde espera hasta el segundo 4. El recurso registra cuatro segundos de ocupación por la ficha. El contador de piezas creadas solo aumenta cuando llega la pieza. En **Simulación → Diagnóstico**, el calendario identifica las actividades de la ficha por el nombre de su flujo automático.
 
 ## Inicio y caso de referencia
 
@@ -154,19 +154,15 @@ carga ese valor. Captura de revisión: `--capture-fit`.
 
 ## Plano y paneles
 
-El plano ocupa todo el ancho disponible al abrir **Construir** o **Ejecutar**. Los paneles de
-objetos, lista, inspector y configuración aparecen encima del plano y conservan la posición y el zoom.
+El plano ocupa el centro de **Construir**. La chincheta de cada lateral alterna entre fijarlo junto al plano y superponerlo. En ventanas de al menos 1200 DIP la distribución inicial abre ambos laterales fijados. En ventanas más estrechas empieza con el plano libre. El simulador recuerda tus laterales al cerrar. Usa **Vista → Restablecer distribución** para recuperar el ajuste inicial.
 
-- En **Construir**, abre **+ Agregar**. Busca por nombre, por ejemplo `maquina`, y usa un clic o
-  `Intro` para agregar el primer resultado. Puedes arrastrar un objeto al punto deseado en 2D.
-  Marca **Fijar** para mantener el menú abierto mientras agregas varios objetos.
-- Abre **Lista** para buscar elementos por nombre o tipo. Selecciona uno para centrarlo en la vista
-  activa. `Intro` lleva al primer resultado desde la búsqueda.
-- Abre **Inspector** para editar el equipo seleccionado. También se abre al pulsar un equipo en el plano. En una máquina aparecen primero el tiempo de proceso, los puestos y las conexiones. Despliega **Operarios**, **Averías y turnos** o **Etapas adicionales** cuando los necesites.
-- Abre **Configuración** para cambiar la corrida y su calendario o consultar **Parámetros**, **Tablas**, **Variantes** y **Medidas**. Se puede alternar con el Inspector durante la edición. Escape cierra la configuración.
-- **Editar** reúne selección, deshacer, rehacer, copiar, pegar y las celdas de biblioteca.
-- Usa **Pantalla completa** o `F11` en **Construir** y **Ejecutar**. La cinta de herramientas
-  queda disponible. Usa `F11` de nuevo o `Esc` para recuperar la ventana anterior.
+- Abre **+ Agregar** o la pestaña **Biblioteca** para buscar y agregar objetos. Puedes pulsar Intro para agregar el primer resultado o arrastrar un objeto a una posición en el plano 2D.
+- Abre **Modelo** para buscar un equipo ya colocado por nombre o tipo. Al seleccionarlo, la vista lo centra al zoom actual y muestra sus propiedades en Construir.
+- En **Propiedades → Conexiones**, pulsa un nombre de **Recibe de** o **Envía a** para localizar el equipo al otro extremo. En 2D también se resalta la ruta. **Editar rutas y transporte** abre las reglas, pesos y demás opciones de envío.
+- En **Propiedades**, al pulsar el fondo aparecen el ajuste a la cuadrícula y las herramientas de vista. Con una máquina seleccionada se muestran el tiempo de proceso y su capacidad. Abre **Operarios**, **Averías y turnos** o **Etapas adicionales** para modificar esos ajustes.
+- Pulsa **Conectar** en 2D. El plano te pide un origen y luego un destino. Sigue la línea punteada o pulsa Escape para cancelar. Si falta una salida requerida, abre **Diagnóstico** abajo y pulsa **Ir al elemento**.
+- **Configuración** reúne la corrida, el calendario, los parámetros, las tablas, las variantes y las medidas. En la barra de simulación se puede ejecutar, pausar, avanzar por evento y elegir la velocidad.
+- Usa **Pantalla completa** o F11 en **Construir** o **Simulación**. F11 recupera la distribución anterior al salir. La cinta se mantiene accesible.
 
 ## Crear una biblioteca de objetos
 
@@ -234,7 +230,7 @@ atributo que no está declarado, se indica el nombre que debes corregir.
 
 ## Reglas de salida y jalar piezas
 
-En **Construir**, selecciona un elemento y abre **Inspector → Regla de salida y transporte**. En **Regla de salida**
+En **Construir**, selecciona un elemento y abre **Propiedades → Editar rutas y transporte**. En **Regla de salida**
 puedes elegir cómo reparte sus piezas.
 
 - **Primer destino libre** recorre las conexiones en el orden de la lista y elige la primera que
@@ -302,7 +298,7 @@ tiempo de proceso. `pieza.peso * 2 + uniforme(1; 3)` calcula los segundos al emp
 
 ### Eventos y mensajes
 
-En **Inspector → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
+En **Propiedades → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
 
 En el receptor, crea una etiqueta y escribe su nombre en **Etiqueta que recibe el valor**. El elemento actualiza esa etiqueta antes de ejecutar **Al recibir un mensaje**. En **Primer vencimiento del temporizador** escribe el tiempo desde el inicio, como `45 min`. Deja vacío el intervalo para ejecutar el temporizador una vez.
 
@@ -484,10 +480,10 @@ y el informe HTML la sección «Medidas e hitos». Capturas `--capture-measures`
 
 El encabezado permite cambiar de modo y acceder a las acciones de archivo.
 
-- **Construir.** Usa **+ Agregar** para agregar elementos, **Lista** para localizarlos e **Inspector**
+- **Construir.** Usa **+ Agregar** para agregar elementos, **Lista** para localizarlos e **Propiedades**
   para editar propiedades. La cinta reúne la selección, las conexiones, el historial y los
   controles de vista.
-- **Ejecutar.** La cinta concentra los controles de corrida, la velocidad, la parada y el reloj.
+- **Simulación.** La cinta concentra los controles de corrida, la velocidad, la parada y el reloj.
   Puedes recorrer la planta y seleccionar elementos. «Gráficas» abre el panel lateral.
   Debajo del plano aparecen salidas, piezas en el sistema, espera y permanencia.
 - **Analizar.** La banda superior resume la corrida. Debajo están las tablas y gráficas por
@@ -531,7 +527,7 @@ En **Histogramas** elige el tipo de pieza, marca **Medir espera en colas** si qu
 la espera y pulsa **Aplicar**. Distancia muestra los metros, viajes y metros por viaje de
 transportadores y operarios que caminan.
 
-Para registrar costos, abre **Construir → Inspector → Costos**. Escribe cada tarifa
+Para registrar costos, abre **Construir → Propiedades → Costos**. Escribe cada tarifa
 en la unidad monetaria que estés usando. Por ejemplo, para una máquina con 0,5 por pieza procesada
 y 10 por hora trabajando, completa esos dos campos y vuelve a ejecutar. **Analizar → Costos**
 dentro de **Gráficas de la corrida** muestra el total del período medido y el costo por pieza
@@ -652,16 +648,16 @@ En la máquina que abre las cajas, activa **Separa piezas** y **Desempacar conte
 
 ## Vehículos guiados con batería (AGV)
 
-En **Construir → Inspector**, selecciona un grupo de transportadores y activa **Batería y recarga automática (AGV)**. Coloca el grupo en la base, asigna sus servicios con **Usar transporte** y configura la autonomía, la reserva al regresar, la duración de una recarga completa y los puestos de carga disponibles.
+En **Construir → Propiedades**, selecciona un grupo de transportadores y activa **Batería y recarga automática (AGV)**. Coloca el grupo en la base, asigna sus servicios con **Usar transporte** y configura la autonomía, la reserva al regresar, la duración de una recarga completa y los puestos de carga disponibles.
 
 Cada AGV lleva una pieza por vuelta. Para aceptar la solicitud debe poder ir desde la base a la recogida, entregar la pieza y regresar con la reserva indicada. Si le falta carga para el siguiente viaje, se recarga en la base. La recarga es proporcional a la energía consumida. Los puestos atienden en el orden de llegada a la cola.
 
-El consumo se mide en metros de circulación efectiva. Durante la corrida, la vista 3D muestra la batería media y cuántos vehículos se recargan o esperan un puesto al seleccionar el grupo. En **Ejecutar → Diagnóstico**, la bitácora registra los fines de recarga. Si ni una batería llena permite completar una solicitud con la reserva exigida, la corrida indica el trayecto y la autonomía requerida.
+El consumo se mide en metros de circulación efectiva. Durante la corrida, la vista 3D muestra la batería media y cuántos vehículos se recargan o esperan un puesto al seleccionar el grupo. En **Simulación → Diagnóstico**, la bitácora registra los fines de recarga. Si ni una batería llena permite completar una solicitud con la reserva exigida, la corrida indica el trayecto y la autonomía requerida.
 
 ## Pasillos
 
 En **Construir**, agrega **Punto de paso** desde la biblioteca. Usa **Conectar** para trazar un tramo
-entre dos puntos. Selecciona el punto de origen y abre **Inspector → Tramos de pasillo**.
+entre dos puntos. Selecciona el punto de origen y abre **Propiedades → Tramos de pasillo**.
 
 - **Sentido único** permite circular desde el origen al destino. Una flecha indica el sentido en el plano.
 - **Exclusivo** permite ocupar el tramo a un solo vehículo u operario a la vez. El plano lo marca en ámbar. Si el tramo está reservado, quien va a cruzar espera en su entrada.
@@ -679,7 +675,7 @@ antes de iniciar el siguiente. Las métricas de distancia y caminata cuentan el 
 
 Cada pieza ocupa el primer hueco libre y conserva su bahía y nivel hasta que se retira. Los huecos se llenan desde el nivel inferior de cada bahía. En la vista de simulación, una pieza puede dejar un hueco vacío entre otras piezas.
 
-En **Construir → Inspector**, selecciona un almacén, activa **Salida por pedido** y pulsa **Editar pedidos**. Para cada pedido, escribe un nombre, el tiempo de activación en segundos y la cantidad. Usa el número de tipo de producto o deja el tipo vacío para aceptar cualquiera. Pulsa **Aceptar** y después **Aplicar**. Con la salida por pedido activa, un almacén sin pedidos programados retiene su inventario.
+En **Construir → Propiedades**, selecciona un almacén, activa **Salida por pedido** y pulsa **Editar pedidos**. Para cada pedido, escribe un nombre, el tiempo de activación en segundos y la cantidad. Usa el número de tipo de producto o deja el tipo vacío para aceptar cualquiera. Pulsa **Aceptar** y después **Aplicar**. Con la salida por pedido activa, un almacén sin pedidos programados retiene su inventario.
 
 Un pedido toma las primeras piezas compatibles que hayan cumplido la estancia mínima. Si el stock es insuficiente, asigna lo disponible y espera el saldo. Una pieza asignada sigue en su hueco hasta salir hacia el destino o subir al vehículo.
 
@@ -687,15 +683,15 @@ En **Ejecutar**, selecciona el almacén y abre **Inventario y pedidos** durante 
 
 ## Sensores, estaciones, desvíos y uniones de cintas
 
-Selecciona una cinta y abre **Inspector → Puntos en la cinta**. Agrega un nombre y su distancia en metros desde la entrada. Escribe **0** en la espera para un sensor. Una espera positiva convierte el punto en una estación que detiene cada pieza al llegar. Acepta y pulsa **Aplicar** en el inspector. El plano 2D marca los sensores con puntos y las estaciones con marcas rectangulares.
+Selecciona una cinta y abre **Propiedades → Puntos en la cinta**. Agrega un nombre y su distancia en metros desde la entrada. Escribe **0** en la espera para un sensor. Una espera positiva convierte el punto en una estación que detiene cada pieza al llegar. Acepta y pulsa **Aplicar** en el inspector. El plano 2D marca los sensores con puntos y las estaciones con marcas rectangulares.
 
-En **Ejecutar → Diagnóstico**, activa **Registrar eventos** para ver la hora, el nombre del sensor o estación y el identificador de la pieza que llegó. Las piezas que esperan detrás de una estación conservan la separación de la cinta.
+En **Simulación → Diagnóstico**, activa **Registrar eventos** para ver la hora, el nombre del sensor o estación y el identificador de la pieza que llegó. Las piezas que esperan detrás de una estación conservan la separación de la cinta.
 
 Para un **desvío**, conecta una cinta a varios destinos y elige **Según tipo** en su regla de salida. Asigna el tipo de producto en cada destino según corresponda. Para una **unión**, conecta los ramales de entrada a una misma cinta. Puedes activar **Jalar piezas** en esa cinta para elegir entre los ramales que ya tienen piezas esperando, por ejemplo, por prioridad.
 
 ## Vista 3D
 
-«Ver en 3D» (barra de la planta, en Construir y en Ejecutar) muestra la misma planta en tres
+«3D» (barra de la planta, en Construir y en Simulación) muestra la misma planta en tres
 dimensiones. «Ver en 2D» vuelve al plano. En 3D
 un clic elige el elemento (Ctrl+clic modifica la selección). El inspector y la lista siguen el cambio.
 La tarjeta de la esquina muestra el nombre, el tipo y el estado del elemento.
@@ -734,7 +730,7 @@ carros si algún día se agrega un modelo.
 
 1. Nuevo (Ctrl+N) crea una planta vacía, previa resolución de cambios sin guardar.
 2. Abre **+ Agregar** y haz clic en Entrada, Cola, Máquina o Salida, o arrastra el objeto al plano.
-3. Arrastra elementos para posicionarlos, o escribe X e Y en **Inspector → Posición en el plano**. Arrastra el fondo para
+3. Arrastra elementos para posicionarlos, o escribe X e Y en **Propiedades → Posición en el plano**. Arrastra el fondo para
    desplazar la planta y usa la rueda para acercarte. **Ajustar** encuadra toda la planta.
 4. Conectar: pulsa el origen y después el destino. Escape termina el modo. No se admiten conexiones
    duplicadas, hacia entradas, desde salidas ni un nodo consigo mismo. La segunda salida cambia
@@ -815,7 +811,7 @@ ni la parada cambian los resultados.
 
 ## Diagnóstico de la corrida
 
-En **Ejecutar**, abre **Diagnóstico**. El panel ocupa el mismo espacio lateral que **Gráficas**.
+En **Simulación**, abre **Diagnóstico**. El panel ocupa el mismo espacio lateral que **Gráficas**.
 Las listas se actualizan al reiniciar, pausar y terminar, y permiten inspeccionar el estado si
 la corrida falla.
 
