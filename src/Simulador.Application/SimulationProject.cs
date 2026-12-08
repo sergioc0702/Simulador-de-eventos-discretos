@@ -11,6 +11,7 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
 {
     public const int MaxReplications = 1000;
     public double WarmUp { get; init; }
+    public ProjectCalendar? Calendar { get; init; }
     public int Replications { get; init; } = 1;
 
     public void Validate()
@@ -22,6 +23,7 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
             throw new ArgumentOutOfRangeException(nameof(Replications), Replications, $"Use between 1 and {MaxReplications} replications.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEventsAtSameTime);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTransfersAtSameTime);
+        Calendar?.Validate(Horizon);
     }
 }
 
@@ -94,6 +96,7 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         ArgumentNullException.ThrowIfNull(Run);
         Run.Validate();
         Network.Validate();
+        Run.Calendar?.ValidateMachines(Network);
         ProcessFlowDefinition.Validate(ProcessFlows, Network);
         Layout?.Validate(Network.Nodes.Select(node => node.Id));
         ValidateParameters();

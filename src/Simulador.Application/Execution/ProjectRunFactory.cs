@@ -10,7 +10,8 @@ internal static class ProjectRunFactory
     internal static NetworkRun Create(SimulationProject project, int seed, bool inspectEvents = false)
     {
         project.Validate();
-        return new NetworkRun(project.Network, seed, new SimulationOptions
+        var network = project.Run.Calendar?.Apply(project.Network, project.Run.Horizon) ?? project.Network;
+        return new NetworkRun(network, seed, new SimulationOptions
         {
             MaxEventsAtSameTime = project.Run.MaxEventsAtSameTime,
             MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime

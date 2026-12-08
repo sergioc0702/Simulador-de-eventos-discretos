@@ -44,6 +44,8 @@ public sealed record SourceDefinition(double FirstArrivalTime, Distribution Arri
         ArrivalInterval.Validate(nameof(ArrivalInterval));
         ArgumentOutOfRangeException.ThrowIfNegative(Count);
         Schedule?.Validate();
+        if (Schedule is { Repeats: false })
+            throw new ArgumentException("El horario de entrada necesita un ciclo repetitivo.");
         if (Schedule is { AtEnd: not ShiftEnd.Finish })
             throw new ArgumentException("A source schedule only sets when arrivals happen; it cannot pause.", nameof(Schedule));
         Table?.Validate();
@@ -409,15 +411,16 @@ public sealed record ShiftDefinition(double Cycle, IReadOnlyList<WorkPeriod> Per
 
     public IReadOnlyList<WorkPeriod> Periods { get => _periods; init => _periods = Array.AsReadOnly((value ?? []).ToArray()); }
     public ShiftEnd AtEnd { get; init; } = ShiftEnd.Finish;
+    public bool Repeats { get; init; } = true;
 
     /// <summary>Seconds of work in each cycle.</summary>
     public double WorkPerCycle => _periods.Sum(period => period.End - period.Start);
 
     internal void Validate()
     {
-        if (!double.IsFinite(Cycle) || Cycle <= 0 || Cycle > MaxCycle)
-            throw new ArgumentOutOfRangeException(nameof(Cycle), Cycle, "The cycle must be greater than zero and at most a year.");
-        if (_periods.Count is 0 or > MaxPeriods)
+        if (!double.IsFinite(Cycle) || Cycle <= 0 || Repeats && Cycle > MaxCycle)
+            throw new ArgumentOutOfRangeException(nameof(Cycle), Cycle, "The cycle must be finite and greater than zero. Repeating cycles allow up to one year.");
+        if (Repeats && _periods.Count is 0 or > MaxPeriods)
             throw new ArgumentException($"A shift has between 1 and {MaxPeriods} work periods.", nameof(Periods));
         var previousEnd = 0d;
         foreach (var period in _periods)
@@ -431,13 +434,14 @@ public sealed record ShiftDefinition(double Cycle, IReadOnlyList<WorkPeriod> Per
     }
 
     public bool Equals(ShiftDefinition? other) =>
-        other is not null && Cycle == other.Cycle && AtEnd == other.AtEnd && _periods.SequenceEqual(other._periods);
+        other is not null && Cycle == other.Cycle && AtEnd == other.AtEnd && Repeats == other.Repeats && _periods.SequenceEqual(other._periods);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
         hash.Add(Cycle);
         hash.Add(AtEnd);
+        hash.Add(Repeats);
         foreach (var period in _periods) hash.Add(period);
         return hash.ToHashCode();
     }

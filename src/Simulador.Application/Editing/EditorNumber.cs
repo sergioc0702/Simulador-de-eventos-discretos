@@ -11,6 +11,17 @@ public static class EditorNumber
         return value;
     }
 
+    public static double Duration(string text, string label)
+    {
+        var input = text?.Trim() ?? "";
+        var suffix = input.EndsWith("min", StringComparison.OrdinalIgnoreCase) ? "min"
+            : input.Length > 0 && char.IsLetter(input[^1]) ? input[^1..].ToLowerInvariant() : "";
+        var multiplier = suffix switch { "min" => 60, "h" => 3600, "d" => 86400, "" or "s" => 1, _ => 0 };
+        if (multiplier != 0 && TryParse(input[..(input.Length - suffix.Length)], out var value) &&
+            value >= 0 && double.IsFinite(value * multiplier)) return value * multiplier;
+        throw new ArgumentException($"{label}: escribe una duración mayor o igual a cero, con s, min, h o d.");
+    }
+
     /// <summary>Any finite number, negative included: a location or a shape that is not a time.</summary>
     public static double Real(string text, string label)
     {

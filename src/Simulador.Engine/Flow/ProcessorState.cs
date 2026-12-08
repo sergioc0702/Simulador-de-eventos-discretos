@@ -235,6 +235,12 @@ internal sealed partial class ProcessorState : NodeState
         if (_operatorUse is not null) _pool = pools(_operatorUse.PoolId);
         if (_breakdowns is not null) ScheduleNextFailure();
         if (_shifts is null) return;
+        if (_periods.Length == 0)
+        {
+            _offShift.Set(Run.Now, true);
+            UpdateIdle(Run.Now);
+            return;
+        }
         if (_periods[0].Start > 0)
         {
             _offShift.Set(Run.Now, true);
@@ -599,12 +605,13 @@ internal sealed partial class ProcessorState : NodeState
         UpdateIdle(now);
         _collecting.Set(now, false);
         if (_shifts!.AtEnd == ShiftEnd.Pause) ScheduleEvent(now, _freeze, CalendarEventKind.ShiftPause, FreezePriority);
-        if (++_period == _periods.Length)
+        if (++_period == _periods.Length && _shifts.Repeats)
         {
             _period = 0;
             _cycle++;
         }
-        ScheduleEvent(_cycle * _shifts.Cycle + _periods[_period].Start, _shiftStart, CalendarEventKind.ShiftStart, ShiftPriority);
+        if (_period < _periods.Length)
+            ScheduleEvent(_cycle * _shifts.Cycle + _periods[_period].Start, _shiftStart, CalendarEventKind.ShiftStart, ShiftPriority);
         RecordActivityIfEnabled();
     }
 
@@ -635,7 +642,7 @@ internal sealed partial class ProcessorState : NodeState
     {
         var cycle = _shifts!.Cycle;
         var last = _periods.Length - 1;
-        if (_periods[0].Start == 0 && _periods[last].End == cycle)
+        if (_shifts.Repeats && _periods[0].Start == 0 && _periods[last].End == cycle)
         {
             if (last == 0) return; // works the whole cycle
             if (_period == last)
