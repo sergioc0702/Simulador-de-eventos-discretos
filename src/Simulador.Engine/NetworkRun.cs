@@ -370,6 +370,13 @@ public sealed class NetworkRun
 
     internal void RecordExit(FlowEntity entity)
     {
+        if (entity.Contents is { } contents)
+            foreach (var child in contents) CompleteEntity(child);
+        CompleteEntity(entity);
+    }
+
+    private void CompleteEntity(in FlowEntity entity)
+    {
         Recording?.Complete(entity);
         GiveBackAll(entity);
         CompletedCount++;

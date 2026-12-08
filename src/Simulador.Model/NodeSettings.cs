@@ -153,6 +153,7 @@ public sealed record AssemblyDefinition
     }
 
     public int OutputType { get; init; }
+    public bool PackIntoContainer { get; init; }
     public IReadOnlyList<PartCount> Parts => (IReadOnlyList<PartCount>?)_parts ?? [];
     public int TotalParts => _parts?.Sum(part => part.Count) ?? 0;
 
@@ -170,15 +171,19 @@ public sealed record AssemblyDefinition
         }
         if (total > MaxParts) throw new ArgumentOutOfRangeException(nameof(Parts), total, $"A recipe holds at most {MaxParts} parts.");
         TypedList.Unique(_parts.Select(part => part.Type), nameof(Parts));
+        if (PackIntoContainer && (_parts.Count < 2 || !_parts.Any(part => part.Type == OutputType && part.Count == 1)))
+            throw new ArgumentException("Empacar requiere un contenedor vacío del tipo indicado y piezas de otro tipo.", nameof(Parts));
     }
 
     public bool Equals(AssemblyDefinition? other) =>
-        other is not null && OutputType == other.OutputType && TypedList.SameItems(_parts, other._parts);
+        other is not null && OutputType == other.OutputType && PackIntoContainer == other.PackIntoContainer
+        && TypedList.SameItems(_parts, other._parts);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
         hash.Add(OutputType);
+        hash.Add(PackIntoContainer);
         TypedList.AddItems(ref hash, _parts);
         return hash.ToHashCode();
     }
@@ -192,9 +197,12 @@ public sealed record AssemblyDefinition
 public sealed record SplitDefinition(int Count, int? OutputType = null)
 {
     public const int MaxCount = 100_000;
+    public bool UnpackContainer { get; init; }
 
     internal void Validate()
     {
+        if (UnpackContainer && (Count != 1 || OutputType is not null))
+            throw new ArgumentException("Desempacar usa la cantidad y los tipos que trae el contenedor.");
         if (Count is < 1 or > MaxCount)
             throw new ArgumentOutOfRangeException(nameof(Count), Count, $"A split produces between 1 and {MaxCount} entities.");
         if (OutputType is { } type) TypedList.ValidType(type, nameof(OutputType));

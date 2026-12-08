@@ -12,9 +12,9 @@
 
 ## Tarea 2 · Contenedores
 
-- [ ] Probar el ciclo empacar, trasladar y desempacar, y la salida de una caja llena. Observar el fallo.
-- [ ] Modelar las dos opciones sobre la máquina y mantener la carga en `FlowEntity`. Reusar reservas, salidas y registro.
-- [ ] Pasar Verify y crear el commit.
+- [x] Probar el ciclo empacar, trasladar y desempacar, y la salida de una caja llena. Observar el fallo.
+- [x] Modelar las dos opciones sobre la máquina y mantener la carga en `FlowEntity`. Reusar reservas, salidas y registro.
+- [x] Verify pasó 1900 pruebas con 0 advertencias y errores. Crear el commit.
 
 ## Tarea 3 · Inspector, formato y documentación
 

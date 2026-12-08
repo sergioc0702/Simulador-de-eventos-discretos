@@ -11,6 +11,9 @@ namespace Simulador.Engine.Flow;
 internal readonly record struct FlowEntity(long Id, double CreatedAt, int Priority, int Type = 1,
     double WaitingTime = 0, int PreferredDestination = -1, double[]? Attributes = null, int[]? Held = null)
 {
+    /// <summary>Original entities inside this box; null for an empty box or an ordinary entity.</summary>
+    internal IReadOnlyList<FlowEntity>? Contents { get; init; }
+
     /// <summary>The value of the attribute in <paramref name="slot"/>; 0 when the entity did not get it.</summary>
     internal double Attribute(int slot) => Attributes is { } values ? values[slot] : 0;
 }

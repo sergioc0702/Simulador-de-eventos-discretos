@@ -18,7 +18,7 @@ namespace Simulador.Engine.Flow;
 /// idle and down) are exclusive, so their times add up to the observed time; busy and setup times are
 /// per place, so utilization is the busy fraction of all places.
 /// </summary>
-internal sealed class ProcessorState : NodeState
+internal sealed partial class ProcessorState : NodeState
 {
     /// <summary>A place of the machine: the entities it works on together and its stretch of work.</summary>
     private sealed class Station : IOperatorClient
@@ -33,7 +33,7 @@ internal sealed class ProcessorState : NodeState
         }
 
         // In arrival order; a linear buffer that resets when it empties.
-        internal readonly FlowEntity[] Items;
+        internal FlowEntity[] Items;
         internal readonly Action<Simulation> Completion;
         internal int Head, Count;
         internal int StageIndex; // zero is the base process
@@ -136,6 +136,7 @@ internal sealed class ProcessorState : NodeState
         if (definition.Processor.Assembly is { } assembly)
         {
             _outputType = assembly.OutputType;
+            _pack = assembly.PackIntoContainer;
             _partTypes = assembly.Parts.Select(part => part.Type).ToArray();
             _partCounts = assembly.Parts.Select(part => part.Count).ToArray();
             _missing = (int[])_partCounts.Clone();
@@ -144,14 +145,15 @@ internal sealed class ProcessorState : NodeState
         }
         if (definition.Processor.Split is { } split)
         {
-            _splitCount = split.Count;
+            _unpack = split.UnpackContainer;
+            _splitCount = _unpack ? 0 : split.Count;
             _splitType = split.OutputType ?? 0;
             buffer = split.Count;
         }
         var places = definition.Processor.Capacity;
         _stations = places == 1 ? [new Station(this, buffer)] : Enumerable.Range(0, places).Select(_ => new Station(this, 1)).ToArray();
         _free = places;
-        ChoosesRouteOnRelease = _missing is not null || _splitType != 0;
+        ChoosesRouteOnRelease = _missing is not null || _splitType != 0 || _unpack;
         _batchDeadline = OnBatchDeadline;
         _breakdowns = definition.Processor.Breakdowns;
         _failures = new RandomStream(StreamSeed.Derive(run.Seed, definition.Id, StreamPurpose.Failure));
@@ -190,6 +192,10 @@ internal sealed class ProcessorState : NodeState
     internal override bool Accepts(in FlowEntity entity, bool hasReservation)
     {
         if (!base.Accepts(entity, hasReservation)) return false;
+        if (_unpack && entity.Contents is null)
+            throw new InvalidOperationException($"«{Id}» requiere un contenedor lleno. Conecta la salida de una máquina que empaca.");
+        if ((_missing is not null || _splitCount > 0) && entity.Contents is not null)
+            throw new InvalidOperationException($"«{Id}» recibió un contenedor lleno. Desempácalo antes de transformarlo.");
         if (_missing is null) return true;
         var part = PartIndex(entity.Type);
         return _missing[part] - _reservedParts![part] > 0;
@@ -447,7 +453,9 @@ internal sealed class ProcessorState : NodeState
         }
         if (place.HoldingOperators) ReleaseOperators(place);
         _processedCount += place.Count;
-        if (_missing is not null) Assemble(place);
+        if (_pack) Pack(place);
+        else if (_unpack) Unpack(place);
+        else if (_missing is not null) Assemble(place);
         else if (_splitCount > 0) SplitEntity(place);
         place.Working = false;
         place.Releasing = true;
