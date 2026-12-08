@@ -80,7 +80,12 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
     {
         var request = new Request(machine, count, _requestOrder++);
         if (_waiting.Count == 0 && _size - _busy >= count) return Assign(request);
-        Enqueue(request);
+        var queued = Enqueue(request);
+        if (queued == _waiting.First && _size - _busy >= count)
+        {
+            _waiting.RemoveFirst();
+            return Assign(request);
+        }
         if (_dispatch == OperatorDispatchMode.PreemptivePriority && machine is OperatorTransfer)
             TryPreempt();
         return false;
@@ -134,7 +139,7 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
             if (!_busyOperator[person]) GoHome(person);
     }
 
-    private void Enqueue(Request request)
+    private LinkedListNode<Request> Enqueue(Request request)
     {
         if (_dispatch != OperatorDispatchMode.Fifo)
         {
@@ -143,11 +148,10 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
                 var earlier = request.Priority < next.Value.Priority ||
                     (request.Priority == next.Value.Priority && request.Order < next.Value.Order);
                 if (!earlier) continue;
-                _waiting.AddBefore(next, request);
-                return;
+                return _waiting.AddBefore(next, request);
             }
         }
-        _waiting.AddLast(request);
+        return _waiting.AddLast(request);
     }
 
     private void TryPreempt()

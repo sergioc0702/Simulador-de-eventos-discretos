@@ -23,7 +23,7 @@ Tiempos de preparación: al cambiar de tipo o antes de cada entidad.
 Máquinas por lotes: tamaño de lote y espera máxima, un tiempo de proceso por lote.
 Ensamblar (receta por tipo → producto) y separar (una pieza → varias, con tipo nuevo opcional).
 Réplicas con semillas consecutivas, calentamiento y resultados como media ± IC 95 %.
-Operarios (Nivel 2): grupos compartidos que las máquinas piden para procesar, preparar o ambos.
+Operarios (Nivel 2): grupos compartidos que preparan, procesan y trasladan piezas. Las tareas se despachan por orden, prioridad o prioridad con interrupción antes de recoger.
 Cintas transportadoras con acumulación, sensores y estaciones. Desvíos según tipo y uniones con reglas de entrada.
 Transportadores: vehículos compartidos que viajan según la distancia del plano.
 Control de corrida: pausar, continuar, avanzar por eventos y reiniciar, viendo la planta en cada instante.
@@ -70,7 +70,7 @@ El programa por niveles está en
 
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
    ajuste a datos (hecho en el 42), reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
-   despachador, calendario y horarios compartidos, disparadores y mensajes.
+   despachador (hecho en el 45), calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).

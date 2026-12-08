@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 22 · Despacho de operarios
+
+El campo opcional `operators.dispatch` admite `priority` y `preemptivePriority`. Por defecto se conserva el orden de solicitud y se omite el campo. Una ruta puede indicar en `routing.transporter` el identificador de un grupo con velocidad al caminar. El escritor usa la versión 22 cuando aparece una de estas configuraciones.
+
 ## Versión 21 · Batería y recarga AGV
 
 El objeto opcional `transporters.battery` guarda `rangeMetres`, `reserveMetres`, `fullChargeSeconds` y `chargingSlots`. La base es la posición del grupo. El escritor usa la versión 21 cuando un grupo tiene batería configurada. La carga restante, la cola y los puestos ocupados se calculan para cada corrida.

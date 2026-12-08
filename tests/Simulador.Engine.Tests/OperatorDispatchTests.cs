@@ -55,6 +55,24 @@ public sealed class OperatorDispatchTests
     }
 
     [Fact]
+    public void A_higher_priority_request_uses_an_idle_operator_when_a_lower_request_needs_two()
+    {
+        var run = new NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition("a", new SourceDefinition(0, 1, 1), RoutingDefinition.To("busy")),
+            new SourceNodeDefinition("b", new SourceDefinition(1, 1, 1), RoutingDefinition.To("waiting")),
+            new ProcessorNodeDefinition("busy", new ProcessorDefinition(10) { Operators = new OperatorUse("people") }, RoutingDefinition.To("out")),
+            new ProcessorNodeDefinition("waiting", new ProcessorDefinition(1) { Operators = new OperatorUse("people", 2) }, RoutingDefinition.To("out")),
+            Source("urgent", "out", 2, -1), new SinkNodeDefinition("out"),
+            new OperatorPoolNodeDefinition("people", new OperatorPoolDefinition(2, 1) { Dispatch = OperatorDispatchMode.Priority })),
+            positions: Points(("people", 0), ("busy", 0), ("waiting", 0), ("urgent", 0), ("out", 1)));
+
+        run.RunUntil(3.01);
+        Assert.Equal(1, run.CompletedCount);
+        run.RunUntil(12.01);
+        Assert.Equal(3, run.CompletedCount);
+    }
+
+    [Fact]
     public void A_group_without_a_walking_speed_cannot_transport()
     {
         var definition = new NetworkDefinition(Source("source", "out", 0, 0), new SinkNodeDefinition("out"),

@@ -26,10 +26,11 @@
 
 ### Tarea 3 · Documentación e integración
 
-- [ ] Actualizar el manual, formato, desarrollo y hoja de ruta.
-- [ ] Medir L1 contra `main` e integrar por avance rápido con Verify en verde.
+- [x] Actualizar el manual, formato, desarrollo y hoja de ruta.
+- [x] Verify aprobó 1896 pruebas. L1 contra `main` quedó en −0,9 % en 15 pares. Integración por avance rápido.
 
 ## Notas de ejecución
 
 - El identificador de transporte ya se copia y se reasigna junto con el grupo. Se amplía para aceptar grupos de operarios a pie.
 - El motor conserva el recorrido reservado en pasillos con tráfico. La interrupción es posible si el operario aún va al origen y puede cambiar de ruta de inmediato.
+- La revisión añadió un caso con una solicitud que requería dos operarios. Una solicitud más urgente puede usar de inmediato al operario disponible aunque la solicitud anterior siga esperando.

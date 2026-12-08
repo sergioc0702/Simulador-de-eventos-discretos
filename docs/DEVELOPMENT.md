@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## Incremento 45 · Despacho de operarios
+
+- Un grupo de operarios puede preparar, procesar y trasladar piezas. El despacho permite orden de solicitud, prioridad y prioridad con interrupción antes de la recogida. Los empates conservan el orden de solicitud y la elección del operario libre más cercano.
+- Se reutilizaron los pasillos, la reserva de espacio en destino y el seguimiento del viaje. Las reservas de tráfico activas se completan antes de cambiar de camino. El inspector y el formato 22 conservan las reglas y la asociación del grupo.
+- Las pruebas cubren la secuencia y el tiempo de entrega, la competencia con las máquinas, el guardado y la configuración desde el inspector. Verify aprobó 1896 pruebas con cero advertencias y errores. L1 midió 2 634 888 eventos/s en la base y 2 528 389 en la rama. La variación pareada de 15 mediciones fue −0,9 %.
+
 ## Incremento 42 · Ajuste de distribuciones a datos
 
 - Desde el inspector, «Ajustar a datos…» compara hasta 16 familias continuas y 4 discretas a partir de tiempos medidos. El gráfico superpone la familia seleccionada al histograma. La distribución elegida pasa al borrador del inspector y se guarda con «Aplicar propiedades».

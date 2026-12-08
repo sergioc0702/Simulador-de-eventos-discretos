@@ -575,11 +575,21 @@ grupo muestra los metros caminados. Mover elementos descarta la corrida, porque 
 «Vuelven a la base al quedar libres» (solo con «Caminan») los hace volver al centro del grupo; si
 otra máquina los llama por el camino, salen desde donde están.
 
+### Trasladar piezas con operarios
+
+En un grupo de operarios, activa el desplazamiento, indica la velocidad y elige el **Orden de despacho**. En la salida del elemento que envía la pieza, activa **Usar transporte** y selecciona el grupo. Cada operario lleva una pieza por viaje. El origen conserva la pieza hasta que se recoge y el destino queda reservado desde la solicitud.
+
+- **Orden de solicitud** atiende las tareas en orden de llegada.
+- **Prioridad** atiende primero la pieza con el número de prioridad más bajo. Los empates respetan el orden de solicitud. Las tareas de máquina tienen prioridad 0.
+- **Prioridad con interrupción** puede reasignar a un operario que todavía se dirige a recoger una pieza. El traslado anterior espera con su reserva. El operario completa cualquier tramo protegido por el tráfico y las entregas que ya lleva.
+
+El grupo comparte su capacidad con la preparación y el procesamiento en las máquinas.
+
 ## Transportadores
 
 Transportadores (biblioteca) agrega un grupo de vehículos: cantidad, velocidad (m/s) y tiempos de
 carga y descarga; el inspector muestra cuánto tarda un viaje de 10 m cargado. En la sección de salida
-de una entrada, cola, cinta o máquina, «Usar transportador» y la lista eligen el grupo (si solo hay
+de una entrada, cola, cinta o máquina, «Usar transporte» y la lista eligen el grupo (si solo hay
 uno, queda elegido). Las conexiones de ese elemento se dibujan discontinuas en el color de los
 transportadores con su distancia en metros, que es la que recorre el vehículo: acomodar la planta
 cambia los tiempos. No se puede conectar nada hacia un grupo. Borrar el grupo quita la casilla de
@@ -617,7 +627,7 @@ el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno
 
 ## Vehículos guiados con batería (AGV)
 
-En **Construir → Inspector**, selecciona un grupo de transportadores y activa **Batería y recarga automática (AGV)**. Coloca el grupo en la base, asigna sus servicios con **Usar transportador** y configura la autonomía, la reserva al regresar, la duración de una recarga completa y los puestos de carga disponibles.
+En **Construir → Inspector**, selecciona un grupo de transportadores y activa **Batería y recarga automática (AGV)**. Coloca el grupo en la base, asigna sus servicios con **Usar transporte** y configura la autonomía, la reserva al regresar, la duración de una recarga completa y los puestos de carga disponibles.
 
 Cada AGV lleva una pieza por vuelta. Para aceptar la solicitud debe poder ir desde la base a la recogida, entregar la pieza y regresar con la reserva indicada. Si le falta carga para el siguiente viaje, se recarga en la base. La recarga es proporcional a la energía consumida. Los puestos atienden en el orden de llegada a la cola.
 
