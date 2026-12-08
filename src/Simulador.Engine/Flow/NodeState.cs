@@ -55,7 +55,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     private StateDuration _full;
     private StateDuration _blocked;
     private StateDuration _transportWait;
-    private TransportTrip? _pendingTrip;
+    private IEntityTransfer? _pendingTrip;
     protected NetworkRun Run { get; } = run;
     protected void ScheduleEvent(double time, Action<Simulation> action, CalendarEventKind kind, int priority = 0) =>
         Run.Calendar.Schedule(time, action, priority, kind, Id);
@@ -68,13 +68,13 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     /// <summary>Places promised to entities on their way here with a transporter; they count as occupied.</summary>
     internal int Reserved { get; private set; }
     /// <summary>The transport requested for this element's front entity, until a vehicle loads it.</summary>
-    internal TransportTrip? PendingTrip
+    internal IEntityTransfer? PendingTrip
     {
         get => _pendingTrip;
         set { _pendingTrip = value; _transportWait.Set(Run.Now, value is not null); }
     }
     /// <summary>The group that carries what this element sends, or null.</summary>
-    internal TransporterPoolState? Transporter { get; set; }
+    internal IEntityTransport? Transporter { get; set; }
     internal virtual void Reserve(in FlowEntity entity) => Reserved++;
     internal virtual void Unreserve(in FlowEntity entity) => Reserved--;
     internal bool IsBlocked

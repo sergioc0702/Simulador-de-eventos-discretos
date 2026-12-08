@@ -171,6 +171,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         CalendarEventKind.StorageOrder => entry.Detail ?? "Pedido de almacén",
         CalendarEventKind.OperatorArrival => "Llegada de operarios",
         CalendarEventKind.OperatorReturn => "Regreso de un operario",
+        CalendarEventKind.OperatorDelivery => "Entrega de un operario",
         CalendarEventKind.VehicleArrival => "Llegada del vehículo",
         CalendarEventKind.VehicleLoaded => "Fin de carga",
         CalendarEventKind.ProcessToken => "Actividad de ficha",

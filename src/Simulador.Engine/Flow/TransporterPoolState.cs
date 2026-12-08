@@ -4,9 +4,9 @@ using Simulador.Engine.Recording;
 namespace Simulador.Engine.Flow;
 
 /// <summary>One entity on its way from <see cref="Origin"/> to <see cref="Target"/>, where its place is reserved.</summary>
-internal sealed class TransportTrip(TransporterPoolState pool, NodeState origin, NodeState target, FlowEntity entity)
+internal sealed class TransportTrip(TransporterPoolState pool, NodeState origin, NodeState target, FlowEntity entity) : IEntityTransfer
 {
-    internal TransporterPoolState Pool { get; } = pool;
+    void IEntityTransfer.TryLoad() => pool.TryLoad(this);
     internal NodeState Origin { get; } = origin;
     internal NodeState Target { get; } = target;
     internal FlowEntity Entity { get; set; } = entity;
@@ -24,7 +24,7 @@ internal sealed class TransportTrip(TransporterPoolState pool, NodeState origin,
 /// stays where it unloaded last, or goes home if the group says so; a request on the way home sets off
 /// from where the vehicle is. Content is the number of busy vehicles.
 /// </summary>
-internal sealed partial class TransporterPoolState : NodeState
+internal sealed partial class TransporterPoolState : NodeState, IEntityTransport
 {
     private enum Activity { Idle, EmptyTravel, LoadedTravel, Handling, Waiting, Returning, ChargeQueue, Charging }
 
@@ -70,7 +70,7 @@ internal sealed partial class TransporterPoolState : NodeState
     protected override FlowEntity Remove() => throw new InvalidOperationException("Transporter groups do not hold entities.");
 
     /// <summary>The target's place is already reserved; the entity stays at the origin until loaded.</summary>
-    internal void Request(NodeState origin, NodeState target, FlowEntity entity)
+    void IEntityTransport.Request(NodeState origin, NodeState target, FlowEntity entity)
     {
         var trip = new TransportTrip(this, origin, target, entity);
         origin.PendingTrip = trip;

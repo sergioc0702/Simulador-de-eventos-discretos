@@ -17,6 +17,7 @@ public sealed class NetworkRun
     private readonly Queue<NodeState>? _pullReady;
     private bool _hasTransferLogic;
     private readonly TransporterPoolState[] _fleets;
+    private readonly OperatorPoolState[] _walkingGroups;
     private readonly ResourceState[] _resources;
     private readonly IReadOnlyDictionary<string, PlantPoint>? _positions;
     private readonly int _maxTransfersAtSameTime;
@@ -77,6 +78,7 @@ public sealed class NetworkRun
         _nodes = definition.Nodes.Select(CreateNode).ToArray();
         _byId = _nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         _fleets = _nodes.OfType<TransporterPoolState>().ToArray();
+        _walkingGroups = _nodes.OfType<OperatorPoolState>().Where(pool => pool.Walks).ToArray();
         _resources = _nodes.OfType<ResourceState>().ToArray();
         for (var i = 0; i < _resources.Length; i++) _resources[i].Index = i;
         foreach (var node in _nodes)
@@ -115,7 +117,7 @@ public sealed class NetworkRun
             foreach (var target in targets) target.Incoming.Add(node);
             if (routing.TransporterId is { } fleet)
             {
-                node.Transporter = (TransporterPoolState)_byId[fleet];
+                node.Transporter = (IEntityTransport)_byId[fleet];
                 Serve(fleet, node.Id);
                 foreach (var target in targets) Serve(fleet, target.Id);
             }
@@ -444,7 +446,8 @@ public sealed class NetworkRun
             if (!_ready.TryDequeue(out var node)) return;
             node.QueuedForTransfer = false;
             if (node is TransporterPoolState fleet) { fleet.RetryDeliveries(); continue; }
-            if (node.PendingTrip is { } trip) { trip.Pool.TryLoad(trip); continue; }
+            if (node is OperatorPoolState people) { people.RetryDeliveries(); continue; }
+            if (node.PendingTrip is { } trip) { trip.TryLoad(); continue; }
             if (node.Peek() is not { } entity) continue;
             var triggers = typeof(TLogic) == typeof(WithCustomLogic) ? node.Triggers : null;
             if (triggers is not null) entity = triggers.Prepare(entity, node.Routing);
@@ -554,6 +557,8 @@ public sealed class NetworkRun
     {
         foreach (var fleet in _fleets)
             if (fleet.HasWaitingDeliveries) RequestTransfer(fleet);
+        foreach (var group in _walkingGroups)
+            if (group.HasWaitingDeliveries) RequestTransfer(group);
     }
 
     /// <summary>The way from <paramref name="from"/> to <paramref name="to"/>: by the aisles if there are any.</summary>

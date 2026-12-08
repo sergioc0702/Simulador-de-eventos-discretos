@@ -14,7 +14,7 @@ internal interface IOperatorClient
 }
 
 /// <summary>
-/// Interchangeable operators lent to machines. Requests are served in strict arrival order: a
+/// Interchangeable operators lent to machines or dispatched for transfers. By default requests are FIFO: a
 /// request at the head that does not fit holds back the ones behind it, so a machine asking for
 /// several operators cannot starve. Content is the number of busy operators.
 /// With a walking speed each operator has a place: a granted request takes the free operators nearest
@@ -23,11 +23,16 @@ internal interface IOperatorClient
 /// machine, or walk home if the group says so, and a call on the way home sets off from where they are.
 /// A machine that fails while they come withdraws the request and they are free where they are.
 /// </summary>
-internal sealed class OperatorPoolState : NodeState
+internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
 {
-    private sealed class Assignment(IOperatorClient machine, int[] operators)
+    private readonly record struct Request(IOperatorClient Client, int Count, long Order)
     {
-        internal IOperatorClient Machine { get; } = machine;
+        internal int Priority => Client is OperatorTransfer transfer ? transfer.Priority : 0;
+    }
+
+    private sealed class Assignment(Request request, int[] operators)
+    {
+        internal Request Request { get; } = request;
         internal int[] Operators { get; } = operators;
         internal bool Cancelled { get; set; }
     }
@@ -35,7 +40,9 @@ internal sealed class OperatorPoolState : NodeState
     private readonly int _size;
     private readonly double? _speed;
     private readonly Func<string, PlantPoint> _position;
-    private readonly LinkedList<(IOperatorClient Machine, int Count)> _waiting = new();
+    private readonly LinkedList<Request> _waiting = new();
+    private readonly OperatorDispatchMode _dispatch;
+    private long _requestOrder;
     private readonly Dictionary<IOperatorClient, Assignment> _assigned = new();
     private readonly bool _returnHome;
     private readonly bool[] _busyOperator;
@@ -51,6 +58,7 @@ internal sealed class OperatorPoolState : NodeState
         _size = definition.Pool.Count;
         _speed = definition.Pool.WalkSpeed;
         _returnHome = definition.Pool.ReturnHome;
+        _dispatch = definition.Pool.Dispatch;
         _position = position;
         _busyOperator = new bool[_size];
         _home = Walks ? position(definition.Id) : default;
@@ -70,8 +78,11 @@ internal sealed class OperatorPoolState : NodeState
     /// </summary>
     internal bool TryAcquire(IOperatorClient machine, int count)
     {
-        if (_waiting.Count == 0 && _size - _busy >= count) return Assign(machine, count);
-        _waiting.AddLast((machine, count));
+        var request = new Request(machine, count, _requestOrder++);
+        if (_waiting.Count == 0 && _size - _busy >= count) return Assign(request);
+        Enqueue(request);
+        if (_dispatch == OperatorDispatchMode.PreemptivePriority && machine is OperatorTransfer)
+            TryPreempt();
         return false;
     }
 
@@ -111,7 +122,7 @@ internal sealed class OperatorPoolState : NodeState
                 continue;
             }
             for (var node = _waiting.First; node is not null; node = node.Next)
-                if (ReferenceEquals(node.Value.Machine, machine))
+                if (ReferenceEquals(node.Value.Client, machine))
                 {
                     _waiting.Remove(node);
                     break;
@@ -123,25 +134,64 @@ internal sealed class OperatorPoolState : NodeState
             if (!_busyOperator[person]) GoHome(person);
     }
 
+    private void Enqueue(Request request)
+    {
+        if (_dispatch != OperatorDispatchMode.Fifo)
+        {
+            for (var next = _waiting.First; next is not null; next = next.Next)
+            {
+                var earlier = request.Priority < next.Value.Priority ||
+                    (request.Priority == next.Value.Priority && request.Order < next.Value.Order);
+                if (!earlier) continue;
+                _waiting.AddBefore(next, request);
+                return;
+            }
+        }
+        _waiting.AddLast(request);
+    }
+
+    private void TryPreempt()
+    {
+        if (_busy != _size || _waiting.First?.Value is not { Client: OperatorTransfer } urgent) return;
+        var victim = _assigned.Values
+            .Where(assignment => assignment.Request.Client is OperatorTransfer { OperatorsOnTheWay: true }
+                && assignment.Request.Priority > urgent.Priority && !_people[assignment.Operators[0]].IsProtectedAt(Run.Now))
+            .OrderByDescending(assignment => assignment.Request.Priority).ThenByDescending(assignment => assignment.Request.Order)
+            .FirstOrDefault();
+        if (victim is null) return;
+
+        var request = victim.Request;
+        var person = victim.Operators[0];
+        victim.Cancelled = true;
+        request.Client.OperatorsOnTheWay = false;
+        _assigned.Remove(request.Client);
+        StopWalking(person, Run.Now);
+        _busyOperator[person] = false;
+        Change(-1);
+        Enqueue(request);
+        Grant();
+    }
+
     private void Grant()
     {
         while (_waiting.First is { } head && _size - _busy >= head.Value.Count)
         {
             _waiting.RemoveFirst();
-            if (Assign(head.Value.Machine, head.Value.Count)) head.Value.Machine.OnOperatorsGranted();
+            if (Assign(head.Value)) head.Value.Client.OnOperatorsGranted();
         }
     }
 
     /// <summary>Takes the operators; true when all are already at the machine.</summary>
-    private bool Assign(IOperatorClient machine, int count)
+    private bool Assign(Request request)
     {
+        var (machine, count, _) = request;
         var target = Walks ? _position(machine.Id) : default;
         var now = Run.Now;
         var chosen = Enumerable.Range(0, _size).Where(person => !_busyOperator[person])
             .OrderBy(person => Walks ? Run.TravelLength(_people[person], target) : 0).ThenBy(person => person).Take(count).ToArray();
         foreach (var person in chosen) _busyOperator[person] = true;
         Change(count);
-        var assignment = new Assignment(machine, chosen);
+        var assignment = new Assignment(request, chosen);
         _assigned[machine] = assignment;
         if (!Walks) return true;
 

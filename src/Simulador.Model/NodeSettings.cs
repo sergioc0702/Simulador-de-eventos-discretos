@@ -295,9 +295,12 @@ public sealed record StorageDefinition(int Bays, int Levels, Distribution? Minim
     }
 }
 
+public enum OperatorDispatchMode { Fifo, Priority, PreemptivePriority }
+
 public sealed record OperatorPoolDefinition(int Count, double? WalkSpeed = null)
 {
     public const int MaxCount = 10_000;
+    public OperatorDispatchMode Dispatch { get; init; }
     /// <summary>Walking operators that are free and not called go back to the centre of their group.</summary>
     public bool ReturnHome { get; init; }
 
@@ -309,6 +312,8 @@ public sealed record OperatorPoolDefinition(int Count, double? WalkSpeed = null)
             throw new ArgumentOutOfRangeException(nameof(WalkSpeed), WalkSpeed, "Walking speed must be finite and greater than zero.");
         if (ReturnHome && WalkSpeed is null)
             throw new ArgumentException("Only operators that walk can go back to their group.", nameof(ReturnHome));
+        if (!Enum.IsDefined(Dispatch) || (Dispatch != OperatorDispatchMode.Fifo && WalkSpeed is null))
+            throw new ArgumentException("Activa el desplazamiento para elegir una regla de despacho de operarios.", nameof(Dispatch));
     }
 }
 

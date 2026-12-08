@@ -26,7 +26,7 @@ public sealed class RoutingDefinition
 {
     public RoutingRule Rule { get; }
     public ReadOnlyCollection<RouteDefinition> Routes { get; }
-    /// <summary>The transporter group that carries every entity this element sends, or null to hand them over directly.</summary>
+    /// <summary>The vehicle or walking operator group that carries every entity this element sends, or null to hand them over directly.</summary>
     public string? TransporterId { get; init; }
     public ExpressionDefinition? Expression { get; init; }
 

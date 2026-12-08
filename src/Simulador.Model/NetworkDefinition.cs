@@ -178,8 +178,9 @@ public sealed class NetworkDefinition
                     throw new ArgumentException($"'{node.Id}' cannot send entities: sinks, operator groups, transporter groups and resources do not.");
                 continue;
             }
-            if (routing.TransporterId is { } fleetId && (!byId.TryGetValue(fleetId, out var fleetNode) || fleetNode is not TransporterPoolNodeDefinition))
-                throw new ArgumentException($"'{node.Id}' uses a transporter group that does not exist.");
+            if (routing.TransporterId is { } fleetId && (!byId.TryGetValue(fleetId, out var fleetNode) ||
+                fleetNode is not (TransporterPoolNodeDefinition or OperatorPoolNodeDefinition { Pool.WalkSpeed: not null })))
+                throw new ArgumentException($"«{node.Id}» necesita un grupo de vehículos o de operarios con velocidad al caminar.");
             if ((routing.Routes.Count == 0 && !openConnections) || (routing.Rule == RoutingRule.Fixed && routing.Routes.Count > 1))
                 throw new ArgumentException("Every non-sink needs routes; fixed routing requires exactly one.");
             var destinations = new HashSet<string>(StringComparer.Ordinal);
