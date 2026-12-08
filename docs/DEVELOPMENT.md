@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 44 · Etapas de proceso y contenedores
+
+- Las máquinas pueden ejecutar etapas adicionales nombradas. El motor conserva el avance al suspender el trabajo y mantiene al operario hasta el final de la secuencia.
+- Empacar y desempacar conservan la identidad del contenedor y de las piezas. La prueba recorre las dos máquinas con un traslado por operario entre ellas y comprueba el inventario y las salidas.
+- El inspector edita las etapas y activa los dos modos de contenedor. El formato 23 guarda la configuración y preserva la lectura de proyectos anteriores.
+- Verify aprobó 1902 pruebas con cero advertencias y errores. L1 midió 2 732 436 eventos/s en la base y 2 700 352 en la rama. La variación pareada de 15 mediciones fue −1,9 %.
+
 ## Incremento 45 · Despacho de operarios
 
 - Un grupo de operarios puede preparar, procesar y trasladar piezas. El despacho permite orden de solicitud, prioridad y prioridad con interrupción antes de la recogida. Los empates conservan el orden de solicitud y la elección del operario libre más cercano.

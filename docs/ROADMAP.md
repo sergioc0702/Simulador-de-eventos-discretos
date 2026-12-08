@@ -21,7 +21,7 @@ Tipos de entidad: reparto por peso en entradas, regla «Según tipo», tiempos d
 Averías de máquinas: tiempo entre averías y de reparación con distribución, interrupción y reanudación.
 Tiempos de preparación: al cambiar de tipo o antes de cada entidad.
 Máquinas por lotes: tamaño de lote y espera máxima, un tiempo de proceso por lote.
-Ensamblar (receta por tipo → producto) y separar (una pieza → varias, con tipo nuevo opcional).
+Ensamblar, separar, empacar piezas originales y recuperarlas mediante contenedores. Las máquinas pueden trabajar una secuencia de etapas después del tiempo base.
 Réplicas con semillas consecutivas, calentamiento y resultados como media ± IC 95 %.
 Operarios (Nivel 2): grupos compartidos que preparan, procesan y trasladan piezas. Las tareas se despachan por orden, prioridad o prioridad con interrupción antes de recoger.
 Cintas transportadoras con acumulación, sensores y estaciones. Desvíos según tipo y uniones con reglas de entrada.
@@ -69,7 +69,7 @@ El programa por niveles está en
 `docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`:
 
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
-   ajuste a datos (hecho en el 42), reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
+   ajuste a datos (hecho en el 42), reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores (hecho en el 44), sistema de tareas y
    despachador (hecho en el 45), calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).

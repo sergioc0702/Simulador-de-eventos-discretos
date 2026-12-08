@@ -670,6 +670,22 @@
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Service}" Focusable="False" />
+         <Expander Header="Etapas adicionales" Margin="0,10,0,0">
+          <StackPanel>
+           <ItemsControl ItemsSource="{Binding Inspector.Stages}">
+            <ItemsControl.ItemTemplate>
+             <DataTemplate>
+              <StackPanel Margin="0,6,0,2">
+               <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre de la etapa" />
+               <ContentControl Content="{Binding Time}" Focusable="False" />
+               <Button Content="Quitar etapa" Command="{Binding RemoveCommand}" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+              </StackPanel>
+             </DataTemplate>
+            </ItemsControl.ItemTemplate>
+           </ItemsControl>
+           <Button Content="Agregar etapa" Command="{Binding Inspector.AddStageCommand}" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+          </StackPanel>
+         </Expander>
          <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
          <TextBlock Text="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          <CheckBox Content="Necesita operario" IsChecked="{Binding Inspector.HasOperators}" Margin="0,14,0,0" FontWeight="SemiBold" />
@@ -677,25 +693,31 @@
           <TextBlock Text="Grupo de operarios" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorGroups}" SelectedItem="{Binding Inspector.OperatorGroup}" AutomationProperties.Name="Grupo de operarios" />
           <TextBlock Text="Operarios que necesita" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.OperatorsNeeded, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Operarios que necesita" />
           <TextBlock Text="Para qué" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorModeOptions}" SelectedItem="{Binding Inspector.OperatorModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Para qué necesita operario" />
-          <TextBlock Text="Si están ocupados, la máquina espera. Se atienden por orden de llegada." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Si están ocupados, la máquina espera según el orden de despacho del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
          <CheckBox Content="Procesa por lotes" IsChecked="{Binding Inspector.HasBatch}" Margin="0,14,0,0" FontWeight="SemiBold" />
          <StackPanel Visibility="{Binding Inspector.HasBatch, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Piezas por lote" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BatchSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas por lote" />
           <TextBlock Text="Espera máxima (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BatchMaxWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Espera máxima del lote" />
-          <TextBlock Text="Vacío: espera a completar el lote. Con valor, arranca incompleto ese tiempo después de la primera pieza. Un solo tiempo de proceso por lote." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Vacío: espera a completar el lote. Con valor, arranca incompleto ese tiempo después de la primera pieza. Cada lote recorre las etapas completo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
          <CheckBox Content="Ensambla piezas" IsChecked="{Binding Inspector.HasAssembly}" Margin="0,14,0,0" FontWeight="SemiBold" />
          <StackPanel Visibility="{Binding Inspector.HasAssembly, Converter={StaticResource VisibleWhenTrue}}">
+          <CheckBox Content="Empacar en contenedor" IsChecked="{Binding Inspector.PackIntoContainer}" Margin="0,6,0,0"
+                    ToolTip="Incluye un contenedor vacío en la receta y usa su tipo como tipo resultante." />
           <TextBlock Text="Receta (tipo:cantidad)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AssemblyRecipe, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Receta de ensamblaje" />
           <TextBlock Text="Tipo resultante" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AssemblyOutput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo del producto ensamblado" />
           <TextBlock Text="Ejemplo 1:1; 2:4 = una pieza tipo 1 y cuatro tipo 2 forman un producto. Recibe solo lo que la receta aún necesita: pon una cola por cada tipo de pieza." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
          <CheckBox Content="Separa piezas" IsChecked="{Binding Inspector.HasSplit}" Margin="0,14,0,0" FontWeight="SemiBold" />
          <StackPanel Visibility="{Binding Inspector.HasSplit, Converter={StaticResource VisibleWhenTrue}}">
+          <CheckBox Content="Desempacar contenedor" IsChecked="{Binding Inspector.UnpackContainer}" Margin="0,6,0,0"
+                    ToolTip="Devuelve las piezas originales y el contenedor vacío." />
+          <StackPanel Visibility="{Binding Inspector.ShowsSplitSettings, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Piezas que salen" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.SplitCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que salen por cada una" />
           <TextBlock Text="Tipo resultante" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.SplitOutput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo de las piezas separadas" />
           <TextBlock Text="Vacío: sale la original más copias del mismo tipo. Con tipo: la original se consume y salen piezas nuevas de ese tipo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          </StackPanel>
          </StackPanel>
          <CheckBox Content="Tiene preparación" IsChecked="{Binding Inspector.HasSetup}" Margin="0,14,0,0" FontWeight="SemiBold" />
          <StackPanel Visibility="{Binding Inspector.HasSetup, Converter={StaticResource VisibleWhenTrue}}">

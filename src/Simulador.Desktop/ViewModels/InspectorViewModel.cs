@@ -139,6 +139,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         SetupTime.PropertyChanged += (_, _) => MarkDirty();
         MinimumStay.PropertyChanged += (_, _) => MarkDirty();
         AddTypeTimeCommand = new RelayCommand(AddTypeTime);
+        AddStageCommand = new RelayCommand(AddStage);
         AddAttributeCommand = new RelayCommand(AddAttribute);
     }
 
@@ -486,6 +487,8 @@ public sealed partial class InspectorViewModel : ObservableObject
             HasBatch = false; BatchSize = "4"; BatchMaxWait = "";
             HasAssembly = false; AssemblyRecipe = "1:1; 2:4"; AssemblyOutput = "3";
             HasSplit = false; SplitCount = "2"; SplitOutput = "";
+            PackIntoContainer = false; UnpackContainer = false;
+            Stages.Clear();
             OperatorCount = "1"; OperatorGroup = null; HasOperators = false; OperatorsNeeded = "1"; OperatorModeChoice = OperatorModeOptions[0];
             OperatorsWalk = false; WalkSpeed = "1"; OperatorsReturnHome = false;
             OperatorDispatch = OperatorDispatchMode.Fifo;
@@ -595,9 +598,11 @@ public sealed partial class InspectorViewModel : ObservableObject
                     BatchSize = batch.Size.ToString(CultureInfo.InvariantCulture);
                     BatchMaxWait = batch.MaxWait is { } wait ? Format(wait) : "";
                 }
+                foreach (var stage in processor.Processor.Stages) AddStage(stage);
                 if (processor.Processor.Assembly is { } assembly)
                 {
                     HasAssembly = true;
+                    PackIntoContainer = assembly.PackIntoContainer;
                     AssemblyRecipe = string.Join("; ", assembly.Parts.Select(part => $"{part.Type}:{part.Count}"));
                     AssemblyOutput = assembly.OutputType.ToString(CultureInfo.InvariantCulture);
                 }
@@ -611,6 +616,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 if (processor.Processor.Split is { } split)
                 {
                     HasSplit = true;
+                    UnpackContainer = split.UnpackContainer;
                     SplitCount = split.Count.ToString(CultureInfo.InvariantCulture);
                     SplitOutput = split.OutputType?.ToString(CultureInfo.InvariantCulture) ?? "";
                 }
@@ -674,6 +680,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 Breakdowns = BuildBreakdowns(),
                 Setup = HasSetup ? new SetupDefinition(SetupTime.Build("Tiempo de preparación"), SetupModeChoice.Value) : null,
                 Batch = BuildBatch(),
+                Stages = BuildStages(),
                 Assembly = BuildAssembly(),
                 Split = BuildSplit(),
                 Operators = BuildOperators(),
@@ -901,7 +908,10 @@ public sealed partial class InspectorViewModel : ObservableObject
             throw new ArgumentException($"{label}: el tipo {repeated.Key} está repetido.");
         if (parts.Sum(part => (long)part.Count) > AssemblyDefinition.MaxParts)
             throw new ArgumentException($"{label}: una receta lleva como máximo {AssemblyDefinition.MaxParts:N0} piezas.");
-        return new AssemblyDefinition(TypeNumber((AssemblyOutput ?? "").Trim(), "Tipo resultante"), parts);
+        var output = TypeNumber((AssemblyOutput ?? "").Trim(), "Tipo resultante");
+        if (PackIntoContainer && (parts.Length < 2 || !parts.Any(part => part.Type == output && part.Count == 1)))
+            throw new ArgumentException("Empacar requiere un contenedor vacío del tipo indicado y piezas de otro tipo.");
+        return new AssemblyDefinition(output, parts) { PackIntoContainer = PackIntoContainer };
     }
 
     private OperatorUse? BuildOperators()
@@ -920,6 +930,7 @@ public sealed partial class InspectorViewModel : ObservableObject
     private SplitDefinition? BuildSplit()
     {
         if (!HasSplit) return null;
+        if (UnpackContainer) return new SplitDefinition(1) { UnpackContainer = true };
         if (!int.TryParse((SplitCount ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
             || count < 1 || count > SplitDefinition.MaxCount)
             throw new ArgumentException($"Piezas que salen: escribe un entero entre 1 y {SplitDefinition.MaxCount:N0}.");

@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 23 · Etapas y contenedores
+
+`processor.stages` guarda una lista ordenada de nombres y distribuciones de tiempo. `processor.assembly.packIntoContainer` y `processor.split.unpackContainer` activan el manejo de contenedores. El escritor omite los campos que se dejan sin configurar. La carga de un contenedor pertenece a la corrida.
+
 ## Versión 22 · Despacho de operarios
 
 El campo opcional `operators.dispatch` admite `priority` y `preemptivePriority`. Por defecto se conserva el orden de solicitud y se omite el campo. Una ruta puede indicar en `routing.transporter` el identificador de un grupo con velocidad al caminar. El escritor usa la versión 22 cuando aparece una de estas configuraciones.

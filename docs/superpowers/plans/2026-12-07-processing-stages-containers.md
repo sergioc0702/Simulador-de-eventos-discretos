@@ -18,8 +18,8 @@
 
 ## Tarea 3 · Inspector, formato y documentación
 
-- [ ] Probar edición y guardado, incluido el rechazo al usar una versión anterior. Observar el fallo.
-- [ ] Conectar las etapas y las opciones de contenedor al formato 23 y al inspector.
-- [ ] Actualizar los manuales. Pasar Verify y L1 e integrar por avance rápido.
+- [x] Probar edición y guardado, incluido el rechazo al usar una versión anterior. Observar el fallo.
+- [x] Conectar las etapas y las opciones de contenedor al formato 23 y al inspector.
+- [x] Actualizar los manuales. Verify pasó 1902 pruebas sin advertencias ni errores. L1 quedó en −1,9 %. Integrar por avance rápido.
 
 ## Notas de ejecución

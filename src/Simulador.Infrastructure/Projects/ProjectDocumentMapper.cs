@@ -23,7 +23,8 @@ internal static partial class ProjectDocumentMapper
     private const int AisleTrafficVersion = 20;
     private const int AgvVersion = 21;
     private const int OperatorTransportVersion = 22;
-    private const int CurrentVersion = OperatorTransportVersion;
+    private const int ProcessingStagesVersion = 23;
+    private const int CurrentVersion = ProcessingStagesVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -87,6 +88,9 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.OfType<ProcessorNodeDefinition>().Any(node =>
+                node.Processor.Stages.Count > 0 || node.Processor.Assembly?.PackIntoContainer == true ||
+                node.Processor.Split?.UnpackContainer == true)) return ProcessingStagesVersion;
         if (project.Network.Nodes.OfType<OperatorPoolNodeDefinition>().Any(node => node.Pool.Dispatch != OperatorDispatchMode.Fifo) ||
             OperatorTransportOrigin(project.Network.Nodes) >= 0) return OperatorTransportVersion;
         if (project.Network.Nodes.Any(node => node is TransporterPoolNodeDefinition { Fleet.Battery: not null })) return AgvVersion;
@@ -230,6 +234,8 @@ internal static partial class ProjectDocumentMapper
         Processor = node is ProcessorNodeDefinition processor ? new ProcessorDocument
         {
             ProcessingTime = ToDocument(processor.Processor.ProcessingTime),
+            Stages = processor.Processor.Stages.Count == 0 ? null : processor.Processor.Stages.Select(stage =>
+                new ProcessingStageDocument { Name = stage.Name, Time = ToDocument(stage.Time) }).ToArray(),
             TimesByType = processor.Processor.TimesByType?.Select(time => new TypeTimeDocument
             {
                 Type = time.Type, Time = ToDocument(time.Time)
@@ -244,9 +250,13 @@ internal static partial class ProjectDocumentMapper
             Assembly = processor.Processor.Assembly is { } assembly ? new AssemblyDocument
             {
                 OutputType = assembly.OutputType,
+                PackIntoContainer = assembly.PackIntoContainer ? true : null,
                 Parts = assembly.Parts.Select(part => new PartCountDocument { Type = part.Type, Count = part.Count }).ToArray()
             } : null,
-            Split = processor.Processor.Split is { } split ? new SplitDocument { Count = split.Count, OutputType = split.OutputType } : null,
+            Split = processor.Processor.Split is { } split ? new SplitDocument
+            {
+                Count = split.Count, OutputType = split.OutputType, UnpackContainer = split.UnpackContainer ? true : null
+            } : null,
             Operators = processor.Processor.Operators is { } use
                 ? new OperatorUseDocument { PoolId = use.PoolId, Count = use.Count, Mode = use.Mode } : null,
             Capacity = processor.Processor.Capacity == 1 ? null : processor.Processor.Capacity,
@@ -325,6 +335,15 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < ProcessingStagesVersion && node.Processor is { } processor)
+            {
+                var field = processor.Stages is not null ? "stages"
+                    : processor.Assembly?.PackIntoContainer is not null ? "assembly.packIntoContainer"
+                    : processor.Split?.UnpackContainer is not null ? "split.unpackContainer" : null;
+                if (field is not null)
+                    throw new ProjectFormatException("Las etapas y los contenedores requieren la versión 23.", ProjectFormatError.InvalidProject,
+                        $"$.nodes[{i}].processor.{field}");
+            }
             if (document.Version < OperatorTransportVersion && node.Operators?.Dispatch is not null)
                 throw new ProjectFormatException("La regla de despacho de operarios requiere la versión 22.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{i}].operators.dispatch");
@@ -370,14 +389,16 @@ internal static partial class ProjectDocumentMapper
                         ReadDistribution(p.ProcessingTime, document.Version, $"$.nodes[{i}].processor.processingTime"))
                         {
                             TimesByType = ReadTimes(p.TimesByType, i, document.Version),
+                            Stages = ReadStages(p.Stages, i, document.Version),
                             Breakdowns = p.Breakdowns is { } b ? new BreakdownDefinition(
                                 ReadDistribution(b.TimeBetweenFailures, document.Version, $"$.nodes[{i}].processor.breakdowns.timeBetweenFailures"),
                                 ReadDistribution(b.RepairTime, document.Version, $"$.nodes[{i}].processor.breakdowns.repairTime")) : null,
                             Setup = p.Setup is { } setup ? new SetupDefinition(
                                 ReadDistribution(setup.Time, document.Version, $"$.nodes[{i}].processor.setup.time"), setup.Mode) : null,
                             Batch = p.Batch is { } batch ? new BatchDefinition(batch.Size, batch.MaxWait) : null,
-                            Assembly = p.Assembly is { } assembly ? new AssemblyDefinition(assembly.OutputType, ReadParts(assembly.Parts, i)) : null,
-                            Split = p.Split is { } split ? new SplitDefinition(split.Count, split.OutputType) : null,
+                            Assembly = p.Assembly is { } assembly ? new AssemblyDefinition(assembly.OutputType, ReadParts(assembly.Parts, i))
+                                { PackIntoContainer = assembly.PackIntoContainer ?? false } : null,
+                            Split = p.Split is { } split ? new SplitDefinition(split.Count, split.OutputType) { UnpackContainer = split.UnpackContainer ?? false } : null,
                             Operators = p.Operators is { } use ? new OperatorUse(use.PoolId, use.Count, use.Mode) : null,
                             Capacity = p.Capacity ?? 1,
                             Shifts = p.Shifts is { } shifts ? new ShiftDefinition(shifts.Cycle, ReadPeriods(shifts.Periods, $"$.nodes[{i}].processor.shifts.periods"))
@@ -635,6 +656,15 @@ internal static partial class ProjectDocumentMapper
         if (time is null) throw new ProjectFormatException("Un tiempo por tipo no puede ser null.", ProjectFormatError.InvalidProject, path);
         return new TypeTime(time.Type, ReadDistribution(time.Time, version, path + ".time"));
     }).ToArray();
+
+    private static ProcessingStage[] ReadStages(ProcessingStageDocument[]? stages, int nodeIndex, int version) =>
+        stages?.Select((stage, i) =>
+        {
+            var path = $"$.nodes[{nodeIndex}].processor.stages[{i}]";
+            if (stage is null || string.IsNullOrWhiteSpace(stage.Name) || stage.Time is null)
+                throw new ProjectFormatException("La etapa necesita nombre y duración.", ProjectFormatError.InvalidProject, path);
+            return new ProcessingStage(stage.Name, ReadDistribution(stage.Time, version, path + ".time"));
+        }).ToArray() ?? [];
 
     private static DistributionDocument ToDocument(Distribution distribution) => distribution switch
     {

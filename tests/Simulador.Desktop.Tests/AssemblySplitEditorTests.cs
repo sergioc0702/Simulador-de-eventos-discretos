@@ -58,6 +58,35 @@ public sealed class AssemblySplitEditorTests
     }
 
     [Fact]
+    public void The_inspector_remembers_stages_pack_and_unpack()
+    {
+        var vm = Create();
+        Assert.True(vm.SelectNode("maquina"));
+        vm.Inspector.AddStageCommand.Execute(null);
+        var stage = Assert.Single(vm.Inspector.Stages);
+        stage.Name = "Inspección";
+        stage.Time.First = "2,5";
+        vm.Inspector.HasAssembly = true;
+        vm.Inspector.PackIntoContainer = true;
+        vm.Inspector.AssemblyRecipe = "1:4; 2:1";
+        vm.Inspector.AssemblyOutput = "2";
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.True(Machine(vm).Assembly!.PackIntoContainer);
+        Assert.Equal(new ProcessingStage("Inspección", new ConstantDistribution(2.5)), Assert.Single(Machine(vm).Stages));
+
+        Assert.True(vm.SelectNode("maquina"));
+        Assert.Equal("Inspección", Assert.Single(vm.Inspector.Stages).Name);
+        Assert.True(vm.Inspector.PackIntoContainer);
+        vm.Inspector.HasSplit = true;
+        vm.Inspector.UnpackContainer = true;
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.Null(Machine(vm).Assembly);
+        Assert.True(Machine(vm).Split!.UnpackContainer);
+    }
+
+    [Fact]
     public void Batch_assembly_and_split_exclude_each_other()
     {
         var vm = Create();

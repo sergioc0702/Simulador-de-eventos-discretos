@@ -299,8 +299,15 @@ internal sealed class QueueDocument
     public required QueueDiscipline Discipline { get; init; }
 }
 
+internal sealed class ProcessingStageDocument
+{
+    public required string Name { get; init; }
+    public required DistributionDocument Time { get; init; }
+}
+
 internal sealed class ProcessorDocument
 {
+    public ProcessingStageDocument[]? Stages { get; init; }
     public required DistributionDocument ProcessingTime { get; init; }
     public TypeTimeDocument[]? TimesByType { get; init; }
     public BreakdownDocument? Breakdowns { get; init; }
@@ -334,6 +341,7 @@ internal sealed class WorkPeriodDocument
 
 internal sealed class AssemblyDocument
 {
+    public bool? PackIntoContainer { get; init; }
     public required int OutputType { get; init; }
     public required PartCountDocument[] Parts { get; init; }
 }
@@ -346,6 +354,7 @@ internal sealed class PartCountDocument
 
 internal sealed class SplitDocument
 {
+    public bool? UnpackContainer { get; init; }
     public required int Count { get; init; }
     public int? OutputType { get; init; }
 }

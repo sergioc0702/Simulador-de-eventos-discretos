@@ -625,6 +625,14 @@ trabaja de cada ciclo. Durante la corrida una máquina fuera de turno se pinta g
 dice «fuera de turno»; con varios puestos muestra una barra de progreso por puesto (hasta cuatro) y
 el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno» (% del tiempo).
 
+## Etapas de proceso y contenedores
+
+En el inspector de una máquina, abre **Etapas adicionales** y pulsa **Agregar etapa**. Escribe su nombre y configura su distribución de duración. La máquina completa el tiempo base y recorre las etapas de arriba abajo. Una avería o una pausa conserva el tiempo pendiente de la etapa actual. La agenda distingue los fines de etapa del fin de proceso.
+
+Para empacar, activa **Ensambla piezas** y **Empacar en contenedor**. Usa dos entradas para las piezas y las cajas. Por ejemplo, para meter diez piezas tipo 1 en una caja tipo 2, escribe `1:10; 2:1` y elige el tipo resultante 2. El contenedor viaja como una entidad con su carga dentro.
+
+En la máquina que abre las cajas, activa **Separa piezas** y **Desempacar contenedor**. La máquina entrega las piezas originales y luego el contenedor vacío. Una ruta por tipo puede devolver las cajas a la línea o enviarlas a su propia salida. Si una caja llena llega directamente a una salida, se contabilizan como terminadas la caja y todas sus piezas.
+
 ## Vehículos guiados con batería (AGV)
 
 En **Construir → Inspector**, selecciona un grupo de transportadores y activa **Batería y recarga automática (AGV)**. Coloca el grupo en la base, asigna sus servicios con **Usar transporte** y configura la autonomía, la reserva al regresar, la duración de una recarga completa y los puestos de carga disponibles.
