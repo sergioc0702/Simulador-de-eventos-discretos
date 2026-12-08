@@ -485,11 +485,17 @@ public sealed record ArrivalTable(IReadOnlyList<ArrivalRow> Rows)
     }
 }
 
+/// <summary>A named duration that extends the base processing time.</summary>
+public sealed record ProcessingStage(string Name, Distribution Time);
+
 /// <summary>A type listed in <see cref="TimesByType"/> uses its own time; others use <paramref name="ProcessingTime"/>.</summary>
 public sealed record ProcessorDefinition(Distribution ProcessingTime)
 {
     public const int MaxCapacity = 1000;
     private readonly ReadOnlyCollection<TypeTime>? _timesByType;
+    private readonly ReadOnlyCollection<ProcessingStage>? _stages;
+
+    public IReadOnlyList<ProcessingStage> Stages { get => _stages as IReadOnlyList<ProcessingStage> ?? []; init => _stages = TypedList.Copy(value); }
 
     /// <summary>
     /// Entities worked on at once, each in its own place with its own time; they leave in the order they finish.
@@ -534,6 +540,12 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
         if (Capacity > 1 && (Batch is not null || Assembly is not null || Split is not null))
             throw new ArgumentException("A machine that works on several entities at once cannot batch, assemble or split.", nameof(Capacity));
         Shifts?.Validate();
+        foreach (var stage in Stages)
+        {
+            if (stage is null || string.IsNullOrWhiteSpace(stage.Name) || stage.Time is null or ExpressionDistribution)
+                throw new ArgumentException("Cada etapa requiere un nombre y una distribución de tiempo.", nameof(Stages));
+            stage.Time.Validate(nameof(Stages));
+        }
         if (_timesByType is null) return;
         foreach (var time in _timesByType)
         {
@@ -549,7 +561,7 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
         other is not null && Equals(ProcessingTime, other.ProcessingTime) && Equals(Breakdowns, other.Breakdowns) && Equals(Setup, other.Setup) && Equals(Batch, other.Batch)
         && Equals(Assembly, other.Assembly) && Equals(Split, other.Split) && Equals(Operators, other.Operators)
         && Capacity == other.Capacity && Equals(Shifts, other.Shifts) && TimeAttribute == other.TimeAttribute
-        && TypedList.SameItems(_timesByType, other._timesByType);
+        && TypedList.SameItems(_timesByType, other._timesByType) && TypedList.SameItems(_stages, other._stages);
 
     public override int GetHashCode()
     {
@@ -565,6 +577,7 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
         hash.Add(Shifts);
         hash.Add(TimeAttribute);
         TypedList.AddItems(ref hash, _timesByType);
+        TypedList.AddItems(ref hash, _stages);
         return hash.ToHashCode();
     }
 }

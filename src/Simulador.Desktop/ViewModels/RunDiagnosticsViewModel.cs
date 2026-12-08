@@ -157,6 +157,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
     {
         CalendarEventKind.Arrival => "Llegada de piezas",
         CalendarEventKind.ProcessComplete => "Fin de proceso",
+        CalendarEventKind.ProcessStageComplete => "Fin de etapa de proceso",
         CalendarEventKind.SetupComplete => "Fin de preparación",
         CalendarEventKind.BatchDeadline => "Fin de espera del lote",
         CalendarEventKind.Failure => "Avería",

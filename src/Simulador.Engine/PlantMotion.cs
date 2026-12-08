@@ -47,4 +47,7 @@ public readonly record struct OperatorMotion(string PoolId, int Operator, PlantP
 /// Fraction done of the current preparation or processing in a place of a machine (frozen while stopped);
 /// <paramref name="Place"/> is 0 unless the machine works on several entities at once.
 /// </summary>
-public readonly record struct WorkMotion(string NodeId, double Progress, bool SettingUp, int Place = 0);
+public readonly record struct WorkMotion(string NodeId, double Progress, bool SettingUp, int Place = 0)
+{
+    public string? Stage { get; init; }
+}

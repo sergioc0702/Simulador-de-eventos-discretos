@@ -36,6 +36,7 @@ internal sealed class ProcessorState : NodeState
         internal readonly FlowEntity[] Items;
         internal readonly Action<Simulation> Completion;
         internal int Head, Count;
+        internal int StageIndex; // zero is the base process
         internal bool Working; // setting up or processing, or waiting for the operators to do so
         internal bool SettingUp, SetupPending, Releasing;
         internal bool HoldingOperators;
@@ -56,6 +57,7 @@ internal sealed class ProcessorState : NodeState
     private const int ShiftPriority = -2, FreezePriority = 1;
 
     private readonly Distribution _processingTime;
+    private readonly IReadOnlyList<ProcessingStage> _stages;
     private bool _usesTimeExpressions;
     private BoundExpression? _processingExpression;
     private Dictionary<int, BoundExpression>? _timeExpressionsByType;
@@ -122,6 +124,7 @@ internal sealed class ProcessorState : NodeState
     internal ProcessorState(NetworkRun run, ProcessorNodeDefinition definition) : base(run, definition, FlowNodeKind.Processor)
     {
         _processingTime = definition.Processor.ProcessingTime;
+        _stages = definition.Processor.Stages;
         _timeSlot = definition.Processor.TimeAttribute is { } attribute ? run.AttributeSlot(attribute) : -1;
         // Constant times skip the distribution dispatch on the hot path.
         _constantTime = (_processingTime as ConstantDistribution)?.Value;
@@ -273,6 +276,7 @@ internal sealed class ProcessorState : NodeState
     {
         _collecting.Set(now, false);
         place.Working = true;
+        place.StageIndex = 0;
         var type = WorkType(place);
         place.SetupPending = false;
         if (_setup is not null)
@@ -358,10 +362,18 @@ internal sealed class ProcessorState : NodeState
             place.CompletionAt = Run.AfterSampledDelay(typeTime, ref _service);
         else
             place.CompletionAt = _constantTime is { } constant ? Run.AfterDelay(constant) : Run.AfterSampledDelay(_processingTime, ref _service);
-        place.WorkDuration = place.CompletionAt - now;
-        ScheduleEvent(place.CompletionAt, place.Completion, CalendarEventKind.ProcessComplete, -1);
+        ScheduleProcessing(place, now);
         RecordActivityIfEnabled();
     }
+
+    private void ScheduleProcessing(Station place, double now)
+    {
+        place.WorkDuration = place.CompletionAt - now;
+        ScheduleEvent(place.CompletionAt, place.Completion, CompletionKind(place), -1);
+    }
+
+    private CalendarEventKind CompletionKind(Station place) => place.SettingUp ? CalendarEventKind.SetupComplete
+        : place.StageIndex < _stages.Count ? CalendarEventKind.ProcessStageComplete : CalendarEventKind.ProcessComplete;
 
     private BoundExpression BindTime(ExpressionDistribution distribution) =>
         Expressions.Compile(new ExpressionDefinition(distribution.Text));
@@ -403,7 +415,10 @@ internal sealed class ProcessorState : NodeState
             var place = _stations[i];
             if (!place.Working || place.WaitingOperators || place.WorkDuration <= 0) continue;
             var remaining = stopped ? place.RemainingWork : place.CompletionAt - Run.Now;
-            yield return new WorkMotion(Id, Math.Clamp(1 - remaining / place.WorkDuration, 0, 1), place.SettingUp, i);
+            yield return new WorkMotion(Id, Math.Clamp(1 - remaining / place.WorkDuration, 0, 1), place.SettingUp, i)
+            {
+                Stage = place.StageIndex > 0 ? _stages[place.StageIndex - 1].Name : null
+            };
         }
     }
 
@@ -422,6 +437,14 @@ internal sealed class ProcessorState : NodeState
             return;
         }
         _busyTime += now - place.StartedAt;
+        if (place.StageIndex < _stages.Count)
+        {
+            var stage = _stages[place.StageIndex++];
+            place.StartedAt = now;
+            place.CompletionAt = Run.AfterSampledDelay(stage.Time, ref _service);
+            ScheduleProcessing(place, now);
+            return;
+        }
         if (place.HoldingOperators) ReleaseOperators(place);
         _processedCount += place.Count;
         if (_missing is not null) Assemble(place);
@@ -539,8 +562,7 @@ internal sealed class ProcessorState : NodeState
                 // (rounding could otherwise move it backwards).
                 place.StartedAt = now;
                 place.CompletionAt = Math.Max(place.CompletionAt, Run.AfterDelay(place.RemainingWork));
-                ScheduleEvent(place.CompletionAt, place.Completion,
-                    place.SettingUp ? CalendarEventKind.SetupComplete : CalendarEventKind.ProcessComplete, -1);
+                ScheduleEvent(place.CompletionAt, place.Completion, CompletionKind(place), -1);
             }
         }
         if (_finished.Count == 0) return;
