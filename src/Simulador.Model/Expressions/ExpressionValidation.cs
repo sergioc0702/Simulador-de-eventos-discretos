@@ -21,27 +21,29 @@ public static class ExpressionValidation
 
     public static void Validate(Expression expression, FlowNodeDefinition current,
         IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string>? globals = null,
-        IReadOnlyList<GlobalTable>? tables = null)
+        IReadOnlyList<GlobalTable>? tables = null, bool allowPiece = true)
     {
         switch (expression)
         {
             case ReferenceExpression { Owner: null, Name: "tiempo" }:
                 return;
             case ReferenceExpression reference:
+                if (!allowPiece && (reference.Owner is null || IsPiece(reference.Owner)))
+                    throw new ArgumentException("Este evento no tiene una pieza. Lee una etiqueta o el tiempo.");
                 ValidateReference(reference, current, nodes, attributes, globals);
                 return;
             case TableExpression table:
                 if (tables?.Any(item => string.Equals(item.Name, table.Name, StringComparison.OrdinalIgnoreCase)) != true)
                     throw new ArgumentException($"No existe la tabla «{table.Name}».");
-                Validate(table.Row, current, nodes, attributes, globals, tables);
-                Validate(table.Column, current, nodes, attributes, globals, tables);
+                Validate(table.Row, current, nodes, attributes, globals, tables, allowPiece);
+                Validate(table.Column, current, nodes, attributes, globals, tables, allowPiece);
                 return;
             case UnaryExpression unary:
-                Validate(unary.Operand, current, nodes, attributes, globals, tables);
+                Validate(unary.Operand, current, nodes, attributes, globals, tables, allowPiece);
                 return;
             case BinaryExpression binary:
-                Validate(binary.Left, current, nodes, attributes, globals, tables);
-                Validate(binary.Right, current, nodes, attributes, globals, tables);
+                Validate(binary.Left, current, nodes, attributes, globals, tables, allowPiece);
+                Validate(binary.Right, current, nodes, attributes, globals, tables, allowPiece);
                 return;
             case CallExpression { Name: "utilizacion" or "hito" } call:
                 throw new ArgumentException($"'{call.Name}' solo se usa en las medidas del proyecto, no en la lógica de un elemento.");
@@ -49,7 +51,7 @@ public static class ExpressionValidation
                 FindNode(((ReferenceExpression)call.Arguments[0]).Name, nodes);
                 return;
             case CallExpression call:
-                foreach (var argument in call.Arguments) Validate(argument, current, nodes, attributes, globals, tables);
+                foreach (var argument in call.Arguments) Validate(argument, current, nodes, attributes, globals, tables, allowPiece);
                 return;
         }
     }

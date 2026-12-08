@@ -3,7 +3,7 @@ using Simulador.Model.Expressions;
 
 namespace Simulador.Engine.Expressions;
 
-internal sealed class TriggerRuntime
+internal sealed partial class TriggerRuntime
 {
     private readonly ActionBinding[] _enter;
     private readonly ActionBinding[] _beforeExit;
@@ -13,12 +13,17 @@ internal sealed class TriggerRuntime
     private readonly Dictionary<long, FlowEntity>? _prepared;
     private readonly MilestoneMarks? _milestones;
 
-    internal TriggerRuntime(TriggerDefinition? triggers, ExpressionRuntime expressions, NetworkRun run, bool hasRouteExpressions,
+    internal TriggerRuntime(TriggerDefinition? triggers, ExpressionRuntime expressions, NetworkRun run, NodeState owner, bool hasRouteExpressions,
         MilestoneMarks? milestones = null)
     {
         _run = run;
         _expressions = expressions;
         _milestones = milestones;
+        _owner = owner;
+        _timer = triggers?.Timer;
+        _receiveInto = triggers?.ReceiveInto is { } label ? owner.LabelIndex(label) : null;
+        _lifecycle = triggers is { Lifecycle.IsDefaultOrEmpty: false } ? triggers.Lifecycle.ToDictionary(rule => rule.Moment,
+            rule => rule.Statements.Select(text => BindStatement(rule.Moment, text)).ToArray()) : null;
         _enter = triggers?.Enter.Select(Bind).ToArray() ?? [];
         _beforeExit = triggers?.BeforeExit.Select(Bind).ToArray() ?? [];
         if (_beforeExit.Length > 0 || hasRouteExpressions) _prepared = new Dictionary<long, FlowEntity>();
@@ -27,8 +32,12 @@ internal sealed class TriggerRuntime
     internal bool DefersRouting => _prepared is not null;
 
     /// <summary>Milestones ending here are counted first, then those starting here are marked, then the actions run.</summary>
-    internal FlowEntity Enter(FlowEntity entity) =>
-        Apply(_enter, _milestones is { } milestones ? Mark(entity, milestones) : entity, "al entrar");
+    internal FlowEntity Enter(FlowEntity entity)
+    {
+        var entered = Apply(_enter, _milestones is { } milestones ? Mark(entity, milestones) : entity, "al entrar");
+        Fire(TriggerMoment.Enter, entered);
+        return entered;
+    }
 
     /// <summary>
     /// A mark is the start time plus one, so 0 (an entity without the slot) means "not started". Reaching the
@@ -66,14 +75,19 @@ internal sealed class TriggerRuntime
         return changed;
     }
 
-    internal FlowEntity Complete(FlowEntity entity) =>
-        _prepared is not null && _prepared.Remove(entity.Id, out var changed)
-            ? entity with
+    internal FlowEntity Complete(FlowEntity entity)
+    {
+        if (_prepared is not null && _prepared.Remove(entity.Id, out var changed))
+        {
+            entity = entity with
             {
                 Attributes = changed.Attributes, Type = changed.Type, Priority = changed.Priority,
                 PreferredDestination = changed.PreferredDestination
-            }
-            : entity;
+            };
+        }
+        Fire(TriggerMoment.Exit, entity);
+        return entity;
+    }
 
     private ActionBinding Bind(ExpressionActionDefinition definition)
     {

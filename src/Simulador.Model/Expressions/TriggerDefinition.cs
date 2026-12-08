@@ -7,7 +7,7 @@ public sealed record ExpressionActionDefinition(string Text)
     public ExpressionAction Parse() => ExpressionParser.ParseAction(Text);
 }
 
-public sealed record TriggerDefinition
+public sealed partial record TriggerDefinition
 {
     public const int MaxActions = 20;
     public ImmutableArray<ExpressionActionDefinition> Enter { get; }
@@ -39,6 +39,7 @@ public sealed record TriggerDefinition
             throw new ArgumentException($"«{node.Id}» no admite ese disparador. Quita sus acciones.");
         ValidateActions(Enter, "al entrar");
         ValidateActions(BeforeExit, "antes de salir");
+        ValidateLifecycle(node, nodes, attributes, globals, tables);
 
         void ValidateActions(ImmutableArray<ExpressionActionDefinition> actions, string name)
         {

@@ -129,6 +129,8 @@ public sealed class NetworkRun
             var points = places.Select(id => (id, Position(id))).ToArray();
             Paths?.CheckJoined(points);
         }
+        if (_hasTransferLogic)
+            foreach (var node in _nodes) node.Triggers?.StartLifecycle();
         foreach (var rack in _nodes.OfType<StorageState>()) rack.Start();
         foreach (var synchronize in _nodes.OfType<SynchronizeState>()) synchronize.Start();
         foreach (var processor in _nodes.OfType<ProcessorState>()) processor.Start(id => (OperatorPoolState)_byId[id]);

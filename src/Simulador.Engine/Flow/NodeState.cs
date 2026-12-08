@@ -22,7 +22,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal void ConfigureTriggers(bool hasRouteExpressions, MilestoneMarks? milestones = null)
     {
         if (definition.Triggers is not null || hasRouteExpressions || milestones is not null)
-            Triggers = new TriggerRuntime(definition.Triggers, Expressions, Run, hasRouteExpressions, milestones);
+            Triggers = new TriggerRuntime(definition.Triggers, Expressions, Run, this, hasRouteExpressions, milestones);
     }
 
     protected int PreselectOnEntry(FlowEntity entity) =>

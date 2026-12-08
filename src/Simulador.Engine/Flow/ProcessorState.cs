@@ -444,6 +444,7 @@ internal sealed partial class ProcessorState : NodeState
             _setupTime += now - place.StartedAt;
             place.SettingUp = false;
             place.SetupPending = false;
+            Triggers?.Fire(TriggerMoment.SetupComplete, TimeEntity(place));
             if (place.HoldingOperators && _operatorUse!.Mode == OperatorMode.Setup) ReleaseOperators(place);
             BeginStretch(place, now);
             return;
@@ -457,6 +458,7 @@ internal sealed partial class ProcessorState : NodeState
             ScheduleProcessing(place, now);
             return;
         }
+        Triggers?.Fire(TriggerMoment.ProcessComplete, TimeEntity(place));
         if (place.HoldingOperators) ReleaseOperators(place);
         _processedCount += place.Count;
         if (_pack) Pack(place);
@@ -519,6 +521,7 @@ internal sealed partial class ProcessorState : NodeState
         var stopped = Stopped;
         _down.Set(now, true);
         if (!stopped) Halt(now);
+        Triggers?.Fire(TriggerMoment.Failure);
         RecordActivityIfEnabled();
         ScheduleEvent(Run.AfterSampledDelay(_breakdowns!.RepairTime, ref _repairs), _repair, CalendarEventKind.Repair);
     }
@@ -527,6 +530,7 @@ internal sealed partial class ProcessorState : NodeState
     {
         var now = Run.Now;
         _down.Set(now, false);
+        Triggers?.Fire(TriggerMoment.Repair);
         if (!Stopped) Resume(now);
         if (Open) Reopen(now);
         ScheduleNextFailure();
