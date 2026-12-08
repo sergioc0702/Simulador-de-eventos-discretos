@@ -15,7 +15,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         try
         {
-            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
+            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-inspector" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
             var measureCharts = e.Args is ["--measure-live-charts", _, _];
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
@@ -57,6 +57,7 @@ public partial class App : System.Windows.Application
                         if (e.Args[0] == "--capture-operators") await window.PrepareOperatorsCaptureAsync();
                         if (e.Args[0] == "--capture-conveyor") await window.PrepareConveyorCaptureAsync();
                         if (e.Args[0] == "--capture-analyze") await window.PrepareAnalyzeCaptureAsync();
+                        if (e.Args[0] == "--capture-inspector") window.Surface.SelectionRequest?.Invoke("maquina", false, false);
                         if (e.Args[0] == "--capture-build") await window.PrepareBuildCaptureAsync();
                         if (e.Args[0] == "--capture-transporters") await window.PrepareTransportersCaptureAsync();
                         if (e.Args[0] == "--capture-paused") await window.PreparePausedCaptureAsync();

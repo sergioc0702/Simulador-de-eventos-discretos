@@ -485,7 +485,8 @@ public partial class MainWindow : Window
         ShowInspector = true;
         _viewModel.SelectNode("cola");
         UpdateLayout();
-        InspectorScroll.ScrollToVerticalOffset(InspectorScroll.ScrollableHeight);
+        RoutingDetails.IsExpanded = true;
+        RoutingDetails.BringIntoView();
         Surface.FitToContent();
     }
     /// <summary>The reference line with random arrivals, advanced by steps and paused at about one minute.</summary>
@@ -612,7 +613,7 @@ public partial class MainWindow : Window
     {
         await PrepareReplicationsCaptureAsync();
         _viewModel.Mode = EditorMode.Build;
-        ShowInspector = true;
+        ShowSettings = true;
         _viewModel.EditProjectFromPanel(editor =>
         {
             editor.SetMilestones([new Simulador.Model.MilestoneDefinition("proceso", "cola", "salida")]);
@@ -623,7 +624,7 @@ public partial class MainWindow : Window
                 new Simulador.Application.ProjectMeasure("piezas_por_turno", "salidas(salida) / tiempo * 28800")
             ]);
         }, "Medidas preparadas.");
-        MeasuresTab.IsSelected = true;
+        ProjectSettings.MeasuresTab.IsSelected = true;
     }
 
     /// <summary>The same measures after the replications, in Analizar · Medidas.</summary>
@@ -652,9 +653,9 @@ public partial class MainWindow : Window
         (table.ExtraAxes[0].Parameter, table.ExtraAxes[0].From, table.ExtraAxes[0].To, table.ExtraAxes[0].Step) = ("puestos", "1", "2", "1");
         table.Objective = table.Objectives.First(measure => measure.Kind == Simulador.Application.Analysis.ScenarioMeasureKind.Measure);
         await table.OptimizeAsync();
-        VariantsTab.IsSelected = true;
+        ProjectSettings.VariantsTab.IsSelected = true;
         UpdateLayout();
-        VariantsPanel.Scroller.ScrollToEnd();
+        ProjectSettings.VariantsPanel.Scroller.ScrollToEnd();
     }
 
     /// <summary>
@@ -813,7 +814,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = new MainViewModel(dialogs ?? new WindowDialogs(this), projects);
         DataContext = _viewModel;
-        Surface.SelectionRequest = _viewModel.SelectNode;
+        _viewModel.PropertyChanged += ResetInspectorScrollOnSelection;
+        Surface.SelectionRequest = SelectPlantElement;
         Surface.AddRequested += AddPlantObject;
         ElementLibrary.AddRequested += AddPaletteObject;
         Surface.SelectionSetRequest = _viewModel.SetSelectedNodes;
@@ -822,7 +824,7 @@ public partial class MainWindow : Window
         Surface.InstructionChanged += message => _viewModel.Inform(message);
         Surface.ZoomChanged += zoom => ZoomText.Text = zoom.ToString("P0");
         Surface.PointerMoved += _viewModel.ShowPointer;
-        View3D.SelectionRequest = _viewModel.SelectNode;
+        View3D.SelectionRequest = SelectPlantElement;
         View3D.MoveRequested += _viewModel.MoveNode;
         _viewModel.ScenariosRequested += () => ResultTabs.SelectedItem = ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);

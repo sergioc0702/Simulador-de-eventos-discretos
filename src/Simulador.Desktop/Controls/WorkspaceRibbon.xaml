@@ -40,7 +40,7 @@
                     AutomationProperties.Name="Mostrar u ocultar diagnóstico de la corrida" />
      </StackPanel>
      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}">
-      <ToggleButton x:Name="ObjectsToggle" Content="+ Objeto" ToolTip="Abrir la biblioteca de objetos" Margin="0,0,5,0"
+      <ToggleButton x:Name="ObjectsToggle" Content="+ Agregar" ToolTip="Abrir la biblioteca de objetos" Margin="0,0,5,0"
                     AutomationProperties.Name="Agregar objeto" IsEnabled="{Binding IsEditable}"
                     IsChecked="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}">
        <ToggleButton.Style>
@@ -50,30 +50,43 @@
         </Style>
        </ToggleButton.Style>
       </ToggleButton>
-      <ToggleButton x:Name="InspectorToggle" Content="Inspector" Style="{StaticResource WorkspaceToggle}"
-                    IsChecked="{Binding ShowInspector, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
-                    ToolTip="Ver propiedades del elemento y del proyecto" />
-      <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
+      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige el origen y después el destino. Escape cancela la conexión." Command="{Binding ConnectCommand}">
+       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger></Style.Triggers></Style></Button.Style>
+      </Button>
+      <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
+       <MenuItem x:Name="EditMenu" Padding="8,6" AutomationProperties.Name="Edición de la planta">
+        <MenuItem.Header>
+         <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Editar" />
+          <Path Data="M0,0 L3,3 L6,0" Stroke="{StaticResource Ink}" VerticalAlignment="Center" Margin="6,1,0,0" />
+         </StackPanel>
+        </MenuItem.Header>
+        <MenuItem Header="Deshacer" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" />
+        <MenuItem Header="Rehacer" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" />
+        <Separator />
+        <MenuItem Header="Seleccionar" Command="{Binding SelectCommand}" />
+        <MenuItem Header="Seleccionar todo" Command="{Binding SelectAllCommand}" InputGestureText="Ctrl+A" />
+        <MenuItem Header="Copiar" Command="{Binding CopyCommand}" InputGestureText="Ctrl+C" />
+        <MenuItem Header="Pegar" Command="{Binding PasteCommand}" InputGestureText="Ctrl+V" />
+        <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" InputGestureText="Supr" />
+        <Separator />
+        <MenuItem Header="Guardar celda…" Command="{Binding SaveCellCommand}" />
+        <MenuItem Header="Insertar celda…" Command="{Binding InsertCellCommand}" />
+       </MenuItem>
+      </Menu>
       <Button Content="Plano 2D" Click="OpenPlanTools" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}"
               Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Imagen, medida, muros, textos y vistas" />
       <ToggleButton x:Name="Move3DToggle" Content="Mover 3D" Style="{StaticResource WorkspaceToggle}" IsChecked="{Binding IsMove3D}"
                     Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding CanEditPlant}"
                     ToolTip="Arrastra un objeto para moverlo. Escape cancela el movimiento." />
       <Button Content="Fichas" Click="OpenProcessCanvas" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEditPlant}" ToolTip="Editar los flujos de fichas" />
-      <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
-      <Button Content="Conectar" Command="{Binding ConnectCommand}">
-       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger></Style.Triggers></Style></Button.Style>
-      </Button>
-      <Button Content="Eliminar" Command="{Binding DeleteCommand}" Style="{StaticResource ToolButton}" />
-      <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
-      <Button Content="Deshacer" Command="{Binding UndoCommand}" Style="{StaticResource ToolButton}" ToolTip="Deshacer · Ctrl+Z" />
-      <Button Content="Rehacer" Command="{Binding RedoCommand}" Style="{StaticResource ToolButton}" ToolTip="Rehacer · Ctrl+Y o Ctrl+Mayús+Z" />
-      <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
-      <Button Content="Copiar" Command="{Binding CopyCommand}" Style="{StaticResource ToolButton}" ToolTip="Copiar selección · Ctrl+C" />
-      <Button Content="Pegar" Command="{Binding PasteCommand}" Style="{StaticResource ToolButton}" ToolTip="Pegar grupo · Ctrl+V" />
-      <Button Content="Guardar celda" Command="{Binding SaveCellCommand}" Style="{StaticResource ToolButton}" ToolTip="Guardar la selección en un archivo de biblioteca" />
-      <Button Content="Insertar celda" Command="{Binding InsertCellCommand}" Style="{StaticResource ToolButton}" ToolTip="Insertar un objeto o grupo de biblioteca" />
-      <Button Content="Seleccionar todo" Command="{Binding SelectAllCommand}" Style="{StaticResource ToolButton}" ToolTip="Seleccionar todos los elementos · Ctrl+A" />
+      <Border Width="1" Height="20" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,9,0" />
+      <ToggleButton x:Name="InspectorToggle" Content="Inspector" Style="{StaticResource WorkspaceToggle}" Margin="0,0,5,0"
+                    IsChecked="{Binding ShowInspector, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                    ToolTip="Editar las propiedades del elemento seleccionado" />
+      <ToggleButton x:Name="SettingsToggle" Content="Configuración" Style="{StaticResource WorkspaceToggle}"
+                    IsChecked="{Binding ShowSettings, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                    ToolTip="Configurar la corrida, el calendario y los datos del proyecto" />
      </WrapPanel>
      <WrapPanel VerticalAlignment="Center" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
       <Button Content="{Binding RunLabel}" Command="{Binding RunCommand}" Style="{StaticResource ToolButton}" ToolTip="Ejecutar o continuar · F5" />

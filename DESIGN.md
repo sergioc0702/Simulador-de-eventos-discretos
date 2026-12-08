@@ -7,12 +7,9 @@ verde oscuro agrupa el proyecto, los modos y las acciones de archivo. Una línea
 modo activo y el mayor peso del texto muestran dónde estás. Ejecutar o continuar se distingue por
 su relleno lima.
 
-En **Construir** y **Ejecutar**, la planta ocupa todo el ancho disponible. La cinta abre **+ Objeto**,
-**Lista** e **Inspector** según el modo. Los paneles se superponen al plano y conservan su cámara.
-La biblioteca agrupa los objetos y admite búsqueda, arrastre y fijación. La lista centra el elemento
-seleccionado en la vista activa. El inspector conserva las pestañas de elemento, proyecto,
-parámetros, variantes y medidas. Sus pestañas de datos pueden ganar ancho hacia la izquierda.
-**Pantalla completa** expande la planta, oculta el encabezado y mantiene la cinta.
+En **Construir** y **Ejecutar**, la planta ocupa todo el ancho disponible. **+ Agregar** abre la biblioteca con búsqueda, arrastre y fijación. **Conectar** activa la herramienta de rutas. **Editar** agrupa las acciones de selección, historial y biblioteca de celdas. **Lista** permite centrar un equipo en 2D o 3D.
+
+El **Inspector** muestra la selección y prioriza las propiedades de uso frecuente. En una máquina, el tiempo de proceso, los puestos y las conexiones preceden a las secciones plegables. **Configuración** reúne la corrida y su calendario, los parámetros, las tablas, las variantes y las medidas. Los dos paneles comparten el borde derecho del plano, se abren de uno en uno y conservan la cámara. **Pantalla completa** oculta el encabezado y mantiene la cinta con **Ejecutar**.
 
 En **Ejecutar**, la marcha y el reloj tienen su propia línea. La planta admite gráficas plegables a
 la derecha. En **Analizar**, los indicadores se leen en una banda horizontal seguida de tablas y
@@ -28,7 +25,7 @@ gráficas. Guardar escenario, exportar tablas e informe están junto al título 
   El color de un elemento sigue indicando su función y el color de la baliza indica el estado.
 - Bordes #CDD9D1 en divisiones del espacio de trabajo y #9BAFA2 en controles. Botones, tabla y
   pestañas tienen estados de selección y foco. Los estados de máquina incluyen nombre y porcentaje.
-- Barra superior de 64 DIP, biblioteca y lista de 268 DIP, inspector de elemento de 330 DIP y barra de
+- Barra superior de 64 DIP, biblioteca y lista de 268 DIP, inspector de elemento de 352 DIP y barra de
   estado de 28 DIP. La cinta y la línea de mensajes ajustan su altura al contenido.
 
 ## La planta
@@ -102,7 +99,7 @@ gráficas. Guardar escenario, exportar tablas e informe están junto al título 
   cintas y vehículos; las demás siguen en #735B19. Paleta con nombre, oscura para leerse sobre el plano
   y separada del ocre de las piezas: rojo #B03A2E, naranja #C8661A, amarillo #B8920F, verde #2E7D4F,
   turquesa #1B8A8A, azul #1F6FB2, morado #6E4A9E, gris #6B7B88. Sin leyenda en la planta: los nombres
-  están en la pestaña Proyecto y en la tabla de tipos.
+  están en Configuración → Corrida y en la tabla de tipos.
 - Condiciones «Según atributo»: una fila por conexión con el destino (86 px, recortado) y su caja.
   El botón Ejecutar de la barra superior lleva a este modo.
 - Analizar reúne los indicadores y las pestañas de resultados. «Guardar escenario», «Exportar

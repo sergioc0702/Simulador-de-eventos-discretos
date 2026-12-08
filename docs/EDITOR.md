@@ -155,23 +155,24 @@ carga ese valor. Captura de revisión: `--capture-fit`.
 ## Plano y paneles
 
 El plano ocupa todo el ancho disponible al abrir **Construir** o **Ejecutar**. Los paneles de
-objetos, lista e inspector aparecen encima del plano y conservan la posición y el zoom.
+objetos, lista, inspector y configuración aparecen encima del plano y conservan la posición y el zoom.
 
-- En **Construir**, abre **+ Objeto**. Busca por nombre, por ejemplo `maquina`, y usa un clic o
+- En **Construir**, abre **+ Agregar**. Busca por nombre, por ejemplo `maquina`, y usa un clic o
   `Intro` para agregar el primer resultado. Puedes arrastrar un objeto al punto deseado en 2D.
   Marca **Fijar** para mantener el menú abierto mientras agregas varios objetos.
 - Abre **Lista** para buscar elementos por nombre o tipo. Selecciona uno para centrarlo en la vista
   activa. `Intro` lleva al primer resultado desde la búsqueda.
-- Abre **Inspector** para editar el elemento o acceder a **Proyecto**, **Parámetros**, **Variantes**
-  y **Medidas**. Vuelve a pulsar el botón para plegarlo.
+- Abre **Inspector** para editar el equipo seleccionado. También se abre al pulsar un equipo en el plano. En una máquina aparecen primero el tiempo de proceso, los puestos y las conexiones. Despliega **Operarios**, **Averías y turnos** o **Etapas adicionales** cuando los necesites.
+- Abre **Configuración** para cambiar la corrida y su calendario o consultar **Parámetros**, **Tablas**, **Variantes** y **Medidas**. Se puede alternar con el Inspector durante la edición. Escape cierra la configuración.
+- **Editar** reúne selección, deshacer, rehacer, copiar, pegar y las celdas de biblioteca.
 - Usa **Pantalla completa** o `F11` en **Construir** y **Ejecutar**. La cinta de herramientas
   queda disponible. Usa `F11` de nuevo o `Esc` para recuperar la ventana anterior.
 
 ## Crear una biblioteca de objetos
 
 1. En **Construir**, selecciona un objeto o un grupo. Incluye los recursos, operarios, vehículos y elementos que usan sus expresiones o disparadores.
-2. Pulsa **Guardar celda** y elige un nombre y una carpeta. Cada archivo `.simcelda` guarda una selección. Puedes compartir la carpeta o copiar archivos a otro equipo.
-3. Abre la planta de destino y pulsa **Insertar celda**. El grupo queda seleccionado y desplazado respecto a la selección anterior. Arrástralo hasta su posición y conecta sus entradas y salidas a la planta.
+2. Pulsa **Editar → Guardar celda…** y elige un nombre y una carpeta. Cada archivo `.simcelda` guarda una selección. Puedes compartir la carpeta o copiar archivos a otro equipo.
+3. Abre la planta de destino y pulsa **Editar → Insertar celda…**. El grupo queda seleccionado y desplazado respecto a la selección anterior. Arrástralo hasta su posición y conecta sus entradas y salidas a la planta.
 4. Para agregar otra copia, vuelve a insertar el mismo archivo. Cada copia tiene identificadores propios. Puedes editarla, moverla o deshacer toda la inserción en un paso. Al guardar el proyecto, las copias quedan dentro del `.sim.json`.
 
 La celda conserva las posiciones relativas, ajustes, rutas internas y referencias entre sus objetos. Los números de tipo se interpretan según el catálogo del proyecto de destino. Las expresiones de una celda deben poder evaluarse con sus propios objetos y atributos. Si usan un valor libre de proyecto, reemplázalo por una etiqueta local antes de guardar la celda. Las tablas globales también pertenecen al proyecto. Para exportar una entrada con un horario global, pasa sus filas a la tabla de llegadas de la entrada. Para exportar lógica con consultas a tablas, ajusta sus expresiones para usar datos propios de la celda.
@@ -202,7 +203,7 @@ cerrada.
 
 ## Tipos de producto y atributos
 
-En la pestaña Proyecto, «Tipos de producto» lleva una línea por tipo: número, nombre y, si se quiere,
+En **Configuración → Corrida**, «Tipos de producto» lleva una línea por tipo: número, nombre y, si se quiere,
 color y prioridad.
 
 ```
@@ -233,7 +234,7 @@ atributo que no está declarado, se indica el nombre que debes corregir.
 
 ## Reglas de salida y jalar piezas
 
-En **Construir**, selecciona un elemento y abre **Inspector → Elemento**. En **Regla de salida**
+En **Construir**, selecciona un elemento y abre **Inspector → Regla de salida y transporte**. En **Regla de salida**
 puedes elegir cómo reparte sus piezas.
 
 - **Primer destino libre** recorre las conexiones en el orden de la lista y elige la primera que
@@ -301,7 +302,7 @@ tiempo de proceso. `pieza.peso * 2 + uniforme(1; 3)` calcula los segundos al emp
 
 ### Eventos y mensajes
 
-En **Inspector → Elemento → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
+En **Inspector → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
 
 En el receptor, crea una etiqueta y escribe su nombre en **Etiqueta que recibe el valor**. El elemento actualiza esa etiqueta antes de ejecutar **Al recibir un mensaje**. En **Primer vencimiento del temporizador** escribe el tiempo desde el inicio, como `45 min`. Deja vacío el intervalo para ejecutar el temporizador una vez.
 
@@ -343,7 +344,7 @@ máquina de 6 s, parada a los 150 s) y `--capture-logic-build` (la misma en Cons
 
 ## Parámetros del modelo
 
-En **Construir → Parámetros**, la tabla muestra el nombre, el valor base, la unidad y el elemento
+En **Construir → Configuración → Parámetros**, la tabla muestra el nombre, el valor base, la unidad y el elemento
 vinculado. Para agregar un parámetro, elige una propiedad y revisa su valor actual, escribe un nombre
 y pulsa **Agregar parámetro**. Puedes vincular la cantidad de operarios de un grupo, la velocidad
 de una cinta o el tiempo base de una máquina cuando es constante.
@@ -372,7 +373,7 @@ el mensaje dice dónde se usa.
 
 ## Variantes del modelo
 
-En **Construir → Variantes**, escribe un nombre y cambia las celdas de la columna **Variante**.
+En **Construir → Configuración → Variantes**, escribe un nombre y cambia las celdas de la columna **Variante**.
 La columna **Base** muestra los valores actuales de los parámetros. Deja una celda en blanco para
 heredar el valor base, aunque este cambie más adelante. Pulsa **Guardar variante** para incorporarla
 al proyecto. Puedes seleccionar otra variante para editarla, usar **Nueva** para crear otra y
@@ -423,7 +424,7 @@ nombre con el que quedó guardada.
 
 ## Tablas y listas globales
 
-En **Construir → Inspector → Tablas**, escribe un nombre y una fila por línea. Separa columnas
+En **Construir → Configuración → Tablas**, escribe un nombre y una fila por línea. Separa columnas
 con punto y coma. Una columna forma una lista. Guarda la tabla y selecciónala en **Cómo llegan las
 piezas → Tabla global** de cada entrada que deba usarla. Las columnas de llegadas son tiempo en
 segundos, cantidad y, opcionalmente, tipo. El límite de piezas configurado en cada entrada se aplica.
@@ -450,7 +451,7 @@ asociados a la corrida activa.
 
 ## Medidas propias e hitos
 
-En **Construir → Medidas**, **Agregar medida** crea una fila con nombre, expresión y **Objetivo**
+En **Construir → Configuración → Medidas**, **Agregar medida** crea una fila con nombre, expresión y **Objetivo**
 (*Maximizar*, *Minimizar* o *Ninguno*). Hasta 20. **Guardar medidas** las valida y las guarda como un
 solo paso del historial; **Descartar cambios** vuelve a lo guardado. Se calculan en cada réplica con lo
 medido después del calentamiento, con el lenguaje de la lógica propia:
@@ -483,7 +484,7 @@ y el informe HTML la sección «Medidas e hitos». Capturas `--capture-measures`
 
 El encabezado permite cambiar de modo y acceder a las acciones de archivo.
 
-- **Construir.** Usa **+ Objeto** para agregar elementos, **Lista** para localizarlos e **Inspector**
+- **Construir.** Usa **+ Agregar** para agregar elementos, **Lista** para localizarlos e **Inspector**
   para editar propiedades. La cinta reúne la selección, las conexiones, el historial y los
   controles de vista.
 - **Ejecutar.** La cinta concentra los controles de corrida, la velocidad, la parada y el reloj.
@@ -530,7 +531,7 @@ En **Histogramas** elige el tipo de pieza, marca **Medir espera en colas** si qu
 la espera y pulsa **Aplicar**. Distancia muestra los metros, viajes y metros por viaje de
 transportadores y operarios que caminan.
 
-Para registrar costos, abre **Construir → Inspector → Elemento → Costos**. Escribe cada tarifa
+Para registrar costos, abre **Construir → Inspector → Costos**. Escribe cada tarifa
 en la unidad monetaria que estés usando. Por ejemplo, para una máquina con 0,5 por pieza procesada
 y 10 por hora trabajando, completa esos dos campos y vuelve a ejecutar. **Analizar → Costos**
 dentro de **Gráficas de la corrida** muestra el total del período medido y el costo por pieza
@@ -635,7 +636,7 @@ el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno
 
 ## Calendario de la corrida
 
-Abre **Inspector → Proyecto → Calendario de la corrida**. Introduce el inicio como `2026-11-12 08:00 -05:00` y el horizonte como `7 d`. El intervalo mostrado será del 12 al 19 de noviembre a las 08:00. Los campos de horizonte, calentamiento, parada, llegadas y duraciones básicas admiten `s`, `min`, `h` y `d`. Un número sin sufijo se interpreta en segundos.
+Abre **Configuración → Corrida → Calendario de la corrida**. Introduce el inicio como `2026-11-12 08:00 -05:00` y el horizonte como `7 d`. El intervalo mostrado será del 12 al 19 de noviembre a las 08:00. Los campos de horizonte, calentamiento, parada, llegadas y duraciones básicas admiten `s`, `min`, `h` y `d`. Un número sin sufijo se interpreta en segundos.
 
 - Los festivos se escriben como `2026-11-13`, uno por línea.
 - Un horario compartido se escribe como `Día | prensa, acabado | jue 08:00-16:00; vie 08:00-16:00 | pausa`. Usa los identificadores de las máquinas y los días `lun`, `mar`, `mié`, `jue`, `vie`, `sáb`, `dom`. Con `termina` se deja acabar la operación iniciada. El desplazamiento UTC se aplica durante toda la corrida.
@@ -732,8 +733,8 @@ carros si algún día se agrega un modelo.
 ## Construir una planta
 
 1. Nuevo (Ctrl+N) crea una planta vacía, previa resolución de cambios sin guardar.
-2. Abre **+ Objeto** y haz clic en Entrada, Cola, Máquina o Salida, o arrastra el objeto al plano.
-3. Arrastra elementos para posicionarlos, o escribe X e Y en el inspector. Arrastra el fondo para
+2. Abre **+ Agregar** y haz clic en Entrada, Cola, Máquina o Salida, o arrastra el objeto al plano.
+3. Arrastra elementos para posicionarlos, o escribe X e Y en **Inspector → Posición en el plano**. Arrastra el fondo para
    desplazar la planta y usa la rueda para acercarte. **Ajustar** encuadra toda la planta.
 4. Conectar: pulsa el origen y después el destino. Escape termina el modo. No se admiten conexiones
    duplicadas, hacia entradas, desde salidas ni un nodo consigo mismo. La segunda salida cambia

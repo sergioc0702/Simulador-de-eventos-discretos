@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Simulador.Desktop.Tests;
 
-public sealed class WorkspaceLayoutTests
+public sealed partial class WorkspaceLayoutTests
 {
     [Fact]
     public async Task CompactWindowKeepsThePlantAndItsToolsReachable()
@@ -52,7 +52,7 @@ public sealed class WorkspaceLayoutTests
             var plant = Find<GraphSurface>("Surface");
             var library = Find<FrameworkElement>("ElementLibrary");
             var inventory = Find<ListBox>("PlantInventory");
-            var inspector = Find<TabControl>("InspectorTabs");
+            var inspector = Find<Border>("ElementInspector");
             var inspectorFields = Find<ScrollViewer>("InspectorScroll");
             var results = Find<TabControl>("ResultTabs");
 
@@ -126,7 +126,11 @@ public sealed class WorkspaceLayoutTests
             Assert.False(view.IsError, view.Status);
             Assert.IsNotType<ConstantDistribution>(view.Project.Network.Nodes.OfType<ProcessorNodeDefinition>()
                 .Single(node => node.Id == "maquina").Processor.ProcessingTime);
-            Find<TabItem>("VariantsTab").IsSelected = true;
+            CheckBuildPanels(window, view);
+            var connect = Assert.IsType<Button>(ribbon.FindName("ConnectButton"));
+            Assert.Same(view.ConnectCommand, connect.Command);
+            Assert.True(connect.IsVisible);
+            Assert.True(ribbon.ActualHeight < 65, $"La cinta ocupa {ribbon.ActualHeight} DIP.");
             Flush();
             Assert.Equal(width, plant.ActualWidth);
 
@@ -176,27 +180,33 @@ public sealed class WorkspaceLayoutTests
             Assert.False(prompt.IsVisible);
             RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);
             Assert.Equal(WindowState.Normal, window.WindowState);
+
+            CheckBuildAndRun(window, view);
         }
         finally { window.Close(); }
 
-        T Find<T>(string name) where T : DependencyObject => Assert.IsAssignableFrom<T>(window.FindName(name));
+        T Find<T>(string name) where T : DependencyObject => Control<T>(window, name);
+        ToggleButton Toggle(string name, bool value) => TogglePanel(window, name, value);
+    }
 
-        ToggleButton Toggle(string name, bool value)
-        {
-            var button = Assert.IsType<ToggleButton>(Find<UserControl>("PlantRibbon").FindName(name), exactMatch: false);
-            button.SetCurrentValue(ToggleButton.IsCheckedProperty, value);
-            Flush();
-            return button;
-        }
+    private static T Control<T>(FrameworkElement root, string name) where T : DependencyObject =>
+        Assert.IsAssignableFrom<T>(root.FindName(name));
 
-        void RaiseKey(UIElement target, Key key, RoutedEvent? routedEvent = null)
+    private static ToggleButton TogglePanel(MainWindow window, string name, bool value)
+    {
+        var button = Control<ToggleButton>(Control<UserControl>(window, "PlantRibbon"), name);
+        button.SetCurrentValue(ToggleButton.IsCheckedProperty, value);
+        Flush();
+        return button;
+    }
+
+    private static void RaiseKey(UIElement target, Key key, RoutedEvent? routedEvent = null)
+    {
+        var source = Assert.IsAssignableFrom<PresentationSource>(PresentationSource.FromVisual(target));
+        target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
         {
-            var source = Assert.IsAssignableFrom<PresentationSource>(PresentationSource.FromVisual(window));
-            target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
-            {
-                RoutedEvent = routedEvent ?? Keyboard.KeyDownEvent
-            });
-        }
+            RoutedEvent = routedEvent ?? Keyboard.KeyDownEvent
+        });
     }
 
     private static void CheckProcessCanvas(Window owner, MainViewModel view)

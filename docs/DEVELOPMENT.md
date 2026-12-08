@@ -1,5 +1,13 @@
 # Registro de desarrollo
 
+## Modo Construir · Plano, Inspector y configuración del proyecto
+
+- La cinta compacta mantiene Agregar y Conectar a mano y agrupa las acciones de edición. El plano conserva su tamaño y su cámara al abrir o plegar los paneles.
+- Seleccionar un equipo abre sus propiedades. Las máquinas muestran primero proceso, capacidad y conexiones de salida. Operarios, etapas, averías y otras opciones se despliegan por separado. El cambio de equipo devuelve el Inspector al inicio.
+- Configuración reúne la corrida, el calendario, parámetros, tablas, variantes y medidas. Alternar con el Inspector conserva la selección y las ediciones pendientes.
+- En una ventana WPF de 1000 × 620 se probó crear una línea de cuatro equipos, conectar sus tres tramos, cambiar el proceso a 6 s y ejecutar hasta obtener salidas. Se revisaron las capturas del plano y de ambos paneles.
+- Verify aprobó 1916 pruebas, con cero advertencias y errores. En 15 pares L1 midió 2 632 288 eventos/s en la base y 2 598 731 en la rama, con variación pareada de −1,2 %.
+
 ## Incremento 47 · Disparadores y mensajes
 
 - Los elementos admiten acciones al entrar, salir, iniciar o reiniciar y recibir un mensaje o temporizador. Las máquinas también emiten fin de preparación y proceso, avería y reparación.

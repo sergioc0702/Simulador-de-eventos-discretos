@@ -6,6 +6,8 @@ verifica antes de ampliar el alcance; estas etapas no significan que ya exista p
 
 ## Disponible
 
+Construir dispone de un Inspector por equipo, configuración del proyecto independiente y un menú de edición.
+
 Lienzo de fichas en Construir, con subflujos y reservas de unidades de un recurso compartido con la planta (incremento 53).
 
 Calendario determinista, línea básica y redes, capacidades/bloqueo/rutas, estadísticas acumuladas,

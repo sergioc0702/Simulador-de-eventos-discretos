@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -25,7 +26,16 @@ public partial class MainWindow
         }));
 
     public static readonly DependencyProperty ShowInspectorProperty = DependencyProperty.Register(
-        nameof(ShowInspector), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+        nameof(ShowInspector), typeof(bool), typeof(MainWindow), new PropertyMetadata(false, (owner, change) =>
+        {
+            if ((bool)change.NewValue) ((MainWindow)owner).ShowSettings = false;
+        }));
+
+    public static readonly DependencyProperty ShowSettingsProperty = DependencyProperty.Register(
+        nameof(ShowSettings), typeof(bool), typeof(MainWindow), new PropertyMetadata(false, (owner, change) =>
+        {
+            if ((bool)change.NewValue) ((MainWindow)owner).ShowInspector = false;
+        }));
 
     public static readonly DependencyProperty IsPlantFullScreenProperty = DependencyProperty.Register(
         nameof(IsPlantFullScreen), typeof(bool), typeof(MainWindow), new PropertyMetadata(false,
@@ -36,6 +46,7 @@ public partial class MainWindow
     public bool ShowObjects { get => (bool)GetValue(ShowObjectsProperty); set => SetValue(ShowObjectsProperty, value); }
     public bool ShowInventory { get => (bool)GetValue(ShowInventoryProperty); set => SetValue(ShowInventoryProperty, value); }
     public bool ShowInspector { get => (bool)GetValue(ShowInspectorProperty); set => SetValue(ShowInspectorProperty, value); }
+    public bool ShowSettings { get => (bool)GetValue(ShowSettingsProperty); set => SetValue(ShowSettingsProperty, value); }
     public bool IsPlantFullScreen { get => (bool)GetValue(IsPlantFullScreenProperty); set => SetValue(IsPlantFullScreenProperty, value); }
 
     private void ApplyFullScreen(bool enabled)
@@ -43,7 +54,7 @@ public partial class MainWindow
         if (enabled)
         {
             _windowedChrome = (WindowStyle, ResizeMode, WindowState);
-            ShowObjects = ShowInventory = ShowInspector = false;
+            ShowObjects = ShowInventory = ShowInspector = ShowSettings = false;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;
@@ -81,9 +92,18 @@ public partial class MainWindow
             FocusPlant();
             return true;
         }
-        if (!IsPlantFullScreen) return false;
+        if (ProjectSettings.IsVisible || !IsPlantFullScreen) return false;
         IsPlantFullScreen = false;
         return true;
+    }
+
+    // Let the focused editor cancel its current cell or dropdown before closing the panel.
+    private void WorkspaceKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || !ProjectSettings.IsVisible) return;
+        ShowSettings = false;
+        FocusPlant();
+        e.Handled = true;
     }
 
     private void PlantRibbonVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -106,6 +126,23 @@ public partial class MainWindow
     private void WorkspaceMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (ElementLibrary.IsVisible && !ElementLibrary.IsPinned && !ElementLibrary.IsMouseOver) ShowObjects = false;
+    }
+
+    private string? _inspectedNodeId;
+
+    private void ResetInspectorScrollOnSelection(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainViewModel.SelectedNodeId) || _inspectedNodeId == _viewModel.SelectedNodeId) return;
+        _inspectedNodeId = _viewModel.SelectedNodeId;
+        InspectorScroll.ScrollToTop();
+    }
+
+    private bool SelectPlantElement(string? id, bool toggle, bool preserveExisting)
+    {
+        if (!_viewModel.SelectNode(id, toggle, preserveExisting)) return false;
+        if (id is not null && !toggle && _viewModel.IsBuildMode && !_viewModel.IsConnecting && !_viewModel.IsMove3D)
+            ShowInspector = true;
+        return true;
     }
 
     private void AddPaletteObject(FlowNodeKind kind) => AddPlantObject(kind, Surface.NextPlacement());
