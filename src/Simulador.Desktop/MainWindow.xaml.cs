@@ -657,6 +657,29 @@ public partial class MainWindow : Window
         VariantsPanel.Scroller.ScrollToEnd();
     }
 
+    /// <summary>
+    /// «Ajustar a datos» over the machine time with 200 Erlang-like times fitted, the best family selected and a
+    /// bar pointed; returns the window's content to capture.
+    /// </summary>
+    internal async Task<FrameworkElement> PrepareFitCaptureAsync()
+    {
+        _viewModel.SelectNode("maquina");
+        var random = new Random(42);
+        var spanish = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+        var fit = new DistributionFitViewModel(_viewModel.Inspector.Service)
+        {
+            Data = string.Join(Environment.NewLine, Enumerable.Range(0, 200).Select(_ =>
+                Math.Round(-2 * (Math.Log(1 - random.NextDouble()) + Math.Log(1 - random.NextDouble())), 2).ToString("0.00", spanish)))
+        };
+        var dialog = new DistributionFitWindow(fit) { Owner = this, ShowActivated = false, ShowInTaskbar = false };
+        dialog.Show();
+        await fit.FitAsync();
+        dialog.UpdateLayout();
+        dialog.Chart.Highlight(4);
+        dialog.UpdateLayout();
+        return (FrameworkElement)dialog.Content;
+    }
+
     internal async Task PrepareScenariosCaptureAsync()
     {
         await PrepareReplicationsCaptureAsync();
@@ -807,6 +830,13 @@ public partial class MainWindow : Window
         Loaded += (_, _) => Surface.FitToContent();
     }
     private void ShowAnalysis(object sender, RoutedEventArgs e) => _viewModel.Mode = EditorMode.Analyze;
+
+    /// <summary>Opens «Ajustar a datos» for the distribution editor the button belongs to.</summary>
+    private void FitToData(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not DistributionEditorViewModel editor) return;
+        new DistributionFitWindow(new DistributionFitViewModel(editor)) { Owner = this }.ShowDialog();
+    }
     /// <summary>Enter in a position box applies it at once instead of waiting for the focus to leave.</summary>
     private void CommitOnEnter(object sender, KeyEventArgs e)
     {

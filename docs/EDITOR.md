@@ -112,6 +112,46 @@ getstream(current))` se escribe `lognormal2(0; 9,407; 0,4628)`. Hay tres diferen
 No están `randomwalk` ni `inverseweibull` de FlexSim: no se encontró una definición que se pudiera
 comprobar. `invertedweibull` sí está, como Weibull invertida.
 
+## Ajustar a datos
+
+Debajo de cada tiempo, «Ajustar a datos…» abre una ventana que elige la distribución a partir de
+tiempos medidos, como ExpertFit en FlexSim.
+
+1. Pega los tiempos en segundos. Sirve una columna copiada de Excel o valores separados por saltos de
+   línea, tabuladores, punto y coma o espacios, con coma o punto decimal y sin separador de miles. Hacen
+   falta entre 5 y 100 000 valores, finitos y no negativos. Si algo no se entiende, la ventana dice qué
+   valor es.
+2. Pulsa «Ajustar» (o Ctrl+Intro). Con 100 000 valores tarda unos segundos y la ventana sigue
+   respondiendo.
+3. Elige una fila y pulsa «Usar …». La familia pasa al editor redondeada a 6 cifras significativas,
+   como si se hubiera escrito a mano. Para guardarla en el elemento falta «Aplicar propiedades».
+
+La tabla tiene el grupo «Continuas» y, si todos los valores son enteros y el mayor no pasa de
+1 000 000, «Discretas (solo valores enteros)». En cada grupo van primero las que mejor explican los
+datos.
+
+- **Parámetros** con los mismos nombres del editor. Las familias que admiten un desplazamiento
+  inicial además de sus parámetros habituales se ajustan con ese desplazamiento fijado en cero.
+- **AIC** y **Δ AIC**: el criterio de Akaike (2k − 2 ln L, menor es mejor) y la diferencia con la
+  primera del grupo. Por debajo de 2 los datos apenas distinguen dos familias: se puede preferir la más
+  sencilla o la que tenga sentido físico.
+- **K–S** (√n·D) y **A–D** (A²) comparan los datos con la familia ajustada. «Supera el umbral» indica
+  que K–S supera 1,358 o A–D supera 2,492. Son referencias orientativas. Las discretas solo muestran
+  K–S. A–D vale ∞ si algún dato cae donde la familia da probabilidad acumulada 0 o 1.
+- **No aplica**: con ceros en los datos quedan fuera las familias que toman el logaritmo o el inverso de
+  cada valor (gamma, Erlang, Weibull, lognormal, log-logística, log-Laplace, gaussiana inversa, Pearson V
+  y Weibull invertida).
+- **No se pudo estimar**: la ecuación de máxima verosimilitud no tiene solución con esos datos. Por
+  ejemplo, la binomial negativa cuando la varianza no supera la media; entonces conviene la Poisson.
+
+El gráfico muestra el histograma de los datos, en % por barra, y encima la familia elegida: su densidad
+o, si es discreta, un punto por barra. Al señalar una barra se comparan las dos proporciones. Con datos
+enteros hay una barra por valor si caben 60; si no, 2·∛n barras, entre 5 y 40.
+
+Si una fila no se puede usar, debajo de la tabla se explica por qué; por ejemplo, una Laplace con
+mediana 0 no sirve como tiempo. Si todos los valores son iguales no se ajusta nada y «Usar constante»
+carga ese valor. Captura de revisión: `--capture-fit`.
+
 ## Plano y paneles
 
 El plano ocupa todo el ancho disponible al abrir **Construir** o **Ejecutar**. Los paneles de

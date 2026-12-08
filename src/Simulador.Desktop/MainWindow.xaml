@@ -52,6 +52,8 @@
      <TextBlock Text="Valores y pesos" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
     </StackPanel>
     <TextBlock Text="{Binding Summary}" Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
+    <Button Content="Ajustar a datos…" Click="FitToData" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
+     ToolTip="Pegar tiempos medidos y elegir la distribución que mejor los explica" />
    </StackPanel>
   </DataTemplate>
   <Style x:Key="PlantPopover" TargetType="Border">

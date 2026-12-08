@@ -69,7 +69,7 @@ El programa por niveles está en
 `docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`:
 
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
-   ajuste a datos, reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
+   ajuste a datos (hecho en el 42), reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores, sistema de tareas y
    despachador, calendario y horarios compartidos, disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).

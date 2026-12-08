@@ -1,7 +1,9 @@
+using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Simulador.Desktop.Controls;
 using Simulador.Desktop.Services;
@@ -118,6 +120,12 @@ public sealed class WorkspaceLayoutTests
             Assert.False(view.Inspector.IsDirty);
             Assert.False(view.IsError, view.Status);
             Assert.Equal("21", view.Inspector.ProcessingTime);
+            CheckFitDialog(window, view, inspectorFields);
+            apply.Command.Execute(apply.CommandParameter);
+            Assert.False(view.Inspector.IsDirty);
+            Assert.False(view.IsError, view.Status);
+            Assert.IsNotType<ConstantDistribution>(view.Project.Network.Nodes.OfType<ProcessorNodeDefinition>()
+                .Single(node => node.Id == "maquina").Processor.ProcessingTime);
             Find<TabItem>("VariantsTab").IsSelected = true;
             Flush();
             Assert.Equal(width, plant.ActualWidth);
@@ -217,6 +225,60 @@ public sealed class WorkspaceLayoutTests
         Assert.Equal(new ProcessDelay(1), Assert.Single(Assert.Single(view.Project.ProcessFlows).Activities));
         view.UndoCommand.Execute(null);
         Assert.Empty(view.Project.ProcessFlows);
+    }
+
+    /// <summary>«Ajustar a datos…» under the machine time opens the fitting window, which fills that editor and closes.</summary>
+    private static void CheckFitDialog(MainWindow window, MainViewModel view, ScrollViewer fields)
+    {
+        var button = Descendants<Button>(fields).First(candidate =>
+            Equals(candidate.Content, "Ajustar a datos…") && ReferenceEquals(candidate.DataContext, view.Inspector.Service) && candidate.IsVisible);
+        DistributionFitWindow? dialog = null;
+        Exception? failure = null;
+        window.Dispatcher.BeginInvoke(() =>
+        {
+            try
+            {
+                dialog = System.Windows.Application.Current.Windows.OfType<DistributionFitWindow>().Single();
+                Assert.True(dialog.IsVisible);
+                Assert.Same(window, dialog.Owner);
+                var fit = Assert.IsType<DistributionFitViewModel>(dialog.DataContext);
+                fit.Data = "1,2 3,4 2,2 5,1 0,8 2,9 4,4 1,7 2,6 3,3";
+                var fitting = fit.FitAsync();
+                var frame = new DispatcherFrame();
+                fitting.ContinueWith(_ => frame.Continue = false, TaskScheduler.FromCurrentSynchronizationContext());
+                Dispatcher.PushFrame(frame);
+                fitting.GetAwaiter().GetResult();
+                Flush();
+                var grid = Assert.IsType<DataGrid>(dialog.FindName("Candidates"));
+                Assert.Equal(fit.Rows.Count, grid.Items.Count);
+                Assert.Same(fit.Selected, grid.SelectedItem);
+                Assert.True(Assert.IsType<FitChart>(dialog.FindName("Chart")).ActualWidth > 300);
+                var use = Assert.IsType<Button>(dialog.FindName("UseButton"));
+                Assert.True(use.IsEnabled);
+                use.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            }
+            catch (Exception error)
+            {
+                failure = error;
+                dialog?.Close();
+            }
+        }, DispatcherPriority.Background);
+        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (failure is not null) ExceptionDispatchInfo.Throw(failure);
+        Assert.NotNull(dialog);
+        Assert.False(dialog.IsVisible);
+        Assert.True(view.Inspector.IsDirty);
+        Assert.NotEqual(DistributionType.Constant, view.Inspector.Service.Type.Value);
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
     }
 
     private static void Flush() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);

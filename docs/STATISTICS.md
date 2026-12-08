@@ -279,6 +279,64 @@ que muestra el editor, el truncado de la logística en los tiempos, la exponenci
 dos tablas continuas. `CheeseTimeTests` escribe los 19 tiempos del modelo de queso como tiempo de elemento y
 como expresión. Con 20 000 sorteos, cada media queda dentro de 5 errores estándar de la teórica.
 
+## Ajuste de distribuciones a datos
+
+`DistributionFit` (Application, sin estado) estima los parámetros de cada familia. En las familias
+con un desplazamiento adicional, este se fija en cero. Ordena las familias por AIC = 2k − 2 ln L, las continuas y las discretas por separado,
+porque unas usan densidades y otras probabilidades. Ordenar por Anderson–Darling premiaría los
+parámetros de más: con datos exponenciales, la gamma y la Weibull, que contienen a la exponencial,
+quedarían delante casi siempre. A igual AIC se respeta el orden del catálogo, y las familias sin
+estimación van al final.
+
+- **Fórmulas cerradas**: exponencial; lognormal, con la media y la desviación de ln x; gaussiana
+  inversa; normal, con la desviación dividida entre n, que es la de máxima verosimilitud; Laplace, con
+  la mediana y la desviación absoluta media; log-Laplace, que es la Laplace de ln x; Poisson; geométrica,
+  con p = 100/(1 + x̄) %; y uniforme discreta, con el mínimo y el máximo.
+- **Una ecuación resuelta por bisección**: gamma, con ln k − ψ(k) = ln x̄ − media de ln x y búsqueda en
+  escala logarítmica; Weibull, sobre x / máx para no desbordar; y valor extremo de máximos y de mínimos.
+- **Newton en dos variables** con hessiano analítico para la logística. Si un paso no mejora ln L, se
+  acorta. Cerca del máximo ya no se compara ln L, porque su redondeo pesa más que la mejora. La
+  log-logística es la logística de ln x.
+- **Por transformación**: la Pearson V es la gamma de 1/x y la Weibull invertida es la Weibull de 1/x.
+- **Parámetros enteros**: la Erlang toma, entre los dos enteros vecinos de la forma de la gamma, el de
+  mayor verosimilitud. La binomial negativa busca el número entero de éxitos (hasta 1 000 000) que
+  maximiza la verosimilitud de perfil, calculada sobre la tabla de frecuencias. Si la varianza no supera
+  la media, no se estima.
+- **Uniforme**: se extiende R/(n − 1) más allá del mínimo y del máximo, sin bajar de 0. Con el mínimo y
+  el máximo exactos, A² sería infinito.
+
+Los estadísticos se comparan con umbrales orientativos de 1,358 para √n·D y 2,492 para A². Una prueba
+formal requiere calibración para la familia y el método de estimación. En las discretas, D compara
+las dos funciones escalonadas en cada entero de 0 al máximo y se omite A². Consulta las notas de
+NIST sobre [Kolmogórov–Smirnov](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35g.htm) y
+[Anderson–Darling](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35e.htm).
+
+A² toma ln F y
+ln(1 − F) calculados directamente, para no perder cifras en la cola derecha. Si para algún dato F vale
+0 o 1, A² es infinito. Las discretas solo se ajustan si todos los datos
+son enteros y el mayor no pasa de 1 000 000. Con ceros quedan fuera las familias que toman el
+logaritmo o el inverso de x. La normal se ajusta sin truncar: el editor ya dice qué parte se vuelve a
+sortear. «Usar» redondea a 6 cifras significativas; el orden y las pruebas usan los valores exactos.
+
+Funciones nuevas en `SpecialFunctions` (`SpecialFunctionTests`): digamma, comparada con valores
+exactos como ψ(1) = −γ y ψ(1/2) = −γ − 2 ln 2; gamma incompleta regularizada P y Q, por serie y
+fracción continua; y la cola de la normal.
+
+Verificación (`FitEstimatorTests`, `FitDiscreteTests`, `DistributionFitTests`):
+
+- Las muestras de parámetros conocidos vienen de un generador propio de las pruebas, independiente
+  del motor. Cada familia recupera sus parámetros dentro de 4 errores estándar de la información
+  observada.
+- En la estimación, ln L no sube al mover cada parámetro una millonésima hacia los dos lados: es el
+  máximo, no una aproximación.
+- Las colas derechas de la función de supervivencia se comparan con referencias de 50 cifras.
+- K–S y A² de [0,5; 1; 2] contra la exponencial de media 1 coinciden con el cálculo a mano.
+- Con 2 000 datos de cada familia, la que los generó queda primera. La lognormal de forma 0,5 es la
+  excepción: la gaussiana inversa, de asimetría casi igual, le gana por menos de 2 puntos.
+- Pasar los datos a milisegundos da el mismo orden, A² y K–S, con escalas mil veces mayores.
+- Se prueban los casos límite: ceros, datos casi constantes, todos iguales, enteros mayores que un
+  millón y una Laplace que no sirve como tiempo.
+
 ## Evidencia
 
 - Cola 0 en [0,2), 4 en [2,5), 2 en [5,10): media 2,2, máximo 4, vacía 2 s, llena 3 s,
