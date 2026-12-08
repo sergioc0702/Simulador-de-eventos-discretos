@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 24 · Calendario de la corrida
+
+`run.calendar` guarda `start` con desplazamiento UTC, `holidays` como fechas civiles, `shifts` con las franjas semanales y sus máquinas, y `failures` con la máquina de referencia y las asignadas. Se conserva dentro de los diseños guardados de experimentos. El escritor omite el calendario si no está configurado. Las definiciones de turno no repetitivo usan `processor.shifts.repeats: false`.
+
 ## Versión 23 · Etapas y contenedores
 
 `processor.stages` guarda una lista ordenada de nombres y distribuciones de tiempo. `processor.assembly.packIntoContainer` y `processor.split.unpackContainer` activan el manejo de contenedores. El escritor omite los campos que se dejan sin configurar. La carga de un contenedor pertenece a la corrida.

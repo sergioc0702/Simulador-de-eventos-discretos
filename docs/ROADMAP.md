@@ -70,7 +70,7 @@ El programa por niveles está en
 
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
    ajuste a datos (hecho en el 42), reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores (hecho en el 44), sistema de tareas y
-   despachador (hecho en el 45), calendario y horarios compartidos, disparadores y mensajes.
+   despachador (hecho en el 45), calendario y horarios compartidos (hecho en el 46), disparadores y mensajes.
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).

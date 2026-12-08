@@ -125,6 +125,10 @@ public sealed partial class EditorDocument
             replacement is OperatorPoolNodeDefinition { Pool.WalkSpeed: null } &&
             Current.Network.Nodes.FirstOrDefault(node => node.Routing.TransporterId == replacement.Id) is { } origin)
             throw new ArgumentException($"«{origin.Id}» usa este grupo para transportar piezas. Cambia su grupo de transporte antes de quitar la velocidad.");
+        if (original is ProcessorNodeDefinition { Processor.Breakdowns: not null } &&
+            replacement is ProcessorNodeDefinition { Processor.Breakdowns: null } &&
+            Current.Run.Calendar?.Failures.FirstOrDefault(profile => profile.FromMachine == replacement.Id) is { } profile)
+            throw new ArgumentException($"«{profile.Name}» usa estas averías. Cambia la máquina de referencia del calendario antes de quitarlas.");
         if (replacement is ConveyorNodeDefinition belt) belt.Conveyor.ValidateCheckpoints();
         if (replacement is WaypointNodeDefinition waypoint) Current.Network.ValidateAisleRules(waypoint);
         Simulador.Model.Expressions.ExpressionValidation.ValidateLabels(replacement);
@@ -147,6 +151,7 @@ public sealed partial class EditorDocument
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         settings.Validate();
+        settings.Calendar?.ValidateMachines(Current.Network);
         if (Current.Name != name || Current.Run != settings)
             Current = _history.Execute(Current, new SettingsChange(Current.Name, Current.Run, name, settings));
     }

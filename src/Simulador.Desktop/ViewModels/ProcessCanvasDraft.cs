@@ -37,7 +37,7 @@ internal sealed class ProcessFlowDraft(ProcessFlowDefinition flow) : ObservableO
         return card;
     }
 
-    public ProcessFlowDefinition Build() => new(Name.Trim(), string.IsNullOrWhiteSpace(StartAt) ? null : EditorNumber.Time(StartAt, "Inicio"),
+    public ProcessFlowDefinition Build() => new(Name.Trim(), string.IsNullOrWhiteSpace(StartAt) ? null : EditorNumber.Duration(StartAt, "Inicio"),
         Cards.Select(card => card.Build()));
 }
 
@@ -62,6 +62,6 @@ internal sealed class ProcessCardDraft(ProcessActivity activity)
         TakeResource => new TakeResource(Target, EditorNumber.Int(Value, "Unidades")),
         ReturnResource => new ReturnResource(Target),
         CallProcess => new CallProcess(Target),
-        _ => new ProcessDelay(EditorNumber.Time(Value, "Duración"))
+        _ => new ProcessDelay(EditorNumber.Duration(Value, "Duración"))
     };
 }

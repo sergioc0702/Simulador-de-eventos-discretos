@@ -51,7 +51,7 @@ public partial class StorageOrdersWindow : Window
         try
         {
             Plan = new(drafts.Select(order => new StorageOrderDefinition(order.Name.Trim(),
-                EditorNumber.Time(order.Time, "Tiempo del pedido"),
+                EditorNumber.Duration(order.Time, "Tiempo del pedido"),
                 string.IsNullOrWhiteSpace(order.Type) ? null : EditorNumber.Int(order.Type.Trim(), "Tipo de producto"),
                 EditorNumber.Int(order.Quantity.Trim(), "Cantidad"))));
             DialogResult = true;

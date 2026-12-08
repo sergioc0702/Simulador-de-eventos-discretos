@@ -159,7 +159,10 @@ internal sealed partial class MainViewModel
     private void DeleteSelected()
     {
         if (IsBusy || _selectedIds.Count == 0 || !TryApplyInspector()) return;
+        var calendar = Project.Run.Calendar;
+        var keepCalendarDraft = CalendarChanged;
         _editor.RemoveNodes(_selectedIds);
+        if (!keepCalendarDraft && !ReferenceEquals(calendar, Project.Run.Calendar)) ResetCalendarFields();
         UpdateSelection([]);
         DocumentChanged();
         Inform("Selección y conexiones asociadas eliminadas. Deshacer restaura el grupo completo.");

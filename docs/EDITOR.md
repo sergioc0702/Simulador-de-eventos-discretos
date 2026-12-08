@@ -625,6 +625,14 @@ trabaja de cada ciclo. Durante la corrida una máquina fuera de turno se pinta g
 dice «fuera de turno»; con varios puestos muestra una barra de progreso por puesto (hasta cuatro) y
 el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno» (% del tiempo).
 
+## Calendario de la corrida
+
+Abre **Configuración → Calendario de la corrida**. Introduce el inicio como `2026-11-12 08:00 -05:00` y el horizonte como `7 d`. El intervalo mostrado será del 12 al 19 de noviembre a las 08:00. Los campos de horizonte, calentamiento, parada, llegadas y duraciones básicas admiten `s`, `min`, `h` y `d`. Un número sin sufijo se interpreta en segundos.
+
+- Los festivos se escriben como `2026-11-13`, uno por línea.
+- Un horario compartido se escribe como `Día | prensa, acabado | jue 08:00-16:00; vie 08:00-16:00 | pausa`. Usa los identificadores de las máquinas y los días `lun`, `mar`, `mié`, `jue`, `vie`, `sáb`, `dom`. Con `termina` se deja acabar la operación iniciada. El desplazamiento UTC se aplica durante toda la corrida.
+- Un perfil de averías como `Prensas | prensa | acabado, envasado` usa los tiempos entre averías y de reparación de `prensa`. Las máquinas aplican la configuración de forma independiente.
+
 ## Etapas de proceso y contenedores
 
 En el inspector de una máquina, abre **Etapas adicionales** y pulsa **Agregar etapa**. Escribe su nombre y configura su distribución de duración. La máquina completa el tiempo base y recorre las etapas de arriba abajo. Una avería o una pausa conserva el tiempo pendiente de la etapa actual. La agenda distingue los fines de etapa del fin de proceso.

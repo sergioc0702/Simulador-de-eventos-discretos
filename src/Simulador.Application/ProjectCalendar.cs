@@ -86,6 +86,22 @@ public sealed record ProjectCalendar(DateTimeOffset Start)
                 throw new ArgumentException($"El perfil «{profile.Name}» requiere una máquina de referencia que tenga averías configuradas.");
     }
 
+    internal ProjectCalendar WithoutMachines(IReadOnlySet<string> ids)
+    {
+        if (!Shifts.Any(shift => shift.Machines.Any(ids.Contains)) &&
+            !Failures.Any(profile => ids.Contains(profile.FromMachine) || profile.Machines.Any(ids.Contains))) return this;
+        return this with
+        {
+            Shifts = Shifts.Select(shift => new SharedShift(shift.Name, shift.Periods,
+                shift.Machines.Where(id => !ids.Contains(id)).ToArray()) { AtEnd = shift.AtEnd })
+                .Where(shift => shift.Machines.Count > 0).ToArray(),
+            Failures = Failures.Where(profile => !ids.Contains(profile.FromMachine))
+                .Select(profile => new SharedFailure(profile.Name, profile.FromMachine,
+                    profile.Machines.Where(id => !ids.Contains(id)).ToArray()))
+                .Where(profile => profile.Machines.Count > 0).ToArray()
+        };
+    }
+
     internal NetworkDefinition Apply(NetworkDefinition network, double horizon)
     {
         if (Shifts.Count == 0 && Failures.Count == 0) return network;

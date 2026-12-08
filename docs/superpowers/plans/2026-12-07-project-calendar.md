@@ -12,8 +12,11 @@
 
 ### Tarea 2 · Configuración y formato
 
-- [ ] Probar edición, intervalo mostrado y guardado según versión. Observar el fallo.
-- [ ] Añadir calendario de proyecto a configuración, vista de ejecución y formato 24.
-- [ ] Actualizar manuales, verificar e integrar.
+- [x] Probar edición, intervalo mostrado y guardado según versión. Observar el fallo.
+- [x] Añadir calendario de proyecto a configuración, vista de ejecución y formato 24.
+- [x] Manuales actualizados. Verify aprobó 1911 pruebas y L1 quedó en +0,4 %. Integración por avance rápido.
 
 ## Notas de ejecución
+
+- Los turnos semanales se materializan solo para la ventana de la corrida y no se repiten fuera de ella.
+- Se agregó cobertura para borrar máquinas que tengan asignaciones y restaurarlas con deshacer.

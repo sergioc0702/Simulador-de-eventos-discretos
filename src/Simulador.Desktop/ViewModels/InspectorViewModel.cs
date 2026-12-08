@@ -67,7 +67,7 @@ public sealed class AttributeViewModel : ObservableObject
     public string Name { get; }
     /// <summary>Only parts of this type get it; empty means every part.</summary>
     public string Type { get => _type; set => Set(ref _type, value); }
-    public DistributionEditorViewModel Editor { get; } = new();
+    public DistributionEditorViewModel Editor { get; } = new(durations: false);
     public ICommand RemoveCommand { get; }
 }
 
@@ -710,7 +710,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             || count is < 1 or > TransporterPoolDefinition.MaxCount)
             throw new ArgumentException($"Cantidad de vehículos: escribe un entero entre 1 y {TransporterPoolDefinition.MaxCount:N0}.");
         return new TransporterPoolDefinition(count, PositiveNumber(FleetSpeed, "Velocidad (m/s)"),
-            EditorNumber.Time(FleetLoad, "Tiempo de carga (s)"), EditorNumber.Time(FleetUnload, "Tiempo de descarga (s)"));
+            EditorNumber.Duration(FleetLoad, "Tiempo de carga (s)"), EditorNumber.Duration(FleetUnload, "Tiempo de descarga (s)"));
     }
 
     private int BuildMachineCapacity()
@@ -745,7 +745,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (IsTableArrival)
             return new SourceDefinition(stored.FirstArrivalTime, stored.ArrivalInterval, count, priority)
                 { Types = types, Table = BuildArrivalTable(), Attributes = attributes };
-        return new SourceDefinition(EditorNumber.Time(FirstArrival, "Primera llegada"), Arrival.Build("Intervalo entre llegadas"), count, priority)
+        return new SourceDefinition(EditorNumber.Duration(FirstArrival, "Primera llegada"), Arrival.Build("Intervalo entre llegadas"), count, priority)
         {
             Types = types,
             Schedule = HasArrivalSchedule ? BuildArrivalSchedule() : null,
@@ -882,7 +882,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (!HasBatch) return null;
         if (!int.TryParse((BatchSize ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var size) || size < 1)
             throw new ArgumentException("Piezas por lote: escribe un entero mayor o igual a 1.");
-        double? wait = string.IsNullOrWhiteSpace(BatchMaxWait) ? null : EditorNumber.Time(BatchMaxWait.Trim(), "Espera máxima del lote");
+        double? wait = string.IsNullOrWhiteSpace(BatchMaxWait) ? null : EditorNumber.Duration(BatchMaxWait.Trim(), "Espera máxima del lote");
         return new BatchDefinition(size, wait);
     }
 

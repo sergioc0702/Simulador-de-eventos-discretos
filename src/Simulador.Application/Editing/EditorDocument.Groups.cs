@@ -120,6 +120,11 @@ public sealed partial class EditorDocument
         if (milestones.Any(milestone => ids.Contains(milestone.FromId) || ids.Contains(milestone.ToId)))
             result = new MilestonesChange([.. milestones],
                 milestones.Where(milestone => !ids.Contains(milestone.FromId) && !ids.Contains(milestone.ToId)).ToArray(), result);
+        if (Current.Run.Calendar is { } calendar)
+        {
+            var updatedCalendar = calendar.WithoutMachines(ids);
+            if (!ReferenceEquals(calendar, updatedCalendar)) result = new CalendarChange(calendar, updatedCalendar, result);
+        }
         Current = _history.Execute(Current, result);
     }
 

@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 46 · Calendario de la corrida
+
+- La configuración admite una fecha y hora de inicio con desplazamiento UTC explícito y duraciones con sufijo. El reloj muestra la fecha simulada y la del horizonte.
+- Los horarios semanales compartidos se expanden sobre la ventana de la corrida. Los festivos cierran todas sus franjas. Los perfiles de avería reutilizan las distribuciones de una máquina de referencia y cada máquina conserva su flujo aleatorio.
+- El formato 24 guarda el calendario. Eliminar una máquina actualiza sus asignaciones y deshacer las restaura.
+- Verify aprobó 1911 pruebas con cero advertencias y errores. L1 midió 2 695 278 eventos/s en la base y 2 704 968 en la rama. La variación pareada de 15 mediciones fue +0,4 %.
+
 ## Incremento 44 · Etapas de proceso y contenedores
 
 - Las máquinas pueden ejecutar etapas adicionales nombradas. El motor conserva el avance al suspender el trabajo y mantiene al operario hasta el final de la secuencia.

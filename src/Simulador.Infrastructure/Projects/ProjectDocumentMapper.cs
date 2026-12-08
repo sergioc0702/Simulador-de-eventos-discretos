@@ -24,7 +24,8 @@ internal static partial class ProjectDocumentMapper
     private const int AgvVersion = 21;
     private const int OperatorTransportVersion = 22;
     private const int ProcessingStagesVersion = 23;
-    private const int CurrentVersion = ProcessingStagesVersion;
+    private const int CalendarVersion = 24;
+    private const int CurrentVersion = CalendarVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -43,6 +44,7 @@ internal static partial class ProjectDocumentMapper
             Run = new RunDocument
             {
                 Horizon = project.Run.Horizon,
+                Calendar = WriteCalendar(project.Run.Calendar),
                 Seed = project.Run.Seed,
                 MaxEventsAtSameTime = project.Run.MaxEventsAtSameTime,
                 MaxTransfersAtSameTime = project.Run.MaxTransfersAtSameTime,
@@ -88,6 +90,9 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Run.Calendar is not null ||
+            project.Network.Nodes.OfType<ProcessorNodeDefinition>().Any(node => node.Processor.Shifts is { Repeats: false }))
+            return CalendarVersion;
         if (project.Network.Nodes.OfType<ProcessorNodeDefinition>().Any(node =>
                 node.Processor.Stages.Count > 0 || node.Processor.Assembly?.PackIntoContainer == true ||
                 node.Processor.Split?.UnpackContainer == true)) return ProcessingStagesVersion;
@@ -263,6 +268,7 @@ internal static partial class ProjectDocumentMapper
             Shifts = processor.Processor.Shifts is { } shifts ? new ShiftsDocument
             {
                 Cycle = shifts.Cycle,
+                Repeats = shifts.Repeats ? null : false,
                 Periods = shifts.Periods.Select(period => new WorkPeriodDocument { Start = period.Start, End = period.End }).ToArray(),
                 AtEnd = shifts.AtEnd == ShiftEnd.Finish ? null : shifts.AtEnd
             } : null,
@@ -324,6 +330,8 @@ internal static partial class ProjectDocumentMapper
         var types = document.Types?.Select((type, i) => type is null
             ? throw new ProjectFormatException("Un tipo de producto no puede ser null.", ProjectFormatError.InvalidProject, $"$.types[{i}]")
             : new EntityTypeDefinition(type.Type, type.Name) { Color = type.Color, Priority = type.Priority }).ToArray() ?? [];
+        if (document.Version < CalendarVersion && document.Run.Calendar is not null)
+            throw new ProjectFormatException("El calendario de la corrida requiere la versión 24.", ProjectFormatError.InvalidProject, "$.run.calendar");
         var nodes = new FlowNodeDefinition[document.Nodes.Length];
         for (var i = 0; i < nodes.Length; i++)
         {
@@ -335,6 +343,9 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < CalendarVersion && node.Processor?.Shifts?.Repeats is not null)
+                throw new ProjectFormatException("Un horario sin repetición requiere la versión 24.", ProjectFormatError.InvalidProject,
+                    $"$.nodes[{i}].processor.shifts.repeats");
             if (document.Version < ProcessingStagesVersion && node.Processor is { } processor)
             {
                 var field = processor.Stages is not null ? "stages"
@@ -402,7 +413,7 @@ internal static partial class ProjectDocumentMapper
                             Operators = p.Operators is { } use ? new OperatorUse(use.PoolId, use.Count, use.Mode) : null,
                             Capacity = p.Capacity ?? 1,
                             Shifts = p.Shifts is { } shifts ? new ShiftDefinition(shifts.Cycle, ReadPeriods(shifts.Periods, $"$.nodes[{i}].processor.shifts.periods"))
-                                { AtEnd = shifts.AtEnd ?? ShiftEnd.Finish } : null,
+                                { AtEnd = shifts.AtEnd ?? ShiftEnd.Finish, Repeats = shifts.Repeats ?? true } : null,
                             TimeAttribute = p.TimeAttribute
                         }, routing),
                 FlowNodeKind.Sink when node.Source is null && node.Queue is null && node.Processor is null && routing is null =>
@@ -488,6 +499,7 @@ internal static partial class ProjectDocumentMapper
             document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime)
         {
             WarmUp = document.Run.WarmUp ?? 0,
+            Calendar = ReadCalendar(document.Run.Calendar),
             Replications = document.Run.Replications ?? 1
         }, layout)
         {

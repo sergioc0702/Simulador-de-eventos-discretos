@@ -69,7 +69,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public bool HasUnsavedChanges => _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
     private bool SettingsChanged => ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture)
         || WarmUp != Project.Run.WarmUp.ToString("G", CultureInfo.InvariantCulture) || Replications != Project.Run.Replications.ToString(CultureInfo.InvariantCulture)
-        || ProductTypes != TypeCatalogText.Format(Project.Network.Types);
+        || ProductTypes != TypeCatalogText.Format(Project.Network.Types) || CalendarChanged;
     public string ProjectName { get => _projectName; set { if (Set(ref _projectName, value)) RefreshTitle(); } }
     public string Horizon { get => _horizon; set { if (Set(ref _horizon, value)) { DiscardRun(); RefreshTitle(); } } }
     public string Seed { get => _seed; set { if (Set(ref _seed, value)) { DiscardRun(); RefreshTitle(); } } }
@@ -160,8 +160,8 @@ internal sealed partial class MainViewModel : ObservableObject
     private RunSettings ReadProjectSettings()
     {
         if (string.IsNullOrWhiteSpace(ProjectName)) throw new ArgumentException("Escribe un nombre para el proyecto.");
-        var horizon = EditorNumber.Time(Horizon, "Horizonte");
-        var warmUp = EditorNumber.Time(WarmUp, "Calentamiento");
+        var horizon = EditorNumber.Duration(Horizon, "Horizonte");
+        var warmUp = EditorNumber.Duration(WarmUp, "Calentamiento");
         if (warmUp > 0 && warmUp >= horizon)
             throw new ArgumentException("Calentamiento: debe ser menor que el horizonte, o 0 para medir desde el inicio.");
         if (!int.TryParse((Replications ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var replications)
@@ -169,7 +169,8 @@ internal sealed partial class MainViewModel : ObservableObject
             throw new ArgumentException($"Réplicas: escribe un entero entre 1 y {RunSettings.MaxReplications:N0}.");
         var settings = Project.Run with
         {
-            Horizon = horizon, Seed = EditorNumber.Int(Seed, "Semilla"), WarmUp = warmUp, Replications = replications
+            Horizon = horizon, Seed = EditorNumber.Int(Seed, "Semilla"), WarmUp = warmUp, Replications = replications,
+            Calendar = ReadCalendar()
         };
         settings.Validate();
         return settings;
@@ -258,6 +259,7 @@ internal sealed partial class MainViewModel : ObservableObject
         WarmUp = Project.Run.WarmUp.ToString("G", CultureInfo.InvariantCulture);
         Replications = Project.Run.Replications.ToString(CultureInfo.InvariantCulture);
         ProductTypes = TypeCatalogText.Format(Project.Network.Types);
+        ResetCalendarFields();
         RefreshTitle();
     }
     private void RefreshTitle()

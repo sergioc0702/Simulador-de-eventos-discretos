@@ -96,8 +96,39 @@ internal sealed class LayoutDocument
     public required double Y { get; init; }
 }
 
+internal sealed class CalendarDocument
+{
+    public required DateTimeOffset Start { get; init; }
+    public DateOnly[]? Holidays { get; init; }
+    public WeeklyShiftDocument[]? Shifts { get; init; }
+    public FailureProfileDocument[]? Failures { get; init; }
+}
+
+internal sealed class WeeklyShiftDocument
+{
+    public required string Name { get; init; }
+    public required WeeklyPeriodDocument[] Periods { get; init; }
+    public required string[] Machines { get; init; }
+    public ShiftEnd? AtEnd { get; init; }
+}
+
+internal sealed class WeeklyPeriodDocument
+{
+    public required DayOfWeek Day { get; init; }
+    public required double Start { get; init; }
+    public required double End { get; init; }
+}
+
+internal sealed class FailureProfileDocument
+{
+    public required string Name { get; init; }
+    public required string FromMachine { get; init; }
+    public required string[] Machines { get; init; }
+}
+
 internal sealed class RunDocument
 {
+    public CalendarDocument? Calendar { get; init; }
     public required double Horizon { get; init; }
     public required int Seed { get; init; }
     public required int MaxEventsAtSameTime { get; init; }
@@ -327,6 +358,7 @@ internal sealed class ProcessorDocument
 /// <summary>Seconds: the cycle and each period's start and end within it.</summary>
 internal sealed class ShiftsDocument
 {
+    public bool? Repeats { get; init; }
     public required double Cycle { get; init; }
     public required WorkPeriodDocument[] Periods { get; init; }
     /// <summary>Omitted when work under way finishes at the end of a period.</summary>

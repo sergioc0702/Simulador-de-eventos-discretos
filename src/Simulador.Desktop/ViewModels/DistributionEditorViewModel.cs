@@ -50,9 +50,11 @@ public sealed class DistributionEditorViewModel : ObservableObject
     private Choice<DistributionType> _type;
     private string _first = "1", _second = "", _third = "", _fourth = "", _points = "";
     private bool _loading;
+    private readonly bool _durations;
 
-    public DistributionEditorViewModel(bool allowExpression = false)
+    public DistributionEditorViewModel(bool allowExpression = false, bool durations = true)
     {
+        _durations = durations;
         TypeOptions = allowExpression ? ProcessingOptions : StandardOptions;
         _type = TypeOptions[0];
     }
@@ -228,14 +230,17 @@ public sealed class DistributionEditorViewModel : ObservableObject
 
     public Distribution Build(string label) => Build(_type.Value, label);
 
+    private double ReadValue(string value, string label) => _durations
+        ? EditorNumber.Duration(value, label) : EditorNumber.Time(value, label);
+
     private Distribution Build(DistributionType type, string label)
     {
-        double Time(string text, string part) => EditorNumber.Time(text, $"{label} · {part}");
+        double Time(string text, string part) => ReadValue(text, $"{label} · {part}");
         if (FamilyOf(type) is { } family) return BuildFamily(DistributionFamilies.Info(family), label);
         switch (type)
         {
             case DistributionType.Constant:
-                return new ConstantDistribution(EditorNumber.Time(First, label));
+                return new ConstantDistribution(ReadValue(First, label));
             case DistributionType.Uniform:
             {
                 var min = Time(First, "mínimo");
@@ -299,7 +304,7 @@ public sealed class DistributionEditorViewModel : ObservableObject
         {
             var parts = entries[i].Split(':', StringSplitOptions.TrimEntries);
             if (parts.Length != 2) throw new ArgumentException(format);
-            points[i] = new EmpiricalPoint(EditorNumber.Time(parts[0], $"{label} · valor {i + 1}"),
+            points[i] = new EmpiricalPoint(ReadValue(parts[0], $"{label} · valor {i + 1}"),
                 EditorNumber.Time(parts[1], $"{label} · peso {i + 1}"));
         }
         var total = points.Sum(point => point.Weight);
@@ -405,9 +410,9 @@ public sealed class DistributionEditorViewModel : ObservableObject
 
     private double EstimateCenter(DistributionType previous)
     {
-        static double? Parse(string text)
+        double? Parse(string text)
         {
-            try { return EditorNumber.Time(text, "valor"); }
+            try { return ReadValue(text, "valor"); }
             catch (ArgumentException) { return null; }
         }
         Distribution? built;

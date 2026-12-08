@@ -29,6 +29,15 @@ internal sealed record SettingsChange(string BeforeName, RunSettings BeforeRun, 
     };
 }
 
+internal sealed record CalendarChange(ProjectCalendar Before, ProjectCalendar After, EditorChange Inner) : EditorChange
+{
+    public override SimulationProject Apply(SimulationProject project, bool forward)
+    {
+        var changed = Inner.Apply(project, forward);
+        return changed with { Run = changed.Run with { Calendar = forward ? After : Before } };
+    }
+}
+
 internal sealed record TypesChange(EntityTypeDefinition[] Before, EntityTypeDefinition[] After) : EditorChange
 {
     public override SimulationProject Apply(SimulationProject project, bool forward) => project with

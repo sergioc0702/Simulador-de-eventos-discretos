@@ -56,7 +56,7 @@ public partial class ConveyorPointsWindow : Window
             var belt = new ConveyorDefinition(length, 1, 1)
             {
                 Checkpoints = [.. drafts.Select(row => new ConveyorCheckpoint(row.Name.Trim(),
-                    EditorNumber.Real(row.Position, "Distancia del punto"), EditorNumber.Time(row.Dwell, "Espera")))]
+                    EditorNumber.Real(row.Position, "Distancia del punto"), EditorNumber.Duration(row.Dwell, "Espera")))]
             };
             belt.ValidateCheckpoints();
             Checkpoints = belt.Checkpoints;

@@ -66,8 +66,9 @@ internal sealed partial class MainViewModel
     }
     /// <summary>Simulated time against the horizon and events executed, or the last result's time.</summary>
     public string ClockText => _session is { } session
-        ? $"t = {Seconds(session.Now)} de {Seconds(session.Horizon)} s · {session.EventCount:N0} {(session.EventCount == 1 ? "evento" : "eventos")}"
-        : Results.TimeText;
+        ? $"{session.Project.Run.Calendar?.FormatRange(session.Horizon, session.Now) ?? $"t = {Seconds(session.Now)} de {Seconds(session.Horizon)} s"} · " +
+            $"{session.EventCount:N0} {(session.EventCount == 1 ? "evento" : "eventos")}"
+        : Project.Run.Calendar is not null ? CalendarRange : Results.TimeText;
     public double RunProgress => _session?.Progress ?? 0;
 
     private async Task RunAsync() => await AdvanceAsync(step: false);
@@ -80,7 +81,7 @@ internal sealed partial class MainViewModel
     {
         if (!Prepare()) return;
         double? stopAt;
-        try { stopAt = string.IsNullOrWhiteSpace(StopAt) ? null : EditorNumber.Time(StopAt, "Parar en"); }
+        try { stopAt = string.IsNullOrWhiteSpace(StopAt) ? null : EditorNumber.Duration(StopAt, "Parar en"); }
         catch (ArgumentException error) { ShowError(error); return; }
         IsConnecting = false;
         ShowMode(EditorMode.Run);
