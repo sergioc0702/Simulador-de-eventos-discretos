@@ -489,6 +489,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             BeltLength = "10"; BeltSpeed = "1"; BeltSpacing = "1";
             SetBeltCheckpoints([]);
             FleetCount = "1"; FleetSpeed = "1"; FleetLoad = "0"; FleetUnload = "0"; FleetReturnHome = false; FleetCapacity = "1";
+            LoadAgvBattery((node as TransporterPoolNodeDefinition)?.Fleet.Battery);
             if (node is TransporterPoolNodeDefinition fleet)
             {
                 FleetReturnHome = fleet.Fleet.ReturnHome;
@@ -637,6 +638,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         }
         if (_node is TransporterPoolNodeDefinition transporters)
         {
+            if (UseAgvBattery) return transporters with { Fleet = BuildFleet() with { Battery = BuildAgvBattery() } };
             if (!int.TryParse((FleetCapacity ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var pieces)
                 || pieces is < 1 or > TransporterPoolDefinition.MaxCapacity)
                 throw new ArgumentException($"Piezas por viaje: escribe un entero entre 1 y {TransporterPoolDefinition.MaxCapacity:N0}.");

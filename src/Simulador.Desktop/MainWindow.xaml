@@ -537,7 +537,7 @@
          <StackPanel Visibility="{Binding Inspector.OperatorsWalk, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Velocidad al caminar (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.WalkSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad al caminar en metros por segundo" />
           <TextBlock Text="Va el operario libre más cercano, por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro); la máquina empieza cuando llega." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-          <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.OperatorsReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los operarios vuelven a la base al quedar libres" />
+           <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.OperatorsReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los operarios vuelven a la base al quedar libres" />
           <TextBlock Text="Sin marcar, se quedan donde trabajaron. Si otra máquina los llama mientras vuelven, salen desde donde están." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
         </StackPanel>
@@ -546,12 +546,22 @@
          <TextBlock Text="Velocidad (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad de los vehículos en metros por segundo" />
          <TextBlock Text="Tiempo de carga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetLoad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de carga en segundos" />
          <TextBlock Text="Tiempo de descarga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetUnload, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de descarga en segundos" />
-         <TextBlock Text="Piezas por viaje" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que lleva cada vehículo por viaje" />
          <TextBlock Text="{Binding Inspector.FleetSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
-         <TextBlock Text="Viajan por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro). No reciben piezas: se asignan desde quien envía con «Usar transportador». Va el vehículo libre más cercano." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-         <TextBlock Text="Con más de una pieza por viaje, el vehículo no espera a llenarse: mientras carga, sube también lo que esté listo en el mismo lugar, y entrega en el orden en que cargó, juntando las del mismo destino." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-         <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.FleetReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los vehículos vuelven a la base al quedar libres" />
-         <TextBlock Text="Sin marcar, cada vehículo queda donde descargó. El regreso no cuenta como ocupado; si llega un pedido mientras vuelve, sale desde donde está." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <CheckBox Content="Batería y recarga automática (AGV)" IsChecked="{Binding Inspector.UseAgvBattery}" Margin="0,12,0,0" />
+         <StackPanel Visibility="{Binding Inspector.UsesStandardFleet, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Piezas por viaje" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que lleva cada vehículo por viaje" />
+          <TextBlock Text="Viajan por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro). No reciben piezas: se asignan desde quien envía con «Usar transportador». Va el vehículo libre más cercano." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Con más de una pieza por viaje, el vehículo no espera a llenarse: mientras carga, sube también lo que esté listo en el mismo lugar, y entrega en el orden en que cargó, juntando las del mismo destino." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.FleetReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los vehículos vuelven a la base al quedar libres" />
+          <TextBlock Text="Sin marcar, cada vehículo queda donde descargó. El regreso no cuenta como ocupado; si llega un pedido mientras vuelve, sale desde donde está." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <StackPanel Visibility="{Binding Inspector.UseAgvBattery, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Cada AGV lleva una pieza y regresa a esta base antes de tomar otra solicitud." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Autonomía (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvRange, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Autonomía del AGV en metros" />
+          <TextBlock Text="Reserva al regresar (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvReserve, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reserva al regresar en metros" />
+          <TextBlock Text="Recarga completa (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvChargeTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración de recarga completa en segundos" />
+          <TextBlock Text="Puestos de carga" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvChargingSlots, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Puestos simultáneos de recarga en la base" />
+         </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Bahías" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.StorageBays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bahías del almacén" />

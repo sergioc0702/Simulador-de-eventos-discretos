@@ -575,6 +575,14 @@ trabaja de cada ciclo. Durante la corrida una máquina fuera de turno se pinta g
 dice «fuera de turno»; con varios puestos muestra una barra de progreso por puesto (hasta cuatro) y
 el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno» (% del tiempo).
 
+## Vehículos guiados con batería (AGV)
+
+En **Construir → Inspector**, selecciona un grupo de transportadores y activa **Batería y recarga automática (AGV)**. Coloca el grupo en la base, asigna sus servicios con **Usar transportador** y configura la autonomía, la reserva al regresar, la duración de una recarga completa y los puestos de carga disponibles.
+
+Cada AGV lleva una pieza por vuelta. Para aceptar la solicitud debe poder ir desde la base a la recogida, entregar la pieza y regresar con la reserva indicada. Si le falta carga para el siguiente viaje, se recarga en la base. La recarga es proporcional a la energía consumida. Los puestos atienden en el orden de llegada a la cola.
+
+El consumo se mide en metros de circulación efectiva. Durante la corrida, la vista 3D muestra la batería media y cuántos vehículos se recargan o esperan un puesto al seleccionar el grupo. En **Ejecutar → Diagnóstico**, la bitácora registra los fines de recarga. Si ni una batería llena permite completar una solicitud con la reserva exigida, la corrida indica el trayecto y la autonomía requerida.
+
 ## Pasillos
 
 En **Construir**, agrega **Punto de paso** desde la biblioteca. Usa **Conectar** para trazar un tramo

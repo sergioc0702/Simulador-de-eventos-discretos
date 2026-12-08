@@ -731,7 +731,7 @@ public sealed partial class GraphSurface : FrameworkElement
             FlowNodeKind.Sink => $"{state.ReceivedCount:N0} recibidas",
             FlowNodeKind.Operators => $"ocupados {state.Content:N0} de {((OperatorPoolNodeDefinition)node).Pool.Count:N0}"
                 + (((OperatorPoolNodeDefinition)node).Pool.WalkSpeed is not null ? $" · {state.Distance:N0} m caminados" : ""),
-            FlowNodeKind.Transporters => $"ocupados {state.Content:N0} de {((TransporterPoolNodeDefinition)node).Fleet.Count:N0} · {state.Trips:N0} viajes"
+            FlowNodeKind.Transporters => FleetStatus((TransporterPoolNodeDefinition)node, state)
                 + (((TransporterPoolNodeDefinition)node).Fleet.Capacity > 1 ? $" · {state.CarriedCount:N0} piezas" : ""),
             FlowNodeKind.Storage => StorageStatus((StorageNodeDefinition)node, state),
             FlowNodeKind.Conveyor => $"{(state.IsWaitingTransport ? "esperando transporte" : state.IsFull ? "llena" : state.IsBlocked ? "bloqueada" : state.Content > 0 ? "moviendo" : "vacía")} · {state.Content:N0} de {((ConveyorNodeDefinition)node).Conveyor.Capacity:N0}",
@@ -756,6 +756,14 @@ public sealed partial class GraphSurface : FrameworkElement
         if (changes > 0) parts.Add($"{changes:N0} {(changes == 1 ? "cambio" : "cambios")}");
         if (assign.NewType is { } type) parts.Add($"pasa a tipo {type}");
         return parts.Count == 0 ? "sin cambios" : string.Join(" · ", parts);
+    }
+
+    private static string FleetStatus(TransporterPoolNodeDefinition fleet, NodeSnapshot state)
+    {
+        var text = $"ocupados {state.Content:N0} de {fleet.Fleet.Count:N0} · {state.Trips:N0} viajes";
+        return state.BatteryPercent is { } percent
+            ? $"{text} · batería media {percent:0.#} % · {state.ChargingVehicles:N0} recargando · {state.WaitingForCharger:N0} en espera"
+            : text;
     }
 
     private static string StorageStatus(StorageNodeDefinition rack, NodeSnapshot state)

@@ -326,6 +326,7 @@ public sealed record TransporterPoolDefinition(int Count, double Speed, double L
     public int Capacity { get; init; } = 1;
     /// <summary>Vehicles that are free and have no request go back to the centre of their group.</summary>
     public bool ReturnHome { get; init; }
+    public AgvBatteryDefinition? Battery { get; init; }
 
     internal void Validate()
     {
@@ -339,6 +340,9 @@ public sealed record TransporterPoolDefinition(int Count, double Speed, double L
             throw new ArgumentOutOfRangeException(nameof(UnloadTime), UnloadTime, "Unloading time must be finite and at least zero.");
         if (Capacity is < 1 or > MaxCapacity)
             throw new ArgumentOutOfRangeException(nameof(Capacity), Capacity, $"A vehicle carries between 1 and {MaxCapacity} parts.");
+        Battery?.Validate();
+        if (Battery is not null && Capacity != 1)
+            throw new ArgumentException("Configura una pieza por viaje en el grupo con batería AGV.");
     }
 }
 

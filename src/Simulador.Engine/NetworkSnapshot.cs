@@ -57,6 +57,9 @@ public readonly record struct NodeSnapshot(
     public double VehicleWaitTime { get; init; }
     /// <summary>Transporter groups that go home: vehicle-seconds going back to the group, neither busy nor idle.</summary>
     public double ReturnTime { get; init; }
+    public double? BatteryPercent { get; init; }
+    public int ChargingVehicles { get; init; }
+    public int WaitingForCharger { get; init; }
     /// <summary>Machines only: the operators it waits for are walking to it.</summary>
     public bool IsOperatorComing { get; init; }
     /// <summary>Operator groups that walk: operator-seconds walking (metres are in <see cref="Distance"/>).</summary>

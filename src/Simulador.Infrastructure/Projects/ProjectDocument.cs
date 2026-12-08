@@ -215,6 +215,7 @@ internal sealed class TransporterPoolDocument
     public bool? ReturnHome { get; init; }
     /// <summary>Parts per trip; omitted when 1.</summary>
     public int? Capacity { get; init; }
+    public AgvBatteryDefinition? Battery { get; init; }
 }
 
 internal sealed class ConveyorDocument

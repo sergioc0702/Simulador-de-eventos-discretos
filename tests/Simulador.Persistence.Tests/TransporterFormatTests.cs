@@ -44,6 +44,27 @@ public sealed class TransporterFormatTests
         Assert.Null(JsonNode.Parse(stream.ToArray())!["nodes"]![0]!["routing"]!["transporter"]);
     }
 
+    [Fact]
+    public async Task Battery_round_trips_and_requires_version_21()
+    {
+        var battery = new AgvBatteryDefinition(40, 7, 35, 2);
+        var project = new SimulationProject("AGV", new NetworkDefinition(
+            new TransporterPoolNodeDefinition("flota", new TransporterPoolDefinition(2, 1) { Battery = battery }),
+            new SinkNodeDefinition("salida")), new RunSettings(100));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, project);
+        var json = JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(21, (int)json["version"]!);
+        stream.Position = 0;
+        var saved = await codec.ReadAsync(stream);
+        Assert.Equal(battery, Assert.IsType<TransporterPoolNodeDefinition>(saved.Network.Nodes[0]).Fleet.Battery);
+        json["version"] = 20;
+        using var previous = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        Assert.Equal("$.nodes[0].transporters.battery", (await Assert.ThrowsAsync<ProjectFormatException>(
+            () => codec.ReadAsync(previous))).JsonPath);
+    }
+
     private const string Fleet = """{ "id": "carros", "kind": "transporters", "transporters": {"count":1,"speed":1,"loadTime":0,"unloadTime":0} }""";
 
     [Theory]

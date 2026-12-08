@@ -175,6 +175,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         CalendarEventKind.VehicleLoaded => "Fin de carga",
         CalendarEventKind.ProcessToken => "Actividad de ficha",
         CalendarEventKind.VehicleUnloaded => "Fin de descarga",
+        CalendarEventKind.AgvCharged => entry.Detail ?? "Fin de recarga de AGV",
         _ => "Evento de calendario"
     });
 }

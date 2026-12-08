@@ -21,7 +21,8 @@ internal static partial class ProjectDocumentMapper
     private const int ConveyorPointsVersion = 18;
     private const int StorageOrderVersion = 19;
     private const int AisleTrafficVersion = 20;
-    private const int CurrentVersion = AisleTrafficVersion;
+    private const int AgvVersion = 21;
+    private const int CurrentVersion = AgvVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -85,6 +86,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node is TransporterPoolNodeDefinition { Fleet.Battery: not null })) return AgvVersion;
         if (project.Network.Nodes.OfType<WaypointNodeDefinition>().Any(node => node.Routing.Routes.Any(route => route.OneWay || route.Exclusive)))
             return AisleTrafficVersion;
         if (project.Network.Nodes.Any(node => node is StorageNodeDefinition { Storage.Picking: not null })) return StorageOrderVersion;
@@ -167,7 +169,8 @@ internal static partial class ProjectDocumentMapper
             LoadTime = fleet.Fleet.LoadTime,
             UnloadTime = fleet.Fleet.UnloadTime,
             ReturnHome = fleet.Fleet.ReturnHome ? true : null,
-            Capacity = fleet.Fleet.Capacity == 1 ? null : fleet.Fleet.Capacity
+            Capacity = fleet.Fleet.Capacity == 1 ? null : fleet.Fleet.Capacity,
+            Battery = fleet.Fleet.Battery
         } : null,
         Storage = node is StorageNodeDefinition storage ? new StorageDocument
         {
@@ -309,6 +312,9 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < AgvVersion && node.Transporters?.Battery is not null)
+                throw new ProjectFormatException("La batería AGV requiere la versión 21.", ProjectFormatError.InvalidProject,
+                    $"$.nodes[{i}].transporters.battery");
             if (document.Version < StorageOrderVersion && node.Storage?.Orders is not null)
                 throw new ProjectFormatException("La salida por pedido requiere la versión 19.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].storage.orders");
             if (document.Version < ConveyorPointsVersion && node.Kind == FlowNodeKind.Conveyor && (node.Conveyor?.Checkpoints is not null || node.Pull is not null))
@@ -374,7 +380,7 @@ internal static partial class ProjectDocumentMapper
                 FlowNodeKind.Transporters when node.Transporters is { } t && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is null =>
                     new TransporterPoolNodeDefinition(node.Id, new TransporterPoolDefinition(t.Count, t.Speed, t.LoadTime, t.UnloadTime)
-                        { ReturnHome = t.ReturnHome ?? false, Capacity = t.Capacity ?? 1 }),
+                        { ReturnHome = t.ReturnHome ?? false, Capacity = t.Capacity ?? 1, Battery = t.Battery }),
                 FlowNodeKind.Storage when node.Storage is { } st && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is not null =>
                     new StorageNodeDefinition(node.Id, new StorageDefinition(st.Bays, st.Levels,

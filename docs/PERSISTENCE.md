@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 21 · Batería y recarga AGV
+
+El objeto opcional `transporters.battery` guarda `rangeMetres`, `reserveMetres`, `fullChargeSeconds` y `chargingSlots`. La base es la posición del grupo. El escritor usa la versión 21 cuando un grupo tiene batería configurada. La carga restante, la cola y los puestos ocupados se calculan para cada corrida.
+
 ## Versión 20 · Sentido y exclusión en pasillos
 
 Los tramos entre puntos de paso admiten `oneWay` y `exclusive` en la ruta del punto de origen. Un valor verdadero indica sentido único hacia `targetId` o capacidad de un viajero, respectivamente. El escritor omite las opciones desactivadas. Un proyecto requiere la versión 20 cuando algún tramo tiene una de estas reglas.

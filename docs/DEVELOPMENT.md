@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 60 · Batería y recarga de AGV
+
+- El inspector permite configurar autonomía, reserva y puestos de carga en un grupo de transportadores. Cada AGV realiza una vuelta con una pieza y el motor verifica la autonomía incluida la vuelta a la base.
+- El consumo sigue los metros recorridos. La recarga proporcional se activa si un pedido supera la carga disponible. El grupo muestra batería media, vehículos recargando y cola de carga. Los ajustes usan el formato 21.
+- La prueba de dos vueltas confirmó 20 s de recarga para reponer 20 m de una batería de 30 m. Otras pruebas comprobaron el puesto compartido, la reserva, la espera en un pasillo exclusivo y la reapertura del archivo.
+- Verify aprobó 1679 pruebas con cero advertencias y errores. L1 midió 2 682 678 eventos/s en la base y 2 650 183 en la rama, con una variación pareada de −0,6 % en 15 mediciones.
+
 ## Incremento 59 · Tráfico en pasillos
 
 - El inspector de puntos de paso permite configurar el sentido único y la exclusión de cada tramo. El plano 2D indica el sentido con una flecha y la exclusión con una banda ámbar. Los proyectos con reglas usan la versión 20.

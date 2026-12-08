@@ -40,6 +40,24 @@ public sealed class TransporterEditorTests
         Assert.Equal("1.5", vm.Inspector.FleetLoad);
     }
 
+    [Fact]
+    public void Agv_battery_is_saved_by_the_inspector_and_supports_undo()
+    {
+        var vm = Create();
+        AddFleet(vm);
+        vm.Inspector.UseAgvBattery = true;
+        vm.Inspector.AgvRange = "80,5";
+        vm.Inspector.AgvReserve = "15";
+        vm.Inspector.AgvChargeTime = "45";
+        vm.Inspector.AgvChargingSlots = "2";
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.Equal(new AgvBatteryDefinition(80.5, 15, 45, 2), vm.Project.Network.Nodes
+            .OfType<TransporterPoolNodeDefinition>().Single().Fleet.Battery);
+        vm.UndoCommand.Execute(null);
+        Assert.Null(vm.Project.Network.Nodes.OfType<TransporterPoolNodeDefinition>().Single().Fleet.Battery);
+    }
+
     [Theory]
     [InlineData("0", "1", "0", "Cantidad de vehículos")]
     [InlineData("1001", "1", "0", "Cantidad de vehículos")]

@@ -75,7 +75,7 @@ informe del usuario: 13 lotes, 40 cajas y ciclo medio de 2318,7 min dentro del I
 ### Nivel 5. Módulos especiales
 
 AGV, robots, grúas, elevadores, personas y hospitales, fluidos, mapas, agentes y conexión a PLC.
-Cada uno es casi un proyecto propio (2 a 4 incrementos) y se diseña por separado cuando le toque.
+Cada módulo se diseña por separado antes de implementarlo. El incremento 60 inicia AGV con autonomía, reserva y recarga en la base.
 
 ## Lo que no cambia
 

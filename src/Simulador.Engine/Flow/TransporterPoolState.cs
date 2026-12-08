@@ -24,9 +24,9 @@ internal sealed class TransportTrip(TransporterPoolState pool, NodeState origin,
 /// stays where it unloaded last, or goes home if the group says so; a request on the way home sets off
 /// from where the vehicle is. Content is the number of busy vehicles.
 /// </summary>
-internal sealed class TransporterPoolState : NodeState
+internal sealed partial class TransporterPoolState : NodeState
 {
-    private enum Activity { Idle, EmptyTravel, LoadedTravel, Handling, Waiting, Returning }
+    private enum Activity { Idle, EmptyTravel, LoadedTravel, Handling, Waiting, Returning, ChargeQueue, Charging }
 
     private readonly TransporterPoolDefinition _fleet;
     private readonly Func<string, PlantPoint> _position;
@@ -38,7 +38,8 @@ internal sealed class TransporterPoolState : NodeState
     private readonly NodeState?[] _stop;           // the destination a vehicle is unloading at
     private readonly Activity[] _activity;
     private readonly double[] _since;
-    private readonly double[] _activityTime = new double[6];
+    private readonly double[] _activityTime = new double[(int)Activity.Charging + 1];
+    private readonly AgvOperations? _agv;
     private readonly LinkedList<TransportTrip> _requests = new();
     private readonly List<TransportTrip> _deliveries = new();
     private int _busy;
@@ -58,6 +59,7 @@ internal sealed class TransporterPoolState : NodeState
         _stop = new NodeState?[_fleet.Count];
         _activity = new Activity[_fleet.Count];
         _since = new double[_fleet.Count];
+        if (_fleet.Battery is { } battery) _agv = new(this, battery);
     }
 
     internal override int Content => _busy;
@@ -72,6 +74,11 @@ internal sealed class TransporterPoolState : NodeState
     {
         var trip = new TransportTrip(this, origin, target, entity);
         origin.PendingTrip = trip;
+        if (_agv is { } agv)
+        {
+            agv.Request(trip);
+            return;
+        }
         for (var i = 0; i < _vehicles.Length; i++)
             if (ReferenceEquals(_loadingAt[i], origin) && _joined[i] is null && _cargo[i].Count < _fleet.Capacity)
             {
@@ -120,13 +127,16 @@ internal sealed class TransporterPoolState : NodeState
         var traveller = _vehicles[vehicle];
         var now = Run.Now;
         _distance -= traveller.Stop(now); // only the way home is ever cut short
-        _distance += Run.StartTravel(traveller, destination);
+        var length = Run.StartTravel(traveller, destination);
+        _distance += length;
+        _agv?.TravelStarted(vehicle, length);
         Become(vehicle, activity);
         var trip = traveller.Trip;
         ScheduleEvent(traveller.ArriveAt, _ =>
         {
             if (traveller.Trip != trip) return;
             traveller.Arrive();
+            _agv?.TravelFinished(vehicle);
             arrive();
             Run.DrainTransfers();
         }, CalendarEventKind.VehicleArrival);
@@ -243,6 +253,14 @@ internal sealed class TransporterPoolState : NodeState
 
     private void Free(int vehicle)
     {
+        if (_agv is { } agv)
+        {
+            _busy--;
+            ObserveContent();
+            if (_vehicles[vehicle].SpotAt(Run.Now).Point == _home) agv.ReturnedToBase(vehicle);
+            else Travel(vehicle, _home, Activity.Returning, () => agv.ReturnedToBase(vehicle));
+            return;
+        }
         if (_requests.First is { } next)
         {
             _requests.RemoveFirst();
@@ -311,7 +329,10 @@ internal sealed class TransporterPoolState : NodeState
             LoadedTravelTime = TimeIn(Activity.LoadedTravel),
             HandlingTime = TimeIn(Activity.Handling),
             VehicleWaitTime = TimeIn(Activity.Waiting),
-            ReturnTime = TimeIn(Activity.Returning)
+            ReturnTime = TimeIn(Activity.Returning),
+            BatteryPercent = _agv?.MeanPercent(now),
+            ChargingVehicles = _agv?.Charging ?? 0,
+            WaitingForCharger = _agv?.Waiting ?? 0
         };
     }
 }
