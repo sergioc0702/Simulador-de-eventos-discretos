@@ -25,7 +25,8 @@ internal static partial class ProjectDocumentMapper
     private const int OperatorTransportVersion = 22;
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
-    private const int CurrentVersion = CalendarVersion;
+    private const int LifecycleVersion = 25;
+    private const int CurrentVersion = LifecycleVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -90,6 +91,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node.Triggers is { HasLifecycle: true })) return LifecycleVersion;
         if (project.Run.Calendar is not null ||
             project.Network.Nodes.OfType<ProcessorNodeDefinition>().Any(node => node.Processor.Shifts is { Repeats: false }))
             return CalendarVersion;

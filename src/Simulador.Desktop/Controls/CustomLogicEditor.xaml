@@ -40,5 +40,29 @@
     </StackPanel>
    </StackPanel>
   </Expander>
+  <Expander Header="Eventos y mensajes" Margin="0,10,0,0">
+   <StackPanel Margin="0,6,0,0">
+    <TextBlock Text="Escribe una acción por línea. Ejemplo de mensaje: enviar salida | 2 | esta.contador. La demora se expresa en segundos." TextWrapping="Wrap" FontSize="11" />
+    <TextBlock Text="Etiqueta que recibe el valor (opcional)" Margin="0,6,0,2" />
+    <TextBox Text="{Binding ReceiveInto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Etiqueta receptora del mensaje" />
+    <TextBlock Text="Primer vencimiento del temporizador (opcional)" Margin="0,6,0,2" />
+    <TextBox Text="{Binding TimerFirst, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primer vencimiento" />
+    <TextBlock Text="Intervalo para repetir (opcional)" Margin="0,6,0,2" />
+    <TextBox Text="{Binding TimerRepeat, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Intervalo del temporizador" />
+    <ItemsControl ItemsSource="{Binding LifecycleRules}" Margin="0,8,0,0">
+     <ItemsControl.ItemTemplate>
+      <DataTemplate>
+       <Expander Header="{Binding Label}" Margin="0,3">
+        <StackPanel>
+         <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                  FontFamily="Consolas" MinHeight="54" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding Label}" />
+         <TextBlock Text="{Binding Error}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+       </Expander>
+      </DataTemplate>
+     </ItemsControl.ItemTemplate>
+    </ItemsControl>
+   </StackPanel>
+  </Expander>
  </StackPanel>
 </UserControl>

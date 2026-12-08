@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Incremento 47 · Disparadores y mensajes
+
+- Los elementos admiten acciones al entrar, salir, iniciar o reiniciar y recibir un mensaje o temporizador. Las máquinas también emiten fin de preparación y proceso, avería y reparación.
+- Los mensajes evalúan un valor al enviarse y se programan en la agenda con una demora. Las entregas simultáneas conservan el orden de programación. Se verificaron los tiempos exactos y la repetición de temporizadores.
+- El inspector permite editar los eventos. Copiar un emisor junto con su receptor remapea el destino. El formato 25 conserva la configuración y los archivos anteriores mantienen su versión mínima.
+- Verify aprobó 1916 pruebas con cero advertencias y errores. L1 midió 2 749 780 eventos/s en la base y 2 707 226 en la rama. La variación pareada de 15 mediciones fue −1,1 %.
+
 ## Incremento 46 · Calendario de la corrida
 
 - La configuración admite una fecha y hora de inicio con desplazamiento UTC explícito y duraciones con sufijo. El reloj muestra la fecha simulada y la del horizonte.

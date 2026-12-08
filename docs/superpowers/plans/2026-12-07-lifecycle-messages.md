@@ -12,8 +12,11 @@
 
 ### Tarea 2 · Editor, formato y documentación
 
-- [ ] Probar edición, copia, guardado y rechazo por versión. Observar el fallo.
-- [ ] Agregar edición de eventos, remapeo de destinos y formato 25.
-- [ ] Actualizar manuales, ejecutar Verify y L1 e integrar.
+- [x] Probar edición, copia, guardado y rechazo por versión. Observar el fallo.
+- [x] Agregar edición de eventos, remapeo de destinos y formato 25.
+- [x] Manuales actualizados. Verify pasó 1916 pruebas sin advertencias ni errores. L1 quedó en −1,1 %. Integración por avance rápido.
 
 ## Notas de ejecución
+
+- Los eventos nuevos actúan sobre etiquetas y pueden enviar mensajes. Las acciones antiguas de pieza permanecen en los disparadores clásicos.
+- El receptor puede guardar el valor numérico en una etiqueta antes de ejecutar sus acciones. El envío usa la misma agenda determinista que la planta.

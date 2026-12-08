@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 25 · Disparadores y mensajes
+
+`triggers.lifecycle` guarda los eventos y sus instrucciones en orden. `triggers.timer` guarda `first` y el intervalo opcional `repeat`, en segundos. `triggers.receiveInto` indica qué etiqueta recibe el valor de cada mensaje. El escritor conserva las versiones anteriores cuando solo se usan los disparadores clásicos.
+
 ## Versión 24 · Calendario de la corrida
 
 `run.calendar` guarda `start` con desplazamiento UTC, `holidays` como fechas civiles, `shifts` con las franjas semanales y sus máquinas, y `failures` con la máquina de referencia y las asignadas. Se conserva dentro de los diseños guardados de experimentos. El escritor omite el calendario si no está configurado. Las definiciones de turno no repetitivo usan `processor.shifts.repeats: false`.

@@ -299,6 +299,14 @@ tiempo de proceso. `pieza.peso * 2 + uniforme(1; 3)` calcula los segundos al emp
   o una duración negativa detiene la corrida. El mensaje indica el elemento, la acción o campo
   y el tiempo.
 
+### Eventos y mensajes
+
+En **Inspector → Elemento → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
+
+En el receptor, crea una etiqueta y escribe su nombre en **Etiqueta que recibe el valor**. El elemento actualiza esa etiqueta antes de ejecutar **Al recibir un mensaje**. En **Primer vencimiento del temporizador** escribe el tiempo desde el inicio, como `45 min`. Deja vacío el intervalo para ejecutar el temporizador una vez.
+
+**Al salir** ocurre cuando la pieza abandona el elemento. Los eventos de final de preparación y proceso, avería y reparación se ofrecen en las máquinas. Las acciones de evento modifican etiquetas. Para cambiar atributos o el tipo de una pieza, usa los disparadores de entrada y antes de salida. La agenda muestra la entrega de cada mensaje y el vencimiento de los temporizadores.
+
 ## Bloques de lógica
 
 El grupo «Lógica» de la paleta (plegado al abrir) agrega Asignar, Esperar, Tomar recurso, Soltar
@@ -627,7 +635,7 @@ el contenido como «3 de 4». Los resultados agregan la columna «Fuera de turno
 
 ## Calendario de la corrida
 
-Abre **Configuración → Calendario de la corrida**. Introduce el inicio como `2026-11-12 08:00 -05:00` y el horizonte como `7 d`. El intervalo mostrado será del 12 al 19 de noviembre a las 08:00. Los campos de horizonte, calentamiento, parada, llegadas y duraciones básicas admiten `s`, `min`, `h` y `d`. Un número sin sufijo se interpreta en segundos.
+Abre **Inspector → Proyecto → Calendario de la corrida**. Introduce el inicio como `2026-11-12 08:00 -05:00` y el horizonte como `7 d`. El intervalo mostrado será del 12 al 19 de noviembre a las 08:00. Los campos de horizonte, calentamiento, parada, llegadas y duraciones básicas admiten `s`, `min`, `h` y `d`. Un número sin sufijo se interpreta en segundos.
 
 - Los festivos se escriben como `2026-11-13`, uno por línea.
 - Un horario compartido se escribe como `Día | prensa, acabado | jue 08:00-16:00; vie 08:00-16:00 | pausa`. Usa los identificadores de las máquinas y los días `lun`, `mar`, `mié`, `jue`, `vie`, `sáb`, `dom`. Con `termina` se deja acabar la operación iniciada. El desplazamiento UTC se aplica durante toda la corrida.

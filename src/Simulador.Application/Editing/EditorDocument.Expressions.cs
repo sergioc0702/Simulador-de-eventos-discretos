@@ -20,7 +20,17 @@ public sealed partial class EditorDocument
                 route with { ConditionExpression = Remap(route.ConditionExpression) }).ToArray())
                 { TransporterId = routing.TransporterId, Expression = Remap(routing.Expression) } };
         if (node.Triggers is { } triggers)
-            node = node with { Triggers = new([.. triggers.Enter.Select(RemapAction)], [.. triggers.BeforeExit.Select(RemapAction)]) };
+            node = node with
+            {
+                Triggers = new([.. triggers.Enter.Select(RemapAction)], [.. triggers.BeforeExit.Select(RemapAction)])
+                {
+                    ReceiveInto = triggers.ReceiveInto, Timer = triggers.Timer,
+                    Lifecycle = [.. triggers.Lifecycle.Select(rule => rule with
+                    {
+                        Statements = [.. rule.Statements.Select(text => LifecycleStatement.Remap(text, mapping))]
+                    })]
+                }
+            };
         if (node.Pull is { } pull)
             node = node with { Pull = pull with { Requirement = Remap(pull.Requirement), Value = Remap(pull.Value) } };
         if (node is ProcessorNodeDefinition { Processor: var settings } machine)

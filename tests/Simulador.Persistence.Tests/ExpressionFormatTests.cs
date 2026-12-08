@@ -34,6 +34,34 @@ public sealed class ExpressionFormatTests
         Assert.Equal("tiempo >= 4", machine.Routing.Routes[0].ConditionExpression!.Text);
     }
 
+    [Fact]
+    public async Task Lifecycle_configuration_round_trips_and_requires_version_25()
+    {
+        var triggers = new TriggerDefinition([], [])
+        {
+            ReceiveInto = "valor",
+            Timer = new TriggerTimer(1, 2),
+            Lifecycle = [new(TriggerMoment.Timer, ["enviar out | 3 | esta.valor"])]
+        };
+        var project = new SimulationProject("Mensajes", new NetworkDefinition(
+            new SinkNodeDefinition("out") { Labels = [new("valor", 0)], Triggers = triggers }), new RunSettings(20));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, project);
+        var json = JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(25, (int)json["version"]!);
+        stream.Position = 0;
+        var read = Assert.Single((await codec.ReadAsync(stream)).Network.Nodes).Triggers!;
+        Assert.Equal(triggers.Timer, read.Timer);
+        Assert.Equal(triggers.ReceiveInto, read.ReceiveInto);
+        Assert.Equal(Assert.Single(triggers.Lifecycle), Assert.Single(read.Lifecycle));
+
+        json["version"] = 24;
+        using var previous = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        var error = await Assert.ThrowsAsync<ProjectFormatException>(() => codec.ReadAsync(previous));
+        Assert.Equal("$.nodes[0].triggers.lifecycle", error.JsonPath);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

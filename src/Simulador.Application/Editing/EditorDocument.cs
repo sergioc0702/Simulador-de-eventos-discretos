@@ -259,6 +259,8 @@ public sealed partial class EditorDocument
         left.Pull == right.Pull && left.Cost == right.Cost && left.Labels.SequenceEqual(right.Labels) &&
         (left.Triggers?.Enter ?? []).SequenceEqual(right.Triggers?.Enter ?? []) &&
         (left.Triggers?.BeforeExit ?? []).SequenceEqual(right.Triggers?.BeforeExit ?? []) &&
+        (left.Triggers?.Lifecycle ?? []).SequenceEqual(right.Triggers?.Lifecycle ?? []) &&
+        left.Triggers?.Timer == right.Triggers?.Timer && left.Triggers?.ReceiveInto == right.Triggers?.ReceiveInto &&
         (left, right) switch
         {
             (SourceNodeDefinition a, SourceNodeDefinition b) => a.Source == b.Source,

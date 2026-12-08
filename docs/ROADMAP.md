@@ -45,7 +45,7 @@ flujo, distancias y costos por elemento. Las tarifas se guardan con el proyecto.
 Lógica visual con bloques en la misma planta: Asignar (fijar o sumar atributos, cambiar el tipo),
 Esperar (menos de N en otro elemento o grupos de N), recursos con Tomar y Soltar, y Sincronizar.
 Lógica propia con etiquetas de elemento, expresiones numéricas para rutas y tiempos de proceso, y
-disparadores de entrada y salida.
+disparadores de entrada, salida, máquina, reinicio, mensajes con demora y temporizadores.
 Vista 3D de la misma planta (3D de WPF, sin paquetes): mirar y seleccionar con cámara orbital, baliza
 de estado en las máquinas y piezas en colas, cintas, almacenes, bloques y carros, operarios y pasillos;
 modelos OBJ opcionales escalados a la huella, con respaldo a formas simples.
@@ -70,7 +70,7 @@ El programa por niveles está en
 
 1. Lo que usa cualquier modelo (incrementos 41 a 47): distribuciones completas (hecho en el 41),
    ajuste a datos (hecho en el 42), reglas de envío y jalar (hecho en el 43), multiprocesador y contenedores (hecho en el 44), sistema de tareas y
-   despachador (hecho en el 45), calendario y horarios compartidos (hecho en el 46), disparadores y mensajes.
+   despachador (hecho en el 45), calendario y horarios compartidos (hecho en el 46), disparadores y mensajes (hecho en el 47).
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).

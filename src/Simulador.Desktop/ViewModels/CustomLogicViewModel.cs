@@ -19,7 +19,7 @@ public sealed class LabelEditorRow(string name, string initialValue, Action<Labe
     public ICommand RemoveCommand => _removeCommand ??= new RelayCommand(() => remove(this));
 }
 
-public sealed class CustomLogicViewModel : ObservableObject
+public sealed partial class CustomLogicViewModel : ObservableObject
 {
     private readonly Action _changed;
     private FlowNodeDefinition? _node;
@@ -63,6 +63,7 @@ public sealed class CustomLogicViewModel : ObservableObject
             foreach (var label in node.Labels) Add(label);
         Enter = node?.Triggers is { } enter ? string.Join(Environment.NewLine, enter.Enter.Select(action => action.Text)) : "";
         BeforeExit = node?.Triggers is { } exit ? string.Join(Environment.NewLine, exit.BeforeExit.Select(action => action.Text)) : "";
+        LoadLifecycle(node);
         Raise(nameof(HasElement)); Raise(nameof(SupportsEnter)); Raise(nameof(SupportsBeforeExit));
     }
 
@@ -70,10 +71,11 @@ public sealed class CustomLogicViewModel : ObservableObject
     {
         var enter = SupportsEnter ? ReadActions(Enter) : [];
         var exit = SupportsBeforeExit ? ReadActions(BeforeExit) : [];
+        var triggers = WithLifecycle(new TriggerDefinition(enter, exit));
         var result = node with
         {
             Labels = Labels.Select(BuildLabel).ToImmutableArray(),
-            Triggers = enter.IsEmpty && exit.IsEmpty ? null : new TriggerDefinition(enter, exit)
+            Triggers = enter.IsEmpty && exit.IsEmpty && !triggers.HasLifecycle ? null : triggers
         };
         ExpressionValidation.ValidateLabels(result);
         return result;

@@ -1,4 +1,5 @@
 using Simulador.Model;
+using Simulador.Model.Expressions;
 using System.Text.Json.Serialization;
 
 namespace Simulador.Infrastructure.Projects;
@@ -174,8 +175,23 @@ internal sealed class LabelDocument
 
 internal sealed class TriggerDocument
 {
+    public LifecycleTriggerDocument[]? Lifecycle { get; init; }
+    public TriggerTimerDocument? Timer { get; init; }
+    public string? ReceiveInto { get; init; }
     public required string[] Enter { get; init; }
     public required string[] BeforeExit { get; init; }
+}
+
+internal sealed class LifecycleTriggerDocument
+{
+    public required TriggerMoment Moment { get; init; }
+    public required string[] Statements { get; init; }
+}
+
+internal sealed class TriggerTimerDocument
+{
+    public required double First { get; init; }
+    public double? Repeat { get; init; }
 }
 
 internal sealed class AssignDocument
