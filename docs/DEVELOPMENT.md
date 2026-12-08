@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## Incremento 42 · Ajuste de distribuciones a datos
+
+- Desde el inspector, «Ajustar a datos…» compara hasta 16 familias continuas y 4 discretas a partir de tiempos medidos. El gráfico superpone la familia seleccionada al histograma. La distribución elegida pasa al borrador del inspector y se guarda con «Aplicar propiedades».
+- Se recuperó el trabajo de `d5edd29` y se conservaron las funciones del inspector incorporadas después. K–S y A–D muestran umbrales orientativos. El formato del proyecto se conserva.
+- Verify aprobó 1886 pruebas con cero advertencias y errores, incluida la transferencia del ajuste al inspector WPF. L1 midió 2 533 053 eventos/s en la base y 2 627 407 en la rama. La variación pareada de 15 mediciones fue +3,9 %.
+
 ## Incremento 60 · Batería y recarga de AGV
 
 - El inspector permite configurar autonomía, reserva y puestos de carga en un grupo de transportadores. Cada AGV realiza una vuelta con una pieza y el motor verifica la autonomía incluida la vuelta a la base.

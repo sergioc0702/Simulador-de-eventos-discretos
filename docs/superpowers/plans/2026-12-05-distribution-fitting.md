@@ -186,12 +186,12 @@ probabilidades de la seleccionada).
 
 ### Tarea 5: documentos e integración
 
-- [ ] **Paso 1:** `docs/EDITOR.md` (cómo ajustar y leer la tabla), `docs/STATISTICS.md` (estimadores,
+- [x] **Paso 1:** `docs/EDITOR.md` (cómo ajustar y leer la tabla), `docs/STATISTICS.md` (estimadores,
   AIC, KS, AD, umbrales y qué significa «sin evidencia en contra»), `docs/DEVELOPMENT.md`
   («## Incremento 42: ajuste de distribuciones a datos») y `docs/ROADMAP.md`.
-- [ ] **Paso 2:** Verify en verde y `scripts/Compare-L1.ps1 -BaseRef programa-flexsim` (15 pares).
-- [ ] **Paso 3:** commit `docs: incremento 42`.
-- [ ] **Paso 4:** integrar según la coordinación y avisar al usuario.
+- [x] **Paso 2:** Verify pasó 1886 pruebas con 0 advertencias y errores. L1 contra `main` quedó en +3,9 % (15 pares).
+- [x] **Paso 3:** commit `docs: incremento 42`.
+- [x] **Paso 4:** integrar por avance rápido en `main` y avisar al usuario.
 
 ## Notas de ejecución
 
