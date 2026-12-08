@@ -121,6 +121,10 @@ public sealed partial class EditorDocument
         if (original.GetType() != replacement.GetType()) throw new ArgumentException("El tipo de elemento no puede cambiar.");
         if (SameConfiguration(original, replacement)) return;
         if (replacement is ResourceNodeDefinition resized) CheckTokenResource(resized.Id, resized.Resource.Count);
+        if (original is OperatorPoolNodeDefinition { Pool.WalkSpeed: not null } &&
+            replacement is OperatorPoolNodeDefinition { Pool.WalkSpeed: null } &&
+            Current.Network.Nodes.FirstOrDefault(node => node.Routing.TransporterId == replacement.Id) is { } origin)
+            throw new ArgumentException($"«{origin.Id}» usa este grupo para transportar piezas. Cambia su grupo de transporte antes de quitar la velocidad.");
         if (replacement is ConveyorNodeDefinition belt) belt.Conveyor.ValidateCheckpoints();
         if (replacement is WaypointNodeDefinition waypoint) Current.Network.ValidateAisleRules(waypoint);
         Simulador.Model.Expressions.ExpressionValidation.ValidateLabels(replacement);
@@ -173,10 +177,10 @@ public sealed partial class EditorDocument
             if (use.Mode == OperatorMode.Setup && machine.Processor.Setup is null)
                 errors.Add($"{machine.Id}: usa operario solo para preparar, pero no tiene preparación.");
         }
-        var fleets = Current.Network.Nodes.OfType<TransporterPoolNodeDefinition>().Select(fleet => fleet.Id).ToHashSet(StringComparer.Ordinal);
+        var fleets = Current.Network.Nodes.Where(NetworkDefinition.CanCarry).Select(group => group.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var node in Current.Network.Nodes)
             if (node.Routing.TransporterId is { } fleet && !fleets.Contains(fleet))
-                errors.Add($"{node.Id}: el grupo de transportadores «{fleet}» no existe.");
+                errors.Add($"{node.Id}: elige un grupo de transporte válido. «{fleet}» debe ser un grupo de vehículos o de operarios que caminen.");
         errors.AddRange(LogicErrors());
         var attributes = Current.Network.AttributeNames.ToHashSet(StringComparer.Ordinal);
         foreach (var node in Current.Network.Nodes)

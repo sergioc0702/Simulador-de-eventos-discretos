@@ -179,7 +179,7 @@ public sealed class NetworkDefinition
                 continue;
             }
             if (routing.TransporterId is { } fleetId && (!byId.TryGetValue(fleetId, out var fleetNode) ||
-                fleetNode is not (TransporterPoolNodeDefinition or OperatorPoolNodeDefinition { Pool.WalkSpeed: not null })))
+                !CanCarry(fleetNode)))
                 throw new ArgumentException($"«{node.Id}» necesita un grupo de vehículos o de operarios con velocidad al caminar.");
             if ((routing.Routes.Count == 0 && !openConnections) || (routing.Rule == RoutingRule.Fixed && routing.Routes.Count > 1))
                 throw new ArgumentException("Every non-sink needs routes; fixed routing requires exactly one.");
@@ -343,6 +343,9 @@ public sealed class NetworkDefinition
     }
 
     /// <summary>Elements whose content a wait block may watch: those that hold parts.</summary>
+    public static bool CanCarry(FlowNodeDefinition node) =>
+        node is TransporterPoolNodeDefinition or OperatorPoolNodeDefinition { Pool.WalkSpeed: not null };
+
     public static bool HoldsParts(FlowNodeDefinition node) =>
         node is not (SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or WaypointNodeDefinition or ResourceNodeDefinition);
 

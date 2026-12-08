@@ -19,10 +19,10 @@
 
 ### Tarea 2 · Proyecto e inspector
 
-- [ ] Probar ida y vuelta del formato 22, lectura anterior, edición desde el inspector y asociación por identificador.
-- [ ] Ejecutar las pruebas nuevas y observar el fallo.
-- [ ] Mapear el formato en `ProjectDocumentMapper`, preservar las asociaciones al editar y ofrecer ambos tipos de grupo en el inspector. Añadir la política al grupo de operarios.
-- [ ] Ejecutar las pruebas enfocadas y Verify. Crear el commit de proyecto e inspector.
+- [x] Probar ida y vuelta del formato 22, lectura anterior, edición desde el inspector y asociación por identificador.
+- [x] Ejecutar las pruebas nuevas y observar el fallo.
+- [x] Mapear el formato en `ProjectDocumentMapper`, preservar las asociaciones al editar y ofrecer ambos tipos de grupo en el inspector. Añadir la política al grupo de operarios.
+- [x] Verify pasó 1895 pruebas con 0 advertencias y errores. Crear el commit de proyecto e inspector.
 
 ### Tarea 3 · Documentación e integración
 

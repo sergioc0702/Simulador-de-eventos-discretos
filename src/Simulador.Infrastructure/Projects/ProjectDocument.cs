@@ -228,6 +228,7 @@ internal sealed class ConveyorDocument
 
 internal sealed class OperatorPoolDocument
 {
+    public OperatorDispatchMode? Dispatch { get; init; }
     public required int Count { get; init; }
     /// <summary>Metres per second when the operators walk; omitted when they do not.</summary>
     public double? WalkSpeed { get; init; }

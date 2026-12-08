@@ -65,6 +65,33 @@ public sealed class TransporterFormatTests
             () => codec.ReadAsync(previous))).JsonPath);
     }
 
+    [Theory]
+    [InlineData(true, OperatorDispatchMode.Fifo, 22)]
+    [InlineData(false, OperatorDispatchMode.Priority, 22)]
+    [InlineData(false, OperatorDispatchMode.Fifo, 5)]
+    public async Task Operator_transport_and_dispatch_use_the_lowest_compatible_version(
+        bool carry, OperatorDispatchMode mode, int version)
+    {
+        var route = new RoutingDefinition(RoutingRule.Fixed, new RouteDefinition("out")) { TransporterId = carry ? "grupo" : null };
+        var pool = new OperatorPoolNodeDefinition("grupo", new OperatorPoolDefinition(1, 1) { Dispatch = mode });
+        var project = new SimulationProject("Operarios", new NetworkDefinition(
+            new SourceNodeDefinition("s", new SourceDefinition(0, 1, 10), route), pool, new SinkNodeDefinition("out")), new RunSettings(100));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, project);
+        var json = JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(version, (int)json["version"]!);
+        stream.Position = 0;
+        var read = await codec.ReadAsync(stream);
+        Assert.Equal(route.TransporterId, read.Network.Nodes[0].Routing.TransporterId);
+        Assert.Equal(pool, read.Network.Nodes[1]);
+        if (version < 22) return;
+        json["version"] = 21;
+        using var previous = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        var error = await Assert.ThrowsAsync<ProjectFormatException>(() => codec.ReadAsync(previous));
+        Assert.Equal(carry ? "$.nodes[0].routing.transporter" : "$.nodes[1].operators.dispatch", error.JsonPath);
+    }
+
     private const string Fleet = """{ "id": "carros", "kind": "transporters", "transporters": {"count":1,"speed":1,"loadTime":0,"unloadTime":0} }""";
 
     [Theory]

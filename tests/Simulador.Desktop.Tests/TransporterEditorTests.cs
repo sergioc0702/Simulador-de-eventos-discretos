@@ -97,6 +97,35 @@ public sealed class TransporterEditorTests
     }
 
     [Fact]
+    public void A_walking_operator_group_can_be_selected_in_the_sending_element()
+    {
+        var vm = Create();
+        vm.AddNode(FlowNodeKind.Operators, new NodePosition(20, 12));
+        var group = vm.SelectedNodeId!;
+        Assert.True(vm.SelectNode("cola"));
+        Assert.Empty(vm.Inspector.TransporterGroups);
+
+        Assert.True(vm.SelectNode(group));
+        vm.Inspector.OperatorsWalk = true;
+        vm.Inspector.OperatorDispatch = OperatorDispatchMode.PreemptivePriority;
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.True(vm.SelectNode("cola"));
+        Assert.Equal(group, Assert.Single(vm.Inspector.TransporterGroups));
+        vm.Inspector.UsesTransporter = true;
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.Equal(group, vm.Project.Network.Nodes.Single(node => node.Id == "cola").Routing.TransporterId);
+
+        Assert.True(vm.SelectNode(group));
+        Assert.Equal(OperatorDispatchMode.PreemptivePriority, vm.Inspector.OperatorDispatch);
+        vm.Inspector.OperatorsWalk = false;
+        vm.ApplyCommand.Execute(null);
+        Assert.True(vm.IsError);
+        Assert.Contains("velocidad", vm.Status);
+    }
+
+    [Fact]
     public void Using_a_transporter_without_any_group_is_explained()
     {
         var vm = Create();

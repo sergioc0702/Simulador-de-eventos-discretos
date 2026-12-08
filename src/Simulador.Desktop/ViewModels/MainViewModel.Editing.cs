@@ -65,7 +65,7 @@ internal sealed partial class MainViewModel
     {
         Inspector.SetOperatorGroups(Project.Network.Nodes.OfType<OperatorPoolNodeDefinition>()
             .ToDictionary(pool => pool.Id, pool => pool.Pool.Count, StringComparer.Ordinal));
-        Inspector.SetTransporterGroups(Project.Network.Nodes.OfType<TransporterPoolNodeDefinition>().Select(fleet => fleet.Id));
+        Inspector.SetTransporterGroups(Project.Network.Nodes.Where(NetworkDefinition.CanCarry).Select(group => group.Id));
         Inspector.SetKnownAttributes(Project.Network.AttributeNames);
         Inspector.SetLogicChoices(Project.Network.Nodes.Where(NetworkDefinition.HoldsParts).Select(holder => holder.Id),
             Project.Network.Nodes.OfType<ResourceNodeDefinition>().ToDictionary(resource => resource.Id, resource => resource.Resource.Count, StringComparer.Ordinal));

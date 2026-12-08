@@ -539,6 +539,9 @@
          <StackPanel Visibility="{Binding Inspector.OperatorsWalk, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Velocidad al caminar (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.WalkSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad al caminar en metros por segundo" />
           <TextBlock Text="Va el operario libre más cercano, por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro); la máquina empieza cuando llega." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+           <TextBlock Text="Orden de despacho" Style="{StaticResource FieldLabel}" />
+           <ComboBox ItemsSource="{Binding Inspector.OperatorDispatchOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                     SelectedValue="{Binding Inspector.OperatorDispatch}" AutomationProperties.Name="Orden de despacho" />
            <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.OperatorsReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los operarios vuelven a la base al quedar libres" />
           <TextBlock Text="Sin marcar, se quedan donde trabajaron. Si otra máquina los llama mientras vuelven, salen desde donde están." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
@@ -810,9 +813,9 @@
          </StackPanel>
          <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
          <StackPanel Visibility="{Binding Inspector.CanUseTransporter, Converter={StaticResource VisibleWhenTrue}}">
-          <CheckBox Content="Usar transportador" IsChecked="{Binding Inspector.UsesTransporter}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Usar transportador" />
+          <CheckBox Content="Usar transporte" IsChecked="{Binding Inspector.UsesTransporter}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Usar transportador" />
           <StackPanel Visibility="{Binding Inspector.UsesTransporter, Converter={StaticResource VisibleWhenTrue}}">
-           <TextBlock Text="Grupo de transportadores" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.TransporterGroups}" SelectedItem="{Binding Inspector.Transporter}" AutomationProperties.Name="Grupo de transportadores" />
+           <TextBlock Text="Grupo de transporte" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.TransporterGroups}" SelectedItem="{Binding Inspector.Transporter}" AutomationProperties.Name="Grupo de transporte"  />
            <TextBlock Text="La pieza espera aquí hasta que la cargan; su sitio en el destino queda reservado." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
           </StackPanel>
          </StackPanel>

@@ -94,6 +94,7 @@ public sealed partial class InspectorViewModel : ObservableObject
     private bool _hasAssembly, _hasSplit, _hasOperators;
     private string _operatorCount = "1", _operatorsNeeded = "1", _walkSpeed = "1";
     private bool _operatorsWalk, _operatorsReturnHome, _fleetReturnHome;
+    private OperatorDispatchMode _operatorDispatch;
     private string? _operatorGroup;
     private string _beltLength = "10", _beltSpeed = "1", _beltSpacing = "1";
     private string _fleetCount = "1", _fleetSpeed = "1", _fleetLoad = "0", _fleetUnload = "0", _fleetCapacity = "1";
@@ -317,6 +318,14 @@ public sealed partial class InspectorViewModel : ObservableObject
     public string OperatorCount { get => _operatorCount; set => Edit(ref _operatorCount, value); }
     /// <summary>Operator group: they walk to the machines at <see cref="WalkSpeed"/> m/s instead of being there at once.</summary>
     public bool OperatorsWalk { get => _operatorsWalk; set => Edit(ref _operatorsWalk, value); }
+    public IReadOnlyList<Choice<OperatorDispatchMode>> OperatorDispatchOptions { get; } =
+    [
+        new(OperatorDispatchMode.Fifo, "Orden de solicitud"),
+        new(OperatorDispatchMode.Priority, "Prioridad"),
+        new(OperatorDispatchMode.PreemptivePriority, "Prioridad con interrupción")
+    ];
+
+    public OperatorDispatchMode OperatorDispatch { get => _operatorDispatch; set => Edit(ref _operatorDispatch, value); }
     public string WalkSpeed { get => _walkSpeed; set => Edit(ref _walkSpeed, value); }
     /// <summary>Walking operators that are free walk back to the group.</summary>
     public bool OperatorsReturnHome { get => _operatorsReturnHome; set => Edit(ref _operatorsReturnHome, value); }
@@ -479,12 +488,14 @@ public sealed partial class InspectorViewModel : ObservableObject
             HasSplit = false; SplitCount = "2"; SplitOutput = "";
             OperatorCount = "1"; OperatorGroup = null; HasOperators = false; OperatorsNeeded = "1"; OperatorModeChoice = OperatorModeOptions[0];
             OperatorsWalk = false; WalkSpeed = "1"; OperatorsReturnHome = false;
+            OperatorDispatch = OperatorDispatchMode.Fifo;
             if (node is OperatorPoolNodeDefinition pool)
             {
                 OperatorCount = pool.Pool.Count.ToString(CultureInfo.InvariantCulture);
                 OperatorsWalk = pool.Pool.WalkSpeed is not null;
                 WalkSpeed = Format(pool.Pool.WalkSpeed ?? 1);
                 OperatorsReturnHome = pool.Pool.ReturnHome;
+                OperatorDispatch = pool.Pool.Dispatch;
             }
             BeltLength = "10"; BeltSpeed = "1"; BeltSpacing = "1";
             SetBeltCheckpoints([]);
@@ -632,7 +643,8 @@ public sealed partial class InspectorViewModel : ObservableObject
             {
                 Pool = new OperatorPoolDefinition(size, OperatorsWalk ? PositiveNumber(WalkSpeed, "Velocidad al caminar (m/s)") : null)
                 {
-                    ReturnHome = OperatorsWalk && OperatorsReturnHome
+                    ReturnHome = OperatorsWalk && OperatorsReturnHome,
+                    Dispatch = OperatorsWalk ? OperatorDispatch : OperatorDispatchMode.Fifo
                 }
             };
         }
@@ -850,7 +862,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (!Enum.IsDefined(DisciplineChoice.Value)) throw new ArgumentException("Seleccione una disciplina de cola válida.");
         var carried = UsesTransporter && CanUseTransporter;
         if (carried && (Transporter is null || !TransporterGroups.Contains(Transporter)))
-            throw new ArgumentException("Usar transportador: elige un grupo de transportadores o agrega uno a la planta.");
+            throw new ArgumentException("Usar transportador: elige un grupo de vehículos o de operarios que caminen.");
         return new RoutingDefinition(rule, routes)
         {
             TransporterId = carried ? Transporter : null,

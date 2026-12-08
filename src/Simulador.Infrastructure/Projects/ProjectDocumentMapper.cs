@@ -22,7 +22,8 @@ internal static partial class ProjectDocumentMapper
     private const int StorageOrderVersion = 19;
     private const int AisleTrafficVersion = 20;
     private const int AgvVersion = 21;
-    private const int CurrentVersion = AgvVersion;
+    private const int OperatorTransportVersion = 22;
+    private const int CurrentVersion = OperatorTransportVersion;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -86,6 +87,8 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.OfType<OperatorPoolNodeDefinition>().Any(node => node.Pool.Dispatch != OperatorDispatchMode.Fifo) ||
+            OperatorTransportOrigin(project.Network.Nodes) >= 0) return OperatorTransportVersion;
         if (project.Network.Nodes.Any(node => node is TransporterPoolNodeDefinition { Fleet.Battery: not null })) return AgvVersion;
         if (project.Network.Nodes.OfType<WaypointNodeDefinition>().Any(node => node.Routing.Routes.Any(route => route.OneWay || route.Exclusive)))
             return AisleTrafficVersion;
@@ -107,6 +110,15 @@ internal static partial class ProjectDocumentMapper
         if (project.Parameters.Any(parameter => parameter.Group is not null || parameter.Description is not null)) return ParameterDetailsVersion;
         if (project.Variants.Count > 0) return VariantVersion;
         return project.Parameters.Count > 0 ? ParameterVersion : BaseVersion;
+    }
+
+    private static int OperatorTransportOrigin(IReadOnlyList<FlowNodeDefinition> nodes)
+    {
+        var groups = nodes.OfType<OperatorPoolNodeDefinition>().Select(group => group.Id).ToHashSet(StringComparer.Ordinal);
+        if (groups.Count == 0) return -1;
+        for (var index = 0; index < nodes.Count; index++)
+            if (nodes[index].Routing.TransporterId is { } id && groups.Contains(id)) return index;
+        return -1;
     }
 
     private static NodeDocument ToNode(FlowNodeDefinition node) => new()
@@ -160,7 +172,8 @@ internal static partial class ProjectDocumentMapper
         Synchronize = node is SynchronizeNodeDefinition synchronize ? new SynchronizeDocument { MatchAttribute = synchronize.Synchronize.MatchAttribute } : null,
         Operators = node is OperatorPoolNodeDefinition pool ? new OperatorPoolDocument
         {
-            Count = pool.Pool.Count, WalkSpeed = pool.Pool.WalkSpeed, ReturnHome = pool.Pool.ReturnHome ? true : null
+            Count = pool.Pool.Count, WalkSpeed = pool.Pool.WalkSpeed, ReturnHome = pool.Pool.ReturnHome ? true : null,
+            Dispatch = pool.Pool.Dispatch == OperatorDispatchMode.Fifo ? null : pool.Pool.Dispatch
         } : null,
         Transporters = node is TransporterPoolNodeDefinition fleet ? new TransporterPoolDocument
         {
@@ -312,6 +325,9 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < OperatorTransportVersion && node.Operators?.Dispatch is not null)
+                throw new ProjectFormatException("La regla de despacho de operarios requiere la versión 22.", ProjectFormatError.InvalidProject,
+                    $"$.nodes[{i}].operators.dispatch");
             if (document.Version < AgvVersion && node.Transporters?.Battery is not null)
                 throw new ProjectFormatException("La batería AGV requiere la versión 21.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{i}].transporters.battery");
@@ -372,7 +388,10 @@ internal static partial class ProjectDocumentMapper
                     new SinkNodeDefinition(node.Id),
                 FlowNodeKind.Operators when node.Operators is { } o && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is null =>
-                    new OperatorPoolNodeDefinition(node.Id, new OperatorPoolDefinition(o.Count, o.WalkSpeed) { ReturnHome = o.ReturnHome ?? false }),
+                    new OperatorPoolNodeDefinition(node.Id, new OperatorPoolDefinition(o.Count, o.WalkSpeed)
+                    {
+                        ReturnHome = o.ReturnHome ?? false, Dispatch = o.Dispatch ?? OperatorDispatchMode.Fifo
+                    }),
                 FlowNodeKind.Conveyor when node.Conveyor is { } c && node.Source is null && node.Queue is null && node.Processor is null
                     && routing is not null =>
                     new ConveyorNodeDefinition(node.Id, new ConveyorDefinition(c.Length, c.Speed, c.Spacing)
@@ -414,6 +433,9 @@ internal static partial class ProjectDocumentMapper
                     Value = pull.Value is { } value ? new(value) : null
                 } };
         }
+        if (document.Version < OperatorTransportVersion && OperatorTransportOrigin(nodes) is var origin && origin >= 0)
+            throw new ProjectFormatException("El transporte con operarios requiere la versión 22.", ProjectFormatError.InvalidProject,
+                $"$.nodes[{origin}].routing.transporter");
         ProjectLayout? layout = null;
         if (document.Layout is { } entries)
         {
