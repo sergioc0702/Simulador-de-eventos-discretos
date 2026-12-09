@@ -4,12 +4,17 @@
  Width="390" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
  WindowStartupLocation="CenterOwner" Background="{StaticResource PanelSurface}">
  <StackPanel Margin="18">
-  <Label x:Name="InputLabel" Target="{Binding ElementName=Input}" Padding="0,0,0,6"/>
-  <TextBox x:Name="Input"/>
-  <TextBlock x:Name="ErrorText" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+  <Label x:Name="InputLabel" Target="{Binding ElementName=Input}" Padding="0,0,0,6" FontWeight="SemiBold"/>
+  <TextBox x:Name="Input" TextChanged="InputChanged" AutomationProperties.LabeledBy="{Binding ElementName=InputLabel}"/>
+  <TextBlock x:Name="ErrorText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}" AutomationProperties.LiveSetting="Assertive">
+   <TextBlock.Style>
+    <Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style>
+   </TextBlock.Style>
+  </TextBlock>
   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
    <Button Content="Cancelar" IsCancel="True" Margin="0,0,8,0"/>
-   <Button Content="Aplicar" IsDefault="True" Click="Apply" Style="{StaticResource PrimaryButton}"/>
+   <Button x:Name="ApplyButton" Content="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+           IsDefault="True" IsEnabled="False" Click="Apply" Style="{StaticResource PrimaryButton}"/>
   </StackPanel>
  </StackPanel>
 </Window>

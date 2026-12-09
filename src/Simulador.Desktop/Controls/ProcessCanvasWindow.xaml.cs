@@ -15,10 +15,27 @@ public partial class ProcessCanvasWindow : Window
         InitializeComponent();
         _owner = owner;
         DataContext = _draft = new ProcessCanvasDraft(owner.Project);
+        Flows.SelectionChanged += (_, _) => UpdateActions();
+        Cards.SelectionChanged += (_, _) => UpdateActions();
         Flows.SelectedIndex = _draft.Flows.Count > 0 ? 0 : -1;
+        UpdateActions();
     }
 
-    private void NewFlow(object sender, RoutedEventArgs e) => Flows.SelectedItem = _draft.AddFlow();
+    private void UpdateActions()
+    {
+        RemoveFlowButton.IsEnabled = Flow is not null;
+        var index = Cards.SelectedIndex;
+        MoveUpButton.IsEnabled = index > 0;
+        MoveDownButton.IsEnabled = index >= 0 && index < Cards.Items.Count - 1;
+        RemoveCardButton.IsEnabled = index >= 0;
+    }
+
+    private void NewFlow(object sender, RoutedEventArgs e)
+    {
+        Flows.SelectedItem = _draft.AddFlow();
+        FlowName.Focus();
+        FlowName.SelectAll();
+    }
 
     private void RemoveFlow(object sender, RoutedEventArgs e)
     {
@@ -44,7 +61,10 @@ public partial class ProcessCanvasWindow : Window
 
     private void RemoveCard(object sender, RoutedEventArgs e)
     {
-        if (Cards.SelectedItem is ProcessCardDraft card) Flow?.Cards.Remove(card);
+        if (Flow is not { } flow || Cards.SelectedItem is not ProcessCardDraft card) return;
+        var index = Cards.SelectedIndex;
+        flow.Cards.Remove(card);
+        Cards.SelectedIndex = Math.Min(index, flow.Cards.Count - 1);
     }
 
     private void MoveUp(object sender, RoutedEventArgs e) => MoveCard(-1);
@@ -57,6 +77,7 @@ public partial class ProcessCanvasWindow : Window
         flow.Cards.Move(index, index + offset);
         Cards.SelectedIndex = index + offset;
         Cards.ScrollIntoView(Cards.SelectedItem);
+        UpdateActions();
     }
 
     private void Apply(object sender, RoutedEventArgs e)

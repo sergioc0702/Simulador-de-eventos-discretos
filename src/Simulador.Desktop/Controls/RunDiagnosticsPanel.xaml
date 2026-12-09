@@ -14,7 +14,10 @@
   </DataTemplate>
  </UserControl.Resources>
  <DockPanel Margin="12,10">
-  <TextBlock DockPanel.Dock="Top" Text="Diagnóstico" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,7" />
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+    <Button x:Name="ClosePanel" DockPanel.Dock="Right" Content="Cerrar" Style="{StaticResource CaptionButton}" Click="CloseMonitor" AutomationProperties.Name="Cerrar diagnóstico"/>
+    <TextBlock Text="Diagnóstico" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,7" />
+   </DockPanel>
   <TextBlock DockPanel.Dock="Top" Text="{Binding StopText}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
    <TextBlock.Style>
     <Style TargetType="TextBlock">
@@ -57,7 +60,7 @@
       <TextBlock Text="Ejemplo: contenido(cola) >= 5" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" TextWrapping="Wrap" />
       <Button Content="Agregar punto" Command="{Binding AddBreakpointCommand}" Style="{StaticResource ToolButton}"
               HorizontalAlignment="Left" Margin="0,8,0,0" />
-      <TextBlock Text="{Binding Error}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" Margin="0,4,0,0" />
+      <TextBlock Text="{Binding Error}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" Margin="0,4,0,0" />
      </StackPanel>
      <Button DockPanel.Dock="Bottom" Content="Quitar punto" Command="{Binding RemoveBreakpointCommand}"
              Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />

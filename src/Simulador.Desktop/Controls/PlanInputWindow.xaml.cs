@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 
 namespace Simulador.Desktop.Controls;
 
@@ -15,6 +16,12 @@ public partial class PlanInputWindow : Window
         Input.MaxLength = maxLength;
         this.apply = apply;
         Loaded += (_, _) => Input.Focus();
+    }
+
+    private void InputChanged(object sender, TextChangedEventArgs e)
+    {
+        ErrorText.Text = "";
+        ApplyButton.IsEnabled = !string.IsNullOrWhiteSpace(Input.Text);
     }
 
     private void Apply(object sender, RoutedEventArgs e)

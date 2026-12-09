@@ -24,15 +24,12 @@
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
   <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-
-  <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,12">
-   <TextBlock Text="Ajustar a datos" Style="{StaticResource WorkspaceSectionTitle}" />
-   <TextBlock Style="{StaticResource WorkspaceHelp}" MaxWidth="820" HorizontalAlignment="Left"
-    Text="Pega tiempos medidos en segundos. Las familias se ordenan por AIC dentro de cada grupo. K–S y A–D comparan el ajuste con umbrales orientativos." />
-  </StackPanel>
+  <TextBlock Text="Tiempos medidos" Style="{StaticResource WorkspaceSectionTitle}" />
+  <TextBlock Grid.Column="2" Text="Comparación de familias" Style="{StaticResource WorkspaceSectionTitle}" />
 
   <DockPanel Grid.Row="1" Grid.Column="0">
-   <TextBlock DockPanel.Dock="Top" Text="Datos (s)" Style="{StaticResource FieldLabel}" Margin="0,0,0,5" />
+   <TextBlock DockPanel.Dock="Top" Style="{StaticResource WorkspaceHelp}" Margin="0,0,0,10"
+    Text="Pega de 5 a 100 000 tiempos en segundos. Puedes copiar una columna de Excel o separar los valores con espacios." />
    <StackPanel DockPanel.Dock="Bottom">
     <Button Content="Ajustar" Command="{Binding FitCommand}" Style="{StaticResource PrimaryButton}" Margin="0,10,0,0" HorizontalAlignment="Left" MinWidth="110"
      ToolTip="Ajustar todas las familias (Ctrl+Intro)" />
@@ -47,16 +44,33 @@
     ToolTip="Un valor por línea, o separados por tabuladores, punto y coma o espacios; coma o punto decimal" />
   </DockPanel>
 
+  <Border Grid.Row="1" Grid.Column="2" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4">
+   <Border.Style>
+    <Style TargetType="Border">
+     <Setter Property="Visibility" Value="Collapsed" />
+     <Style.Triggers><DataTrigger Binding="{Binding Histogram}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+    </Style>
+   </Border.Style>
+   <TextBlock Text="{Binding ChartHint}" Style="{StaticResource WorkspaceHelp}" MaxWidth="340" TextAlignment="Center"
+    VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" AutomationProperties.LiveSetting="Polite" />
+  </Border>
   <Grid Grid.Row="1" Grid.Column="2">
-   <Grid.RowDefinitions><RowDefinition Height="2*" MinHeight="170" /><RowDefinition Height="3*" MinHeight="140" /></Grid.RowDefinitions>
+   <Grid.Style>
+    <Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding Histogram}" Value="{x:Null}">
+     <Setter Property="Visibility" Value="Collapsed" />
+    </DataTrigger></Style.Triggers></Style>
+   </Grid.Style>
+   <Grid.RowDefinitions><RowDefinition Height="2*" MinHeight="140" /><RowDefinition Height="Auto" /><RowDefinition Height="3*" MinHeight="105" /></Grid.RowDefinitions>
    <Border BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,0,0,12">
     <controls:FitChart x:Name="Chart" Histogram="{Binding Histogram}" Shape="{Binding Shape}" ModelLabel="{Binding ModelLabel}"
      EmptyText="{Binding ChartHint}" AutomationProperties.Name="Histograma de los datos con la familia elegida" />
    </Border>
-   <Border Grid.Row="1" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4" Background="White">
+   <TextBlock Grid.Row="1" Style="{StaticResource WorkspaceHelp}" Margin="0,0,0,6"
+    Text="Selecciona una familia para verla en el histograma. Un AIC menor indica mejor ajuste dentro de su grupo." />
+   <Border Grid.Row="2" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4" Background="White">
     <DataGrid x:Name="Candidates" ItemsSource="{Binding Source={StaticResource GroupedRows}}" SelectedItem="{Binding Selected}" IsReadOnly="True"
-     SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" HorizontalScrollBarVisibility="Disabled" CanUserSortColumns="False" CanUserReorderColumns="False"
-     VirtualizingPanel.IsVirtualizingWhenGrouping="True" AutomationProperties.Name="Familias ajustadas, de la que mejor explica los datos a la que peor">
+     SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" CanUserSortColumns="False" CanUserReorderColumns="False"
+     FrozenColumnCount="1" VirtualizingPanel.IsVirtualizingWhenGrouping="True" AutomationProperties.Name="Familias ajustadas ordenadas por AIC dentro de cada grupo">
      <DataGrid.GroupStyle>
       <GroupStyle>
        <GroupStyle.HeaderTemplate>
@@ -66,7 +80,7 @@
      </DataGrid.GroupStyle>
      <DataGrid.CellStyle>
       <Style TargetType="DataGridCell">
-       <Setter Property="BorderThickness" Value="0" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+       <Setter Property="BorderThickness" Value="0" /><Setter Property="FocusVisualStyle" Value="{StaticResource WorkspaceFocus}" />
        <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
          <Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="Foreground" Value="{StaticResource Ink}" />
@@ -80,8 +94,8 @@
       </Style>
      </DataGrid.RowStyle>
      <DataGrid.Columns>
-      <DataGridTextColumn Header="Familia" Binding="{Binding Family}" Width="1.75*" MinWidth="80" ElementStyle="{StaticResource Cell}" />
-      <DataGridTextColumn Header="Parámetros" Binding="{Binding Parameters}" Width="1.8*" MinWidth="90" ElementStyle="{StaticResource Cell}" />
+      <DataGridTextColumn Header="Familia" Binding="{Binding Family}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource Cell}" />
+      <DataGridTextColumn Header="Parámetros" Binding="{Binding Parameters}" Width="Auto" MinWidth="170" ElementStyle="{StaticResource Cell}" />
       <DataGridTextColumn Binding="{Binding Aic}" Width="74" ElementStyle="{StaticResource NumberCell}">
        <DataGridTextColumn.Header><TextBlock Text="AIC" ToolTip="Criterio de información de Akaike, 2k − 2 ln L: cuanto menor, mejor." /></DataGridTextColumn.Header>
       </DataGridTextColumn>
@@ -94,7 +108,7 @@
       <DataGridTextColumn Binding="{Binding AndersonDarling}" Width="60" ElementStyle="{StaticResource NumberCell}">
        <DataGridTextColumn.Header><TextBlock Text="A–D" ToolTip="Anderson–Darling (A²). Umbral de referencia de 2,492. Solo para familias continuas." /></DataGridTextColumn.Header>
       </DataGridTextColumn>
-      <DataGridTextColumn Header="Veredicto" Binding="{Binding Verdict}" Width="1.2*" MinWidth="70">
+      <DataGridTextColumn Header="Veredicto" Binding="{Binding Verdict}" Width="*" MinWidth="160">
        <DataGridTextColumn.ElementStyle>
         <Style TargetType="TextBlock" BasedOn="{StaticResource Cell}">
          <Setter Property="Foreground" Value="{StaticResource MutedInk}" />
@@ -114,8 +128,12 @@
    <Button DockPanel.Dock="Right" Content="Cerrar" IsCancel="True" MinWidth="96" Margin="8,0,0,0" />
    <Button x:Name="UseButton" DockPanel.Dock="Right" Content="{Binding UseLabel}" IsEnabled="{Binding CanUse}" Click="UseClick"
     Style="{StaticResource PrimaryButton}" MinWidth="140" MaxWidth="380" ToolTip="Pasar la familia elegida, redondeada a 6 cifras, al editor de tiempos" />
-   <TextBlock Text="{Binding SelectedNote}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" Margin="0,0,12,0"
-    AutomationProperties.LiveSetting="Polite" />
+   <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+    <TextBlock Text="{Binding SelectedNote}" Style="{StaticResource WorkspaceHelp}" AutomationProperties.LiveSetting="Polite"
+     Visibility="{Binding HasSelectedNote, Converter={StaticResource VisibleWhenTrue}}" />
+    <TextBlock Text="La distribución elegida pasa al editor de tiempos. Guárdala allí con «Aplicar propiedades»." Style="{StaticResource WorkspaceHelp}"
+     Visibility="{Binding CanUse, Converter={StaticResource VisibleWhenTrue}}" />
+   </StackPanel>
   </DockPanel>
  </Grid>
  </Border>

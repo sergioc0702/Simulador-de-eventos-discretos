@@ -25,7 +25,7 @@ public sealed class DistributionFitViewModel : ObservableObject
     public DistributionFitViewModel(DistributionEditorViewModel editor)
     {
         _editor = editor ?? throw new ArgumentNullException(nameof(editor));
-        FitCommand = new AsyncCommand(FitAsync, () => !IsBusy, error =>
+        FitCommand = new AsyncCommand(FitAsync, () => !IsBusy && !string.IsNullOrWhiteSpace(Data), error =>
         {
             Show(null, [], null, "");
             Error = $"No se pudo ajustar: {error.Message}";
@@ -35,12 +35,27 @@ public sealed class DistributionFitViewModel : ObservableObject
     public ICommand FitCommand { get; }
 
     /// <summary>The pasted times, in seconds.</summary>
-    public string Data { get => _data; set => Set(ref _data, value ?? ""); }
+    public string Data
+    {
+        get => _data;
+        set
+        {
+            if (!Set(ref _data, value ?? "")) return;
+            Error = "";
+            if (_constant is not null || Rows.Count > 0) Show(null, [], null, "");
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
 
     public string Error
     {
         get => _error;
-        private set { if (Set(ref _error, value)) Raise(nameof(HasError)); }
+        private set
+        {
+            if (!Set(ref _error, value)) return;
+            Raise(nameof(HasError));
+            Raise(nameof(ChartHint));
+        }
     }
 
     public bool HasError => _error.Length > 0;
@@ -48,7 +63,16 @@ public sealed class DistributionFitViewModel : ObservableObject
     /// <summary>How many values and their mean, deviation and range, or that they are all equal.</summary>
     public string Summary { get => _summary; private set => Set(ref _summary, value); }
 
-    public bool IsBusy { get => _busy; private set => Set(ref _busy, value); }
+    public bool IsBusy
+    {
+        get => _busy;
+        private set
+        {
+            if (!Set(ref _busy, value)) return;
+            Raise(nameof(CanUse));
+            Raise(nameof(ChartHint));
+        }
+    }
 
     /// <summary>The continuous families ranked by AIC, then the discrete ones if every value is whole.</summary>
     public IReadOnlyList<FitRow> Rows { get => _rows; private set => Set(ref _rows, value); }
@@ -77,11 +101,12 @@ public sealed class DistributionFitViewModel : ObservableObject
     public bool HasSelectedNote => SelectedNote.Length > 0;
 
     /// <summary>What the chart says when there are no bars.</summary>
-    public string ChartHint => _constant is not null
-        ? "Todos los valores son iguales: no hay histograma."
-        : "Pega los tiempos y pulsa «Ajustar» para ver su histograma y la familia elegida.";
+    public string ChartHint => IsBusy ? "Comparando las familias con tus tiempos…"
+        : HasError ? "Corrige los datos indicados y vuelve a pulsar «Ajustar»."
+        : _constant is not null ? "Todos los tiempos son iguales. Pulsa «Usar constante» para llevar ese valor al editor."
+        : "Pulsa «Ajustar» para ver el histograma y comparar las familias.";
 
-    public bool CanUse => _constant is not null || _selected?.CanUse == true;
+    public bool CanUse => !IsBusy && (_constant is not null || _selected?.CanUse == true);
 
     public string UseLabel => _constant is not null ? "Usar constante" : _selected is { } row ? $"Usar {row.Family}" : "Usar";
 
@@ -89,8 +114,9 @@ public sealed class DistributionFitViewModel : ObservableObject
     public async Task FitAsync()
     {
         if (IsBusy) return;
+        var measurements = Data;
         FitData data;
-        try { data = FitData.Parse(Data); }
+        try { data = FitData.Parse(measurements); }
         catch (ArgumentException error)
         {
             Show(null, [], null, "");
@@ -102,7 +128,7 @@ public sealed class DistributionFitViewModel : ObservableObject
         try
         {
             var (report, histogram, rows) = await Task.Run(() => Compute(data));
-            Show(report.Constant, rows, histogram, Describe(data, report.Constant));
+            if (Data == measurements) Show(report.Constant, rows, histogram, Describe(data, report.Constant));
         }
         finally { IsBusy = false; }
     }
@@ -110,6 +136,7 @@ public sealed class DistributionFitViewModel : ObservableObject
     /// <summary>Loads the constant or the selected family, rounded, into the editor; false if there is nothing valid.</summary>
     public bool Use()
     {
+        if (!CanUse) return false;
         var distribution = _constant is { } value ? new ConstantDistribution(value) : _selected?.Candidate.ForUse;
         if (distribution is null) return false;
         _editor.Load(distribution);

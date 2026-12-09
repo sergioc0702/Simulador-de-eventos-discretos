@@ -38,7 +38,7 @@ public partial class MainWindow : Window
         await _viewModel.RunForCaptureAsync();
         _viewModel.SelectNode("maquina");
         _viewModel.Mode = EditorMode.Analyze;
-        ResultTabs.SelectedIndex = 1;
+        Analysis.ResultTabs.SelectedItem = Analysis.ProductsTab;
     }
     /// <summary>A machine with random failures and repairs, run long enough to fail several times.</summary>
     internal async Task PrepareBreakdownsCaptureAsync()
@@ -124,7 +124,7 @@ public partial class MainWindow : Window
         await _viewModel.RunForCaptureAsync();
         _viewModel.SelectNode("maquina");
         _viewModel.Mode = EditorMode.Analyze;
-        ResultTabs.SelectedIndex = 2;
+        Analysis.ResultTabs.SelectedItem = Analysis.ReplicationsTab;
     }
     /// <summary>Two machines fed by one queue share a single operator; random arrivals every 5 s on average.</summary>
     internal async Task PrepareOperatorsCaptureAsync()
@@ -591,9 +591,9 @@ public partial class MainWindow : Window
     internal async Task PrepareSeriesCaptureAsync()
     {
         await PrepareReplicationsCaptureAsync();
-        ResultTabs.SelectedItem = SeriesTab;
+        Analysis.ResultTabs.SelectedItem = Analysis.SeriesTab;
         UpdateLayout();
-        Chart.Highlight(31);
+        Analysis.Chart.Highlight(31);
     }
     /// <summary>The same line kept as three scenarios: the 8 s machine, a 7 s one and a 9 s one.</summary>
     internal async Task PrepareVariantBatchCaptureAsync()
@@ -633,7 +633,7 @@ public partial class MainWindow : Window
         await PrepareMeasuresCaptureAsync();
         await _viewModel.RunForCaptureAsync();
         _viewModel.Mode = EditorMode.Analyze;
-        ResultTabs.SelectedItem = MeasureResultsTab;
+        Analysis.ResultTabs.SelectedItem = Analysis.MeasureResultsTab;
     }
 
     /// <summary>The optimizer after trying a 5 × 2 grid for the shortest milestone «proceso», in Construir · Variantes.</summary>
@@ -697,7 +697,7 @@ public partial class MainWindow : Window
             _viewModel.SaveScenarioCommand.Execute(null);
         }
         _viewModel.Mode = EditorMode.Analyze;
-        ResultTabs.SelectedItem = ScenariosTab;
+        Analysis.ResultTabs.SelectedItem = Analysis.ScenariosTab;
     }
     internal async Task PrepareAnalyzeCaptureAsync()
     {
@@ -829,7 +829,7 @@ public partial class MainWindow : Window
         Surface.PointerMoved += _viewModel.ShowPointer;
         View3D.SelectionRequest = SelectPlantElement;
         View3D.MoveRequested += _viewModel.MoveNode;
-        _viewModel.ScenariosRequested += () => ResultTabs.SelectedItem = ScenariosTab;
+        _viewModel.ScenariosRequested += () => Analysis.ResultTabs.SelectedItem = Analysis.ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
         _viewModel.ParameterFocusRequested += CenterPlantElement;
         Loaded += (_, _) =>

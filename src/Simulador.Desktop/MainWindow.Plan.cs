@@ -32,14 +32,14 @@ public partial class MainWindow
         Add(menu, "Dibujar muro", () => PickPlanPair("dibujar el muro", (first, second) =>
             ApplyPlan(new(plan.Background, plan.Walls.Add(new(first, second)), plan.Labels, plan.Views), "Muro agregado.")));
         Add(menu, "Añadir texto…", () => Surface.BeginPlanPick("Marca el lugar donde irá el texto. Escape cancela.", point =>
-            Prompt("Texto en el plano", "Texto", 120, value =>
+            Prompt("Añadir texto", "Texto que aparecerá en el punto marcado", 120, value =>
                 ApplyPlan(new(plan.Background, plan.Walls, plan.Labels.Add(new(point, value)), plan.Views), "Texto agregado."))));
         Add(menu, "Quitar último muro", () => ApplyPlan(new(plan.Background, plan.Walls.RemoveAt(plan.Walls.Length - 1), plan.Labels, plan.Views),
             "Muro retirado."), !plan.Walls.IsEmpty);
         Add(menu, "Quitar último texto", () => ApplyPlan(new(plan.Background, plan.Walls, plan.Labels.RemoveAt(plan.Labels.Length - 1), plan.Views),
             "Texto retirado."), !plan.Labels.IsEmpty);
         menu.Items.Add(new Separator());
-        Add(menu, "Guardar vista actual…", () => Prompt("Guardar vista", "Nombre", 60,
+        Add(menu, "Guardar vista actual…", () => Prompt("Guardar vista", "Nombre de la vista actual", 60,
             name => ApplyPlan(new(plan.Background, plan.Walls, plan.Labels, plan.Views.Add(Surface.CapturePlanView(name))), "Vista guardada.")));
         var open = new MenuItem { Header = "Abrir vista", IsEnabled = !plan.Views.IsEmpty };
         var remove = new MenuItem { Header = "Quitar vista", IsEnabled = !plan.Views.IsEmpty };

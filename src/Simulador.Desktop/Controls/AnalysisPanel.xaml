@@ -1,0 +1,225 @@
+<UserControl x:Class="Simulador.Desktop.Controls.AnalysisPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:vm="clr-namespace:Simulador.Desktop.ViewModels"
+ xmlns:controls="clr-namespace:Simulador.Desktop.Controls">
+ <UserControl.Resources>
+  <controls:BindingProxy x:Key="Root" Data="{Binding}"/>
+  <Style x:Key="AnalysisNavigation" TargetType="TabControl">
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="148"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+       <StackPanel IsItemsHost="True" Margin="4" KeyboardNavigation.DirectionalNavigation="Contained"/>
+      </ScrollViewer>
+     </Border>
+     <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" Margin="8,0,0,0" ContentSource="SelectedContent"/>
+    </Grid>
+   </ControlTemplate></Setter.Value></Setter>
+   <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="TabItem">
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+     <StackPanel>
+      <TextBlock x:Name="Group" Text="{TemplateBinding Tag}" Foreground="{StaticResource MutedInk}" Margin="8,9,0,3" FontWeight="SemiBold"/>
+      <Border x:Name="Item" Padding="8,6" CornerRadius="3" Background="Transparent">
+       <ContentPresenter x:Name="TabLabel" ContentSource="Header"/>
+      </Border>
+     </StackPanel>
+     <ControlTemplate.Triggers>
+      <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Group" Property="Visibility" Value="Collapsed"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource ShellSurface}"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource AccentTint}"/><Setter TargetName="TabLabel" Property="TextElement.FontWeight" Value="SemiBold"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style></Setter.Value></Setter>
+  </Style>
+  <!-- A figure of a scenario with its difference to the base below; clear differences in the ink colour. -->
+  <DataTemplate DataType="{x:Type vm:ScenarioCell}">
+   <StackPanel VerticalAlignment="Center" Margin="2,0">
+    <TextBlock Text="{Binding Value}" />
+    <TextBlock Text="{Binding Delta}" FontSize="11">
+     <TextBlock.Style>
+      <Style TargetType="TextBlock">
+       <Setter Property="Foreground" Value="{StaticResource MutedInk}" />
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding IsClear}" Value="True"><Setter Property="Foreground" Value="{StaticResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger>
+        <DataTrigger Binding="{Binding Delta}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </TextBlock.Style>
+    </TextBlock>
+   </StackPanel>
+  </DataTemplate>
+ </UserControl.Resources>
+ <Border Background="White" Padding="20,15,20,7" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6"
+           >
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+       <Button Content="Exportar tablas…" Command="{Binding ExportCommand}" Style="{StaticResource ToolButton}" ToolTipService.ShowOnDisabled="True" ToolTip="Exportar las tablas a archivos CSV" />
+       <Button Content="Guardar informe…" Command="{Binding ReportCommand}" Style="{StaticResource PrimaryButton}" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el informe HTML de la corrida para abrir o imprimir" />
+      </StackPanel>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="Resultados de la simulación" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+       <TextBlock Text="{Binding Results.TimeText}" Foreground="{StaticResource MutedInk}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+      </StackPanel>
+     </DockPanel>
+     <ContentControl Grid.Row="1" Margin="0,13,0,13" Content="{Binding Results}" ContentTemplate="{DynamicResource ResultIndicators}">
+      <ContentControl.Style><Style TargetType="ContentControl">
+       <Style.Triggers><DataTrigger Binding="{Binding Results.Snapshot}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+      </Style></ContentControl.Style>
+     </ContentControl>
+     <TabControl x:Name="ResultTabs" Grid.Row="2" TabStripPlacement="Left" Style="{StaticResource AnalysisNavigation}" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="0">
+     <TabItem Header="Por elemento" Tag="Corrida">
+    <DataGrid FrozenColumnCount="1" ItemsSource="{Binding Results.Rows}" IsReadOnly="True">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Elemento" Binding="{Binding Element}" Width="*" MinWidth="120" />
+      <DataGridTextColumn Header="Estado" Binding="{Binding State}" Width="140" />
+      <DataGridTextColumn Header="Contenido" Binding="{Binding Content}" Width="100" />
+      <DataGridTextColumn Header="Transferidas" Binding="{Binding Outputs}" Width="110" />
+      <DataGridTextColumn Header="Contenido medio" Binding="{Binding MeanContent}" Width="135" />
+      <DataGridTextColumn Header="Utilización" Binding="{Binding Utilization}" Width="100" />
+      <DataGridTextColumn Header="Averías · tiempo" Binding="{Binding Failures}" Width="130" />
+      <DataGridTextColumn Header="Preparación · tiempo" Binding="{Binding Setups}" Width="150" />
+      <DataGridTextColumn Header="Fuera de turno" Binding="{Binding OffShift}" Width="120" />
+     </DataGrid.Columns>
+    </DataGrid>
+     </TabItem>
+     <TabItem x:Name="ProductsTab" Header="Por producto">
+      <DataGrid ItemsSource="{Binding Results.TypeRows}" IsReadOnly="True">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="*" MinWidth="90" />
+        <DataGridTextColumn Header="Creadas" Binding="{Binding Created}" Width="100" />
+        <DataGridTextColumn Header="Completadas" Binding="{Binding Completed}" Width="115" />
+        <DataGridTextColumn Header="Consumidas" Binding="{Binding Consumed}" Width="110" />
+        <DataGridTextColumn Header="En el sistema" Binding="{Binding InSystem}" Width="115" />
+        <DataGridTextColumn Header="Permanencia media" Binding="{Binding MeanTimeInSystem}" Width="145" />
+        <DataGridTextColumn Header="Espera media en colas" Binding="{Binding MeanWaitingTime}" Width="160" />
+       </DataGrid.Columns>
+      </DataGrid>
+     </TabItem>
+     <TabItem x:Name="MeasureResultsTab" Header="Medidas" Visibility="{Binding Results.HasMeasures, Converter={StaticResource VisibleWhenTrue}}">
+      <DataGrid ItemsSource="{Binding Results.MeasureRows}" IsReadOnly="True" AutomationProperties.Name="Medidas propias e hitos">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*" />
+        <DataGridTextColumn Header="Clase" Binding="{Binding Kind}" Width="90" />
+        <DataGridTextColumn Header="Objetivo" Binding="{Binding Goal}" Width="130" />
+        <DataGridTextColumn Header="Valor (media)" Binding="{Binding Value}" Width="180" />
+        <DataGridTextColumn Header="Hitos cumplidos" Binding="{Binding Reached}" Width="160" />
+       </DataGrid.Columns>
+      </DataGrid>
+     </TabItem>
+     <TabItem x:Name="ReplicationsTab" Header="Réplicas" Visibility="{Binding Results.IsExperiment, Converter={StaticResource VisibleWhenTrue}}">
+      <DataGrid ItemsSource="{Binding Results.ReplicationRows}" IsReadOnly="True">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Réplica" Binding="{Binding Number}" Width="80" />
+        <DataGridTextColumn Header="Semilla" Binding="{Binding Seed}" Width="100" />
+        <DataGridTextColumn Header="Salidas" Binding="{Binding Completed}" Width="100" />
+        <DataGridTextColumn Header="En el sistema (medio)" Binding="{Binding MeanWorkInProcess}" Width="160" />
+        <DataGridTextColumn Header="Espera media" Binding="{Binding MeanWaitingTime}" Width="130" />
+        <DataGridTextColumn Header="Permanencia media" Binding="{Binding MeanTimeInSystem}" Width="*" />
+       </DataGrid.Columns>
+      </DataGrid>
+     </TabItem>
+     <TabItem x:Name="StatesTab" Header="Estados de máquina" Tag="Gráficas">
+      <controls:MachineStatesPanel Rows="{Binding Results.StateRows}" Margin="0,12,0,4" />
+     </TabItem>
+     <TabItem x:Name="SeriesTab" Header="Series de tiempo">
+      <DockPanel Margin="0,12,0,0">
+       <DockPanel DockPanel.Dock="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+         <TextBlock Text="Medida" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+         <ComboBox ItemsSource="{Binding Results.SeriesMeasures}" SelectedItem="{Binding Results.SeriesMeasure}" DisplayMemberPath="Label" MinWidth="220" AutomationProperties.Name="Medida de la serie" />
+        </StackPanel>
+        <StackPanel>
+         <TextBlock Text="{Binding Results.SeriesTitle}" FontSize="15" FontWeight="SemiBold" />
+         <TextBlock Text="{Binding Results.SeriesNote}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+       </DockPanel>
+       <controls:SeriesChart x:Name="Chart" Series="{Binding Results.Series}" MeasureIndex="{Binding Results.SeriesIndex}" WarmUp="{Binding Results.SeriesWarmUp}" Margin="0,10,0,4" AutomationProperties.Name="{Binding Results.SeriesTitle}" />
+      </DockPanel>
+     </TabItem>
+     <TabItem x:Name="CourseTab" Header="Gráficas de curso">
+      <controls:CourseChartsPanel DataContext="{Binding CourseCharts}" Margin="0,8,0,0" />
+     </TabItem>
+     <TabItem x:Name="ExperimentsTab" Header="Experimentos" Tag="Comparación">
+      <controls:SavedExperimentsPanel DataContext="{Binding SavedExperiments}" />
+     </TabItem>
+     <TabItem x:Name="ScenariosTab" Header="Escenarios">
+      <DockPanel>
+       <WrapPanel DockPanel.Dock="Top" Margin="0,6,0,6">
+        <TextBlock Text="Nombre del escenario" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+        <TextBox Text="{Binding Scenarios.NewName, UpdateSourceTrigger=PropertyChanged}" Width="126" VerticalAlignment="Center" AutomationProperties.Name="Nombre del escenario" ToolTip="Nombre para guardar este resultado en Escenarios" />
+       <Button Content="Guardar escenario" Command="{Binding SaveScenarioCommand}" Style="{StaticResource ToolButton}" Margin="7,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Guardar el resultado de la corrida terminada para compararlo con otras variantes del modelo" />
+       </WrapPanel>
+       <Grid>
+        <TextBlock x:Name="EmptyScenarios" Text="Para comparar corridas, guarda la primera como escenario cuando termine."
+                   VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap">
+         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource WorkspaceHelp}">
+          <Style.Triggers><DataTrigger Binding="{Binding Scenarios.HasScenarios}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+         </Style></TextBlock.Style>
+        </TextBlock>
+
+      <DockPanel Background="White" Margin="0,12,0,0" Visibility="{Binding Scenarios.HasScenarios, Converter={StaticResource VisibleWhenTrue}}">
+       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <TextBlock Text="Comparar con" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+        <ComboBox ItemsSource="{Binding Scenarios.BaseOptions}" SelectedIndex="{Binding Scenarios.BaseIndex}" MinWidth="150" AutomationProperties.Name="Escenario base de la comparación" />
+        <TextBlock Text="Otra medida" Style="{StaticResource StatusText}" Margin="18,0,8,0" />
+        <ComboBox ItemsSource="{Binding Scenarios.ElementOptions}" SelectedItem="{Binding Scenarios.ElementMeasure}" DisplayMemberPath="Label" MinWidth="200" AutomationProperties.Name="Medida propia, hito o medida de un elemento en la tabla de escenarios" />
+       </WrapPanel>
+       <TextBlock DockPanel.Dock="Bottom" Text="{Binding Scenarios.Summary}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
+       <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <WrapPanel Margin="0,0,0,4">
+         <TextBlock Text="Medida de la gráfica" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
+         <ComboBox ItemsSource="{Binding Scenarios.ChartOptions}" SelectedItem="{Binding Scenarios.ChartMeasure}"
+                   DisplayMemberPath="Label" MinWidth="185" AutomationProperties.Name="Medida de la gráfica de escenarios" />
+        </WrapPanel>
+        <ScrollViewer x:Name="ScenarioChartScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+         <controls:ScenarioChart Points="{Binding Scenarios.ChartPoints}" IsPercent="{Binding Scenarios.ChartMeasure.IsPercent}"
+                                 MinWidth="{Binding ViewportWidth, ElementName=ScenarioChartScroll}" Height="176"
+                                 AutomationProperties.Name="Medias e intervalos de confianza por escenario" />
+        </ScrollViewer>
+        <TextBlock Text="{Binding Scenarios.BestText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+       </StackPanel>
+       <DataGrid ItemsSource="{Binding Scenarios.Rows}" IsReadOnly="True" RowHeight="NaN" MinRowHeight="46">
+        <DataGrid.Columns>
+         <DataGridTextColumn Header="Escenario" Binding="{Binding Name}" Width="170"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="2,0" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+         <DataGridTextColumn Header="Réplicas" Binding="{Binding Replications}" Width="75"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="2,0" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+        <DataGridTemplateColumn Header="Salidas por hora" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Outputs}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="En el sistema" Width="135"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding WorkInProcess}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Espera media" Width="140"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Waiting}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+        <DataGridTemplateColumn Header="Permanencia media" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Residence}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+         <DataGridTemplateColumn Width="170" Header="{Binding Data.Scenarios.ElementHeader, Source={StaticResource Root}}">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate><ContentPresenter Content="{Binding Element}" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+         <DataGridTemplateColumn Header="Diferencias claras" Width="*" MinWidth="220">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Clear}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,6" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+         <DataGridTemplateColumn Width="80">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="Quitar" Command="{Binding RemoveCommand}" Style="{StaticResource ToolButton}" VerticalAlignment="Center" AutomationProperties.Name="Quitar escenario" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+         </DataGridTemplateColumn>
+        </DataGrid.Columns>
+       </DataGrid>
+      </DockPanel>
+       </Grid>
+      </DockPanel>
+     </TabItem>
+    </TabControl>
+    <Border Grid.Row="2" Margin="156,0,0,0" Background="White">
+     <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+      <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+       <Condition Binding="{Binding Results.Snapshot}" Value="{x:Null}"/>
+       <Condition Binding="{Binding IsSelected, ElementName=ExperimentsTab}" Value="False"/>
+       <Condition Binding="{Binding IsSelected, ElementName=ScenariosTab}" Value="False"/>
+       <Condition Binding="{Binding IsSelected, ElementName=CourseTab}" Value="False"/>
+      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers>
+     </Style></Border.Style>
+     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock x:Name="EmptyActiveResults" Text="Aún no hay resultados de la corrida" Style="{StaticResource WorkspaceSectionTitle}" />
+      <TextBlock Text="Ejecuta el modelo para consultar sus tiempos y cantidades." Style="{StaticResource WorkspaceHelp}"/>
+      <Button x:Name="GoToSimulation" Content="Ir a Simulación" HorizontalAlignment="Left" Margin="0,12,0,0" Style="{StaticResource PrimaryButton}" Click="OpenSimulation"/>
+     </StackPanel>
+    </Border>
+    </Grid>
+   </Border>
+</UserControl>

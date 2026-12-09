@@ -6,6 +6,8 @@ verifica antes de ampliar el alcance; estas etapas no significan que ya exista p
 
 ## Disponible
 
+Configuración, herramientas de planta y análisis comparten el estilo del editor. Las vistas de resultados se agrupan por corrida, gráficas y comparación.
+
 Construir dispone de laterales acoplables con Biblioteca, Modelo y Propiedades. El plano guía la creación de conexiones y Diagnóstico permite localizar salidas pendientes.
 
 Lienzo de fichas en Construir, con subflujos y reservas de unidades de un recurso compartido con la planta (incremento 53).

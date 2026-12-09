@@ -28,13 +28,10 @@ public partial class StorageOrdersWindow : Window
 
     private void Add(object sender, RoutedEventArgs e)
     {
+        ErrorMessage.Text = "";
         var order = new OrderDraft();
         drafts.Add(order);
-        Orders.SelectedItem = order;
-        Orders.ScrollIntoView(order);
-        Orders.CurrentCell = new DataGridCellInfo(order, Orders.Columns[0]);
-        Orders.Focus();
-        Orders.BeginEdit();
+        DraftTable.EditCell(Orders, order, 0);
     }
 
     private void Remove(object sender, RoutedEventArgs e)
@@ -43,21 +40,46 @@ public partial class StorageOrdersWindow : Window
         Orders.CancelEdit(DataGridEditingUnit.Cell);
         Orders.CancelEdit(DataGridEditingUnit.Row);
         drafts.Remove(order);
+        ErrorMessage.Text = "";
+        if (drafts.Count == 0) AddButton.Focus();
     }
 
     private void Apply(object sender, RoutedEventArgs e)
     {
-        if (!Orders.CommitEdit(DataGridEditingUnit.Cell, true) || !Orders.CommitEdit(DataGridEditingUnit.Row, true)) return;
+        if (!Orders.CommitEdit(DataGridEditingUnit.Cell, true) || !Orders.CommitEdit(DataGridEditingUnit.Row, true))
+        {
+            ErrorMessage.Text = "Corrige la celda en edición y vuelve a aceptar los pedidos.";
+            return;
+        }
         try
         {
-            Plan = new(drafts.Select(order => new StorageOrderDefinition(order.Name.Trim(),
-                EditorNumber.Duration(order.Time, "Tiempo del pedido"),
-                string.IsNullOrWhiteSpace(order.Type) ? null : EditorNumber.Int(order.Type.Trim(), "Tipo de producto"),
-                EditorNumber.Int(order.Quantity.Trim(), "Cantidad"))));
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Plan = new(drafts.Select(order => new StorageOrderDefinition(DraftTable.ReadName(Orders, order, order.Name, names),
+                DraftTable.ReadCell(Orders, order, 1, () => EditorNumber.Duration(order.Time, "Tiempo del pedido")),
+                string.IsNullOrWhiteSpace(order.Type) ? null :
+                    DraftTable.ReadCell(Orders, order, 2, () => ReadType(order.Type)),
+                DraftTable.ReadCell(Orders, order, 3, () => ReadQuantity(order.Quantity)))));
             DialogResult = true;
         }
         catch (ArgumentException error) { ErrorMessage.Text = error.Message; }
     }
+
+    private static int ReadType(string text)
+    {
+        var value = EditorNumber.Int(text, "Tipo de producto");
+        if (value < 1) throw new ArgumentException("Escribe un tipo de producto positivo o deja la celda vacía para aceptar cualquiera.");
+        return value;
+    }
+
+    private static int ReadQuantity(string text)
+    {
+        var value = EditorNumber.Int(text, "Cantidad");
+        if (value is < 1 or > StoragePickPlan.MaxQuantity)
+            throw new ArgumentException($"Escribe una cantidad de 1 a {StoragePickPlan.MaxQuantity:N0} piezas.");
+        return value;
+    }
+
+    private void ClearError(object sender, DataGridCellEditEndingEventArgs e) => ErrorMessage.Text = "";
 
     private sealed class OrderDraft
     {

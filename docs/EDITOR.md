@@ -1,5 +1,19 @@
 # Incremento 6: editor mínimo 2D
 
+## Editar desde un panel estrecho
+
+Abre **Configuración** y elige la **Sección** en el selector superior. En **Corrida**, el botón **Aplicar configuración** queda al pie mientras recorres los campos. En **Parámetros**, usa el valor base para editar el modelo. En **Variantes**, despliega el barrido cuando quieras probar una serie de valores.
+
+En **Pedidos del almacén** y **Puntos en la cinta**, agrega una fila para empezar a escribir su nombre. Al aceptar, la ventana comprueba los valores introducidos. En **Fichas**, crea un flujo, añade actividades y selecciona la que quieras mover o quitar.
+
+En **Ajustar a datos**, introduce los tiempos y pulsa **Ajustar**. Selecciona una familia para compararla con el histograma. Si editas los tiempos, vuelve a ajustar antes de usar la distribución.
+
+## Consultar la simulación
+
+En **Simulación**, abre **Gráficas** para seguir los indicadores o **Diagnóstico** para consultar eventos y puntos de parada. **Cerrar** devuelve ese espacio al plano. En **Analizar**, el lateral reúne los resultados de la corrida, las gráficas y las comparaciones. Usa **Por elemento** para consultar utilización y contenido, o **Por producto** para revisar piezas y tiempos. Antes de ejecutar, **Ir a Simulación** te lleva a los controles de corrida.
+
+Para comparar dos corridas, abre **Analizar → Escenarios**, escribe un nombre y pulsa **Guardar escenario** después de cada corrida. En la misma vista puedes elegir con cuál compararlas.
+
 ## Calibrar el plano 2D
 
 1. En **Construir → Plano 2D**, elige **Importar imagen**. Selecciona un PNG o JPEG de hasta 8 MB y 16 megapíxeles.

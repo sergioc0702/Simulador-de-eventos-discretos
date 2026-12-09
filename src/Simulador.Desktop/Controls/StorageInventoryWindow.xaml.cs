@@ -11,8 +11,11 @@ public partial class StorageInventoryWindow : Window
         InitializeComponent();
         Title = $"Inventario y pedidos · {inventory.NodeId}";
         var available = inventory.Capacity - inventory.Occupied.Count - inventory.Reserved;
-        Summary.Text = $"t = {inventory.Time:0.###} s · {inventory.Occupied.Count:N0} ocupados · {available:N0} disponibles";
-        if (inventory.Reserved > 0) Summary.Text += $" · {inventory.Reserved:N0} reservados para transporte";
+        Summary.Text = $"Huecos ocupados · {inventory.Occupied.Count:N0} de {inventory.Capacity:N0}";
+        Availability.Text = $"Instante {inventory.Time:0.###} s · Disponibles {available:N0}";
+        if (inventory.Reserved > 0) Availability.Text += $" · Reservados para transporte {inventory.Reserved:N0}";
+        Slots.Visibility = inventory.Occupied.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        EmptySlots.Visibility = inventory.Occupied.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Slots.ItemsSource = inventory.Occupied.Select(slot => new
         {
             slot.Bay,
@@ -20,10 +23,10 @@ public partial class StorageInventoryWindow : Window
             slot.EntityId,
             slot.Type,
             Status = slot.OrderName is not null ? "Asignada" : slot.IsReady ? "Lista" : "En estancia mínima",
-            Order = slot.OrderName
+            Order = slot.OrderName ?? "Sin pedido"
         }).ToArray();
-        OrderHint.Text = inventory.Orders.Count == 0 ? "Este almacén no tiene pedidos programados."
-            : "Las piezas asignadas conservan su hueco hasta que salen del almacén.";
+        OrderProgress.Visibility = inventory.Orders.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        EmptyOrders.Visibility = inventory.Orders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Orders.ItemsSource = inventory.Orders.Select(order => new
         {
             order.Name,

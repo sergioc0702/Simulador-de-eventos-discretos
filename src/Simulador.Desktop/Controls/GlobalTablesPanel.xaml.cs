@@ -21,7 +21,7 @@ public partial class GlobalTablesPanel : UserControl
     {
         TableName.Clear();
         Cells.Clear();
-        Message.Text = "";
+        ShowMessage("");
     }
 
     private void NewTable(object sender, RoutedEventArgs e)
@@ -35,7 +35,13 @@ public partial class GlobalTablesPanel : UserControl
     {
         if (Catalog.SelectedItem is not GlobalTable table) { ClearDraft(); return; }
         ShowDraft(table);
-        Message.Text = "";
+        ShowMessage("");
+    }
+
+    private void ShowMessage(string message, bool error = false)
+    {
+        Message.SetResourceReference(TextBlock.ForegroundProperty, error ? "ErrorInk" : "MutedInk");
+        Message.Text = message;
     }
 
     private void ShowDraft(GlobalTable table)
@@ -57,7 +63,7 @@ public partial class GlobalTablesPanel : UserControl
         ExcelDialogs.Import(Window.GetWindow(this), "Importar tabla global", sheet =>
         {
             ShowDraft(GlobalTableSpreadsheet.Import(sheet, TableName.Text));
-            Message.Text = "Revisa los datos y pulsa Guardar tabla para aplicarlos.";
+            ShowMessage("Revisa los datos y pulsa Guardar tabla para aplicarlos.");
             return "";
         });
     }
@@ -75,16 +81,21 @@ public partial class GlobalTablesPanel : UserControl
             var tables = owner.Project.Network.Tables;
             var next = previous is null ? [.. tables, table] : tables.Select(item => item == previous ? table : item).ToArray();
             if (owner.EditProjectFromPanel(editor => editor.SetTables(next), "Tabla guardada.", out var error))
+            {
                 Catalog.SelectedItem = table;
-            else Message.Text = error ?? "";
+                ShowMessage("Tabla guardada.");
+            }
+            else ShowMessage(error ?? owner.Status, error: true);
         }
-        catch (ArgumentException error) { Message.Text = error.Message; }
+        catch (ArgumentException error) { ShowMessage(error.Message, error: true); }
     }
 
     private void RemoveTable(object sender, RoutedEventArgs e)
     {
-        if (DataContext is MainViewModel owner && Catalog.SelectedItem is GlobalTable selected &&
-            !owner.EditProjectFromPanel(editor => editor.SetTables(editor.Current.Network.Tables.Where(item => item != selected).ToArray()),
-                "Tabla eliminada.", out var error)) Message.Text = error ?? "";
+        if (DataContext is not MainViewModel owner || Catalog.SelectedItem is not GlobalTable selected) return;
+        if (owner.EditProjectFromPanel(editor => editor.SetTables(editor.Current.Network.Tables.Where(item => item != selected).ToArray()),
+            "Tabla eliminada.", out var error))
+            ShowMessage("Tabla eliminada.");
+        else ShowMessage(error ?? owner.Status, error: true);
     }
 }

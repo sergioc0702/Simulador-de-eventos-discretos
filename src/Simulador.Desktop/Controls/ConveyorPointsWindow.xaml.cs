@@ -16,6 +16,7 @@ public partial class ConveyorPointsWindow : Window
     {
         InitializeComponent();
         this.length = length;
+        LengthHint.Text = $"Mide desde la entrada y usa una distancia mayor que 0 y menor que {length:G} m. Con espera cero, el punto solo detecta el paso.";
         drafts = new(points.Select(point => new PointDraft
         {
             Name = point.Name,
@@ -29,13 +30,10 @@ public partial class ConveyorPointsWindow : Window
 
     private void Add(object sender, RoutedEventArgs e)
     {
+        ErrorMessage.Text = "";
         var row = new PointDraft();
         drafts.Add(row);
-        Points.SelectedItem = row;
-        Points.ScrollIntoView(row);
-        Points.CurrentCell = new DataGridCellInfo(row, Points.Columns[0]);
-        Points.Focus();
-        Points.BeginEdit();
+        DraftTable.EditCell(Points, row, 0);
     }
 
     private void Remove(object sender, RoutedEventArgs e)
@@ -45,18 +43,27 @@ public partial class ConveyorPointsWindow : Window
             Points.CancelEdit(DataGridEditingUnit.Cell);
             Points.CancelEdit(DataGridEditingUnit.Row);
             drafts.Remove(row);
+            ErrorMessage.Text = "";
+            if (drafts.Count == 0) AddButton.Focus();
         }
     }
 
     private void Apply(object sender, RoutedEventArgs e)
     {
-        if (!Points.CommitEdit(DataGridEditingUnit.Cell, true) || !Points.CommitEdit(DataGridEditingUnit.Row, true)) return;
+        if (!Points.CommitEdit(DataGridEditingUnit.Cell, true) || !Points.CommitEdit(DataGridEditingUnit.Row, true))
+        {
+            ErrorMessage.Text = "Corrige la celda en edición y vuelve a aceptar los puntos.";
+            return;
+        }
         try
         {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var positions = new HashSet<double>();
             var belt = new ConveyorDefinition(length, 1, 1)
             {
-                Checkpoints = [.. drafts.Select(row => new ConveyorCheckpoint(row.Name.Trim(),
-                    EditorNumber.Real(row.Position, "Distancia del punto"), EditorNumber.Duration(row.Dwell, "Espera")))]
+                Checkpoints = [.. drafts.Select(row => new ConveyorCheckpoint(DraftTable.ReadName(Points, row, row.Name, names),
+                    DraftTable.ReadCell(Points, row, 1, () => ReadPosition(row.Position, positions)),
+                    DraftTable.ReadCell(Points, row, 2, () => EditorNumber.Duration(row.Dwell, "Espera"))))]
             };
             belt.ValidateCheckpoints();
             Checkpoints = belt.Checkpoints;
@@ -64,6 +71,18 @@ public partial class ConveyorPointsWindow : Window
         }
         catch (ArgumentException error) { ErrorMessage.Text = error.Message; }
     }
+
+    private double ReadPosition(string text, HashSet<double> positions)
+    {
+        var value = EditorNumber.Real(text, "Distancia del punto");
+        if (value <= 0 || value >= length)
+            throw new ArgumentException($"Escribe una distancia mayor que 0 y menor que {length:G} m.");
+        if (!positions.Add(value))
+            throw new ArgumentException($"Ya hay un punto a {value:G} m. Escribe otra distancia.");
+        return value;
+    }
+
+    private void ClearError(object sender, DataGridCellEditEndingEventArgs e) => ErrorMessage.Text = "";
 
     private sealed class PointDraft
     {

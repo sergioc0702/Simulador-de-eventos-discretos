@@ -3,57 +3,96 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  AutomationProperties.Name="Configuración del proyecto">
- <DockPanel>
-  <Border DockPanel.Dock="Top" Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="16,12">
-   <TextBlock Text="Configuración del proyecto" FontSize="17" FontWeight="SemiBold" />
+ <DockPanel Background="White">
+  <Border DockPanel.Dock="Top" Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="14,10">
+   <StackPanel>
+    <TextBlock Text="Configuración del proyecto" Style="{StaticResource WorkspaceSectionTitle}" />
+    <DockPanel>
+     <Label Target="{Binding ElementName=SectionPicker}" Content="_Sección" VerticalAlignment="Center" Padding="0,0,12,0" Foreground="{StaticResource MutedInk}" />
+     <ComboBox x:Name="SectionPicker" AutomationProperties.Name="Sección del proyecto"
+               SelectedIndex="{Binding SelectedIndex, ElementName=SettingsTabs, Mode=TwoWay}" />
+    </DockPanel>
+   </StackPanel>
   </Border>
-  <TabControl x:Name="SettingsTabs" Margin="6,4,6,0" BorderThickness="0" Padding="0"
-              ItemContainerStyle="{StaticResource WorkspaceTab}">
+  <TabControl x:Name="SettingsTabs" SelectedIndex="0" BorderThickness="0" Padding="0">
+   <TabControl.Template>
+    <ControlTemplate TargetType="TabControl">
+     <Grid>
+      <TabPanel IsItemsHost="True" Height="0" VerticalAlignment="Top" ClipToBounds="True" IsHitTestVisible="False" KeyboardNavigation.TabNavigation="None" />
+      <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+     </Grid>
+    </ControlTemplate>
+   </TabControl.Template>
    <TabItem Header="Corrida">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
-     <StackPanel>
-      <TextBlock Text="Configuración de la corrida" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,8" />
-      <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del proyecto" />
-      <TextBlock Text="Horizonte de simulación" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
-      <TextBlock Text="Semilla aleatoria" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Seed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Semilla aleatoria" />
-      <TextBlock Text="Calentamiento" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding WarmUp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calentamiento" />
-      <TextBlock Text="Tiempo que corre sin medir, para no contar el arranque con la planta vacía." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" />
-      <TextBlock Text="Réplicas" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Replications, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Réplicas" />
-      <TextBlock Text="Corridas independientes con semillas consecutivas. Con varias, los resultados se dan como media ± intervalo de confianza del 95 %." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" />
-      <Expander Header="Calendario de la corrida" Margin="0,14,0,0">
-       <StackPanel>
-        <TextBlock Text="Inicio · año-mes-día, hora y desplazamiento UTC" TextWrapping="Wrap" Style="{StaticResource FieldLabel}" />
-        <TextBox Text="{Binding CalendarStart, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Inicio del calendario" />
-        <TextBlock Text="Ejemplo: 2026-11-12 08:00 -05:00. Para el horizonte o calentamiento puedes escribir 45 min, 2 h o 7 d." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
-        <TextBlock Text="{Binding CalendarRange}" TextWrapping="Wrap" Margin="0,4,0,0" />
-        <TextBlock Text="Festivos · año-mes-día, uno por línea" Style="{StaticResource FieldLabel}" />
-        <TextBox Text="{Binding CalendarHolidays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Festivos" AcceptsReturn="True" MinHeight="44" MaxHeight="110" VerticalScrollBarVisibility="Auto" />
-        <TextBlock Text="Horarios semanales · uno por línea" Style="{StaticResource FieldLabel}" />
-        <TextBox Text="{Binding CalendarShifts, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horarios semanales" AcceptsReturn="True" MinHeight="44" MaxHeight="110" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
-        <TextBlock Text="Día | prensa, acabado | lun 08:00-16:00; mar 08:00-16:00 | pausa" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
-        <TextBlock Text="Averías compartidas · un perfil por línea" Style="{StaticResource FieldLabel}" />
-        <TextBox Text="{Binding CalendarFailures, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Averías compartidas" AcceptsReturn="True" MinHeight="44" MaxHeight="110" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
-        <TextBlock Text="Formato: nombre | máquina con averías configuradas | máquinas que las usan, separadas por coma." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
-       </StackPanel>
-      </Expander>
-      <TextBlock Text="Tipos de producto" FontSize="16" FontWeight="SemiBold" Margin="0,22,0,0" />
-      <TextBox Text="{Binding ProductTypes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="200" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Margin="0,8,0,0" AutomationProperties.Name="Tipos de producto, uno por línea: número, nombre, color y prioridad opcionales" />
-      <TextBlock Text="Uno por línea: número, nombre y, si quieres, color y prioridad: 1 Tornillo rojo · 2 Tuerca #1F6FB2 prioridad 1. Colores: rojo, naranja, amarillo, verde, turquesa, azul, morado, gris o #RRGGBB. La prioridad del tipo reemplaza la de la entrada." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-      <Button Content="Aplicar configuración" Command="{Binding ApplyProjectCommand}" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" />
-      <TextBlock Text="Cada ejecución comienza desde cero. Con el mismo modelo y semilla se reproducen los resultados." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,18,0,0" />
-     </StackPanel>
-    </ScrollViewer>
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="14,12">
+      <StackPanel>
+       <TextBlock Text="Configuración de la corrida" Style="{StaticResource WorkspaceSectionTitle}" />
+       <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
+       <TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del proyecto" />
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,6,0">
+         <TextBlock Text="Horizonte" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+         <TextBlock Text="Calentamiento" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding WarmUp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calentamiento" />
+        </StackPanel>
+       </Grid>
+       <TextBlock Text="Duración en segundos, min, h o d. Las mediciones comienzan después del calentamiento." Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,0" />
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,6,0">
+         <TextBlock Text="Semilla aleatoria" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding Seed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Semilla aleatoria" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+         <TextBlock Text="Réplicas" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding Replications, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Réplicas" />
+        </StackPanel>
+       </Grid>
+       <TextBlock Text="Las réplicas usan semillas consecutivas. Con varias, los resultados incluyen la media y su intervalo de confianza del 95 %." Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,0" />
+       <Separator Margin="0,14,0,8" />
+       <Expander Header="Calendario de la corrida">
+        <StackPanel Margin="2,0,0,8">
+         <TextBlock Text="Inicio del calendario" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding CalendarStart, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Inicio del calendario" />
+         <TextBlock Text="Año-mes-día, hora y desplazamiento UTC. Ejemplo 2026-11-12 08:00 -05:00." Style="{StaticResource WorkspaceHelp}" />
+         <TextBlock Text="{Binding CalendarRange}" TextWrapping="Wrap" Margin="0,4,0,0" />
+         <TextBlock Text="Festivos · una fecha por línea" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding CalendarHolidays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Festivos" AcceptsReturn="True" MinHeight="44" MaxHeight="110" VerticalScrollBarVisibility="Auto" />
+         <TextBlock Text="Usa el formato año-mes-día." Style="{StaticResource WorkspaceHelp}" />
+         <TextBlock Text="Horarios semanales · uno por línea" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding CalendarShifts, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horarios semanales" AcceptsReturn="True" MinHeight="44" MaxHeight="110" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
+         <TextBlock Text="Día | prensa, acabado | lun 08:00-16:00; mar 08:00-16:00 | pausa" Style="{StaticResource WorkspaceHelp}" />
+         <TextBlock Text="Averías compartidas · un perfil por línea" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding CalendarFailures, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Averías compartidas" AcceptsReturn="True" MinHeight="44" MaxHeight="110" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
+         <TextBlock Text="Nombre | máquina con averías configuradas | máquinas que las usan, separadas por coma." Style="{StaticResource WorkspaceHelp}" />
+        </StackPanel>
+       </Expander>
+       <Separator Margin="0,8" />
+       <Expander Header="Tipos de producto">
+        <StackPanel Margin="2,6,0,0">
+         <TextBox Text="{Binding ProductTypes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Tipos de producto, uno por línea: número, nombre, color y prioridad opcionales" />
+         <TextBlock Text="Escribe un producto por línea con su número y nombre. El color y la prioridad son opcionales." Style="{StaticResource WorkspaceHelp}" Margin="0,5,0,0" />
+         <TextBlock Text="1 Tornillo rojo&#10;2 Tuerca #1F6FB2 prioridad 1" Margin="0,4" />
+         <TextBlock Text="Colores admitidos: rojo, naranja, amarillo, verde, turquesa, azul, morado, gris o #RRGGBB. La prioridad del tipo reemplaza la de la entrada." Style="{StaticResource WorkspaceHelp}" />
+        </StackPanel>
+       </Expander>
+      </StackPanel>
+     </ScrollViewer>
+     <Border Grid.Row="1" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Background="{StaticResource PanelSurface}" Padding="12,8">
+      <Button Content="Aplicar configuración" Command="{Binding ApplyProjectCommand}" Style="{StaticResource PrimaryButton}" />
+     </Border>
+    </Grid>
    </TabItem>
-   <TabItem Header="Parámetros">
-    <controls:ModelParametersPanel DataContext="{Binding ModelParameters}" />
-   </TabItem>
+   <TabItem Header="Parámetros"><controls:ModelParametersPanel DataContext="{Binding ModelParameters}" /></TabItem>
    <TabItem Header="Tablas"><controls:GlobalTablesPanel IsEnabled="{Binding IsEditable}" /></TabItem>
-   <TabItem x:Name="VariantsTab" Header="Variantes">
-    <controls:ModelVariantsPanel x:Name="VariantsPanel" DataContext="{Binding ModelVariants}" />
-   </TabItem>
-   <TabItem x:Name="MeasuresTab" Header="Medidas">
-    <controls:ObservationsPanel DataContext="{Binding Observations}" />
-   </TabItem>
+   <TabItem x:Name="VariantsTab" Header="Variantes"><controls:ModelVariantsPanel x:Name="VariantsPanel" DataContext="{Binding ModelVariants}" /></TabItem>
+   <TabItem x:Name="MeasuresTab" Header="Medidas"><controls:ObservationsPanel DataContext="{Binding Observations}" /></TabItem>
   </TabControl>
  </DockPanel>
 </UserControl>

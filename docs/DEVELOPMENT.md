@@ -1,5 +1,13 @@
 # Registro de desarrollo
 
+## Ventanas secundarias de configuración, simulación y análisis
+
+- Configuración agrupa sus cinco secciones bajo un selector. La acción de aplicar la corrida permanece visible al recorrer los campos. Parámetros y Medidas dejan espacio para editar el valor o la expresión en un lateral de 324 DIP.
+- Los editores de puntos de cinta y pedidos de almacén abren la nueva fila en edición y devuelven el foco a la celda que requiere corrección. El inventario distingue los huecos ocupados de los pedidos pendientes. En el lienzo de fichas, las acciones de mover y quitar siguen la selección.
+- Ajustar a datos separa los tiempos medidos de la comparación de familias. Cambiar los tiempos invalida el ajuste anterior, incluso si el cálculo seguía en curso.
+- Analizar reúne las vistas por corrida, gráficas y comparación. Escenarios contiene el formulario para guardar un resultado. En Simulación se puede cerrar cada monitor desde su cabecera.
+- Verify aprobó las 1937 pruebas con cero advertencias y errores. Los 20 casos añadidos cubren las ventanas en WPF y la vigencia del ajuste estadístico.
+
 ## Modo Construir · Explorador, conexiones y diagnóstico
 
 - Biblioteca y Modelo comparten un lateral que se puede fijar. Propiedades queda a la derecha y puede mostrar las herramientas de vista al seleccionar el fondo. F11 recupera la distribución anterior y los laterales se recuerdan entre sesiones.

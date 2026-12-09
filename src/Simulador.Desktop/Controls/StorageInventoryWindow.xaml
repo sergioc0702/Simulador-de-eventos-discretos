@@ -1,42 +1,56 @@
 <Window x:Class="Simulador.Desktop.Controls.StorageInventoryWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Width="810" Height="470" MinWidth="610" MinHeight="310" WindowStartupLocation="CenterOwner"
+ Width="820" Height="470" MinWidth="600" MinHeight="310" WindowStartupLocation="CenterOwner"
  ShowInTaskbar="False" Background="{StaticResource PanelSurface}">
- <DockPanel Margin="16">
-  <TextBlock DockPanel.Dock="Top" x:Name="Summary" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
-  <Button DockPanel.Dock="Bottom" Content="Cerrar" IsCancel="True" IsDefault="True" HorizontalAlignment="Right" Margin="0,10,0,0"/>
-  <TabControl>
+ <DockPanel Margin="18">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+   <TextBlock x:Name="Summary" Style="{StaticResource WorkspaceSectionTitle}" TextWrapping="Wrap"/>
+   <TextBlock x:Name="Availability" Style="{StaticResource WorkspaceHelp}"/>
+  </StackPanel>
+  <Button DockPanel.Dock="Bottom" Content="Cerrar" IsCancel="True" IsDefault="True" HorizontalAlignment="Right" Margin="0,12,0,0"/>
+  <TabControl Background="White" BorderBrush="{StaticResource Divider}">
    <TabItem Header="Huecos ocupados">
-    <DataGrid x:Name="Slots" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-              HeadersVisibility="Column" EnableRowVirtualization="True" AutomationProperties.Name="Huecos ocupados y piezas">
-     <DataGrid.Columns>
-      <DataGridTextColumn Header="Bahía" Binding="{Binding Bay}" Width="72"/>
-      <DataGridTextColumn Header="Nivel" Binding="{Binding Level}" Width="72"/>
-      <DataGridTextColumn Header="Pieza" Binding="{Binding EntityId}" Width="90"/>
-      <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="65"/>
-      <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="150"/>
-      <DataGridTextColumn Header="Pedido" Binding="{Binding Order}" Width="*"/>
-     </DataGrid.Columns>
-    </DataGrid>
-   </TabItem>
-   <TabItem Header="Pedidos">
-    <DockPanel>
-     <TextBlock x:Name="OrderHint" DockPanel.Dock="Top" Margin="8" TextWrapping="Wrap"/>
-     <DataGrid x:Name="Orders" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-               HeadersVisibility="Column" EnableRowVirtualization="True" AutomationProperties.Name="Progreso de pedidos">
+    <Grid>
+     <DataGrid x:Name="Slots" IsReadOnly="True" HeadersVisibility="Column" AutomationProperties.Name="Huecos ocupados y piezas">
       <DataGrid.Columns>
-       <DataGridTextColumn Header="Pedido" Binding="{Binding Name}" Width="*"/>
-       <DataGridTextColumn Header="Tiempo (s)" Binding="{Binding Time}" Width="90"/>
-       <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="90"/>
-       <DataGridTextColumn Header="Cantidad" Binding="{Binding Quantity}" Width="76"/>
-       <DataGridTextColumn Header="Por asignar" Binding="{Binding PendingStock}" Width="90"/>
-       <DataGridTextColumn Header="Asignadas" Binding="{Binding Assigned}" Width="85"/>
-       <DataGridTextColumn Header="Retiradas" Binding="{Binding Picked}" Width="85"/>
-       <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="100"/>
+       <DataGridTextColumn Header="Bahía" Binding="{Binding Bay}" Width="72"/>
+       <DataGridTextColumn Header="Nivel" Binding="{Binding Level}" Width="66"/>
+       <DataGridTextColumn Header="Pieza" Binding="{Binding EntityId}" Width="85"/>
+       <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="64"/>
+       <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="145"/>
+       <DataGridTextColumn Header="Pedido" Binding="{Binding Order}" MinWidth="100" Width="*"/>
       </DataGrid.Columns>
      </DataGrid>
-    </DockPanel>
+     <StackPanel x:Name="EmptySlots" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="18">
+      <TextBlock Text="No hay piezas almacenadas" FontWeight="SemiBold" TextAlignment="Center"/>
+      <TextBlock Text="Avanza la corrida y vuelve a consultar el inventario." Style="{StaticResource WorkspaceHelp}" TextAlignment="Center" Margin="0,4,0,0"/>
+     </StackPanel>
+    </Grid>
+   </TabItem>
+   <TabItem Header="Pedidos">
+    <Grid>
+     <DockPanel x:Name="OrderProgress">
+      <TextBlock DockPanel.Dock="Top" Text="Las piezas asignadas conservan su hueco hasta que salen del almacén." Style="{StaticResource WorkspaceHelp}" Margin="8"/>
+      <DataGrid x:Name="Orders" IsReadOnly="True" HeadersVisibility="Column" AutomationProperties.Name="Progreso de pedidos">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Pedido" Binding="{Binding Name}" MinWidth="105" Width="*"/>
+        <DataGridTextColumn Header="Tiempo (s)" Binding="{Binding Time}" Width="85"/>
+        <DataGridTextColumn Header="Tipo" Binding="{Binding Type}" Width="84"/>
+        <DataGridTextColumn Header="Cantidad" Binding="{Binding Quantity}" Width="72"/>
+        <DataGridTextColumn Header="Por asignar" Binding="{Binding PendingStock}" Width="88"/>
+        <DataGridTextColumn Header="Asignadas" Binding="{Binding Assigned}" Width="82"/>
+        <DataGridTextColumn Header="Retiradas" Binding="{Binding Picked}" Width="78"/>
+        <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="100"/>
+       </DataGrid.Columns>
+      </DataGrid>
+     </DockPanel>
+     <StackPanel x:Name="EmptyOrders" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="18">
+      <TextBlock Text="Sin pedidos programados" FontWeight="SemiBold" TextAlignment="Center"/>
+      <TextBlock Text="En Construir, selecciona el almacén y activa «Salida por pedido» en Propiedades para programar la retirada de piezas."
+                 Style="{StaticResource WorkspaceHelp}" TextAlignment="Center" MaxWidth="390" Margin="0,4,0,0"/>
+     </StackPanel>
+    </Grid>
    </TabItem>
   </TabControl>
  </DockPanel>

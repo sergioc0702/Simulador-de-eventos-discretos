@@ -15,7 +15,7 @@ public partial class MainWindow
     internal async Task PrepareStatesReportCaptureAsync(string reportPath)
     {
         await PrepareVariantBatchCaptureAsync();
-        ResultTabs.SelectedItem = StatesTab;
+        Analysis.ResultTabs.SelectedItem = Analysis.StatesTab;
         await _viewModel.WriteReportAsync(reportPath);
     }
 }

@@ -8,6 +8,8 @@ En **Construir**, el plano central usa la misma escala en los cambios de distrib
 
 La cabecera del plano alterna 2D, 3D y pantalla completa. Los dos pasos de **Conectar** aparecen sobre la cuadrícula. Las rutas provisionales son punteadas. En **Simulación** están las gráficas y el diagnóstico de corrida. En **Analizar** se reúnen indicadores, tablas, gráficas, exportación e informes.
 
+En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones de guardar y comparar escenarios pertenecen a su propia vista. Los monitores de gráficas y diagnóstico se cierran también desde su cabecera.
+
 ## Sistema visual
 
 - Segoe UI, con 11–13 DIP para los controles, 15–17 para encabezados de panel, 22 para el título

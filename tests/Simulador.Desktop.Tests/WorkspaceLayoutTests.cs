@@ -13,30 +13,15 @@ using Xunit;
 
 namespace Simulador.Desktop.Tests;
 
-public sealed partial class WorkspaceLayoutTests
+public sealed partial class WorkspaceLayoutTests(DesktopDispatcher desktop) : IClassFixture<DesktopDispatcher>
 {
+    private Task OnDesktop(Action check) => desktop.InvokeAsync(check);
+
     [Fact]
-    public async Task CompactWindowKeepsThePlantAndItsToolsReachable()
-    {
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                CheckCompactWindow();
-                completion.SetResult();
-            }
-            catch (Exception error) { completion.SetException(error); }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-        }) { IsBackground = true };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        await completion.Task;
-    }
+    public Task CompactWindowKeepsThePlantAndItsToolsReachable() => OnDesktop(CheckCompactWindow);
 
     private static void CheckCompactWindow()
     {
-        new App().InitializeComponent();
         var projects = TestServices.Projects();
         var window = new MainWindow(projects, new Dialogs())
         {
@@ -54,7 +39,7 @@ public sealed partial class WorkspaceLayoutTests
             var inventory = Find<ListBox>("PlantInventory");
             var inspector = Find<Border>("ElementInspector");
             var inspectorFields = Find<ScrollViewer>("InspectorScroll");
-            var results = Find<TabControl>("ResultTabs");
+            var results = Control<TabControl>(window.Analysis, "ResultTabs");
 
             CheckProcessCanvas(window, view);
             var width = plant.ActualWidth;
@@ -175,8 +160,8 @@ public sealed partial class WorkspaceLayoutTests
             Assert.False(ribbon.IsVisible);
             Assert.False(plant.IsVisible);
             Assert.True(results.IsVisible);
-            var prompt = Find<TextBlock>("EmptyActiveResults");
-            results.SelectedItem = Find<TabItem>("ExperimentsTab");
+            var prompt = Control<TextBlock>(window.Analysis, "EmptyActiveResults");
+            results.SelectedItem = Control<TabItem>(window.Analysis, "ExperimentsTab");
             Flush();
             Assert.False(prompt.IsVisible);
             RaiseKey(window, Key.F11, Keyboard.PreviewKeyDownEvent);

@@ -14,4 +14,9 @@ public partial class RunDiagnosticsPanel : UserControl
         if (DataContext is RunDiagnosticsViewModel { HasJournal: true } diagnostics)
             ExcelDialogs.Save(Window.GetWindow(this), "bitácora", () => RunDiagnosticsViewModel.JournalSpreadsheet(diagnostics.Journal));
     }
+
+    private void CloseMonitor(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this)?.DataContext is MainViewModel view) view.DiagnosticsExpanded = false;
+    }
 }
