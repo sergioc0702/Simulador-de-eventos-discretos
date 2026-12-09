@@ -1,29 +1,145 @@
 # Simulador
 
-Simulador de eventos discretos con un primer editor de planta 2D para Windows. Incluye calendario y una primera línea
-generador → cola → máquina → salida y redes con capacidad, bloqueo y rutas, ejecutables por consola.
-El editor permite crear, mover, conectar y configurar elementos, ejecutar y consultar resultados.
-Incluye deshacer/rehacer de hasta 100 pasos, selección múltiple y copiar/pegar grupos.
-Todavía no contiene animación de entidades ni instalador.
+Simulador de eventos discretos para Windows, desarrollado en C# y WPF sobre .NET 10.
+Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, simular el movimiento
+de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
+y **Analizar**.
 
-## Abrir el editor
+## Instalación desde el código fuente
 
-En Windows, haz doble clic en `Abrir-Simulador.cmd`. La versión portátil ya está preparada en este equipo.
-Para ejecutar desde el código, usa `scripts/Run-Desktop.ps1` desde PowerShell; utiliza el SDK local.
-También puedes abrir `artifacts/desktop-history/Simulador.Desktop.exe` si se ha publicado la versión portátil.
-Guía de uso, alcance y decisiones: `docs/EDITOR.md`.
-Para reconstruir la versión portátil: `./scripts/Publish-Desktop.ps1`.
+### 1. Preparar Windows
+
+La publicación incluida en los scripts genera una aplicación para **Windows x64**. El desarrollo
+y las pruebas de escritorio se realizan en Windows.
+
+Instala el **SDK de .NET 10 para Windows x64**. El repositorio solicita **10.0.404** en
+[`global.json`](global.json) y permite revisiones posteriores de la misma banda 10.0.4xx mediante
+`latestPatch`. Elige el SDK correspondiente en la página oficial de descarga.
+[Descargar .NET 10](https://dotnet.microsoft.com/es-es/download/dotnet/10.0).
+
+Abre una ventana nueva de PowerShell después de instalarlo y comprueba los SDK disponibles.
+
+```powershell
+dotnet --list-sdks
+```
+
+Para obtener el código puedes usar Git o descargar el ZIP del repositorio. La primera compilación
+y publicación requieren conexión a Internet para restaurar las dependencias de compilación y
+pruebas y los componentes de .NET necesarios para la versión portátil.
+
+### 2. Obtener el proyecto
+
+Con Git instalado, ejecuta en PowerShell desde la carpeta donde quieras guardar el proyecto.
+
+```powershell
+git clone https://github.com/sergioc0702/Simulador-de-eventos-discretos.git Simulador
+Set-Location .\Simulador
+```
+
+También puedes descargar el código con **Code → Download ZIP** en GitHub, extraerlo y abrir
+PowerShell en la carpeta extraída. Debe contener `Simulador.slnx`, `global.json` y `scripts`.
+Ejecuta los siguientes comandos desde esa carpeta.
+
+### 3. Generar la aplicación portátil
+
+```powershell
+dotnet --version
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-Desktop.ps1
+```
+
+El primer comando comprueba que el SDK seleccionado es compatible con el proyecto. El segundo
+compila la aplicación en modo Release y genera la carpeta `artifacts/desktop-history`.
+Espera a que termine correctamente.
+
+### 4. Abrir el simulador
+
+Haz doble clic en **`Abrir-Simulador.cmd`**, situado en la raíz del proyecto, o ejecútalo desde
+PowerShell.
+
+```powershell
+.\Abrir-Simulador.cmd
+```
+
+El lanzador abre `artifacts/desktop-history/Simulador.Desktop.exe`. También puedes abrir ese
+ejecutable directamente.
+
+## Ejecutar una copia portátil en otro equipo
+
+Una vez generada la aplicación, copia o comprime **todo el contenido** de
+`artifacts/desktop-history`. En el otro equipo Windows x64, extrae la carpeta completa en una
+ubicación donde puedas escribir y abre `Simulador.Desktop.exe`.
+
+La publicación incluye el runtime de .NET. En el equipo de destino basta con conservar juntos el
+ejecutable, sus bibliotecas y las carpetas generadas. Puedes crear un acceso directo al ejecutable
+desde el Explorador de archivos.
+
+El ZIP de código fuente de GitHub contiene los archivos para compilar. La carpeta portátil se
+genera al ejecutar el paso de publicación anterior.
+
+## Primer uso
+
+1. En **Construir**, abre **Archivo → Abrir** y selecciona
+   [`samples/projects/reference.sim.json`](samples/projects/reference.sim.json).
+2. Revisa la línea de entrada, cola, máquina y salida. Abre **Propiedades** para configurar un
+   equipo o **Configuración** para cambiar el horizonte y la semilla de la corrida.
+3. Pulsa **Ejecutar**. Puedes pausar, continuar o avanzar un evento con **Paso**.
+4. Abre **Analizar** para consultar resultados y guardar el informe.
+5. Usa **Guardar como** para conservar tu propio proyecto en una carpeta de tu elección.
+
+El ejemplo de referencia termina con cuatro salidas, espera media cero y permanencia media de
+cuatro segundos. La [guía del editor](docs/EDITOR.md) describe los paneles, los equipos y las
+opciones de simulación.
+
+## Actualizar la aplicación
+
+En una copia obtenida con Git y con los cambios propios guardados, actualiza el código.
+
+```powershell
+git pull --ff-only
+```
+
+Cierra el simulador antes de volver a publicar.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-Desktop.ps1
+```
+
+Si utilizas el ZIP, extrae la versión nueva en otra carpeta y repite los pasos de publicación.
+Guarda tus proyectos en una ubicación propia para poder abrirlos desde la versión actualizada.
+
+## Solución de problemas de instalación
+
+| Situación | Cómo resolverla |
+|---|---|
+| PowerShell indica que no encuentra `dotnet`. | Instala el SDK y abre una ventana nueva de PowerShell. Comprueba `dotnet --list-sdks`. |
+| Aparece un mensaje de SDK incompatible o de `global.json`. | Instala el SDK 10.0.404 o una revisión posterior de 10.0.4xx y ejecuta `dotnet --version` desde la raíz del proyecto. |
+| `Abrir-Simulador.cmd` pide publicar primero. | Ejecuta `scripts/Publish-Desktop.ps1` con el comando del paso 3 y espera a que finalice correctamente. |
+| Se bloquea la ejecución de un script de PowerShell. | Usa los comandos completos de esta guía con `-NoProfile -ExecutionPolicy Bypass -File`. |
+| Falla la restauración de dependencias. | Comprueba la conexión a Internet y el acceso a NuGet desde tu red. Vuelve a ejecutar la publicación y revisa el primer error mostrado. |
+| La publicación no puede reemplazar un archivo. | Cierra las instancias del simulador que usen esa carpeta y vuelve a publicar. |
+| La copia portátil pide una biblioteca o archivo faltante. | Vuelve a extraer o copiar la carpeta completa de publicación y ejecuta la aplicación desde ella. |
+
+Si la aplicación no consigue arrancar, revisa `artifacts/desktop-startup-error.txt` en la carpeta
+de trabajo, si se ha generado, para consultar el detalle del error.
+
+## Ejecutar desde el código
+
+Para trabajar en el proyecto, también puedes compilar y abrir el editor directamente.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Desktop.ps1
+```
 
 ## Ejecutar las comprobaciones
 
 Requiere el SDK .NET indicado en `global.json` y acceso a NuGet para la primera restauración.
-Los scripts usan una instalación local en `../../work/dotnet` si existe; si no, el `dotnet` del PATH
-(el SDK 10.0.404 está instalado en el sistema).
+Los scripts resuelven `../../../work/dotnet/dotnet.exe` desde la carpeta `scripts` si existe;
+en caso contrario usan el `dotnet` disponible en PATH.
 
 Desde esta carpeta, en PowerShell:
 
 ```powershell
-./scripts/Verify.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Verify.ps1
 ./scripts/Run-Example.ps1
 ./scripts/Run-Example.ps1 -Scenario network
 ./scripts/Run-Example.ps1 -Scenario stochastic
@@ -137,16 +253,15 @@ los promedios temporales también incluyen las pendientes. Ver `docs/STATISTICS.
 
 ## Proyectos disponibles
 
-Se escriben proyectos JSON v4 y se leen v1 a v4 con nombre, red y configuración de corrida (semilla, horizonte
-y límites). V2 añade posiciones visuales, independientes de la simulación. La carga conserva orden y parámetros, valida antes de devolver el proyecto y crea
+Se escriben proyectos JSON con la versión mínima que conserva sus funciones y se leen las versiones
+anteriores admitidas, con nombre, red y configuración de corrida (semilla, horizonte y límites).
+Las posiciones visuales son independientes de la simulación. La carga conserva orden y parámetros, valida antes de devolver el proyecto y crea
 corridas nuevas. El guardado utiliza un temporal en la misma carpeta y reemplaza al final; un fallo
 previo conserva el archivo anterior. Ver `docs/PERSISTENCE.md` para formato y garantías.
 
 El ejemplo incluido es `samples/projects/reference.sim.json`. Run-Example con Scenario persistence
 guarda una copia en artifacts, la reabre y comprueba que reproduce los resultados originales.
 
-## Siguiente incremento
+## Hoja de ruta
 
-Añadir controles de visualización de la corrida: pausa, continuar y avance por eventos. La animación,
-los experimentos, el calentamiento y los checkpoints se incorporarán en etapas posteriores.
-La hoja de ruta y las entregas pendientes están en `docs/ROADMAP.md`.
+Consulta las funciones disponibles y las entregas pendientes en [docs/ROADMAP.md](docs/ROADMAP.md).
