@@ -2,6 +2,8 @@
 
 ## Fases 1 y 2 de producción
 
+Se incorporaron conjuntos 3D por función con piezas del Factory Kit y bases de colores.
+
 - Implementadas las trece opciones de producción en la biblioteca, con selección, símbolos 2D, modelos 3D y persistencia.
 - Incorporadas llegadas agrupadas, liberación de colas por tamaño o plazo, configuración de etapas y equipos, recetas por origen y desempaque parcial.
 - Pendiente de validación comparativa con FlexSim en escenarios equivalentes.

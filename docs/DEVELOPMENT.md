@@ -2,6 +2,8 @@
 
 ## Producción por etapas y biblioteca
 
+La caché de la escena 3D compara también los perfiles de estación. Cada pieza del conjunto se selecciona con el mismo identificador y la altura de los indicadores sigue el punto más alto.
+
 MachineCatalog centraliza los nueve perfiles adicionales, sus valores iniciales y sus símbolos. El editor deduce el perfil de la configuración y guarda el rol de inspección o clasificación. Las reservas de ensamble conservan el origen directo. El motor libera los equipos asignados por etapa y mantiene las piezas originales durante la agrupación y el desempaque parcial.
 
 ProductionCatalogTests cubre historial, rutas y formato. QueueReleaseTests y ContainerTests verifican plazos, llegadas agrupadas, operarios, acciones, recetas y conservación de piezas. Los créditos de los nueve modelos OBJ están en Models/CREDITOS.txt.

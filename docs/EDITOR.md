@@ -2,6 +2,8 @@
 
 ## Biblioteca de producción
 
+En 3D, las bases de colores distinguen funciones. La empacadora tiene una tolva con dos paquetes, la desempacadora una grúa con una caja, el procesador paralelo dos módulos y el multiprocesador tres cabezales. Estas formas identifican la función. Consulta las cantidades configuradas en el inspector.
+
 En **Construir → Biblioteca**, busca una estación y arrástrala al plano. También puedes pulsar Intro para colocar el primer resultado. La vista 3D usa los modelos incluidos de [Kenney Factory Kit](https://kenney.nl/assets/factory-kit) (CC0).
 
 - En la entrada por intervalo, deja la cantidad total vacía para generar hasta el final de la corrida. Indica las piezas por llegada. Si eliges llegadas independientes, la entrada acumula las piezas que no pueden salir. La vista previa estima hasta cinco instantes sin bloqueos.

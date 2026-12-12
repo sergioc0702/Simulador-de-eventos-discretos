@@ -17,11 +17,14 @@ Las colas, almacenes, bloques, grupos, carros y operarios se dibujan con formas 
 
 Otros modelos del mismo paquete CC0, sin cambios (OBJ y MTL)
 - robot-arm-a → Assembly
-- robot-arm-b → Split
+- robot-arm-b → Split y Assembly
 - hopper-high-square → Pack
-- hopper-high-round → Unpack
+- hopper-high-round → Batch y alternativa de Unpack
 - machine-window-bar → Parallel
 - machine-fortified → Batch
 - scanner-high → Inspection
 - conveyor-stripe-junction-t → Sorting
 - machine-bed → Stages
+- crane → Unpack
+- box-small → Pack
+- piston-square → Split y Stages

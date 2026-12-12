@@ -32,14 +32,15 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
     private readonly HashSet<string> _fleets = new(StringComparer.Ordinal);
     private IReadOnlyList<SceneObject> _lastFixtures = [];
     private SceneModel? _lastFixtureModel;
+    private ModelSlot?[] _lastSlots = [];
 
     /// <summary>What the project alone decides. Reuses the meshes when the fixed geometry is identical.</summary>
     public SceneModel Fixtures(SimulationProject project)
     {
         var fixtures = PlantScene.Fixtures(project);
-        // The fixed objects include node roles, ids, footprints, positions and aisles. They also
-        // describe the elements for which the catalogue supplies models and lifts.
-        if (_lastFixtureModel is { } previous && fixtures.SequenceEqual(_lastFixtures)) return previous;
+        // Two production roles can share the same simple footprint.
+        var slots = project.Network.Nodes.Select(SlotOf).ToArray();
+        if (_lastFixtureModel is { } previous && fixtures.SequenceEqual(_lastFixtures) && slots.SequenceEqual(_lastSlots)) return previous;
         ClearFixtures();
         var builder = new Builder();
         var positions = PlantGeometry.CompleteLayout(project).Positions;
@@ -51,7 +52,9 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
             var at = positions[node.Id];
             var (width, depth) = PlantGeometry.Footprint(node);
             double top;
-            if (placed.Repeat)
+            if (node is ProcessorNodeDefinition && slot != ModelSlot.Machine)
+                top = Station(builder, node.Id, slot, placed, at.X, at.Y, width, depth);
+            else if (placed.Repeat)
             {
                 var scale = depth / placed.Depth;
                 var count = Math.Max(1, (int)Math.Round(width / (placed.Width * scale)));
@@ -73,8 +76,78 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
         foreach (var item in fixtures)
             if (item.NodeId is null || !modelled.Contains(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
                 builder.Add(item, null);
+        _lastSlots = slots;
         _lastFixtures = fixtures;
         return _lastFixtureModel = builder.Build();
+    }
+
+    private double Station(Builder builder, string id, ModelSlot slot, PlacedModel main,
+        double x, double y, double width, double depth)
+    {
+        var colour = slot switch
+        {
+            ModelSlot.Assembly => Colors.Teal,
+            ModelSlot.Split => Colors.OrangeRed,
+            ModelSlot.Pack => Colors.Goldenrod,
+            ModelSlot.Unpack => Colors.SteelBlue,
+            ModelSlot.Parallel => Colors.RoyalBlue,
+            ModelSlot.Batch => Colors.DarkViolet,
+            ModelSlot.Inspection => Colors.SeaGreen,
+            ModelSlot.Sorting => Colors.DeepPink,
+            _ => Colors.DarkSlateGray
+        };
+        var deck = Math.Min(width, depth) * .065;
+        builder.Box(Paint(colour), id, x, y, 0, width, depth, deck, 0);
+        var top = deck;
+        // All offsets and spans are fractions of the station footprint.
+        double Part(PlacedModel part, double dx, double dy, double w, double d, double bottom = 0, double turn = 0)
+        {
+            var scale = Math.Min(width * w / part.Width, depth * d / part.Depth);
+            var baseY = deck + bottom;
+            builder.Instance(part, id, Placement(scale, scale, turn, x + width * dx, baseY, y + depth * dy));
+            var height = bottom + part.Height * scale;
+            top = Math.Max(top, deck + height);
+            return height;
+        }
+
+        switch (slot)
+        {
+            case ModelSlot.Assembly when catalog?.For(ModelSlot.Split) is { } arm:
+                Part(main, -.24, 0, .46, .86);
+                Part(arm, .24, 0, .46, .86, turn: 180);
+                break;
+            case ModelSlot.Split when catalog?.For(ModelSlot.Press) is { } press:
+                Part(press, -.20, 0, .56, .87);
+                Part(main, .23, -.23, .40, .41);
+                Part(main, .23, .23, .40, .41);
+                break;
+            case ModelSlot.Pack when catalog?.For(ModelSlot.Parcel) is { } parcel:
+                Part(main, -.14, 0, .66, .91);
+                Part(parcel, .33, -.17, .28, .28);
+                Part(parcel, .33, .17, .28, .28);
+                break;
+            case ModelSlot.Unpack when catalog?.For(ModelSlot.Crane) is { } crane && catalog.For(ModelSlot.Sink) is { } crate:
+                Part(crane, -.14, -.08, .69, .80);
+                Part(crate, .32, .22, .31, .42);
+                break;
+            case ModelSlot.Parallel:
+                Part(main, -.24, 0, .44, .93);
+                Part(main, .24, 0, .44, .93);
+                break;
+            case ModelSlot.Batch when catalog?.For(ModelSlot.Unpack) is { } hopper:
+                var roof = Part(main, 0, 0, .84, .86);
+                Part(hopper, 0, 0, .51, .54, roof * .96);
+                break;
+            case ModelSlot.Stages when catalog?.For(ModelSlot.Press) is { } piston:
+                var bed = Part(main, 0, 0, .95, .92);
+                for (var i = -1; i <= 1; i++)
+                    Part(piston, i * .26, 0, .22, .35, bed * .96);
+                break;
+            default:
+                Part(main, 0, 0, .93, .93);
+                break;
+        }
+        return top;
     }
 
     internal void ClearFixtures()

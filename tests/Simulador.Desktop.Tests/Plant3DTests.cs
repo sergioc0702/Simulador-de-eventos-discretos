@@ -57,6 +57,19 @@ public sealed class Plant3DTests
     }
 
     [Fact]
+    public void A_changed_station_rebuilds_its_silhouette_at_the_same_position()
+    {
+        var builder = new SceneModelBuilder(ModelCatalog.Default);
+        var initial = builder.Fixtures(Machine());
+        var parallel = Project((new ProcessorNodeDefinition("maquina", new ProcessorDefinition(1) { Capacity = 2 }, Out), 10, 4));
+        var changed = builder.Fixtures(parallel);
+        Assert.NotSame(initial, changed);
+        Assert.Same(changed, builder.Fixtures(parallel));
+        Assert.True(Geometries(changed.Model).Length >= 3);
+        Assert.All(Geometries(changed.Model), part => Assert.Equal("maquina", changed.Owner(part, 0)));
+    }
+
+    [Fact]
     public void Boxes_of_one_material_share_a_mesh_and_remember_their_element()
     {
         var scene = new SceneModelBuilder().Contents([Part("a", 1), Part("b", 2), Part("c", 3)]);

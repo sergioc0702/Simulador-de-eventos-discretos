@@ -6,7 +6,7 @@ using System.Windows.Media.Media3D;
 namespace Simulador.Desktop.Rendering;
 
 /// <summary>What a model can stand for in the 3D view.</summary>
-public enum ModelSlot { Source, Queue, Machine, Sink, Conveyor, Vehicle, Assembly, Split, Pack, Unpack, Parallel, Batch, Inspection, Sorting, Stages }
+public enum ModelSlot { Source, Queue, Machine, Sink, Conveyor, Vehicle, Assembly, Split, Pack, Unpack, Parallel, Batch, Inspection, Sorting, Stages, Crane, Press, Parcel }
 
 /// <summary>
 /// A model file for a slot. <paramref name="Turn"/>: degrees it is turned (anticlockwise seen from above) so
@@ -29,6 +29,9 @@ public sealed class ModelCatalog(string folder, IReadOnlyDictionary<ModelSlot, M
     /// <summary>The models that come with the application, in the Models folder beside it. Credits in Models/CREDITOS.txt.</summary>
     public static IReadOnlyDictionary<ModelSlot, ModelEntry> Bundled { get; } = new Dictionary<ModelSlot, ModelEntry>
     {
+        [ModelSlot.Crane] = new("crane.obj"),
+        [ModelSlot.Press] = new("piston-square.obj"),
+        [ModelSlot.Parcel] = new("box-small.obj"),
         [ModelSlot.Source] = new("hopper-square.obj"),
         [ModelSlot.Assembly] = new("robot-arm-a.obj"),
         [ModelSlot.Split] = new("robot-arm-b.obj"),
