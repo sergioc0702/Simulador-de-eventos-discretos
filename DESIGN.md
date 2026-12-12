@@ -2,7 +2,7 @@
 
 ## Distribución
 
-La ventana WPF organiza el trabajo en **Construir**, **Simulación** y **Analizar**. El encabezado azul petróleo identifica el proyecto y el modo. Dos filas compactas agrupan la edición y los controles de corrida. **Ejecutar** usa un fondo verde menta y la pestaña de modo activa tiene un subrayado.
+La ventana WPF organiza el trabajo en **Construir**, **Simulación** y **Analizar**. El encabezado azul petróleo centra el proyecto entre la marca y el estado de guardado. Una fila blanca agrupa siete menús y las pestañas de modo. La barra de herramientas reúne edición y corrida en una fila. **Ejecutar** usa un fondo verde menta y la pestaña de modo activa tiene un subrayado.
 
 En **Construir**, el plano central usa la misma escala en los cambios de distribución. A la izquierda, **Biblioteca** y **Modelo** comparten un explorador. A la derecha, **Propiedades** prioriza los campos del equipo, sus conexiones y los grupos plegados. Los dos laterales se pueden acoplar o superponer. El panel inferior **Diagnóstico** lista las salidas requeridas que faltan y permite localizar su equipo.
 
@@ -12,7 +12,7 @@ En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones d
 
 ## Sistema visual
 
-Las cabeceras laterales usan #065A60. El cubo de identidad y el subrayado del modo activo usan #33E5CE. El diccionario Themes/Workspace.xaml reúne los pinceles y los trazados de las herramientas. El icono de 15 DIP acompaña la etiqueta de la acción.
+Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo activo se subraya en #006862. El diccionario Themes/Workspace.xaml reúne los pinceles y los trazados de las herramientas. La barra usa iconos de 19 DIP sobre las etiquetas. Por debajo de 1210 DIP disponibles se ocultan los accesos de archivo y por debajo de 1080 DIP se ocultan también los de historial.
 
 - Segoe UI, con 11–13 DIP para los controles, 15–17 para encabezados de panel, 22 para el título
   de resultados y 25 para los indicadores. Cifras tabulares en indicadores y reloj.
@@ -22,7 +22,7 @@ Las cabeceras laterales usan #065A60. El cubo de identidad y el subrayado del mo
   El color de un elemento sigue indicando su función y el color de la baliza indica el estado.
 - Bordes #C7D3DD en divisiones del espacio de trabajo y #94A9B9 en controles. Botones, tabla y
   pestañas tienen estados de selección y foco. Los estados de máquina incluyen nombre y porcentaje.
-- Barra superior de 49 DIP, explorador de 218 DIP, panel de propiedades de 324 DIP y barra de
+- Cabecera de 36 DIP y menús de 30 DIP, explorador de 218 DIP, panel de propiedades de 324 DIP y barra de
   estado de 28 DIP. La cinta y la línea de mensajes ajustan su altura al contenido.
 
 ## La planta

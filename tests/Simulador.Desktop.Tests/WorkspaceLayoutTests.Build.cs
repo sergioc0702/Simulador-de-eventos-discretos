@@ -13,6 +13,52 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Theory]
+    [InlineData(1000, 620)]
+    [InlineData(1440, 900)]
+    public Task WorkspaceMenuKeepsProjectActionsAcrossModes(int width, int height) => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs())
+        {
+            Width = width, Height = height, Left = -10000, Top = -10000, ShowActivated = false,
+            ShowInTaskbar = false, CaptureMode = true
+        };
+        try
+        {
+            window.Show();
+            Flush();
+            var view = Assert.IsType<MainViewModel>(window.DataContext);
+            var header = Control<UserControl>(window, "ProjectHeader");
+            var menu = Control<Menu>(header, "WorkspaceMenu");
+            var ribbon = Control<UserControl>(window, "PlantRibbon");
+            Assert.Equal(new[] { "Archivo", "Editar", "Vista", "Modelo", "Datos", "Análisis", "Ayuda" },
+                menu.Items.Cast<MenuItem>().Select(m => m.Header));
+            Assert.Same(view.SaveCommand, Control<MenuItem>(header, "SaveProject").Command);
+            Assert.Same(view.UndoCommand, Control<Button>(ribbon, "UndoTool").Command);
+            foreach (var mode in new[] { EditorMode.Build, EditorMode.Run, EditorMode.Analyze })
+            {
+                view.Mode = mode;
+                Flush();
+                Assert.True(menu.IsVisible);
+                Assert.True(menu.ActualWidth >= menu.Items.Cast<MenuItem>().Sum(i => i.ActualWidth));
+                if (mode == EditorMode.Analyze) continue;
+                var run = Control<Button>(ribbon, "WorkspaceRunButton");
+                Assert.True(run.IsVisible);
+                Assert.True(run.TranslatePoint(new Point(run.ActualWidth, 0), window).X <= window.ActualWidth);
+                Assert.True(ribbon.ActualHeight < 100, $"Ribbon height {ribbon.ActualHeight}");
+            }
+            Control<MenuItem>(header, "TablesAction").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Flush();
+            Assert.True(view.IsBuildMode && window.ShowSettings);
+            Assert.Equal(2, Control<TabControl>(Control<UserControl>(window, "ProjectSettings"), "SettingsTabs").SelectedIndex);
+            Control<MenuItem>(header, "DashboardAction").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Flush();
+            Assert.True(view.ShowDashboard);
+            Assert.True(Control<Button>(window, "AddDashboardCard").IsVisible);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public Task IndustrialThemeSuppliesReadableChromeAndVectorTools() => OnDesktop(() =>
     {

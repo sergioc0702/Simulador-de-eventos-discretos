@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.2 · Ventana principal, menús y herramientas
+
+- [x] Separar marca, nombre y estado de guardado de la navegación. Mantener los siete menús en los tres modos y la barra de corrida en pantalla completa.
+- [x] Agrupar herramientas en una fila con iconos, acceso a Organizar y reloj. Reducir los accesos duplicados según el ancho disponible.
+- [x] Verificar el menú, los comandos, la navegación a Tablas y el tablero en 1000 × 620 y 1440 × 900. Revisar capturas de construcción, ventana compacta y simulación en 3D. Verify aprobó 1.997 pruebas sin advertencias ni errores y se publicó el ejecutable local.
+
 ## 0.9.1 · Sistema visual industrial
 
 - [x] Actualizar el tema WPF, cabeceras, búsqueda, pestañas, controles de ejecución y reloj. Los iconos se dibujan con geometrías vectoriales y conservan etiquetas de texto.

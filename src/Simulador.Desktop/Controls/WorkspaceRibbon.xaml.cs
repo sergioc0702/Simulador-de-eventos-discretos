@@ -8,17 +8,20 @@ public partial class WorkspaceRibbon : UserControl
 {
     public WorkspaceRibbon() => InitializeComponent();
 
-    private MainWindow? Workspace => Window.GetWindow(this) as MainWindow;
-
-    private void ShowLibrary(object sender, RoutedEventArgs e) => Workspace?.SetExplorerTab(model: false);
-    private void ShowModel(object sender, RoutedEventArgs e) => Workspace?.SetExplorerTab(model: true);
-    private void ToggleProperties(object sender, RoutedEventArgs e) => Workspace?.ToggleProperties();
-    private void ToggleBuildDiagnostics(object sender, RoutedEventArgs e) => Workspace?.ToggleBuildDiagnostics();
-    private void ResetWorkspace(object sender, RoutedEventArgs e) => Workspace?.ResetWorkspace();
-
-    private void ToggleFullScreen(object sender, RoutedEventArgs e)
+    private void FitTools(object sender, SizeChangedEventArgs e)
     {
-        if (Workspace is { } main) main.IsPlantFullScreen = !main.IsPlantFullScreen;
+        FileTools.Visibility = e.NewSize.Width >= 1210 ? Visibility.Visible : Visibility.Collapsed;
+        EditTools.Visibility = e.NewSize.Width >= 1080 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ArrangeMenu(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        var menu = button.ContextMenu!;
+        menu.DataContext = DataContext;
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
     }
 
     private void OpenPlanTools(object sender, RoutedEventArgs e)

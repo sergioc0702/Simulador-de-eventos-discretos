@@ -5,7 +5,11 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.9.1
+## Novedades de la 0.9.2
+
+La barra superior muestra el nombre del proyecto y el estado de guardado. Los siete menús siguen disponibles al cambiar de modo. Abre **Datos → Tablas** para editar datos, **Análisis → Tablero de indicadores** para ver las tarjetas o **Ayuda → Atajos de teclado** para consultar los controles. En ventanas estrechas, Archivo y Editar conservan las acciones que se ocultan en la barra.
+
+## Tema industrial de la 0.9.1
 
 El nuevo tema industrial usa azul petróleo en la cabecera y turquesa en las selecciones. Los iconos vectoriales acompañan las acciones de archivo, edición y simulación. Se mantienen los atajos y la distribución de los paneles. El [sistema visual](DESIGN.md) describe los colores y componentes.
 
@@ -46,7 +50,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.2, dedicada a la ventana principal, menús y barras de herramientas.
+La próxima entrega prevista es la 0.9.3, dedicada a la biblioteca, modelos y miniaturas 3D.
 
 ## Operarios y recursos desde la 0.5
 

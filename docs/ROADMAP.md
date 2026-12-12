@@ -14,8 +14,8 @@
 | 0.8 | Implementada | Editor, autoguardado y plantillas |
 | 0.9 | Implementada | Validación integral y rendimiento |
 | 0.9.1 | Implementada | Sistema visual, iconografía y componentes |
-| 0.9.2 | Siguiente | Ventana principal, menús y barras de herramientas |
-| 0.9.3 | Prevista | Biblioteca, modelos y miniaturas 3D |
+| 0.9.2 | Implementada | Ventana principal, menús y barras de herramientas |
+| 0.9.3 | Siguiente | Biblioteca, modelos y miniaturas 3D |
 | 0.9.4 | Prevista | Inspector contextual |
 | 0.9.5 | Prevista | Construcción interactiva en 3D |
 | 0.9.6 | Prevista | Paneles flotantes y acoplables |

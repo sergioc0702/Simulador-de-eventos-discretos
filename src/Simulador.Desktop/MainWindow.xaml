@@ -89,7 +89,7 @@
  </Window.InputBindings>
  <Grid Background="{StaticResource ShellSurface}">
   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
-  <controls:WorkspaceHeader x:Name="ProjectHeader" Height="49">
+  <controls:WorkspaceHeader x:Name="ProjectHeader">
    <controls:WorkspaceHeader.Style>
     <Style TargetType="controls:WorkspaceHeader"><Style.Triggers>
      <DataTrigger Binding="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>

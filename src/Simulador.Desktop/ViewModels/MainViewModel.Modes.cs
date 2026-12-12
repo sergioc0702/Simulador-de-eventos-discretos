@@ -35,7 +35,6 @@ internal sealed partial class MainViewModel
 
     public bool IsBuildMode { get => _mode == EditorMode.Build; set { if (value) Mode = EditorMode.Build; } }
     public bool IsRunMode { get => _mode == EditorMode.Run; set { if (value) Mode = EditorMode.Run; } }
-    public bool ShowHeaderFileActions => !IsBuildMode;
     public bool IsAnalyzeMode { get => _mode == EditorMode.Analyze; set { if (value) Mode = EditorMode.Analyze; } }
 
     private void ShowMode(EditorMode mode)
@@ -50,7 +49,7 @@ internal sealed partial class MainViewModel
 
     private void RaiseMode()
     {
-        Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode)); Raise(nameof(ShowHeaderFileActions)); Raise(nameof(HasPausedLabels));
+        Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode)); Raise(nameof(HasPausedLabels));
         Raise(nameof(CanInspectStorage)); Raise(nameof(ShowStorageRunButton));
         RefreshIndicators();
         RefreshLiveChartsVisibility();

@@ -1,5 +1,21 @@
 # Manual del editor 2D y 3D
 
+## Menús y barra de herramientas de la 0.9.2
+
+El nombre del proyecto aparece en el centro de la cabecera y el estado de guardado a la derecha. La fila blanca reúne los menús y las tres pestañas de modo.
+
+| Menú | Acciones |
+|---|---|
+| Archivo | Crear, abrir, guardar, elegir plantilla y recuperar copias |
+| Editar | Historial, selección, portapapeles, alineación y celdas en Construir |
+| Vista | Cambiar entre 2D y 3D, ajustar la planta, mostrar paneles y restablecer la distribución |
+| Modelo | Cambiar de modo, avanzar, pausar, reiniciar y ajustar a la cuadrícula |
+| Datos | Abrir Construir en la pestaña de corrida, parámetros, tablas, variantes o medidas |
+| Análisis | Abrir resultados o tablero, guardar escenarios y exportar CSV o HTML |
+| Ayuda | Consultar atajos de teclado |
+
+Usa **Organizar** para alinear dos objetos o distribuir tres o más. En ventanas estrechas desaparecen primero los accesos rápidos de archivo y después los de historial. Las acciones permanecen en los menús y conservan sus atajos. F11 oculta la cabecera y mantiene los controles de corrida. Pulsa F11 o Esc para salir.
+
 ## Referencias visuales de la 0.9.1
 
 El subrayado turquesa identifica el modo activo. El botón verde con un triángulo permite ejecutar o continuar. Los paneles de exploración y propiedades tienen cabeceras en azul verdoso. La selección en el plano y el volumen translúcido en 3D comparten el acento turquesa. Las balizas de los equipos conservan su significado.
