@@ -104,6 +104,14 @@ public sealed partial class InspectorViewModel
     public string? ResourceChoice { get => _resourceChoice; set => Edit(ref _resourceChoice, value); }
     public string AcquireUnits { get => _acquireUnits; set => Edit(ref _acquireUnits, value); }
     /// <summary>Resource: how many units it has.</summary>
+    private ResourceDispatch _resourceRule;
+    public ResourceDispatch ResourceRule { get => _resourceRule; set => Edit(ref _resourceRule, value); }
+    public IReadOnlyList<Choice<ResourceDispatch>> ResourceRules { get; } =
+    [
+        new(ResourceDispatch.Fifo, "Orden de llegada"),
+        new(ResourceDispatch.Priority, "Prioridad de la pieza"),
+        new(ResourceDispatch.FirstFit, "Primera solicitud que cabe")
+    ];
     public string ResourceUnits { get => _resourceUnits; set => Edit(ref _resourceUnits, value); }
     /// <summary>Synchronize: only parts with the same value of this attribute go together.</summary>
     public bool HasMatchAttribute { get => _hasMatchAttribute; set => Edit(ref _hasMatchAttribute, value); }
@@ -123,7 +131,7 @@ public sealed partial class InspectorViewModel
     {
         Changes.Clear(); NewChangeName = "peso"; ChangeError = ""; HasNewType = false; NewType = "2";
         WaitRuleChoice = WaitRules[0]; WaitCount = "5"; WaitWatched = null;
-        ResourceChoice = null; AcquireUnits = "1"; ResourceUnits = "1";
+        ResourceRule = ResourceDispatch.Fifo; ResourceChoice = null; AcquireUnits = "1"; ResourceUnits = "1";
         HasMatchAttribute = false; MatchAttribute = KnownAttributes.FirstOrDefault() ?? "";
         switch (node)
         {
@@ -151,6 +159,7 @@ public sealed partial class InspectorViewModel
                 MatchAttribute = match;
                 break;
             case ResourceNodeDefinition { Resource: var resource }:
+                ResourceRule = resource.Dispatch;
                 ResourceUnits = resource.Count.ToString(CultureInfo.InvariantCulture);
                 break;
         }
@@ -200,7 +209,7 @@ public sealed partial class InspectorViewModel
     {
         if (!TryCount(ResourceUnits, 1, ResourceDefinition.MaxCount, out var units))
             throw new ArgumentException($"Unidades: escribe un entero entre 1 y {ResourceDefinition.MaxCount:N0}.");
-        return new ResourceDefinition(units);
+        return new ResourceDefinition(units) { Dispatch = ResourceRule };
     }
 
     private SynchronizeDefinition BuildSynchronize()

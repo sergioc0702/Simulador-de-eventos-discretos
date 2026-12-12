@@ -334,7 +334,7 @@ public sealed record StorageDefinition(int Bays, int Levels, Distribution? Minim
     }
 }
 
-public enum OperatorDispatchMode { Fifo, Priority, PreemptivePriority }
+public enum OperatorDispatchMode { Fifo, Priority, PreemptivePriority, PreemptiveTasks }
 
 public sealed record OperatorPoolDefinition(int Count, double? WalkSpeed = null)
 {
@@ -351,8 +351,8 @@ public sealed record OperatorPoolDefinition(int Count, double? WalkSpeed = null)
             throw new ArgumentOutOfRangeException(nameof(WalkSpeed), WalkSpeed, "Walking speed must be finite and greater than zero.");
         if (ReturnHome && WalkSpeed is null)
             throw new ArgumentException("Only operators that walk can go back to their group.", nameof(ReturnHome));
-        if (!Enum.IsDefined(Dispatch) || (Dispatch != OperatorDispatchMode.Fifo && WalkSpeed is null))
-            throw new ArgumentException("Activa el desplazamiento para elegir una regla de despacho de operarios.", nameof(Dispatch));
+        if (!Enum.IsDefined(Dispatch) || (WalkSpeed is null && Dispatch is OperatorDispatchMode.PreemptivePriority or OperatorDispatchMode.PreemptiveTasks))
+            throw new ArgumentException("Activa el desplazamiento para interrumpir trayectos de operarios.", nameof(Dispatch));
     }
 }
 
@@ -398,7 +398,10 @@ public enum OperatorMode { Processing, Setup, SetupAndProcessing }
 /// stretch given by <paramref name="Mode"/> and waits while they are busy. Requests are served in
 /// strict arrival order.
 /// </summary>
-public sealed record OperatorUse(string PoolId, int Count = 1, OperatorMode Mode = OperatorMode.Processing);
+public sealed record OperatorUse(string PoolId, int Count = 1, OperatorMode Mode = OperatorMode.Processing)
+{
+    public int Priority { get; init; }
+}
 
 /// <summary>
 /// Preparation before processing: when the entity type differs from the previous entity's (the
@@ -603,6 +606,8 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
         {
             if (stage is null || string.IsNullOrWhiteSpace(stage.Name) || stage.Time is null or ExpressionDistribution)
                 throw new ArgumentException("Cada etapa requiere un nombre y una distribución de tiempo.", nameof(Stages));
+            if (stage.Team is { Priority: not 0 })
+                throw new ArgumentException("Indica la prioridad en la etapa y no en su equipo.");
             if (stage.Automatic && stage.Team is not null)
                 throw new ArgumentException("Una etapa automática no requiere operarios.");
             stage.Time.Validate(nameof(Stages));

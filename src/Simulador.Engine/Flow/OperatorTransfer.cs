@@ -8,6 +8,7 @@ internal sealed class OperatorTransfer(NetworkRun run, OperatorPoolState pool, N
     private bool _readyToLoad;
 
     public string Id => origin.Id;
+    public string TaskName => $"Traslado a {target.Id}";
     public bool OperatorsOnTheWay { get; set; }
     internal int Priority => _entity.Priority;
 

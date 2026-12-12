@@ -67,6 +67,7 @@ public sealed class TransporterFormatTests
 
     [Theory]
     [InlineData(true, OperatorDispatchMode.Fifo, 22)]
+    [InlineData(false, OperatorDispatchMode.PreemptiveTasks, 28)]
     [InlineData(false, OperatorDispatchMode.Priority, 22)]
     [InlineData(false, OperatorDispatchMode.Fifo, 5)]
     public async Task Operator_transport_and_dispatch_use_the_lowest_compatible_version(

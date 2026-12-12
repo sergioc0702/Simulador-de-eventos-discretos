@@ -45,6 +45,8 @@ public sealed class JsonProjectCodec
                 ("notEqual", Comparison.NotEqual)),
             new LiteralEnumConverter<QueueDiscipline>(("fifo", QueueDiscipline.Fifo), ("priority", QueueDiscipline.Priority),
                 ("lifo", QueueDiscipline.Lifo), ("random", QueueDiscipline.Random), ("attribute", QueueDiscipline.Attribute)),
+            new LiteralEnumConverter<ResourceDispatch>(("fifo", ResourceDispatch.Fifo), ("priority", ResourceDispatch.Priority),
+                ("firstFit", ResourceDispatch.FirstFit)),
             new LiteralEnumConverter<StationRole>(("inspection", StationRole.Inspection), ("sorting", StationRole.Sorting)),
             new LiteralEnumConverter<SetupMode>(("typeChange", SetupMode.OnTypeChange), ("always", SetupMode.Always)),
             new LiteralEnumConverter<ShiftEnd>(("finish", ShiftEnd.Finish), ("pause", ShiftEnd.Pause))

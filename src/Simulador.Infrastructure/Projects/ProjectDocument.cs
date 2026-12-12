@@ -222,6 +222,7 @@ internal sealed class WaitDocument
 
 internal sealed class ResourceDocument
 {
+    public ResourceDispatch? Dispatch { get; init; }
     public required int Count { get; init; }
 }
 
@@ -374,6 +375,7 @@ internal sealed class ProcessorDocument
     public BatchDocument? Batch { get; init; }
     public AssemblyDocument? Assembly { get; init; }
     public SplitDocument? Split { get; init; }
+    public int? OperatorPriority { get; init; }
     public OperatorUseDocument? Operators { get; init; }
     /// <summary>Version 4: entities worked on at once; omitted when 1.</summary>
     public int? Capacity { get; init; }

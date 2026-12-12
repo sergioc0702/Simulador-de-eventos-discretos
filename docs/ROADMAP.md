@@ -8,12 +8,14 @@
 | 0.2 | Implementada | Propiedades, recetas y configuración avanzada |
 | 0.3 | Implementada | Colas, separación, lotes y multiprocesamiento |
 | 0.4 | Implementada | Puertos, conexiones y diagnóstico |
-| 0.5 | Siguiente | Operarios y gestión avanzada de recursos |
-| 0.6 | Prevista | Estadísticas sobre la planta |
+| 0.5 | Implementada | Operarios y gestión avanzada de recursos |
+| 0.6 | Siguiente | Estadísticas sobre la planta |
 | 0.7 | Prevista | Dashboards personalizables |
 | 0.8 | Prevista | Editor, autoguardado y plantillas |
 | 0.9 | Prevista | Validación integral y rendimiento |
 | 1.0 | Prevista | Primera versión estable distribuible |
+
+La 0.5 incorpora prioridad de máquina, despacho de operarios fijos, reasignación de trayectos individuales, reglas de recursos compartidos y monitor de solicitudes.
 
 La 0.4 añade puertos numerados, edición de rutas, avisos de conexión y un monitor de entregas y bloqueos. Los ciclos se notifican cuando se agotan los eventos y hay dependencias únicas de espera.
 

@@ -9,6 +9,29 @@ namespace Simulador.Persistence.Tests;
 public class ProductionCatalogTests
 {
     [Fact]
+    public async Task Resource_policies_and_base_request_priority_use_version_28()
+    {
+        var network = new NetworkDefinition(
+            new ProcessorNodeDefinition("m", new ProcessorDefinition(3) { Operators = new OperatorUse("team") { Priority = -2 } }, RoutingDefinition.To("out")),
+            new OperatorPoolNodeDefinition("team", new OperatorPoolDefinition(1) { Dispatch = OperatorDispatchMode.Priority }),
+            new ResourceNodeDefinition("r", new ResourceDefinition(3) { Dispatch = ResourceDispatch.FirstFit }),
+            new SinkNodeDefinition("out"));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, new SimulationProject("Recursos", network, new RunSettings(10)));
+        var json = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(28, json["version"]!.GetValue<int>());
+        stream.Position = 0;
+        var nodes = (await codec.ReadAsync(stream)).Network.Nodes;
+        Assert.Equal(-2, ((ProcessorNodeDefinition)nodes[0]).Processor.Operators!.Priority);
+        Assert.Equal(OperatorDispatchMode.Priority, ((OperatorPoolNodeDefinition)nodes[1]).Pool.Dispatch);
+        Assert.Equal(ResourceDispatch.FirstFit, ((ResourceNodeDefinition)nodes[2]).Resource.Dispatch);
+        json["version"] = 27;
+        using var older = new MemoryStream(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(json));
+        await Assert.ThrowsAsync<ProjectFormatException>(async () => await codec.ReadAsync(older));
+    }
+
+    [Fact]
     public async Task Separate_destinations_require_version_27()
     {
         var node = new ProcessorNodeDefinition("abrir", new ProcessorDefinition(1)

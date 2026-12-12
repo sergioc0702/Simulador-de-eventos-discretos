@@ -51,6 +51,35 @@
      </ListBox>
     </DockPanel>
    </TabItem>
+   <TabItem Header="Recursos">
+    <DockPanel Margin="0,8,0,0">
+     <TextBlock DockPanel.Dock="Top" Text="{Binding ResourceSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+     <TextBlock DockPanel.Dock="Top" Text="Operarios asignados y solicitudes pendientes. El tiempo indica cuándo se hizo la solicitud." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,4,0,6" />
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Connections.Resources}" AutomationProperties.Name="Monitor de recursos">
+       <ItemsControl.ItemTemplate><DataTemplate>
+        <StackPanel Margin="0,4,0,9">
+         <TextBlock FontWeight="SemiBold" Text="{Binding Id}" TextWrapping="Wrap" />
+         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Accent}" Margin="0,2">
+          <Run Text="{Binding Busy, Mode=OneWay}"/><Run Text=" en uso · "/><Run Text="{Binding Available, Mode=OneWay}"/><Run Text=" libres · "/><Run Text="{Binding Waiting, Mode=OneWay}"/><Run Text=" solicitudes en espera"/>
+         </TextBlock>
+         <ItemsControl ItemsSource="{Binding Tasks}">
+          <ItemsControl.ItemTemplate><DataTemplate>
+           <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="0,5">
+            <StackPanel>
+             <TextBlock TextWrapping="Wrap"><Run Text="{Binding Client, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" · "/><Run Text="{Binding Activity, Mode=OneWay}"/></TextBlock>
+             <TextBlock TextWrapping="Wrap" Text="{Binding Status}" />
+             <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}"><Run Text="Cantidad "/><Run Text="{Binding Units, Mode=OneWay}"/><Run Text=" · Prioridad "/><Run Text="{Binding Priority, Mode=OneWay}"/><Run Text=" · t = "/><Run Text="{Binding Since, Mode=OneWay, StringFormat=G6}"/><Run Text=" s"/></TextBlock>
+            </StackPanel>
+           </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+         </ItemsControl>
+        </StackPanel>
+       </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </ScrollViewer>
+    </DockPanel>
+   </TabItem>
    <TabItem Header="Bitácora">
     <DockPanel Margin="0,8,0,0">
      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,7">

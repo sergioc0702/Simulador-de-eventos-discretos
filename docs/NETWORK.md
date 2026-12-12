@@ -1,5 +1,11 @@
 # Redes, capacidades, bloqueo y rutas
 
+## Asignación de operarios y unidades
+
+El grupo conserva el orden inicial de cada solicitud y su prioridad al registrarla. Una reasignación anula la llegada pendiente del recorrido anterior. Se conserva el trabajo activo, las entregas cargadas y los equipos de varias personas. Los trayectos de vuelta a la base siguen disponibles para nuevas llamadas.
+
+Cada bloque Tomar recurso presenta la pieza de cabecera. El recurso compara esas solicitudes con las de las fichas. FIFO y prioridad respetan la primera solicitud incluso cuando no cabe. FirstFit recorre la lista por antigüedad hasta encontrar una solicitud que pueda atenderse completa. La devolución de unidades y la retirada de solicitudes vuelven a evaluar la espera.
+
 ## Monitor de conexiones
 
 RunSession publica el recuento de entregas del registro de la réplica 1. La selección fallida conserva el puerto elegido o indica que se intentaron las alternativas disponibles. La inspección no vuelve a evaluar expresiones ni consume sorteos. El estado mostrado describe el destino en el instante observado. Si no hay una causa específica confirmada se indica que el destino no acepta la pieza.
@@ -172,9 +178,7 @@ apuntar. `ProcessorDefinition.Operators = OperatorUse(PoolId, Count, Mode)` hace
 `Count` operarios antes del tramo indicado por `Mode` (`Processing`, `Setup` o
 `SetupAndProcessing`, que los conserva de la preparación al fin del proceso) y los devuelva al
 terminarlo, antes de entregar la pieza. Si no alcanzan, la máquina queda «esperando operario»
-(`IsWaitingOperator`, `OperatorWaitTime`, un estado excluyente más). El grupo atiende en orden de
-llegada estricto: una petición grande al frente retiene a las de atrás y nadie queda esperando para
-siempre. Una avería durante el trabajo conserva los operarios; una avería mientras espera retira la
+(`IsWaitingOperator`, `OperatorWaitTime`, un estado excluyente más). Por defecto, el grupo respeta el orden de llegada y una petición grande al frente retiene a las siguientes. Una avería durante el trabajo conserva los operarios; una avería mientras espera retira la
 petición y la repite al repararse. El grupo informa operarios ocupados (`Content`), ocupación media
 (`MeanContent`), utilización = ocupación media / tamaño, `BusyTime` por operario y `WaitingRequests`.
 
@@ -380,9 +384,7 @@ Resource) que las piezas recorren como cualquier otro elemento; en el plano son 
   sale solo cuando el recurso le presta `Units` unidades (de 1 a las del recurso), que se lleva
   (`FlowEntity.Held`, copia al escribir, por índice de recurso). Las unidades se prestan justo antes de
   mover la pieza, ya elegido su destino; si adelante no hay lugar, el bloque deja de esperar unidades
-  para no retenerlas sin uso. Los bloques que esperan un mismo recurso se atienden por la hora en que
-  entró su pieza del frente, y el primero retiene a los demás: quien pide varias unidades no queda
-  postergado. No envía con transportadores.
+  para no retenerlas sin uso. La regla del recurso decide qué bloque se atiende primero. Por defecto se usa la hora de entrada de la pieza del frente. No envía con transportadores.
 - Una pieza devuelve lo que lleve al llegar a una salida o al consumirse (ensamblar, separar con tipo
   nuevo); las piezas nuevas empiezan sin recursos y al separar sin tipo nuevo la original conserva los
   suyos. Devolver más unidades de las prestadas detiene la corrida con un error del motor.

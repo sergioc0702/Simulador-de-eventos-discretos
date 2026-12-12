@@ -1,0 +1,208 @@
+{
+  "format": "simulador-project",
+  "version": 28,
+  "name": "Tres máquinas y un operario",
+  "run": {
+    "horizon": 12,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada1",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 10
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "inicio",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "inicio",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 5
+        },
+        "operators": {
+          "poolId": "equipo",
+          "count": 1,
+          "mode": "processing"
+        },
+        "operatorPriority": 8
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrada2",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 1,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 10
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "normal",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "normal",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        },
+        "operators": {
+          "poolId": "equipo",
+          "count": 1,
+          "mode": "processing"
+        },
+        "operatorPriority": 3
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrada3",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 2,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 10
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "urgente",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "urgente",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        },
+        "operators": {
+          "poolId": "equipo",
+          "count": 1,
+          "mode": "processing"
+        },
+        "operatorPriority": -1
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    },
+    {
+      "id": "equipo",
+      "kind": "operators",
+      "operators": {
+        "count": 1,
+        "dispatch": 1
+      }
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada1",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "nodeId": "inicio",
+      "x": 11,
+      "y": 3
+    },
+    {
+      "nodeId": "entrada2",
+      "x": 3,
+      "y": 9
+    },
+    {
+      "nodeId": "normal",
+      "x": 11,
+      "y": 9
+    },
+    {
+      "nodeId": "entrada3",
+      "x": 3,
+      "y": 15
+    },
+    {
+      "nodeId": "urgente",
+      "x": 11,
+      "y": 15
+    },
+    {
+      "nodeId": "salida",
+      "x": 21,
+      "y": 9
+    },
+    {
+      "nodeId": "equipo",
+      "x": 16,
+      "y": 17
+    }
+  ]
+}

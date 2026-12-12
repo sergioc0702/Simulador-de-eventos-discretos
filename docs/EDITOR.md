@@ -1,5 +1,25 @@
 # Manual del editor 2D y 3D
 
+## Operarios y recursos en la 0.5
+
+En **Construir**, selecciona el grupo de operarios y elige su **Orden de despacho**. La prioridad funciona con grupos fijos y móviles. El número menor gana y los empates respetan el orden de solicitud. Si ya comenzó un trabajo, continúa hasta que se libere el equipo.
+
+En **Máquina → Operarios**, activa **Necesita operario**, elige el grupo y configura la prioridad para preparación y proceso base. Cada etapa adicional usa su propia prioridad al solicitar personal. Si el equipo continúa sin liberarse, conserva la asignación. El plano 2D muestra también los vínculos de los equipos de etapa.
+
+Para reasignar trayectos, activa **Caminan hasta la máquina** y configura la velocidad. **Interrumpir recogidas** opera entre solicitudes de recogida. **Interrumpir viajes a máquinas y recogidas** admite también solicitudes de máquinas. Solo se redirige a una persona que viaja sin carga, fuera de un tramo protegido, si la nueva solicitud individual tiene mayor prioridad. La solicitud desplazada conserva su turno original entre empates.
+
+En **Recurso → Asignación de unidades**, elige la política que compartirán los bloques Tomar recurso y las fichas.
+
+| Regla | Comportamiento |
+|---|---|
+| Orden de llegada | Si la primera solicitud necesita dos unidades y hay una libre, las siguientes esperan. |
+| Prioridad de la pieza | Gana la prioridad numérica menor. Las fichas usan 0. Si la primera no cabe, espera. |
+| Primera solicitud que cabe | Puede prestar una unidad libre a una solicitud posterior. Un flujo continuo de pedidos pequeños puede retrasar los grandes. |
+
+En **Simulación → Diagnóstico → Recursos** verás unidades en uso, libres y número de solicitudes pendientes. Los grupos de operarios muestran números individuales, tarea y máquina o traslado. En recursos compartidos se muestran las solicitudes pendientes y la ocupación total. El instante corresponde a la petición, no al inicio del trabajo. El monitor sigue la primera réplica.
+
+Prueba [Tres máquinas y un operario](../samples/projects/prioridad-operarios.sim.json). Con prioridad, las máquinas terminan en el orden inicio, urgente, normal en los segundos 5, 7 y 9. Con FIFO, normal termina antes de urgente.
+
 ## Puertos y conexiones en la 0.4
 
 1. En **Construir**, selecciona un equipo en 2D. Acerca el plano si las etiquetas se ocultan. S1 es la primera salida y E1 la primera entrada. Las entradas se numeran según el orden de los orígenes en el proyecto.
@@ -634,8 +654,8 @@ otra máquina los llama por el camino, salen desde donde están.
 En un grupo de operarios, activa el desplazamiento, indica la velocidad y elige el **Orden de despacho**. En la salida del elemento que envía la pieza, activa **Usar transporte** y selecciona el grupo. Cada operario lleva una pieza por viaje. El origen conserva la pieza hasta que se recoge y el destino queda reservado desde la solicitud.
 
 - **Orden de solicitud** atiende las tareas en orden de llegada.
-- **Prioridad** atiende primero la pieza con el número de prioridad más bajo. Los empates respetan el orden de solicitud. Las tareas de máquina tienen prioridad 0.
-- **Prioridad con interrupción** puede reasignar a un operario que todavía se dirige a recoger una pieza. El traslado anterior espera con su reserva. El operario completa cualquier tramo protegido por el tráfico y las entregas que ya lleva.
+- **Prioridad** atiende primero la pieza con el número de prioridad más bajo. Los empates respetan el orden de solicitud. Las máquinas parten de prioridad 0 y permiten cambiarla.
+- **Interrumpir recogidas** puede reasignar a un operario que todavía se dirige a recoger una pieza. El traslado anterior espera con su reserva. El operario completa cualquier tramo protegido por el tráfico y las entregas que ya lleva.
 
 El grupo comparte su capacidad con la preparación y el procesamiento en las máquinas.
 

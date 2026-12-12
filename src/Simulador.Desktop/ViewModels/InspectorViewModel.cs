@@ -379,7 +379,8 @@ public sealed partial class InspectorViewModel : ObservableObject
     [
         new(OperatorDispatchMode.Fifo, "Orden de solicitud"),
         new(OperatorDispatchMode.Priority, "Prioridad"),
-        new(OperatorDispatchMode.PreemptivePriority, "Prioridad con interrupción")
+        new(OperatorDispatchMode.PreemptivePriority, "Interrumpir recogidas"),
+        new(OperatorDispatchMode.PreemptiveTasks, "Interrumpir viajes a máquinas y recogidas")
     ];
 
     public OperatorDispatchMode OperatorDispatch { get => _operatorDispatch; set => Edit(ref _operatorDispatch, value); }
@@ -398,6 +399,8 @@ public sealed partial class InspectorViewModel : ObservableObject
         }
     }
     public string? OperatorGroup { get => _operatorGroup; set => Edit(ref _operatorGroup, value); }
+    private string _operatorPriority = "0";
+    public string OperatorPriority { get => _operatorPriority; set => Edit(ref _operatorPriority, value); }
     public string OperatorsNeeded { get => _operatorsNeeded; set => Edit(ref _operatorsNeeded, value); }
     public IReadOnlyList<Choice<OperatorMode>> OperatorModeOptions { get; } = Array.AsReadOnly(new[]
     {
@@ -578,7 +581,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             UnpackLimit = ""; Reverse = false;
             PackIntoContainer = false; UnpackContainer = false;
             Stages.Clear();
-            OperatorCount = "1"; OperatorGroup = null; HasOperators = false; OperatorsNeeded = "1"; OperatorModeChoice = OperatorModeOptions[0];
+            OperatorPriority = "0"; OperatorCount = "1"; OperatorGroup = null; HasOperators = false; OperatorsNeeded = "1"; OperatorModeChoice = OperatorModeOptions[0];
             OperatorsWalk = false; WalkSpeed = "1"; OperatorsReturnHome = false;
             OperatorDispatch = OperatorDispatchMode.Fifo;
             if (node is OperatorPoolNodeDefinition pool)
@@ -708,6 +711,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                 {
                     OperatorGroup = use.PoolId;
                     HasOperators = true;
+                    OperatorPriority = use.Priority.ToString(CultureInfo.InvariantCulture);
                     OperatorsNeeded = use.Count.ToString(CultureInfo.InvariantCulture);
                     OperatorModeChoice = OperatorModeOptions.Single(option => option.Value == use.Mode);
                 }
@@ -745,12 +749,14 @@ public sealed partial class InspectorViewModel : ObservableObject
             if (!int.TryParse((OperatorCount ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var size)
                 || size is < 1 or > OperatorPoolDefinition.MaxCount)
                 throw new ArgumentException($"Cantidad de operarios: escribe un entero entre 1 y {OperatorPoolDefinition.MaxCount:N0}.");
+            if (!OperatorsWalk && OperatorDispatch is OperatorDispatchMode.PreemptivePriority or OperatorDispatchMode.PreemptiveTasks)
+                throw new ArgumentException("Activa el desplazamiento e indica la velocidad para interrumpir trayectos, o usa Prioridad.");
             return group with
             {
                 Pool = new OperatorPoolDefinition(size, OperatorsWalk ? PositiveNumber(WalkSpeed, "Velocidad al caminar (m/s)") : null)
                 {
                     ReturnHome = OperatorsWalk && OperatorsReturnHome,
-                    Dispatch = OperatorsWalk ? OperatorDispatch : OperatorDispatchMode.Fifo
+                    Dispatch = OperatorDispatch
                 }
             };
         }
@@ -1051,7 +1057,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (count > size) throw new ArgumentException($"Operarios que necesita: pides {count} y «{OperatorGroup}» solo tiene {size}.");
         if (OperatorModeChoice.Value == OperatorMode.Setup && !HasSetup)
             throw new ArgumentException("Necesita operario: «Para preparar» requiere activar «Tiene preparación».");
-        return new OperatorUse(OperatorGroup, count, OperatorModeChoice.Value);
+        return new OperatorUse(OperatorGroup, count, OperatorModeChoice.Value) { Priority = EditorNumber.Int(OperatorPriority, "Prioridad de la máquina") };
     }
 
     private SplitDefinition? BuildSplit()

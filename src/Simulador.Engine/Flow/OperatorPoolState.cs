@@ -10,7 +10,8 @@ internal interface IOperatorClient
     string Id { get; }
     int StagePriority => 0;
     /// <summary>Set while the operators granted to it walk there.</summary>
-    bool OperatorsOnTheWay { set; }
+    bool OperatorsOnTheWay { get; set; }
+    string TaskName { get; }
     void OnOperatorsGranted();
 }
 
@@ -26,9 +27,9 @@ internal interface IOperatorClient
 /// </summary>
 internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
 {
-    private readonly record struct Request(IOperatorClient Client, int Count, long Order)
+    private readonly record struct Request(IOperatorClient Client, int Count, long Order, double Since)
     {
-        internal int Priority => Client is OperatorTransfer transfer ? transfer.Priority : Client.StagePriority;
+        internal int Priority { get; } = Client is OperatorTransfer transfer ? transfer.Priority : Client.StagePriority;
     }
 
     private sealed class Assignment(Request request, int[] operators)
@@ -79,7 +80,7 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
     /// </summary>
     internal bool TryAcquire(IOperatorClient machine, int count)
     {
-        var request = new Request(machine, count, _requestOrder++);
+        var request = new Request(machine, count, _requestOrder++, Run.Now);
         if (_waiting.Count == 0 && _size - _busy >= count) return Assign(request);
         var queued = Enqueue(request);
         if (queued == _waiting.First && _size - _busy >= count)
@@ -87,8 +88,13 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
             _waiting.RemoveFirst();
             return Assign(request);
         }
-        if (_dispatch == OperatorDispatchMode.PreemptivePriority && machine is OperatorTransfer)
-            TryPreempt();
+        var canRedirect = _dispatch == OperatorDispatchMode.PreemptiveTasks ||
+            (_dispatch == OperatorDispatchMode.PreemptivePriority && machine is OperatorTransfer);
+        if (canRedirect && queued == _waiting.First && count == 1 && TryPreempt(request))
+        {
+            _waiting.Remove(queued);
+            return Assign(request);
+        }
         return false;
     }
 
@@ -155,15 +161,16 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
         return _waiting.AddLast(request);
     }
 
-    private void TryPreempt()
+    private bool TryPreempt(Request urgent)
     {
-        if (_busy != _size || _waiting.First?.Value is not { Client: OperatorTransfer } urgent) return;
+        if (_busy != _size) return false;
         var victim = _assigned.Values
-            .Where(assignment => assignment.Request.Client is OperatorTransfer { OperatorsOnTheWay: true }
+            .Where(assignment => assignment.Operators.Length == 1 && assignment.Request.Client.OperatorsOnTheWay
+                && (_dispatch == OperatorDispatchMode.PreemptiveTasks || assignment.Request.Client is OperatorTransfer)
                 && assignment.Request.Priority > urgent.Priority && !_people[assignment.Operators[0]].IsProtectedAt(Run.Now))
             .OrderByDescending(assignment => assignment.Request.Priority).ThenByDescending(assignment => assignment.Request.Order)
             .FirstOrDefault();
-        if (victim is null) return;
+        if (victim is null) return false;
 
         var request = victim.Request;
         var person = victim.Operators[0];
@@ -174,7 +181,7 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
         _busyOperator[person] = false;
         Change(-1);
         Enqueue(request);
-        Grant();
+        return true;
     }
 
     private void Grant()
@@ -189,7 +196,7 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
     /// <summary>Takes the operators; true when all are already at the machine.</summary>
     private bool Assign(Request request)
     {
-        var (machine, count, _) = request;
+        var (machine, count, _, _) = request;
         var target = Walks ? _position(machine.Id) : default;
         var now = Run.Now;
         var chosen = Enumerable.Range(0, _size).Where(person => !_busyOperator[person])
@@ -275,6 +282,21 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
     {
         _busy += delta;
         ObserveContent();
+    }
+
+    internal PoolReport Inspect()
+    {
+        var tasks = new List<PoolTask>();
+        foreach (var assignment in _assigned.Values.OrderBy(a => a.Operators[0]))
+        {
+            var r = assignment.Request;
+            var people = string.Join(", ", assignment.Operators.Select(p => $"#{p + 1}"));
+            tasks.Add(new(r.Client.Id, r.Client.TaskName, r.Count, r.Priority, r.Since,
+                (r.Client.OperatorsOnTheWay ? "En camino " : "Asignado ") + people));
+        }
+        foreach (var r in _waiting)
+            tasks.Add(new(r.Client.Id, r.Client.TaskName, r.Count, r.Priority, r.Since, "En espera"));
+        return new(Id, _size, _busy, _waiting.Count, tasks.AsReadOnly());
     }
 
     internal override NodeSnapshot Snapshot()

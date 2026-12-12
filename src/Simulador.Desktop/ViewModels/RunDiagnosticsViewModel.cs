@@ -48,8 +48,12 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
             _connections = value;
             Raise(nameof(Connections));
             Raise(nameof(ConnectionSummary));
+            Raise(nameof(ResourceSummary));
         }
     }
+    public string ResourceSummary => Connections is not { } report ? "Avanza un evento para consultar recursos."
+        : report.Resources.Count == 0 ? "La planta no contiene grupos de operarios ni recursos."
+        : $"t = {report.Time:G6} s · {report.Resources.Sum(r => r.Waiting)} solicitudes en espera";
     public string ConnectionSummary => Connections is { } report
         ? $"t = {report.Time:G6} s · {report.Rows.Count(r => r.Since.HasValue)} rutas en espera. {report.Detail}"
         : "Avanza un evento para consultar las conexiones.";

@@ -1,5 +1,9 @@
 # Formato de proyectos JSON
 
+## Versión 28 · Asignación de personal y recursos
+
+El escritor usa la versión 28 para una prioridad de máquina distinta de cero (`processor.operatorPriority`), despacho por prioridad sin desplazamiento, interrupción de viajes a máquinas y recogidas, o una regla de recurso distinta del orden de llegada. En `resource.dispatch` se admiten `fifo`, `priority` y `firstFit`. El campo `operators.dispatch` conserva los valores 0 a 2 e incorpora el 3 para interrumpir también viajes a máquinas. Las asignaciones en curso son propias de cada corrida y no se guardan. La lectura de configuraciones anteriores conserva el comportamiento de recogidas.
+
 ## Versión 27 · Destinos separados
 
 La regla de salida `byOutput` conserva el orden de las dos conexiones. La primera recibe piezas o copias y la segunda recibe caja u original. El editor admite conexiones pendientes al guardar un borrador. La simulación exige dos destinos y una operación compatible. Los demás proyectos siguen usando la versión mínima anterior. Los grupos en espera y las barras del Gantt pertenecen a cada corrida.

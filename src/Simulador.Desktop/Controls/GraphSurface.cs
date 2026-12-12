@@ -472,8 +472,16 @@ public sealed partial class GraphSurface : FrameworkElement
                         if (carried && showText && !aisles) DrawDistance(dc, node.Id, route.TargetId, view);
                     }
         foreach (var node in Project.Network.Nodes)
-            if (node is ProcessorNodeDefinition { Processor.Operators: { } use } && nodes.ContainsKey(use.PoolId))
-                DrawLink(dc, Screen(Footprint(use.PoolId)), Screen(Footprint(node.Id)), view, OperatorLink, arrow: false);
+            if (node is ProcessorNodeDefinition machine)
+            {
+                var primary = machine.Processor.Operators?.PoolId;
+                if (primary is not null && nodes.ContainsKey(primary))
+                    DrawLink(dc, Screen(Footprint(primary)), Screen(Footprint(node.Id)), view, OperatorLink, arrow: false);
+                if (machine.Processor.Stages.Count == 0) continue;
+                foreach (var pool in machine.Processor.Stages.Select(s => s.Team?.PoolId).Distinct())
+                    if (pool is not null && pool != primary && nodes.ContainsKey(pool))
+                        DrawLink(dc, Screen(Footprint(pool)), Screen(Footprint(node.Id)), view, OperatorLink, arrow: false);
+            }
         foreach (var node in Project.Network.Nodes)
             if (node switch { AcquireNodeDefinition take => take.Acquire.ResourceId, ReleaseNodeDefinition give => give.Release.ResourceId, _ => null } is { } resource
                 && nodes.ContainsKey(resource))

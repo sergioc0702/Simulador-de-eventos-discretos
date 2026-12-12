@@ -159,10 +159,11 @@ internal sealed class AcquireState(NetworkRun run, AcquireNodeDefinition definit
     internal string ResourceId { get; } = definition.Acquire.ResourceId;
     internal ResourceState Resource { get; set; } = null!;
 
+    public string RequesterName => Id;
     public void NotifyAvailable() => Run.RequestTransfer(this);
 
     // The units are taken here, right before the part moves on.
-    internal override bool MayRelease(in FlowEntity entity) => _granted = Resource.TryLend(this, FrontSince, _units);
+    internal override bool MayRelease(in FlowEntity entity) => _granted = Resource.TryLend(this, FrontSince, _units, entity.Priority);
 
     // Waiting for room ahead is not waiting for units: others may use them meanwhile.
     internal override void OnBlocked() => Resource.Withdraw(this);
@@ -178,16 +179,21 @@ internal sealed class AcquireState(NetworkRun run, AcquireNodeDefinition definit
 }
 
 /// <summary>
-/// Units lent to the parts of take blocks. Blocks waiting for units are served by the time their front
-/// part entered (then by the order they asked): the first one waiting holds back the others, so a block
-/// that asks for several units cannot starve. Content is the number of units in use.
+/// Units lent to parts and tokens. FIFO is the default. Priority orders waiting requests by rank,
+/// and first-fit can skip requests that need more units than are currently free.
 /// </summary>
 internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition definition) : NodeState(run, definition, FlowNodeKind.Resource)
 {
     private readonly int _size = definition.Resource.Count;
-    private readonly SortedSet<(double Since, long Order, IResourceRequester Block)> _waiting = new(Comparer<(double Since, long Order, IResourceRequester Block)>.Create(
-        (left, right) => left.Since != right.Since ? left.Since.CompareTo(right.Since) : left.Order.CompareTo(right.Order)));
-    private readonly Dictionary<IResourceRequester, (double Since, long Order, IResourceRequester Block)> _entries = new();
+    private readonly record struct Request(double Since, long Order, IResourceRequester Block, int Units, int Priority);
+    private readonly ResourceDispatch _dispatch = definition.Resource.Dispatch;
+    private readonly SortedSet<Request> _waiting = new(Comparer<Request>.Create((a, b) =>
+    {
+        var rank = definition.Resource.Dispatch == ResourceDispatch.Priority ? a.Priority.CompareTo(b.Priority) : 0;
+        if (rank != 0) return rank;
+        return a.Since != b.Since ? a.Since.CompareTo(b.Since) : a.Order.CompareTo(b.Order);
+    }));
+    private readonly Dictionary<IResourceRequester, Request> _entries = new();
     private long _order;
     private int _inUse;
 
@@ -200,26 +206,38 @@ internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition defin
 
     internal bool IsWaiting(AcquireState block) => _entries.ContainsKey(block);
 
-    /// <summary>Lends the units when they are free and no block waiting before it; otherwise the block waits.</summary>
-    internal bool TryLend(IResourceRequester block, double since, int units)
+    private Request? Next()
     {
-        var registered = _entries.TryGetValue(block, out var entry);
-        var first = _waiting.Count == 0 || (registered ? ReferenceEquals(_waiting.Min.Block, block) : since < _waiting.Min.Since);
-        if (first && _size - _inUse >= units)
+        if (_waiting.Count == 0) return null;
+        if (_dispatch != ResourceDispatch.FirstFit) return _waiting.Min;
+        foreach (var request in _waiting)
+            if (request.Units <= _size - _inUse) return request;
+        return null;
+    }
+
+    internal bool TryLend(IResourceRequester block, double since, int units, int priority = 0)
+    {
+        if (_waiting.Count == 0 && units <= _size - _inUse)
         {
-            if (registered) Forget(entry);
             Change(units);
-            NotifyFirst();
             return true;
         }
-        if (!registered)
+        if (!_entries.TryGetValue(block, out var entry))
         {
-            entry = (since, ++_order, block);
+            entry = new(since, ++_order, block, units, priority);
             _waiting.Add(entry);
             _entries.Add(block, entry);
         }
-        return false;
+        if (units > _size - _inUse || !ReferenceEquals(Next()?.Block, block)) return false;
+        Forget(entry);
+        Change(units);
+        NotifyFirst();
+        return true;
     }
+
+    internal PoolReport Inspect() => new(Id, _size, _inUse, _waiting.Count,
+        Array.AsReadOnly(_waiting.Select(r => new PoolTask(r.Block.RequesterName, "Reserva", r.Units,
+            r.Priority, r.Since, "En espera")).ToArray()));
 
     /// <summary>The block stops waiting (its part cannot move on anyway); the next one may go.</summary>
     internal void Withdraw(AcquireState block)
@@ -236,7 +254,7 @@ internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition defin
         NotifyFirst();
     }
 
-    private void Forget((double Since, long Order, IResourceRequester Block) entry)
+    private void Forget(Request entry)
     {
         _waiting.Remove(entry);
         _entries.Remove(entry.Block);
@@ -244,7 +262,7 @@ internal sealed class ResourceState(NetworkRun run, ResourceNodeDefinition defin
 
     private void NotifyFirst()
     {
-        if (_waiting.Count > 0 && _inUse < _size) _waiting.Min.Block.NotifyAvailable();
+        if (_inUse < _size) Next()?.Block.NotifyAvailable();
     }
 
     private void Change(int delta)

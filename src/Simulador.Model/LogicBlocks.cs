@@ -88,13 +88,17 @@ public sealed record WaitDefinition(WaitRule Rule, int Count, string? WatchedId 
     }
 }
 
+public enum ResourceDispatch { Fifo, Priority, FirstFit }
+
 /// <summary><paramref name="Count"/> units (pallets, cards, fixtures) that parts take and give back.</summary>
 public sealed record ResourceDefinition(int Count)
 {
+    public ResourceDispatch Dispatch { get; init; }
     public const int MaxCount = 10_000;
 
     internal void Validate()
     {
+        if (!Enum.IsDefined(Dispatch)) throw new ArgumentException("Elige una regla de asignación de recursos.");
         if (Count is < 1 or > MaxCount)
             throw new ArgumentOutOfRangeException(nameof(Count), Count, $"A resource has between 1 and {MaxCount} units.");
     }
@@ -102,7 +106,7 @@ public sealed record ResourceDefinition(int Count)
 
 /// <summary>
 /// Parts wait in line until <paramref name="Units"/> units of <paramref name="ResourceId"/> are free and
-/// take them along. Take blocks of one resource are served in the order their parts started waiting.
+/// take them along. The resource dispatch rule orders requests across take blocks.
 /// </summary>
 public sealed record AcquireDefinition(string ResourceId, int Units = 1, int? Capacity = null)
 {

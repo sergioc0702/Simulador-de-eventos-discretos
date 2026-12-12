@@ -24,6 +24,32 @@ public sealed class WalkingOperatorEditorTests
     }
 
     [Fact]
+    public void Fixed_team_and_resource_rules_survive_inspector_changes()
+    {
+        var vm = Create();
+        vm.AddNode(FlowNodeKind.Operators, new NodePosition(40, 20));
+        var group = vm.SelectedNodeId!;
+        vm.Inspector.OperatorDispatch = OperatorDispatchMode.Priority;
+        vm.ApplyCommand.Execute(null);
+        Assert.True(vm.SelectNode("maquina"));
+        vm.Inspector.HasOperators = true;
+        vm.Inspector.OperatorGroup = group;
+        vm.Inspector.OperatorPriority = "-3";
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        vm.AddNode(FlowNodeKind.Resource, new NodePosition(44, 20));
+        var resource = vm.SelectedNodeId!;
+        vm.Inspector.ResourceRule = ResourceDispatch.FirstFit;
+        vm.ApplyCommand.Execute(null);
+        Assert.True(vm.SelectNode(group));
+        Assert.Equal(OperatorDispatchMode.Priority, vm.Inspector.OperatorDispatch);
+        Assert.True(vm.SelectNode(resource));
+        Assert.Equal(ResourceDispatch.FirstFit, vm.Inspector.ResourceRule);
+        Assert.True(vm.SelectNode("maquina"));
+        Assert.Equal("-3", vm.Inspector.OperatorPriority);
+    }
+
+    [Fact]
     public void A_group_can_walk_and_keeps_its_speed()
     {
         var vm = Create();

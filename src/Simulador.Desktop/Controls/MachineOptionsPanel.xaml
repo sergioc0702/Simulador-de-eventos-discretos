@@ -47,6 +47,9 @@
     <StackPanel Visibility="{Binding Inspector.HasOperators, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="Grupo de operarios" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorGroups}" SelectedItem="{Binding Inspector.OperatorGroup}" AutomationProperties.Name="Grupo de operarios" />
      <TextBlock Text="Operarios que necesita" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.OperatorsNeeded, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Operarios que necesita" />
+     <TextBlock Text="Prioridad de la máquina" Style="{StaticResource FieldLabel}" />
+     <TextBox Text="{Binding Inspector.OperatorPriority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad de la máquina" />
+     <TextBlock Text="Menor número, mayor prioridad. Aplica a preparación y proceso base cuando el grupo despacha por prioridad." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
      <TextBlock Text="Para qué" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorModeOptions}" SelectedItem="{Binding Inspector.OperatorModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Para qué necesita operario" />
      <TextBlock Text="Si están ocupados, la máquina espera según el orden de despacho del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
     </StackPanel>

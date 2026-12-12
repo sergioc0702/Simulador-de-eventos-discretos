@@ -40,7 +40,8 @@ internal sealed partial class ProcessorState : NodeState
         internal bool Working; // setting up or processing, or waiting for the operators to do so
         internal bool SettingUp, SetupPending, Releasing;
         internal OperatorPoolState? TeamPool;
-        public int StagePriority => StageIndex == 0 ? 0 : _machine._stages[StageIndex - 1].Priority;
+        public string TaskName => SetupPending ? "Preparación" : StageIndex == 0 ? "Proceso" : _machine._stages[StageIndex - 1].Name;
+        public int StagePriority => StageIndex == 0 ? _machine._operatorUse?.Priority ?? 0 : _machine._stages[StageIndex - 1].Priority;
         internal bool HoldingOperators;
         internal bool WaitingOperators; // also kept through a stop, to ask again afterwards
         internal double StartedAt;      // start of the current stretch of work

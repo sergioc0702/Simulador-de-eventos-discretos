@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.5 · Operarios y recursos
+
+Verify aprobó las 1.973 pruebas con cero errores y advertencias. ResourceDispatchTests cubre equipos fijos, prioridad, reasignación durante el desplazamiento y préstamos con capacidad parcial. La interrupción de viajes a máquinas tiene un modo propio para conservar las reglas anteriores. El monitor publica datos de recursos junto con las conexiones. Las pruebas de escritorio y persistencia verifican el inspector y la versión mínima del proyecto.
+
+Open-Project ejecutó el ejemplo de tres máquinas con semilla 42 y horizonte de 12 s. Terminó con tres salidas, cero pendientes, permanencia media de 6 s y contenido medio de 1,5 piezas.
+
 ## 0.4 · Puertos, conexiones y diagnóstico
 
 Se numeran los extremos de cada ruta, se separan las flechas opuestas y se conserva la configuración de la fila al moverla. El monitor reutiliza los contadores de RunRecording. Durante la marcha se actualiza como máximo cada 200 ms con el diagnóstico visible. No cambia el formato JSON.

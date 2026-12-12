@@ -13,6 +13,23 @@ public sealed class RunDiagnosticsTests
         new SinkNodeDefinition("salida")), new RunSettings(20) { WarmUp = warmUp });
 
     [Fact]
+    public async Task Resource_monitor_preserves_each_published_instant()
+    {
+        var session = new RunSession(new SimulationProject("Equipo", new NetworkDefinition(
+            new SourceNodeDefinition("a", new SourceDefinition(0, 1, 1), RoutingDefinition.To("m")),
+            new ProcessorNodeDefinition("m", new ProcessorDefinition(2) { Operators = new OperatorUse("team") }, RoutingDefinition.To("out")),
+            new OperatorPoolNodeDefinition("team", new OperatorPoolDefinition(1)), new SinkNodeDefinition("out")), new RunSettings(5)));
+        await session.StepAsync();
+        var busy = Assert.Single(session.Connections.Resources);
+        await session.RunAsync();
+        var idle = Assert.Single(session.Connections.Resources);
+        Assert.Equal(0, busy.Available);
+        Assert.Equal("m", Assert.Single(busy.Tasks).Client);
+        Assert.Equal(1, idle.Available);
+        Assert.Empty(idle.Tasks);
+    }
+
+    [Fact]
     public async Task Two_busy_machines_form_a_wait_cycle_only_after_both_finish()
     {
         var session = new RunSession(new SimulationProject("Circuito", new NetworkDefinition(

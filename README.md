@@ -5,7 +5,21 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.4
+## Novedades de la 0.5
+
+Los grupos fijos y móviles pueden atender solicitudes por prioridad. Las máquinas y sus etapas
+pueden pedir operarios con distinta urgencia. Los recursos compartidos admiten tres reglas de
+asignación. Consulta la ocupación, los operarios asignados y las solicitudes pendientes en
+**Simulación → Diagnóstico → Recursos**.
+
+Abre [Tres máquinas y un operario](samples/projects/prioridad-operarios.sim.json) y avanza
+tres eventos con **Paso**. En el segundo 2, la máquina «inicio» ocupa al único operario.
+«urgente» pidió ayuda después de «normal», pero su prioridad −1 le da el siguiente turno.
+Cambia el grupo «equipo» a **Orden de solicitud** y repite para comparar el orden.
+
+La siguiente entrega prevista es la 0.6, dedicada a estadísticas sobre la planta.
+
+## Puertos y conexiones desde la 0.4
 
 Selecciona un equipo en 2D para ver los números de salida e ingreso. Pulsa una flecha para
 editar su ruta o cambiar el orden de las conexiones. En **Simulación → Diagnóstico → Conexiones**
@@ -16,8 +30,6 @@ Prueba el [ejemplo de espera circular](samples/projects/espera-circular.sim.json
 Al avanzar tres eventos, la primera máquina espera mientras la segunda trabaja.
 Al terminar el cuarto evento las dos se esperan entre sí. El monitor identifica el ciclo
 y quedan dos piezas pendientes. Consulta el [manual del editor](docs/EDITOR.md).
-
-La siguiente entrega prevista es la 0.5, dedicada a operarios y gestión avanzada de recursos.
 
 ## Producción desde la 0.3
 
@@ -315,8 +327,8 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.4 admite
-hasta la **versión 27 del JSON** para destinos separados. Las opciones avanzadas de producción
+La numeración de las entregas y la del formato de archivo son independientes. La 0.5 admite
+hasta la **versión 28 del JSON** para las nuevas reglas de asignación. Separar destinos requiere la 27. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 
 Se escriben proyectos JSON con la versión mínima que conserva sus funciones y se leen las versiones

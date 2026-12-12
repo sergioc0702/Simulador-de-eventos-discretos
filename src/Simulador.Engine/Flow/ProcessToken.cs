@@ -5,6 +5,7 @@ namespace Simulador.Engine.Flow;
 
 internal interface IResourceRequester
 {
+    string RequesterName { get; }
     void NotifyAvailable();
 }
 
@@ -17,6 +18,7 @@ internal sealed class ProcessToken : IResourceRequester
     private readonly Stack<(ProcessFlowDefinition Flow, int Next)> _frames = new();
     private readonly Dictionary<string, int> _held = new();
     private readonly string _name;
+    public string RequesterName => _name;
     private readonly Action<Simulation> _advance;
     private bool _scheduled;
     private double? _waitingSince;

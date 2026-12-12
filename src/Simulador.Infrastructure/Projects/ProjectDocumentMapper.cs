@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 27;
+    private const int CurrentVersion = 28;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -91,6 +91,10 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node is ResourceNodeDefinition { Resource.Dispatch: not ResourceDispatch.Fifo }
+            or ProcessorNodeDefinition { Processor.Operators.Priority: not 0 }
+            or OperatorPoolNodeDefinition { Pool.Dispatch: OperatorDispatchMode.PreemptiveTasks }
+            or OperatorPoolNodeDefinition { Pool: { WalkSpeed: null, Dispatch: OperatorDispatchMode.Priority } })) return 28;
         if (project.Network.Nodes.Any(node => node.Routing.Rule == RoutingRule.ByOutput)) return 27;
         if (project.Network.Nodes.Any(node => node is ProcessorNodeDefinition { Role: not null } ||
             node is SourceNodeDefinition s && (s.Source.Quantity != 1 || s.Source.IndependentArrivals) ||
@@ -184,7 +188,7 @@ internal static partial class ProjectDocumentMapper
         } : null,
         Wait = node is WaitNodeDefinition wait
             ? new WaitDocument { Rule = wait.Wait.Rule, Count = wait.Wait.Count, Watched = wait.Wait.WatchedId, Capacity = wait.Wait.Capacity } : null,
-        Resource = node is ResourceNodeDefinition resource ? new ResourceDocument { Count = resource.Resource.Count } : null,
+        Resource = node is ResourceNodeDefinition resource ? new ResourceDocument { Count = resource.Resource.Count, Dispatch = resource.Resource.Dispatch == ResourceDispatch.Fifo ? null : resource.Resource.Dispatch } : null,
         Acquire = node is AcquireNodeDefinition acquire
             ? new AcquireDocument { Resource = acquire.Acquire.ResourceId, Units = acquire.Acquire.Units, Capacity = acquire.Acquire.Capacity } : null,
         Release = node is ReleaseNodeDefinition release ? new ReleaseDocument { Resource = release.Release.ResourceId } : null,
@@ -286,6 +290,7 @@ internal static partial class ProjectDocumentMapper
                 UnpackLimit = split.UnpackLimit, ReverseOrder = split.ReverseOrder ? true : null,
                 Count = split.Count, OutputType = split.OutputType, UnpackContainer = split.UnpackContainer ? true : null
             } : null,
+            OperatorPriority = processor.Processor.Operators is { Priority: not 0 } assigned ? assigned.Priority : null,
             Operators = processor.Processor.Operators is { } use
                 ? new OperatorUseDocument { PoolId = use.PoolId, Count = use.Count, Mode = use.Mode } : null,
             Capacity = processor.Processor.Capacity == 1 ? null : processor.Processor.Capacity,
@@ -367,6 +372,16 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < 28 && (node.Resource?.Dispatch is not null || node.Processor?.OperatorPriority is not null ||
+                node.Operators is { Dispatch: OperatorDispatchMode.PreemptiveTasks } or { WalkSpeed: null, Dispatch: OperatorDispatchMode.Priority }))
+            {
+                var field = node.Resource?.Dispatch is not null ? "resource.dispatch" :
+                    node.Processor?.OperatorPriority is not null ? "processor.operatorPriority" : "operators.dispatch";
+                throw new ProjectFormatException("Estas reglas de asignación requieren la versión 28.",
+                    ProjectFormatError.InvalidProject, $"$.nodes[{i}].{field}");
+            }
+            if (node.Processor is { OperatorPriority: not null, Operators: null })
+                throw new ProjectFormatException("Asigna un grupo antes de indicar la prioridad.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].processor.operatorPriority");
             if (document.Version < 27 && node.Routing?.Rule == RoutingRule.ByOutput)
                 throw new ProjectFormatException("Separar destinos requiere la versión 27.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].routing.rule");
             if (document.Version < 26 && (node.Source?.Quantity is not null || node.Source?.IndependentArrivals is not null ||
@@ -448,7 +463,7 @@ internal static partial class ProjectDocumentMapper
                             Assembly = p.Assembly is { } assembly ? new AssemblyDefinition(assembly.OutputType, ReadParts(assembly.Parts, i))
                                 { KeepParts = assembly.KeepParts ?? false, PackIntoContainer = assembly.PackIntoContainer ?? false } : null,
                             Split = p.Split is { } split ? new SplitDefinition(split.Count, split.OutputType) { UnpackContainer = split.UnpackContainer ?? false, UnpackLimit = split.UnpackLimit, ReverseOrder = split.ReverseOrder ?? false } : null,
-                            Operators = p.Operators is { } use ? new OperatorUse(use.PoolId, use.Count, use.Mode) : null,
+                            Operators = p.Operators is { } use ? new OperatorUse(use.PoolId, use.Count, use.Mode) { Priority = p.OperatorPriority ?? 0 } : null,
                             Capacity = p.Capacity ?? 1,
                             Shifts = p.Shifts is { } shifts ? new ShiftDefinition(shifts.Cycle, ReadPeriods(shifts.Periods, $"$.nodes[{i}].processor.shifts.periods"))
                                 { AtEnd = shifts.AtEnd ?? ShiftEnd.Finish, Repeats = shifts.Repeats ?? true } : null,
@@ -482,7 +497,7 @@ internal static partial class ProjectDocumentMapper
                 FlowNodeKind.Wait when node.Wait is { } w && plain && routing is not null =>
                     new WaitNodeDefinition(node.Id, new WaitDefinition(w.Rule, w.Count, w.Watched, w.Capacity), routing),
                 FlowNodeKind.Resource when node.Resource is { } r && plain && routing is null =>
-                    new ResourceNodeDefinition(node.Id, new ResourceDefinition(r.Count)),
+                    new ResourceNodeDefinition(node.Id, new ResourceDefinition(r.Count) { Dispatch = r.Dispatch ?? ResourceDispatch.Fifo }),
                 FlowNodeKind.Acquire when node.Acquire is { } t && plain && routing is not null =>
                     new AcquireNodeDefinition(node.Id, new AcquireDefinition(t.Resource, t.Units, t.Capacity), routing),
                 FlowNodeKind.Release when node.Release is { } g && plain && routing is not null =>

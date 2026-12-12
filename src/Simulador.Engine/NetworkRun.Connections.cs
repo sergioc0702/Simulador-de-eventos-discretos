@@ -5,7 +5,10 @@ namespace Simulador.Engine;
 public sealed record ConnectionRow(string From, int Output, string To, int Input, long Delivered,
     double? Since, string Status);
 
-public sealed record ConnectionReport(double Time, bool Stalled, string Detail, IReadOnlyList<ConnectionRow> Rows);
+public sealed record ConnectionReport(double Time, bool Stalled, string Detail, IReadOnlyList<ConnectionRow> Rows)
+{
+    public IReadOnlyList<PoolReport> Resources { get; init; } = [];
+}
 
 public sealed partial class NetworkRun
 {
@@ -53,7 +56,7 @@ public sealed partial class NetworkRun
         var detail = IsStalled ? "Estancamiento sin eventos futuros." : "";
         if (details.Count > 0) detail += " Contenido pendiente en " + string.Join(", ", details.Take(8)) + ".";
         if (IsStalled && WaitCycle(waiting) is { } cycle) detail += " Ciclo de espera " + cycle + ".";
-        return new(Now, IsStalled, detail, rows.AsReadOnly());
+        return new(Now, IsStalled, detail, rows.AsReadOnly()) { Resources = InspectResources() };
     }
 
     private static string? WaitCycle(Dictionary<string, string> waiting)
