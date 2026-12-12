@@ -32,10 +32,10 @@ internal sealed class OperatorTransfer(NetworkRun run, OperatorPoolState pool, N
 
     internal bool TryDeliver()
     {
-        target.Unreserve(_entity);
-        if (!target.Accepts(_entity, hasReservation: true))
+        target.Unreserve(_entity, origin.Id);
+        if (!target.Accepts(_entity, hasReservation: true, origin: origin.Id))
         {
-            target.Reserve(_entity);
+            target.Reserve(_entity, origin.Id);
             return false;
         }
         run.Recording?.Leave(_entity.Id);

@@ -4,7 +4,8 @@
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  AutomationProperties.Name="Opciones de la máquina">
  <StackPanel>
-  <Expander Header="Etapas adicionales" Margin="0,10,0,0">
+  <TextBlock Text="{Binding Inspector.MachineHelp}" TextWrapping="Wrap" Margin="0,6" Foreground="{StaticResource MutedInk}" />
+  <Expander IsExpanded="{Binding Inspector.ShowStages, Mode=OneWay}" Header="Etapas adicionales" Margin="0,10,0,0">
    <StackPanel>
     <ItemsControl ItemsSource="{Binding Inspector.Stages}">
      <ItemsControl.ItemTemplate>
@@ -12,6 +13,22 @@
        <StackPanel Margin="0,6,0,2">
         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre de la etapa" />
         <ContentControl Content="{Binding Time}" Focusable="False" />
+        <CheckBox Content="Etapa automática, sin operarios" IsChecked="{Binding Automatic}" Margin="0,5" />
+        <TextBlock Text="Grupo (vacío hereda el de la máquina)" Style="{StaticResource FieldLabel}" />
+        <ComboBox IsEditable="True" ItemsSource="{Binding DataContext.Inspector.OperatorGroups, RelativeSource={RelativeSource AncestorType=UserControl}}" Text="{Binding Team, UpdateSourceTrigger=PropertyChanged}" />
+        <UniformGrid Columns="2">
+         <StackPanel Margin="0,0,4,0"><TextBlock Text="Operarios" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Operarios de la etapa" /></StackPanel>
+         <StackPanel><TextBlock Text="Prioridad" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Priority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad de la etapa" /></StackPanel>
+        </UniformGrid>
+        <Expander Header="Acciones de la etapa" Margin="0,5">
+         <StackPanel>
+          <TextBlock Text="Al iniciar" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Start, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Acción al iniciar etapa" />
+          <TextBlock Text="Al terminar" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Finish, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Acción al terminar etapa" />
+          <TextBlock Text="Usa una etiqueta definida, por ejemplo esta.contador = esta.contador + 1" TextWrapping="Wrap" FontSize="11" />
+         </StackPanel>
+        </Expander>
         <Button Content="Quitar etapa" Command="{Binding RemoveCommand}" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,4,0,0" />
        </StackPanel>
       </DataTemplate>
@@ -31,7 +48,7 @@
     </StackPanel>
    </StackPanel>
   </Expander>
-  <Expander Header="Lotes, ensamble y separación" Margin="0,10,0,0">
+  <Expander IsExpanded="{Binding Inspector.ShowAssembly, Mode=OneWay}" Header="Lotes, ensamble y separación" Margin="0,10,0,0">
    <StackPanel Margin="0,4,0,4">
     <CheckBox Content="Procesa por lotes" IsChecked="{Binding Inspector.HasBatch}" Margin="0,14,0,0" FontWeight="SemiBold" />
     <StackPanel Visibility="{Binding Inspector.HasBatch, Converter={StaticResource VisibleWhenTrue}}">
@@ -43,14 +60,37 @@
     <StackPanel Visibility="{Binding Inspector.HasAssembly, Converter={StaticResource VisibleWhenTrue}}">
      <CheckBox Content="Empacar en contenedor" IsChecked="{Binding Inspector.PackIntoContainer}" Margin="0,6,0,0"
                ToolTip="Incluye un contenedor vacío en la receta y usa su tipo como tipo resultante." />
-     <TextBlock Text="Receta (tipo:cantidad)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AssemblyRecipe, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Receta de ensamblaje" />
+     <CheckBox Content="Agrupar sin consumir las piezas" IsChecked="{Binding Inspector.KeepParts}" Margin="0,4" />
+     <TextBlock Text="Receta por tipo y entrada" Style="{StaticResource FieldLabel}" />
+     <Grid Margin="0,4,0,2"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="70" /><ColumnDefinition Width="32" /></Grid.ColumnDefinitions>
+      <TextBlock Text="Tipo" /><TextBlock Grid.Column="1" Text="Cantidad" />
+     </Grid>
+     <ItemsControl ItemsSource="{Binding Inspector.Ingredients}">
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <StackPanel>
+        <ComboBox IsEditable="True" Margin="0,3,0,0" Text="{Binding Origin, UpdateSourceTrigger=PropertyChanged}" ItemsSource="{Binding DataContext.Inspector.Origins, RelativeSource={RelativeSource AncestorType=UserControl}}" AutomationProperties.Name="Entrada del componente" ToolTip="Entrada de origen. En blanco admite cualquier conexión." />
+       <Grid Margin="0,1"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="70" /><ColumnDefinition Width="32" /></Grid.ColumnDefinitions>
+        <TextBox Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo de componente" />
+        <TextBox Grid.Column="1" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de componente" />
+        <Button Grid.Column="2" Content="×" Command="{Binding Remove}" ToolTip="Quitar componente" AutomationProperties.Name="Quitar componente" />
+       </Grid></StackPanel>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+     <Button Content="+ Componente" Command="{Binding Inspector.AddIngredientCommand}" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,4" />
+     <Expander Header="Editar como texto"><TextBox Text="{Binding Inspector.AssemblyRecipe, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Receta de ensamblaje" /></Expander>
      <TextBlock Text="Tipo resultante" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AssemblyOutput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo del producto ensamblado" />
-     <TextBlock Text="Ejemplo 1:1; 2:4 = una pieza tipo 1 y cuatro tipo 2 forman un producto. Recibe solo lo que la receta aún necesita: pon una cola por cada tipo de pieza." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+     <TextBlock Text="Deja la entrada vacía para aceptar cualquier origen. Para repetir un tipo, elige una entrada distinta en cada fila." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
     </StackPanel>
     <CheckBox Content="Separa piezas" IsChecked="{Binding Inspector.HasSplit}" Margin="0,14,0,0" FontWeight="SemiBold" />
     <StackPanel Visibility="{Binding Inspector.HasSplit, Converter={StaticResource VisibleWhenTrue}}">
      <CheckBox Content="Desempacar contenedor" IsChecked="{Binding Inspector.UnpackContainer}" Margin="0,6,0,0"
                ToolTip="Devuelve las piezas originales y el contenedor vacío." />
+     <StackPanel Visibility="{Binding Inspector.UnpackContainer, Converter={StaticResource VisibleWhenTrue}}">
+      <TextBlock Text="Piezas por retirar (vacío para todas)" Style="{StaticResource FieldLabel}" />
+      <TextBox Text="{Binding Inspector.UnpackLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas por retirar" />
+      <CheckBox Content="Última empacada primero" IsChecked="{Binding Inspector.Reverse}" Margin="0,6" />
+      <TextBlock Text="La caja conserva las piezas restantes y sale después de la carga retirada." TextWrapping="Wrap" FontSize="11" />
+     </StackPanel>
      <StackPanel Visibility="{Binding Inspector.ShowsSplitSettings, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="Piezas que salen" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.SplitCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que salen por cada una" />
      <TextBlock Text="Tipo resultante" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.SplitOutput, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo de las piezas separadas" />

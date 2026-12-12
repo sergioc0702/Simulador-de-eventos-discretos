@@ -226,10 +226,10 @@ internal sealed partial class TransporterPoolState : NodeState, IEntityTransport
 
     private bool TryDeliver(TransportTrip trip)
     {
-        trip.Target.Unreserve(trip.Entity);
-        if (!trip.Target.Accepts(trip.Entity, hasReservation: true))
+        trip.Target.Unreserve(trip.Entity, trip.Origin.Id);
+        if (!trip.Target.Accepts(trip.Entity, hasReservation: true, origin: trip.Origin.Id))
         {
-            trip.Target.Reserve(trip.Entity);
+            trip.Target.Reserve(trip.Entity, trip.Origin.Id);
             return false;
         }
         Run.Recording?.Leave(trip.Entity.Id);

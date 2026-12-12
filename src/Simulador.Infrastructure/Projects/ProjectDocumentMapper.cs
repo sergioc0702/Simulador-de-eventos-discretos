@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = LifecycleVersion;
+    private const int CurrentVersion = 26;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -91,6 +91,13 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node is ProcessorNodeDefinition { Role: not null } ||
+            node is SourceNodeDefinition s && (s.Source.Quantity != 1 || s.Source.IndependentArrivals) ||
+            node is ProcessorNodeDefinition m && (m.Processor.Assembly is { } recipe && (recipe.KeepParts || recipe.Parts.Any(p => p.Origin != null)) ||
+                m.Processor.Stages.Any(t => t.OnStart != null || t.OnFinish != null || t.Team != null || t.Automatic || t.Priority != 0) ||
+                m.Processor.Split is { UnpackLimit: not null } or { ReverseOrder: true }) ||
+            node is QueueNodeDefinition q && (q.Queue.Discipline > QueueDiscipline.Priority || q.Queue.ReleaseSize != 1 ||
+                q.Queue.StackItems || q.Queue.SortAttribute is not null))) return 26;
         if (project.Network.Nodes.Any(node => node.Triggers is { HasLifecycle: true })) return LifecycleVersion;
         if (project.Run.Calendar is not null ||
             project.Network.Nodes.OfType<ProcessorNodeDefinition>().Any(node => node.Processor.Shifts is { Repeats: false }))
@@ -212,6 +219,8 @@ internal static partial class ProjectDocumentMapper
         } : null,
         Source = node is SourceNodeDefinition source ? new SourceDocument
         {
+            Quantity = source.Source.Quantity == 1 ? null : source.Source.Quantity,
+            IndependentArrivals = source.Source.IndependentArrivals ? true : null,
             FirstArrivalTime = source.Source.FirstArrivalTime,
             ArrivalInterval = ToDocument(source.Source.ArrivalInterval),
             Count = source.Source.Count,
@@ -236,13 +245,23 @@ internal static partial class ProjectDocumentMapper
         Queue = node is QueueNodeDefinition queue ? new QueueDocument
         {
             Capacity = queue.Queue.Capacity,
+            ReleaseSize = queue.Queue.ReleaseSize == 1 ? null : queue.Queue.ReleaseSize,
+            ReleaseWait = queue.Queue.ReleaseWait,
+            SortAttribute = queue.Queue.SortAttribute,
+            StackItems = queue.Queue.StackItems ? true : null,
             Discipline = queue.Queue.Discipline
         } : null,
         Processor = node is ProcessorNodeDefinition processor ? new ProcessorDocument
         {
             ProcessingTime = ToDocument(processor.Processor.ProcessingTime),
+            Role = processor.Role,
             Stages = processor.Processor.Stages.Count == 0 ? null : processor.Processor.Stages.Select(stage =>
-                new ProcessingStageDocument { Name = stage.Name, Time = ToDocument(stage.Time) }).ToArray(),
+                new ProcessingStageDocument
+                {
+                    Name = stage.Name, Time = ToDocument(stage.Time), OnStart = stage.OnStart, OnFinish = stage.OnFinish,
+                    Priority = stage.Priority == 0 ? null : stage.Priority, Automatic = stage.Automatic ? true : null,
+                    Team = stage.Team is { } group ? new OperatorUseDocument { PoolId = group.PoolId, Count = group.Count, Mode = group.Mode } : null
+                }).ToArray(),
             TimesByType = processor.Processor.TimesByType?.Select(time => new TypeTimeDocument
             {
                 Type = time.Type, Time = ToDocument(time.Time)
@@ -258,10 +277,12 @@ internal static partial class ProjectDocumentMapper
             {
                 OutputType = assembly.OutputType,
                 PackIntoContainer = assembly.PackIntoContainer ? true : null,
-                Parts = assembly.Parts.Select(part => new PartCountDocument { Type = part.Type, Count = part.Count }).ToArray()
+                KeepParts = assembly.KeepParts ? true : null,
+                Parts = assembly.Parts.Select(part => new PartCountDocument { Origin = part.Origin, Type = part.Type, Count = part.Count }).ToArray()
             } : null,
             Split = processor.Processor.Split is { } split ? new SplitDocument
             {
+                UnpackLimit = split.UnpackLimit, ReverseOrder = split.ReverseOrder ? true : null,
                 Count = split.Count, OutputType = split.OutputType, UnpackContainer = split.UnpackContainer ? true : null
             } : null,
             Operators = processor.Processor.Operators is { } use
@@ -345,6 +366,14 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < 26 && (node.Source?.Quantity is not null || node.Source?.IndependentArrivals is not null ||
+                node.Processor?.Assembly?.KeepParts is not null || node.Processor?.Assembly?.Parts?.Any(p => p?.Origin is not null) == true ||
+                node.Processor?.Split?.UnpackLimit is not null || node.Processor?.Split?.ReverseOrder is not null ||
+                node.Processor?.Stages?.Any(t => t?.OnStart is not null || t?.OnFinish is not null || t?.Team is not null || t?.Automatic is not null || t?.Priority is not null) == true ||
+                node.Processor?.Role is not null || node.Queue is { } line &&
+                (line.Discipline > QueueDiscipline.Priority || line.ReleaseSize is not null || line.ReleaseWait is not null ||
+                    line.SortAttribute is not null || line.StackItems is not null)))
+                throw new ProjectFormatException("Las opciones avanzadas de producción requieren la versión 26.", ProjectFormatError.InvalidProject, $"$.nodes[{i}]");
             if (document.Version < CalendarVersion && node.Processor?.Shifts?.Repeats is not null)
                 throw new ProjectFormatException("Un horario sin repetición requiere la versión 24.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{i}].processor.shifts.repeats");
@@ -388,6 +417,7 @@ internal static partial class ProjectDocumentMapper
                     new SourceNodeDefinition(node.Id, new SourceDefinition(s.FirstArrivalTime,
                         ReadDistribution(s.ArrivalInterval, document.Version, $"$.nodes[{i}].source.arrivalInterval"), s.Count, s.Priority)
                         {
+                            Quantity = s.Quantity ?? 1, IndependentArrivals = s.IndependentArrivals ?? false,
                             Types = ReadShares(s.Types, i),
                             Schedule = s.Schedule is { } schedule
                                 ? new ShiftDefinition(schedule.Cycle, ReadPeriods(schedule.Periods, $"$.nodes[{i}].source.schedule.periods")) : null,
@@ -396,7 +426,10 @@ internal static partial class ProjectDocumentMapper
                             Attributes = ReadAttributes(s.Attributes, i, document.Version)
                         }, routing),
                 FlowNodeKind.Queue when node.Queue is { } q && node.Source is null && node.Processor is null && routing is not null =>
-                    new QueueNodeDefinition(node.Id, new QueueDefinition(q.Capacity, q.Discipline), routing),
+                    new QueueNodeDefinition(node.Id, new QueueDefinition(q.Capacity, q.Discipline)
+                    {
+                        ReleaseSize = q.ReleaseSize ?? 1, ReleaseWait = q.ReleaseWait, SortAttribute = q.SortAttribute, StackItems = q.StackItems ?? false
+                    }, routing),
                 FlowNodeKind.Processor when node.Processor is { } p && node.Source is null && node.Queue is null && routing is not null =>
                     new ProcessorNodeDefinition(node.Id, new ProcessorDefinition(
                         ReadDistribution(p.ProcessingTime, document.Version, $"$.nodes[{i}].processor.processingTime"))
@@ -410,14 +443,14 @@ internal static partial class ProjectDocumentMapper
                                 ReadDistribution(setup.Time, document.Version, $"$.nodes[{i}].processor.setup.time"), setup.Mode) : null,
                             Batch = p.Batch is { } batch ? new BatchDefinition(batch.Size, batch.MaxWait) : null,
                             Assembly = p.Assembly is { } assembly ? new AssemblyDefinition(assembly.OutputType, ReadParts(assembly.Parts, i))
-                                { PackIntoContainer = assembly.PackIntoContainer ?? false } : null,
-                            Split = p.Split is { } split ? new SplitDefinition(split.Count, split.OutputType) { UnpackContainer = split.UnpackContainer ?? false } : null,
+                                { KeepParts = assembly.KeepParts ?? false, PackIntoContainer = assembly.PackIntoContainer ?? false } : null,
+                            Split = p.Split is { } split ? new SplitDefinition(split.Count, split.OutputType) { UnpackContainer = split.UnpackContainer ?? false, UnpackLimit = split.UnpackLimit, ReverseOrder = split.ReverseOrder ?? false } : null,
                             Operators = p.Operators is { } use ? new OperatorUse(use.PoolId, use.Count, use.Mode) : null,
                             Capacity = p.Capacity ?? 1,
                             Shifts = p.Shifts is { } shifts ? new ShiftDefinition(shifts.Cycle, ReadPeriods(shifts.Periods, $"$.nodes[{i}].processor.shifts.periods"))
                                 { AtEnd = shifts.AtEnd ?? ShiftEnd.Finish, Repeats = shifts.Repeats ?? true } : null,
                             TimeAttribute = p.TimeAttribute
-                        }, routing),
+                        }, routing) { Role = p.Role },
                 FlowNodeKind.Sink when node.Source is null && node.Queue is null && node.Processor is null && routing is null =>
                     new SinkNodeDefinition(node.Id),
                 FlowNodeKind.Operators when node.Operators is { } o && node.Source is null && node.Queue is null && node.Processor is null
@@ -662,7 +695,7 @@ internal static partial class ProjectDocumentMapper
         part is null
             ? throw new ProjectFormatException("Una pieza de la receta no puede ser null.", ProjectFormatError.InvalidProject,
                 $"$.nodes[{nodeIndex}].processor.assembly.parts[{i}]")
-            : new PartCount(part.Type, part.Count)).ToArray();
+            : new PartCount(part.Type, part.Count) { Origin = part.Origin }).ToArray();
 
     private static TypeTime[]? ReadTimes(TypeTimeDocument[]? times, int nodeIndex, int version) => times?.Select((time, i) =>
     {
@@ -677,7 +710,11 @@ internal static partial class ProjectDocumentMapper
             var path = $"$.nodes[{nodeIndex}].processor.stages[{i}]";
             if (stage is null || string.IsNullOrWhiteSpace(stage.Name) || stage.Time is null)
                 throw new ProjectFormatException("La etapa necesita nombre y duración.", ProjectFormatError.InvalidProject, path);
-            return new ProcessingStage(stage.Name, ReadDistribution(stage.Time, version, path + ".time"));
+            return new ProcessingStage(stage.Name, ReadDistribution(stage.Time, version, path + ".time"))
+            {
+                OnStart = stage.OnStart, OnFinish = stage.OnFinish, Automatic = stage.Automatic ?? false, Priority = stage.Priority ?? 0,
+                Team = stage.Team is { } team ? new OperatorUse(team.PoolId, team.Count, team.Mode) : null
+            };
         }).ToArray() ?? [];
 
     private static DistributionDocument ToDocument(Distribution distribution) => distribution switch

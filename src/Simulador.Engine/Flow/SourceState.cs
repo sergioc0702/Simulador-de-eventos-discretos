@@ -64,7 +64,10 @@ internal sealed class SourceState : NodeState
 
     private void OnArrival(Simulation _)
     {
-        Accept(Create(NextType()));
+        var quantity = Math.Min(_source.Quantity, _source.Count - ReceivedCount);
+        for (var i = 0; i < quantity; i++) Accept(Create(NextType()));
+        if (_source.IndependentArrivals && ReceivedCount < _source.Count)
+            ScheduleEvent(NextArrivalTime(), _arrival, CalendarEventKind.Arrival);
         Run.RequestTransfer(this);
         Run.DrainTransfers();
     }
@@ -128,7 +131,7 @@ internal sealed class SourceState : NodeState
     internal override void AfterTransfer()
     {
         if (_held.Count > 0) Run.RequestTransfer(this);
-        if (_rows is null && ReceivedCount < _source.Count) ScheduleEvent(NextArrivalTime(), _arrival, CalendarEventKind.Arrival);
+        if (_rows is null && !_source.IndependentArrivals && _held.Count == 0 && ReceivedCount < _source.Count) ScheduleEvent(NextArrivalTime(), _arrival, CalendarEventKind.Arrival);
     }
 
     private double NextArrivalTime()

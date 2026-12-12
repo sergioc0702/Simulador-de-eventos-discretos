@@ -178,8 +178,8 @@ public sealed partial class GraphSurface
     protected override void OnDrop(DragEventArgs e)
     {
         base.OnDrop(e);
-        if (!IsConnecting && AllowEditing && e.Data.GetData(NodeDragFormat) is FlowNodeKind kind && Enum.IsDefined(kind))
-            AddRequested?.Invoke(kind, Snapped(World(e.GetPosition(this))));
+        if (!IsConnecting && AllowEditing && e.Data.GetData(NodeDragFormat) is ValueTuple<FlowNodeKind, MachinePreset> item && Enum.IsDefined(item.Item1) && Enum.IsDefined(item.Item2))
+            AddRequested?.Invoke(item.Item1, Snapped(World(e.GetPosition(this))), item.Item2);
         e.Handled = true;
     }
 

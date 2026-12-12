@@ -1,5 +1,16 @@
 # Incremento 6: editor mínimo 2D
 
+## Biblioteca de producción
+
+En **Construir → Biblioteca**, busca una estación y arrástrala al plano. También puedes pulsar Intro para colocar el primer resultado. La vista 3D usa los modelos incluidos de [Kenney Factory Kit](https://kenney.nl/assets/factory-kit) (CC0).
+
+- En la entrada por intervalo, deja la cantidad total vacía para generar hasta el final de la corrida. Indica las piezas por llegada. Si eliges llegadas independientes, la entrada acumula las piezas que no pueden salir. La vista previa estima hasta cinco instantes sin bloqueos.
+- En la cola puedes cambiar el orden, apilar las piezas y esperar un grupo antes de liberarlo. Por ejemplo, con tamaño 4 y espera 30, un grupo incompleto puede salir al vencer el plazo. El orden aleatorio asigna una posición al ingresar.
+- Usa **Procesador paralelo** para puestos independientes y **Procesador por lotes** para compartir un ciclo. En **Multiprocesador** configura el proceso base y agrega etapas como acabado o descarga. Cada etapa adicional admite equipo, prioridad y acciones de inicio y fin. La prioridad influye cuando el equipo despacha por prioridad.
+- En **Ensambladora**, especifica tipo, cantidad y, si importa, origen directo. Para exigir una pieza de cada una de dos entradas del mismo tipo, crea dos filas y elige un origen distinto en cada una. Puedes conservar las piezas del grupo o consumirlas para crear el producto.
+- **Empacadora** requiere una caja en la receta. **Desempacadora** permite limitar la extracción y cambiar el orden. Las piezas restantes siguen dentro de la caja. Separa caja y carga con rutas por tipo. Usa **Separadora** para dividir un producto.
+- Conecta **Inspector de calidad** a aprobación, rechazo y reproceso en ese orden. Los pesos iniciales 90, 7 y 3 son relativos y editables. En **Clasificador**, la última salida recibe los tipos sin ruta específica.
+
 ## Editar desde un panel estrecho
 
 Abre **Configuración** y elige la **Sección** en el selector superior. En **Corrida**, el botón **Aplicar configuración** queda al pie mientras recorres los campos. En **Parámetros**, usa el valor base para editar el modelo. En **Variantes**, despliega el barrido cuando quieras probar una serie de valores.

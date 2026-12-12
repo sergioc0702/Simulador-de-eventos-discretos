@@ -51,6 +51,14 @@ public sealed partial class EditorDocument
             // A copied machine uses the copied group when the group was copied too, otherwise the original one.
             if (copy is ProcessorNodeDefinition { Processor.Operators: { } use } machine && mapping.TryGetValue(use.PoolId, out var pool))
                 copy = machine with { Processor = machine.Processor with { Operators = use with { PoolId = pool } } };
+            if (copy is ProcessorNodeDefinition m && m.Processor.Stages.Any(stage => stage.Team is not null))
+                copy = m with { Processor = m.Processor with { Stages = m.Processor.Stages.Select(stage =>
+                    stage.Team is { } team && mapping.TryGetValue(team.PoolId, out var mapped)
+                        ? stage with { Team = team with { PoolId = mapped } } : stage).ToArray() } };
+            if (copy is ProcessorNodeDefinition { Processor.Assembly: { } recipe } assembler && recipe.Parts.Any(p => p.Origin is not null))
+                copy = assembler with { Processor = assembler.Processor with { Assembly = new AssemblyDefinition(recipe.OutputType,
+                    recipe.Parts.Select(p => p.Origin is { } key && mapping.TryGetValue(key, out var mapped)
+                        ? p with { Origin = mapped } : p).ToArray()) { KeepParts = recipe.KeepParts, PackIntoContainer = recipe.PackIntoContainer } } };
             // Logic blocks likewise take the copied resource and watch the copied element.
             copy = copy switch
             {
@@ -108,6 +116,9 @@ public sealed partial class EditorDocument
             // Machines lose the operators of a removed group, so the plant stays runnable.
             if (updated is ProcessorNodeDefinition { Processor.Operators: { } use } machine && ids.Contains(use.PoolId))
                 updated = machine with { Processor = machine.Processor with { Operators = null } };
+            if (updated is ProcessorNodeDefinition m && m.Processor.Stages.Any(s => s.Team is { } t && ids.Contains(t.PoolId)))
+                updated = m with { Processor = m.Processor with { Stages = m.Processor.Stages.Select(s =>
+                    s.Team is { } team && ids.Contains(team.PoolId) ? s with { Team = null, Automatic = true } : s).ToArray() } };
             if (!ReferenceEquals(updated, node)) incoming.Add(new(node, updated));
         }
         var change = new NodeChange(edits.ToArray(), incoming.ToArray());

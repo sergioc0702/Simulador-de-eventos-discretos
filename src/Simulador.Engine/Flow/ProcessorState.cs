@@ -39,6 +39,8 @@ internal sealed partial class ProcessorState : NodeState
         internal int StageIndex; // zero is the base process
         internal bool Working; // setting up or processing, or waiting for the operators to do so
         internal bool SettingUp, SetupPending, Releasing;
+        internal OperatorPoolState? TeamPool;
+        public int StagePriority => StageIndex == 0 ? 0 : _machine._stages[StageIndex - 1].Priority;
         internal bool HoldingOperators;
         internal bool WaitingOperators; // also kept through a stop, to ask again afterwards
         internal double StartedAt;      // start of the current stretch of work
@@ -96,7 +98,8 @@ internal sealed partial class ProcessorState : NodeState
 
     // Assembly: recipe types, counts and what the current cycle still lacks.
     private readonly int _outputType;
-    private readonly int[]? _partTypes;
+    private readonly bool _keepParts;
+    private readonly IReadOnlyList<PartCount>? _recipe;
     private readonly int[]? _partCounts;
     private readonly int[]? _missing;
     private readonly int[]? _reservedParts;
@@ -107,6 +110,8 @@ internal sealed partial class ProcessorState : NodeState
     // Operators: borrowed by a place before the stretch of work that needs them, returned at its end.
     private readonly OperatorUse? _operatorUse;
     private OperatorPoolState? _pool;
+    private OperatorPoolState?[]? _stagePools;
+    private TriggerRuntime?[]? _stageActions;
     private int _waitingStations;
     private StateDuration _operatorWait;
 
@@ -137,7 +142,8 @@ internal sealed partial class ProcessorState : NodeState
         {
             _outputType = assembly.OutputType;
             _pack = assembly.PackIntoContainer;
-            _partTypes = assembly.Parts.Select(part => part.Type).ToArray();
+            _recipe = assembly.Parts;
+            _keepParts = assembly.KeepParts;
             _partCounts = assembly.Parts.Select(part => part.Count).ToArray();
             _missing = (int[])_partCounts.Clone();
             _reservedParts = new int[_partCounts.Length];
@@ -145,6 +151,8 @@ internal sealed partial class ProcessorState : NodeState
         }
         if (definition.Processor.Split is { } split)
         {
+            _unpackLimit = split.UnpackLimit;
+            _reverse = split.ReverseOrder;
             _unpack = split.UnpackContainer;
             _splitCount = _unpack ? 0 : split.Count;
             _splitType = split.OutputType ?? 0;
@@ -189,7 +197,7 @@ internal sealed partial class ProcessorState : NodeState
         ? !Single.Working && !Single.Releasing && Single.Count + Reserved < _batchSize && Open
         : _free > Reserved && Open;
 
-    internal override bool Accepts(in FlowEntity entity, bool hasReservation)
+    internal override bool Accepts(in FlowEntity entity, bool hasReservation, string? origin)
     {
         if (!base.Accepts(entity, hasReservation)) return false;
         if (_unpack && entity.Contents is null)
@@ -197,27 +205,27 @@ internal sealed partial class ProcessorState : NodeState
         if ((_missing is not null || _splitCount > 0) && entity.Contents is not null)
             throw new InvalidOperationException($"«{Id}» recibió un contenedor lleno. Desempácalo antes de transformarlo.");
         if (_missing is null) return true;
-        var part = PartIndex(entity.Type);
+        var part = PartIndex(entity.Type, origin);
         return _missing[part] - _reservedParts![part] > 0;
     }
 
     // Assembly: a part on its way counts against what the recipe still needs of its type.
-    internal override void Reserve(in FlowEntity entity)
+    internal override void Reserve(in FlowEntity entity, string? origin)
     {
         base.Reserve(entity);
-        if (_missing is not null) _reservedParts![PartIndex(entity.Type)]++;
+        if (_missing is not null) _reservedParts![PartIndex(entity.Type, origin)]++;
     }
 
-    internal override void Unreserve(in FlowEntity entity)
+    internal override void Unreserve(in FlowEntity entity, string? origin)
     {
         base.Unreserve(entity);
-        if (_missing is not null) _reservedParts![PartIndex(entity.Type)]--;
+        if (_missing is not null) _reservedParts![PartIndex(entity.Type, origin)]--;
     }
 
-    private int PartIndex(int type)
+    private int PartIndex(int type, string? origin)
     {
-        for (var i = 0; i < _partTypes!.Length; i++)
-            if (_partTypes[i] == type) return i;
+        for (var i = 0; i < _recipe!.Count; i++)
+            if (_recipe[i].Type == type && (_recipe[i].Origin is null || _recipe[i].Origin == origin)) return i;
         throw new InvalidOperationException(
             $"La entidad de tipo {type} llegó a '{Id}', que ensambla otros tipos: la receta no incluye el tipo {type}.");
     }
@@ -233,6 +241,10 @@ internal sealed partial class ProcessorState : NodeState
                     (_timeExpressionsByType ??= []).Add(type, BindTime(typed));
         _usesTimeExpressions = _processingExpression is not null || _timeExpressionsByType is not null;
         if (_operatorUse is not null) _pool = pools(_operatorUse.PoolId);
+        if (_stages.Count > 0)
+            _stagePools = _stages.Select(s => s.Team is { } team ? pools(team.PoolId) : null).ToArray();
+        if (_stages.Any(s => s.OnStart is not null || s.OnFinish is not null))
+            _stageActions = _stages.Select(s => s.Actions is { } a ? new TriggerRuntime(a, Expressions, Run, this, false) : null).ToArray();
         if (_breakdowns is not null) ScheduleNextFailure();
         if (_shifts is null) return;
         if (_periods.Length == 0)
@@ -250,14 +262,16 @@ internal sealed partial class ProcessorState : NodeState
         else ScheduleShiftEnd();
     }
 
-    protected override void Store(FlowEntity entity)
+    protected override void Store(FlowEntity entity) => Store(entity, null);
+
+    protected override void Store(FlowEntity entity, NodeState? from)
     {
         var now = Run.Now;
         var place = _stations.Length == 1 ? Single : FreePlace();
         place.Items[place.Count++] = entity;
         _content++;
         if (_stations.Length > 1) _free--;
-        if (_missing is not null) _missing[PartIndex(entity.Type)]--;
+        if (_missing is not null) _missing[PartIndex(entity.Type, from?.Id)]--;
         if (place.Count == 1 && _batchSize > 1)
         {
             _collecting.Set(now, true);
@@ -302,9 +316,13 @@ internal sealed partial class ProcessorState : NodeState
     // Starts the pending setup or processing of a place, first borrowing the operators it needs.
     private void BeginStretch(Station place, double now)
     {
-        if (_pool is not null && !place.HoldingOperators && NeedsOperators(place.SetupPending))
+        var stage = place.StageIndex == 0 ? null : _stages[place.StageIndex - 1];
+        var group = stage?.Team is not null ? _stagePools![place.StageIndex - 1]
+            : stage?.Automatic != true && _pool is not null && NeedsOperators(place.SetupPending) ? _pool : null;
+        if (group is not null && !place.HoldingOperators)
         {
-            if (!_pool.TryAcquire(place, _operatorUse!.Count))
+            place.TeamPool = group;
+            if (!group.TryAcquire(place, (stage?.Team ?? _operatorUse!).Count))
             {
                 place.WaitingOperators = true;
                 _waitingStations++;
@@ -339,7 +357,7 @@ internal sealed partial class ProcessorState : NodeState
     private void ReleaseOperators(Station place)
     {
         place.HoldingOperators = false;
-        _pool!.Release(place);
+        place.TeamPool!.Release(place);
     }
 
     private void StartSetup(Station place, double now)
@@ -361,7 +379,12 @@ internal sealed partial class ProcessorState : NodeState
     {
         place.SettingUp = false;
         place.StartedAt = now;
-        if (_usesTimeExpressions && ProcessExpression(type) is { } expression)
+        if (place.StageIndex > 0)
+        {
+            _stageActions?[place.StageIndex - 1]?.Fire(TriggerMoment.Enter, TimeEntity(place));
+            place.CompletionAt = Run.AfterSampledDelay(_stages[place.StageIndex - 1].Time, ref _service);
+        }
+        else if (_usesTimeExpressions && ProcessExpression(type) is { } expression)
             place.CompletionAt = AfterExpressionDelay(expression, TimeEntity(place));
         else if (_timeSlot >= 0)
         {
@@ -450,12 +473,15 @@ internal sealed partial class ProcessorState : NodeState
             return;
         }
         _busyTime += now - place.StartedAt;
+        if (place.StageIndex > 0) _stageActions?[place.StageIndex - 1]?.Fire(TriggerMoment.ProcessComplete, TimeEntity(place));
         if (place.StageIndex < _stages.Count)
         {
-            var stage = _stages[place.StageIndex++];
-            place.StartedAt = now;
-            place.CompletionAt = Run.AfterSampledDelay(stage.Time, ref _service);
-            ScheduleProcessing(place, now);
+            var next = _stages[place.StageIndex];
+            if (place.HoldingOperators && (next.Automatic || next.Team is not null ||
+                (place.StageIndex > 0 && _stages[place.StageIndex - 1].Team is not null)))
+                ReleaseOperators(place);
+            place.StageIndex++;
+            BeginStretch(place, now);
             return;
         }
         Triggers?.Fire(TriggerMoment.ProcessComplete, TimeEntity(place));
@@ -463,6 +489,12 @@ internal sealed partial class ProcessorState : NodeState
         _processedCount += place.Count;
         if (_pack) Pack(place);
         else if (_unpack) Unpack(place);
+        else if (_keepParts)
+        {
+            for (var i = 0; i < place.Count; i++)
+                place.Items[i] = place.Items[i] with { PreferredDestination = PreselectOnEntry(place.Items[i]) };
+            _partCounts!.CopyTo(_missing!, 0);
+        }
         else if (_missing is not null) Assemble(place);
         else if (_splitCount > 0) SplitEntity(place);
         place.Working = false;
@@ -558,7 +590,9 @@ internal sealed partial class ProcessorState : NodeState
                 place.RemainingWork = place.CompletionAt - now;
             }
         }
-        if (withdrawn is not null) _pool!.Cancel(withdrawn);
+        if (withdrawn is not null)
+            foreach (var group in withdrawn.GroupBy(client => ((Station)client).TeamPool!))
+                group.Key.Cancel(group.ToArray());
         UpdateIdle(now);
         _collecting.Set(now, false);
     }

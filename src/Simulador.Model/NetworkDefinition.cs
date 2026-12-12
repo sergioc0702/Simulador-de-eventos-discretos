@@ -163,8 +163,17 @@ public sealed class NetworkDefinition
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
             ValidateRoutingStrategy(node);
+            if (node is QueueNodeDefinition { Queue.Discipline: QueueDiscipline.Attribute } queue && !attributes.Contains(queue.Queue.SortAttribute!))
+                throw new ArgumentException($"La cola {queue.Id} necesita un atributo definido en una fuente.");
             if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)
                 RequireAttribute(timeAttribute, attributes, $"the machine '{timed.Id}'");
+            if (!openConnections && node is ProcessorNodeDefinition { Processor.Assembly: { } recipe })
+                foreach (var part in recipe.Parts)
+                    if (part.Origin is { } from && (!byId.TryGetValue(from, out var origin) || !origin.Routing.Routes.Any(r => r.TargetId == node.Id)))
+                        throw new ArgumentException($"Conecta «{from}» a «{node.Id}» o corrige el origen en la receta.");
+            if (node is ProcessorNodeDefinition staged)
+                foreach (var stage in staged.Processor.Stages)
+                    if (stage.Team is { } team) ValidateOperators(staged, team, byId);
             if (node is ProcessorNodeDefinition { Processor.Operators: { } use } machine) ValidateOperators(machine, use, byId);
             ValidateLogic(node, byId, attributes, openConnections);
             if (node is WaypointNodeDefinition)
@@ -242,13 +251,15 @@ public sealed class NetworkDefinition
     public IReadOnlySet<string> GlobalNames => _globals.Select(global => global.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static bool HasProcessExpressions(FlowNodeDefinition node) => node is ProcessorNodeDefinition machine &&
-        (machine.Processor.ProcessingTime is ExpressionDistribution ||
+        (machine.Processor.Stages.Any(s => s.OnStart != null || s.OnFinish != null) || machine.Processor.ProcessingTime is ExpressionDistribution ||
             machine.Processor.TimesByType?.Any(time => time.Time is ExpressionDistribution) == true);
 
     private void ValidateProcessExpressions(FlowNodeDefinition node,
         IReadOnlyDictionary<string, FlowNodeDefinition> nodes, IReadOnlySet<string> attributes, IReadOnlySet<string> globals)
     {
         if (node is not ProcessorNodeDefinition machine) return;
+        foreach (var stage in machine.Processor.Stages)
+            stage.Actions?.Validate(machine, nodes, attributes, globals, Tables);
         if (machine.Processor.ProcessingTime is ExpressionDistribution expression) ValidateText(expression.Text, "Tiempo de proceso");
         foreach (var time in machine.Processor.TimesByType ?? [])
             if (time.Time is ExpressionDistribution typed) ValidateText(typed.Text, $"Tiempo del tipo {time.Type}");

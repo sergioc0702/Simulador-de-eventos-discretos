@@ -71,6 +71,10 @@ internal sealed partial class MainViewModel
         Inspector.SetKnownAttributes(Project.Network.AttributeNames);
         Inspector.SetLogicChoices(Project.Network.Nodes.Where(NetworkDefinition.HoldsParts).Select(holder => holder.Id),
             Project.Network.Nodes.OfType<ResourceNodeDefinition>().ToDictionary(resource => resource.Id, resource => resource.Resource.Count, StringComparer.Ordinal));
+        Inspector.PreviewSeed = Project.Run.Seed;
+        if (node is SourceNodeDefinition) Inspector.SetProducts(Project.Network.Types);
+        if (node is ProcessorNodeDefinition)
+            Inspector.SetOrigins(Project.Network.Nodes.Where(n => n.Routing.Routes.Any(r => r.TargetId == node.Id)).Select(n => n.Id));
         Inspector.Load(node);
     }
 
@@ -113,12 +117,12 @@ internal sealed partial class MainViewModel
         catch (ArgumentException error) { ShowError(error); }
     }
 
-    public void AddNode(FlowNodeKind kind, NodePosition position)
+    public void AddNode(FlowNodeKind kind, NodePosition position, MachinePreset preset = MachinePreset.Simple)
     {
         if (IsBusy || !TryApplyInspector()) return;
         try
         {
-            var id = _editor.AddNode(kind, position);
+            var id = _editor.AddNode(kind, position, preset);
             UpdateSelection([id], id);
             DocumentChanged();
             Inform("Elemento agregado. Conéctalo y ajusta sus propiedades.");

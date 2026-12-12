@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Simulador.Model.Expressions;
 using System.Collections.ObjectModel;
 
 namespace Simulador.Model;
@@ -19,6 +20,8 @@ internal static class DefinitionValidation
 /// </summary>
 public sealed record SourceDefinition(double FirstArrivalTime, Distribution ArrivalInterval, long Count, int Priority = 0)
 {
+    public int Quantity { get; init; } = 1;
+    public bool IndependentArrivals { get; init; }
     private readonly ReadOnlyCollection<TypeShare>? _types;
 
     public IReadOnlyList<TypeShare>? Types { get => _types; init => _types = TypedList.Copy(value); }
@@ -37,12 +40,15 @@ public sealed record SourceDefinition(double FirstArrivalTime, Distribution Arri
     /// <summary>Attributes given to each entity when it is created, in order; null means none.</summary>
     public IReadOnlyList<AttributeAssignment>? Attributes { get => _attributes; init => _attributes = TypedList.Copy(value); }
 
-    internal void Validate()
+    public void Validate()
     {
         DefinitionValidation.NonnegativeFinite(FirstArrivalTime, nameof(FirstArrivalTime));
         ArgumentNullException.ThrowIfNull(ArrivalInterval);
         ArrivalInterval.Validate(nameof(ArrivalInterval));
         ArgumentOutOfRangeException.ThrowIfNegative(Count);
+        if (Quantity is < 1 or > 100000) throw new ArgumentException("Usa de 1 a 100000 piezas por llegada.");
+        if ((IndependentArrivals || Count == long.MaxValue) && Table is null && TableName is null && ArrivalInterval is ConstantDistribution { Value: 0 })
+            throw new ArgumentException("Las llegadas independientes o ilimitadas requieren un intervalo positivo.");
         Schedule?.Validate();
         if (Schedule is { Repeats: false })
             throw new ArgumentException("El horario de entrada necesita un ciclo repetitivo.");
@@ -80,23 +86,34 @@ public sealed record SourceDefinition(double FirstArrivalTime, Distribution Arri
 
     public bool Equals(SourceDefinition? other) =>
         other is not null && FirstArrivalTime.Equals(other.FirstArrivalTime) && Equals(ArrivalInterval, other.ArrivalInterval)
-        && Count == other.Count && Priority == other.Priority && TypedList.SameItems(_types, other._types)
+        && Quantity == other.Quantity && IndependentArrivals == other.IndependentArrivals && Count == other.Count && Priority == other.Priority && TypedList.SameItems(_types, other._types)
         && Equals(Schedule, other.Schedule) && Equals(Table, other.Table) && TableName == other.TableName && TypedList.SameItems(_attributes, other._attributes);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
-        hash.Add(FirstArrivalTime); hash.Add(ArrivalInterval); hash.Add(Count); hash.Add(Priority); hash.Add(Schedule); hash.Add(Table); hash.Add(TableName);
+        hash.Add(Quantity); hash.Add(IndependentArrivals); hash.Add(FirstArrivalTime); hash.Add(ArrivalInterval); hash.Add(Count); hash.Add(Priority); hash.Add(Schedule); hash.Add(Table); hash.Add(TableName);
         TypedList.AddItems(ref hash, _attributes);
         TypedList.AddItems(ref hash, _types);
         return hash.ToHashCode();
     }
 }
-public enum QueueDiscipline { Fifo, Priority }
+public enum QueueDiscipline { Fifo, Priority, Lifo, Random, Attribute }
 public sealed record QueueDefinition(int? Capacity = null, QueueDiscipline Discipline = QueueDiscipline.Fifo)
 {
-    internal void Validate()
+    public int ReleaseSize { get; init; } = 1;
+    public double? ReleaseWait { get; init; }
+    public string? SortAttribute { get; init; }
+    public bool StackItems { get; init; }
+
+    public void Validate()
     {
+        if (ReleaseSize < 1 || (Capacity > 0 && ReleaseSize > Capacity))
+            throw new ArgumentException("El lote de la cola debe caber en su capacidad.");
+        if (ReleaseWait is { } wait && (ReleaseSize == 1 || wait <= 0 || !double.IsFinite(wait)))
+            throw new ArgumentException("Usa una espera positiva con un lote de al menos dos piezas.");
+        if (Discipline == QueueDiscipline.Attribute && string.IsNullOrWhiteSpace(SortAttribute))
+            throw new ArgumentException("Elige el atributo para ordenar la cola.");
         if (Capacity is <= 0) throw new ArgumentOutOfRangeException(nameof(Capacity));
         if (!Enum.IsDefined(Discipline)) throw new ArgumentOutOfRangeException(nameof(Discipline));
     }
@@ -134,7 +151,10 @@ public sealed record BatchDefinition(int Size, double? MaxWait = null)
 }
 
 /// <summary><paramref name="Count"/> entities of <paramref name="Type"/> in an assembly recipe.</summary>
-public sealed record PartCount(int Type, int Count);
+public sealed record PartCount(int Type, int Count)
+{
+    public string? Origin { get; init; }
+}
 
 /// <summary>
 /// The machine collects the parts of the recipe and, after processing, turns them into one entity
@@ -155,6 +175,7 @@ public sealed record AssemblyDefinition
     }
 
     public int OutputType { get; init; }
+    public bool KeepParts { get; init; }
     public bool PackIntoContainer { get; init; }
     public IReadOnlyList<PartCount> Parts => (IReadOnlyList<PartCount>?)_parts ?? [];
     public int TotalParts => _parts?.Sum(part => part.Count) ?? 0;
@@ -172,20 +193,24 @@ public sealed record AssemblyDefinition
             total += part.Count;
         }
         if (total > MaxParts) throw new ArgumentOutOfRangeException(nameof(Parts), total, $"A recipe holds at most {MaxParts} parts.");
-        TypedList.Unique(_parts.Select(part => part.Type), nameof(Parts));
+        foreach (var group in _parts.GroupBy(p => p.Type))
+            if (group.Count() > 1 && (group.Any(p => string.IsNullOrWhiteSpace(p.Origin)) ||
+                group.Select(p => p.Origin).Distinct().Count() != group.Count() || PackIntoContainer && group.Key == OutputType))
+                throw new ArgumentException("Usa orígenes distintos para cada componente repetido y una sola caja.");
+        if (PackIntoContainer && KeepParts) throw new ArgumentException("Elige entre agrupar o empacar.");
         if (PackIntoContainer && (_parts.Count < 2 || !_parts.Any(part => part.Type == OutputType && part.Count == 1)))
             throw new ArgumentException("Empacar requiere un contenedor vacío del tipo indicado y piezas de otro tipo.", nameof(Parts));
     }
 
     public bool Equals(AssemblyDefinition? other) =>
-        other is not null && OutputType == other.OutputType && PackIntoContainer == other.PackIntoContainer
+        other is not null && OutputType == other.OutputType && KeepParts == other.KeepParts && PackIntoContainer == other.PackIntoContainer
         && TypedList.SameItems(_parts, other._parts);
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
         hash.Add(OutputType);
-        hash.Add(PackIntoContainer);
+        hash.Add(PackIntoContainer); hash.Add(KeepParts);
         TypedList.AddItems(ref hash, _parts);
         return hash.ToHashCode();
     }
@@ -199,10 +224,14 @@ public sealed record AssemblyDefinition
 public sealed record SplitDefinition(int Count, int? OutputType = null)
 {
     public const int MaxCount = 100_000;
+    public int? UnpackLimit { get; init; }
+    public bool ReverseOrder { get; init; }
     public bool UnpackContainer { get; init; }
 
     internal void Validate()
     {
+        if (UnpackLimit is <= 0 || (!UnpackContainer && (UnpackLimit.HasValue || ReverseOrder)))
+            throw new ArgumentException("Indica una cantidad positiva para el desempaque.");
         if (UnpackContainer && (Count != 1 || OutputType is not null))
             throw new ArgumentException("Desempacar usa la cantidad y los tipos que trae el contenedor.");
         if (Count is < 1 or > MaxCount)
@@ -498,7 +527,25 @@ public sealed record ArrivalTable(IReadOnlyList<ArrivalRow> Rows)
 }
 
 /// <summary>A named duration that extends the base processing time.</summary>
-public sealed record ProcessingStage(string Name, Distribution Time);
+public sealed record ProcessingStage(string Name, Distribution Time)
+{
+    public string? OnStart { get; init; }
+    public string? OnFinish { get; init; }
+    public TriggerDefinition? Actions
+    {
+        get
+        {
+            if (OnStart is null && OnFinish is null) return null;
+            var rules = ImmutableArray.CreateBuilder<LifecycleRule>();
+            if (OnStart is { } start) rules.Add(new(TriggerMoment.Enter, [start]));
+            if (OnFinish is { } finish) rules.Add(new(TriggerMoment.ProcessComplete, [finish]));
+            return new TriggerDefinition([], []) { Lifecycle = rules.ToImmutable() };
+        }
+    }
+    public OperatorUse? Team { get; init; }
+    public bool Automatic { get; init; }
+    public int Priority { get; init; }
+}
 
 /// <summary>A type listed in <see cref="TimesByType"/> uses its own time; others use <paramref name="ProcessingTime"/>.</summary>
 public sealed record ProcessorDefinition(Distribution ProcessingTime)
@@ -556,6 +603,8 @@ public sealed record ProcessorDefinition(Distribution ProcessingTime)
         {
             if (stage is null || string.IsNullOrWhiteSpace(stage.Name) || stage.Time is null or ExpressionDistribution)
                 throw new ArgumentException("Cada etapa requiere un nombre y una distribución de tiempo.", nameof(Stages));
+            if (stage.Automatic && stage.Team is not null)
+                throw new ArgumentException("Una etapa automática no requiere operarios.");
             stage.Time.Validate(nameof(Stages));
         }
         if (_timesByType is null) return;

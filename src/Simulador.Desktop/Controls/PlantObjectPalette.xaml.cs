@@ -10,10 +10,15 @@ public partial class PlantObjectPalette : UserControl
 {
     private static readonly PaletteGroup[] Catalog =
     [
-        new("Elementos de flujo", true,
+        new("Producción", true,
         [
             new(FlowNodeKind.Source), new(FlowNodeKind.Queue), new(FlowNodeKind.Processor),
-            new(FlowNodeKind.Sink), new(FlowNodeKind.Conveyor), new(FlowNodeKind.Storage, "Estantería con bahías y niveles")
+            new(FlowNodeKind.Sink),
+            .. Enum.GetValues<MachinePreset>().Skip(1).Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
+        ]),
+        new("Transporte y almacenamiento", false,
+        [
+            new(FlowNodeKind.Conveyor), new(FlowNodeKind.Storage, "Estantería con bahías y niveles")
         ]),
         new("Recursos y pasillos", false,
         [
@@ -40,7 +45,7 @@ public partial class PlantObjectPalette : UserControl
         ObjectGroups.ItemsSource = _groups;
     }
 
-    internal event Action<FlowNodeKind>? AddRequested;
+    internal event Action<FlowNodeKind, MachinePreset>? AddRequested;
 
     internal void FocusSearch()
     {
@@ -59,7 +64,7 @@ public partial class PlantObjectPalette : UserControl
     {
         var query = ObjectsSearch.Text.Trim();
         _groups = query.Length == 0 ? Catalog : Catalog
-            .Select(group => group with { Expanded = true, Entries = group.Entries.Where(item => PlantSearch.Matches(item.Label, query)).ToArray() })
+            .Select(group => group with { Expanded = true, Entries = group.Entries.Where(item => PlantSearch.Matches(item.Label, query) || PlantSearch.Matches(item.Alias, query)).ToArray() })
             .Where(group => group.Entries.Length != 0)
             .ToArray();
         ObjectGroups.ItemsSource = _groups;
@@ -69,13 +74,14 @@ public partial class PlantObjectPalette : UserControl
     private void SearchKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || _groups.Length == 0) return;
-        AddRequested?.Invoke(_groups[0].Entries[0].Kind);
+        var entry = _groups[0].Entries[0];
+        AddRequested?.Invoke(entry.Kind, entry.Preset);
         e.Handled = true;
     }
 
     private void AddObject(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: FlowNodeKind kind }) AddRequested?.Invoke(kind);
+        if (sender is Button { Tag: PaletteEntry item }) AddRequested?.Invoke(item.Kind, item.Preset);
     }
 
     private void BeginDrag(object sender, MouseButtonEventArgs e) => _dragStart = e.GetPosition(this);
@@ -83,19 +89,33 @@ public partial class PlantObjectPalette : UserControl
     private void DragObject(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || _dragStart is not { } start
-            || sender is not Button { Tag: FlowNodeKind kind } button) return;
+            || sender is not Button { Tag: PaletteEntry item } button) return;
         var offset = e.GetPosition(this) - start;
         if (Math.Abs(offset.X) < SystemParameters.MinimumHorizontalDragDistance
             && Math.Abs(offset.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         _dragStart = null;
-        DragDrop.DoDragDrop(button, new DataObject(GraphSurface.NodeDragFormat, kind), DragDropEffects.Copy);
+        DragDrop.DoDragDrop(button, new DataObject(GraphSurface.NodeDragFormat, (item.Kind, item.Preset)), DragDropEffects.Copy);
         e.Handled = true;
     }
 
     private sealed record PaletteGroup(string Title, bool Expanded, PaletteEntry[] Entries);
 
-    private sealed record PaletteEntry(FlowNodeKind Kind, string? Hint = null)
+    private sealed record PaletteEntry(FlowNodeKind Kind, string? Hint = null, MachinePreset Preset = MachinePreset.Simple)
     {
-        public string Label => NodeKinds.Name(Kind);
+        public string Label => Preset == MachinePreset.Simple ? NodeKinds.Name(Kind) : MachineCatalog.Describe(Preset).Name;
+        public string Alias => Kind switch
+        {
+            FlowNodeKind.Source => "Fuente Source", FlowNodeKind.Queue => "Queue", FlowNodeKind.Sink => "Sink",
+            FlowNodeKind.Processor => Preset switch
+            {
+                MachinePreset.Simple => "Procesador Processor", MachinePreset.Assembly => "Combiner",
+                MachinePreset.Split => "Separator", MachinePreset.Stages => "MultiProcessor multietapa",
+                _ => Preset.ToString()
+            },
+            _ => ""
+        };
+        public string Icon => MachineCatalog.Describe(Preset).Icon;
+        public Visibility Symbol => Preset == MachinePreset.Simple ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility Glyph => Preset == MachinePreset.Simple ? Visibility.Visible : Visibility.Collapsed;
     }
 }

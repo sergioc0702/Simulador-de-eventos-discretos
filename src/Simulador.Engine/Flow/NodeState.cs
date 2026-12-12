@@ -75,8 +75,8 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     }
     /// <summary>The group that carries what this element sends, or null.</summary>
     internal IEntityTransport? Transporter { get; set; }
-    internal virtual void Reserve(in FlowEntity entity) => Reserved++;
-    internal virtual void Unreserve(in FlowEntity entity) => Reserved--;
+    internal virtual void Reserve(in FlowEntity entity, string? origin = null) => Reserved++;
+    internal virtual void Unreserve(in FlowEntity entity, string? origin = null) => Reserved--;
     internal bool IsBlocked
     {
         get => _blocked.IsActive;
@@ -90,7 +90,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal abstract int Content { get; }
     internal abstract bool CanReceive { get; }
     /// <summary>Whether this node takes <paramref name="entity"/> now; assembly machines also check the recipe.</summary>
-    internal virtual bool Accepts(in FlowEntity entity, bool hasReservation = false) =>
+    internal virtual bool Accepts(in FlowEntity entity, bool hasReservation = false, string? origin = null) =>
         CanReceive && (hasReservation || Pull is null || Pull.Accepts(entity));
     protected virtual bool IsFull => false;
     internal abstract FlowEntity? Peek();

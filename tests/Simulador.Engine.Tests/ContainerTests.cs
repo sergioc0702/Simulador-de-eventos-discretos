@@ -6,6 +6,19 @@ namespace Simulador.Engine.Tests;
 public sealed class ContainerTests
 {
     [Fact]
+    public void Partial_unpack_keeps_the_rest_inside_the_box()
+    {
+        var run = new NetworkRun(new NetworkDefinition(Supply("box", 2, 1), Supply("parts", 1, 2),
+            Pack(RoutingDefinition.To("abrir")),
+            new ProcessorNodeDefinition("abrir", new ProcessorDefinition(1)
+            { Split = new SplitDefinition(1) { UnpackContainer = true, UnpackLimit = 1 } }, RoutingDefinition.To("fin")),
+            new SinkNodeDefinition("fin")));
+        run.RunUntil(10);
+        Assert.Equal(2, run.GetNodeSnapshot("fin").ReceivedCount);
+        Assert.Equal(3, run.CompletedCount);
+    }
+
+    [Fact]
     public void A_transported_container_releases_the_original_parts_and_the_box()
     {
         var carry = new RoutingDefinition(RoutingRule.Fixed, new RouteDefinition("unpack")) { TransporterId = "walkers" };

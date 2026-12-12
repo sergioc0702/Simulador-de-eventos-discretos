@@ -49,7 +49,7 @@ public sealed partial class GraphSurface : FrameworkElement
     public bool ShowDimensions { get => (bool)GetValue(ShowDimensionsProperty); set => SetValue(ShowDimensionsProperty, value); }
     public Func<string?, bool, bool, bool>? SelectionRequest { get; set; }
     public Func<IEnumerable<string>, bool>? SelectionSetRequest { get; set; }
-    public event Action<FlowNodeKind, NodePosition>? AddRequested;
+    public event Action<FlowNodeKind, NodePosition, MachinePreset>? AddRequested;
     public event Action<IReadOnlyDictionary<string, NodePosition>>? MoveRequested;
     public event Action<string, string>? ConnectionRequested;
     public event Action<double>? ZoomChanged;
@@ -414,7 +414,7 @@ public sealed partial class GraphSurface : FrameworkElement
                 continue;
             }
             dc.DrawText(Text(node.Id, 12, true, Ink), new Point(rect.Left, rect.Top - 18));
-            dc.DrawText(Text($"{NodeKinds.Name(kind)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Muted), new Point(rect.Left, rect.Bottom + 4));
+            dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Muted), new Point(rect.Left, rect.Bottom + 4));
         }
         if (Snapshot is not null && Motion is { } motion)
             foreach (var vehicle in motion.Vehicles)
@@ -622,7 +622,12 @@ public sealed partial class GraphSurface : FrameworkElement
             // Over the row of waiting parts, so a small block keeps its symbol clear of them.
             var room = waiting > 0 ? rect.Height - WaitingSize - 6 : rect.Height;
             var size = Math.Min(22, Math.Min(rect.Width * .45, room * (waiting > 0 ? .7 : .45)));
-            DrawGlyph(dc, kind, new Point(rect.Left + rect.Width / 2, rect.Top + room / 2 + 1), size);
+            if (node is ProcessorNodeDefinition machine && MachineCatalog.Of(machine) is var preset && preset != MachinePreset.Simple)
+            {
+                var icon = Text(MachineCatalog.Describe(preset).Icon, Math.Max(8, size), true, Ink);
+                dc.DrawText(icon, new Point(rect.Left + (rect.Width - icon.Width) / 2, rect.Top + (room - icon.Height) / 2 + 1));
+            }
+            else DrawGlyph(dc, kind, new Point(rect.Left + rect.Width / 2, rect.Top + room / 2 + 1), size);
         }
         if (Snapshot is null || rect.Height < 16) return;
         if (waiting > 0) DrawWaiting(dc, rect, waiting, waitingTypes.GetValueOrDefault(node.Id));

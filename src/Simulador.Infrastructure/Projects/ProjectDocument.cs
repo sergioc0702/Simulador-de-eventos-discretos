@@ -292,6 +292,8 @@ internal sealed class OperatorUseDocument
 
 internal sealed class SourceDocument
 {
+    public int? Quantity { get; init; }
+    public bool? IndependentArrivals { get; init; }
     public required double FirstArrivalTime { get; init; }
     public required DistributionDocument ArrivalInterval { get; init; }
     public required long Count { get; init; }
@@ -343,17 +345,27 @@ internal sealed class QueueDocument
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public required int? Capacity { get; init; }
+    public int? ReleaseSize { get; init; }
+    public double? ReleaseWait { get; init; }
+    public string? SortAttribute { get; init; }
+    public bool? StackItems { get; init; }
     public required QueueDiscipline Discipline { get; init; }
 }
 
 internal sealed class ProcessingStageDocument
 {
+    public string? OnStart { get; init; }
+    public string? OnFinish { get; init; }
+    public OperatorUseDocument? Team { get; init; }
+    public bool? Automatic { get; init; }
+    public int? Priority { get; init; }
     public required string Name { get; init; }
     public required DistributionDocument Time { get; init; }
 }
 
 internal sealed class ProcessorDocument
 {
+    public StationRole? Role { get; init; }
     public ProcessingStageDocument[]? Stages { get; init; }
     public required DistributionDocument ProcessingTime { get; init; }
     public TypeTimeDocument[]? TimesByType { get; init; }
@@ -389,6 +401,7 @@ internal sealed class WorkPeriodDocument
 
 internal sealed class AssemblyDocument
 {
+    public bool? KeepParts { get; init; }
     public bool? PackIntoContainer { get; init; }
     public required int OutputType { get; init; }
     public required PartCountDocument[] Parts { get; init; }
@@ -396,12 +409,15 @@ internal sealed class AssemblyDocument
 
 internal sealed class PartCountDocument
 {
+    public string? Origin { get; init; }
     public required int Type { get; init; }
     public required int Count { get; init; }
 }
 
 internal sealed class SplitDocument
 {
+    public int? UnpackLimit { get; init; }
+    public bool? ReverseOrder { get; init; }
     public bool? UnpackContainer { get; init; }
     public required int Count { get; init; }
     public int? OutputType { get; init; }

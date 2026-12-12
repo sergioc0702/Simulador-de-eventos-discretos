@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 26 · Producción
+
+El escritor selecciona la versión mínima. Los proyectos con las opciones nuevas requieren la versión 26. Entre ellas están la cantidad por llegada y las llegadas independientes, el orden y la liberación de grupos de la cola, los roles de inspección y clasificación, las etapas con equipo, prioridad o acciones, los orígenes de la receta, la conservación del grupo y la extracción parcial o inversa. El lector rechaza estas extensiones si se declara una versión previa. Los modelos 3D se distribuyen con la aplicación y no se incrustan en el proyecto.
+
 ## Versión 25 · Disparadores y mensajes
 
 `triggers.lifecycle` guarda los eventos y sus instrucciones en orden. `triggers.timer` guarda `first` y el intervalo opcional `repeat`, en segundos. `triggers.receiveInto` indica qué etiqueta recibe el valor de cada mensaje. El escritor conserva las versiones anteriores cuando solo se usan los disparadores clásicos.

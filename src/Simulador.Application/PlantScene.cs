@@ -178,7 +178,7 @@ public static class PlantScene
                     break;
                 case QueueNodeDefinition:
                     if (state is { Content: > 0 } line)
-                        Stack(scene, node.Id, at, width, depth, PlatformHeight, Math.Min(line.Content, WaitingMotion.MaxShown), waiting.GetValueOrDefault(node.Id));
+                        Stack(scene, node.Id, at, node is QueueNodeDefinition { Queue.StackItems: true } ? Pitch : width, depth, PlatformHeight, Math.Min(line.Content, WaitingMotion.MaxShown), waiting.GetValueOrDefault(node.Id));
                     break;
                 case AssignNodeDefinition or WaitNodeDefinition or AcquireNodeDefinition or ReleaseNodeDefinition or SynchronizeNodeDefinition:
                     if (state is { Content: > 0 } held)

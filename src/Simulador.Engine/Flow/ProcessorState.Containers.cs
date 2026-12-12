@@ -2,7 +2,8 @@ namespace Simulador.Engine.Flow;
 
 internal sealed partial class ProcessorState
 {
-    private readonly bool _pack, _unpack;
+    private readonly bool _pack, _unpack, _reverse;
+    private readonly int? _unpackLimit;
 
     private void Pack(Station place)
     {
@@ -33,17 +34,19 @@ internal sealed partial class ProcessorState
     {
         var box = place.Items[0];
         var contents = box.Contents!;
-        var outputs = contents.Count + 1;
+        var take = Math.Min(_unpackLimit ?? contents.Count, contents.Count);
+        var outputs = take + 1;
         if (place.Items.Length < outputs) place.Items = new FlowEntity[outputs];
-        for (var index = 0; index < contents.Count; index++)
+        for (var index = 0; index < take; index++)
         {
-            var item = contents[index];
+            var item = contents[_reverse ? contents.Count - 1 - index : index];
             Run.Recording?.Enter(item, Id);
             place.Items[index] = item with { PreferredDestination = PreselectOnEntry(item) };
         }
-        box = box with { Contents = null };
-        place.Items[contents.Count] = box with { PreferredDestination = PreselectOnEntry(box) };
-        _content += contents.Count;
+        box = box with { Contents = take == contents.Count ? null :
+            (_reverse ? contents.Take(contents.Count - take) : contents.Skip(take)).ToArray() };
+        place.Items[take] = box with { PreferredDestination = PreselectOnEntry(box) };
+        _content += take;
         place.Head = 0;
         place.Count = outputs;
     }

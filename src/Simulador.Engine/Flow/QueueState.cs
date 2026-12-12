@@ -1,4 +1,6 @@
 using Simulador.Model;
+using Simulador.Engine.Randomness;
+using Simulador.Engine.Recording;
 
 namespace Simulador.Engine.Flow;
 
@@ -6,13 +8,22 @@ internal sealed class QueueState : NodeState, IWaitingLine
 {
     private readonly int? _capacity;
     private readonly Queue<WaitingEntity>? _fifo;
-    private readonly PriorityQueue<WaitingEntity, (int Priority, long Sequence)>? _priority;
+    private readonly PriorityQueue<WaitingEntity, (double Priority, long Sequence)>? _priority;
+    private readonly QueueDefinition _settings;
+    private readonly int _slot;
+    private RandomStream _random;
+    private int _ready;
+    private double _deadline = double.PositiveInfinity;
     private long _sequence;
     private double _meanWaitingTime;
 
     internal QueueState(NetworkRun run, QueueNodeDefinition definition) : base(run, definition, FlowNodeKind.Queue)
     {
-        _capacity = definition.Queue.Capacity;
+        _settings = definition.Queue;
+        _capacity = _settings.Capacity;
+        if (_settings.Discipline == QueueDiscipline.Attribute) _slot = run.AttributeSlot(_settings.SortAttribute!);
+        if (_settings.Discipline == QueueDiscipline.Random)
+            _random = new RandomStream(StreamSeed.Derive(run.Seed, definition.Id, StreamPurpose.QueueOrder));
         if (definition.Queue.Discipline == QueueDiscipline.Fifo) _fifo = new();
         else _priority = new();
     }
@@ -20,14 +31,44 @@ internal sealed class QueueState : NodeState, IWaitingLine
     internal override int Content => _fifo?.Count ?? _priority!.Count;
     internal override bool CanReceive => _capacity is null || Content + Reserved < _capacity;
     protected override bool IsFull => _capacity.HasValue && Content == _capacity.Value;
-    internal override FlowEntity? Peek() => Content == 0 ? null : (_fifo?.Peek() ?? _priority!.Peek()).Entity;
+    internal override FlowEntity? Peek() => Content == 0 || (_settings.ReleaseSize > 1 && _ready == 0) ? null : (_fifo?.Peek() ?? _priority!.Peek()).Entity;
 
     protected override void Store(FlowEntity entity)
     {
         var entry = new WaitingEntity(entity, Run.Now);
         if (_fifo is not null) _fifo.Enqueue(entry);
-        else _priority!.Enqueue(entry, (entity.Priority, _sequence++));
+        else
+        {
+            var rank = _settings.Discipline switch
+            {
+                QueueDiscipline.Lifo => -_sequence,
+                QueueDiscipline.Random => _random.NextDouble(),
+                QueueDiscipline.Attribute => entity.Attribute(_slot),
+                _ => entity.Priority
+            };
+            _priority!.Enqueue(entry, (rank, _sequence++));
+        }
+        if (_settings.ReleaseSize > 1 && Content - _ready >= _settings.ReleaseSize)
+        {
+            _ready += _settings.ReleaseSize;
+            _deadline = double.PositiveInfinity;
+        }
+        else if (Content - _ready == 1 && _settings.ReleaseWait is { } wait)
+        {
+            _deadline = Run.AfterDelay(wait);
+            ScheduleEvent(_deadline, ReleasePartial, CalendarEventKind.BatchDeadline);
+        }
         Run.RequestTransfer(this);
+    }
+
+    // The threshold opens a number of departures. Actual dispatch still follows the discipline.
+    private void ReleasePartial(Simulation _)
+    {
+        if (Run.Now < _deadline) return;
+        _deadline = double.PositiveInfinity;
+        _ready = Content;
+        Run.RequestTransfer(this);
+        Run.DrainTransfers();
     }
 
     protected override FlowEntity Remove() => Leave(_fifo?.Dequeue() ?? _priority!.Dequeue());
@@ -57,6 +98,7 @@ internal sealed class QueueState : NodeState, IWaitingLine
 
     private FlowEntity Leave(WaitingEntity entry)
     {
+        if (_settings.ReleaseSize > 1) _ready--;
         var wait = Run.Now - entry.EnteredAt;
         _meanWaitingTime += (wait - _meanWaitingTime) / (DepartedCount + 1);
         return entry.Entity with { WaitingTime = entry.Entity.WaitingTime + wait };

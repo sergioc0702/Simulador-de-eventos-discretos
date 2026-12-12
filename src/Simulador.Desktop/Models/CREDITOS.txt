@@ -14,3 +14,14 @@ Archivos usados (formato OBJ, sin cambios):
 
 Descargado de https://kenney.nl/assets/factory-kit (antes «Conveyor Kit»).
 Las colas, almacenes, bloques, grupos, carros y operarios se dibujan con formas simples.
+
+Otros modelos del mismo paquete CC0, sin cambios (OBJ y MTL)
+- robot-arm-a → Assembly
+- robot-arm-b → Split
+- hopper-high-square → Pack
+- hopper-high-round → Unpack
+- machine-window-bar → Parallel
+- machine-fortified → Batch
+- scanner-high → Inspection
+- conveyor-stripe-junction-t → Sorting
+- machine-bed → Stages

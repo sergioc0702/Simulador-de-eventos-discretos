@@ -362,7 +362,12 @@
          <StackPanel Visibility="{Binding Inspector.IsIntervalArrival, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Primera llegada (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
           <TextBlock Text="Intervalo entre llegadas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Arrival}" Focusable="False" />
-          <TextBlock Text="Cuenta desde que la entidad anterior sale de la entrada; para no perder llegadas cuando lo de adelante está lleno, pon una cola sin límite después." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Piezas por llegada" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Inspector.Quantity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas por llegada" />
+          <CheckBox Content="Seguir generando si hay bloqueo" IsChecked="{Binding Inspector.Independent}" Margin="0,6" />
+          <TextBlock Text="Al activarlo, las piezas esperan en la fuente. Si lo desactivas, el intervalo empieza al salir la última pieza del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <Button Content="Prever cinco llegadas" Style="{StaticResource ToolButton}" Command="{Binding Inspector.PreviewCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+          <TextBlock Text="{Binding Inspector.PreviewText}" TextWrapping="Wrap" FontSize="12" />
           <CheckBox Content="Solo dentro de un horario" IsChecked="{Binding Inspector.HasArrivalSchedule}" Margin="0,12,0,0" />
           <StackPanel Visibility="{Binding Inspector.HasArrivalSchedule, Converter={StaticResource VisibleWhenTrue}}">
            <TextBlock Text="Ciclo (h)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalCycle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración del ciclo del horario de llegadas en horas" />
@@ -381,9 +386,10 @@
           <TextBlock Text="{Binding Inspector.ArrivalTableSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
           <TextBlock Text="Las piezas de una fila llegan juntas y esperan en la entrada, en orden, si no pueden salir. Sin repetir, las horas cuentan desde el inicio de la corrida y pueden pasar de 24." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
-         <TextBlock Text="Cantidad de entidades" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Count, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de entidades" />
+         <TextBlock Text="Total de piezas (vacío sin límite)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Count, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de entidades" />
          <TextBlock Text="Prioridad (menor primero)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Priority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad" />
-         <TextBlock Text="Tipos de entidad" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.EntityTypes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipos de entidad" />
+         <TextBlock Text="Producto o mezcla por pesos" Style="{StaticResource FieldLabel}" />
+         <ComboBox ItemsSource="{Binding Inspector.Products}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Inspector.PickProduct}" AutomationProperties.Name="Seleccionar producto" ToolTip="Elige un producto del catálogo para reemplazar la mezcla" /><TextBox Text="{Binding Inspector.EntityTypes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipos de entidad" />
          <TextBlock Text="tipo:peso separados por punto y coma, por ejemplo 1:3; 2:1. Vacío = todas tipo 1." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          <TextBlock Text="Atributos" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
          <TextBlock Text="Cada pieza saca su valor al crearse y lo conserva. Un atributo que una pieza no recibe vale 0." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
@@ -419,6 +425,14 @@
           <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Style.Triggers><DataTrigger Binding="{Binding Inspector.Unlimited}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers></Style></TextBox.Style>
          </TextBox>
          <TextBlock Text="Orden de atención" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.DisciplineOptions}" SelectedItem="{Binding Inspector.DisciplineChoice}" DisplayMemberPath="Label" />
+         <TextBlock Text="Atributo de orden (solo para Atributo)" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding Inspector.SortAttribute, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo de orden" />
+         <TextBlock Text="Liberar cada N piezas" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding Inspector.ReleaseSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tamaño de grupo" />
+         <TextBlock Text="Plazo para liberar grupo parcial (s)" Style="{StaticResource FieldLabel}" />
+         <TextBox Text="{Binding Inspector.ReleaseWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Plazo de salida" />
+         <TextBlock Text="Usa 1 para salida inmediata. Deja el plazo vacío para esperar al grupo completo." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
+         <CheckBox Content="Apilar piezas en 3D" Margin="0,6" IsChecked="{Binding Inspector.StackItems}" />
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsConveyor, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Largo (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BeltLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Largo de la cinta en metros" />

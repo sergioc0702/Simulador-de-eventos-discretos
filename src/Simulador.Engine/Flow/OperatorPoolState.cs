@@ -8,6 +8,7 @@ internal interface IOperatorClient
 {
     /// <summary>The element the operators go to.</summary>
     string Id { get; }
+    int StagePriority => 0;
     /// <summary>Set while the operators granted to it walk there.</summary>
     bool OperatorsOnTheWay { set; }
     void OnOperatorsGranted();
@@ -27,7 +28,7 @@ internal sealed partial class OperatorPoolState : NodeState, IEntityTransport
 {
     private readonly record struct Request(IOperatorClient Client, int Count, long Order)
     {
-        internal int Priority => Client is OperatorTransfer transfer ? transfer.Priority : 0;
+        internal int Priority => Client is OperatorTransfer transfer ? transfer.Priority : Client.StagePriority;
     }
 
     private sealed class Assignment(Request request, int[] operators)

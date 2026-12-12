@@ -137,7 +137,19 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
     {
         SourceNodeDefinition => ModelSlot.Source,
         QueueNodeDefinition => ModelSlot.Queue,
-        ProcessorNodeDefinition => ModelSlot.Machine,
+        ProcessorNodeDefinition machine => MachineCatalog.Of(machine) switch
+        {
+            MachinePreset.Assembly => ModelSlot.Assembly,
+            MachinePreset.Split => ModelSlot.Split,
+            MachinePreset.Pack => ModelSlot.Pack,
+            MachinePreset.Unpack => ModelSlot.Unpack,
+            MachinePreset.Parallel => ModelSlot.Parallel,
+            MachinePreset.Batch => ModelSlot.Batch,
+            MachinePreset.Inspection => ModelSlot.Inspection,
+            MachinePreset.Sorting => ModelSlot.Sorting,
+            MachinePreset.Stages => ModelSlot.Stages,
+            _ => ModelSlot.Machine
+        },
         SinkNodeDefinition => ModelSlot.Sink,
         ConveyorNodeDefinition => ModelSlot.Conveyor,
         _ => null

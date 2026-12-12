@@ -34,12 +34,12 @@ public sealed partial class EditorDocument
         return true;
     }
 
-    public string AddNode(FlowNodeKind kind, NodePosition position)
+    public string AddNode(FlowNodeKind kind, NodePosition position, MachinePreset preset = MachinePreset.Simple)
     {
         position.Validate();
         var prefix = kind switch
         {
-            FlowNodeKind.Source => "entrada", FlowNodeKind.Queue => "cola", FlowNodeKind.Processor => "maquina",
+            FlowNodeKind.Source => "entrada", FlowNodeKind.Queue => "cola", FlowNodeKind.Processor => MachineCatalog.Describe(preset).Prefix,
             FlowNodeKind.Sink => "salida", FlowNodeKind.Operators => "operarios",
             FlowNodeKind.Conveyor => "cinta", FlowNodeKind.Transporters => "transporte", FlowNodeKind.Waypoint => "paso", FlowNodeKind.Storage => "almacen",
             FlowNodeKind.Assign => "asignar", FlowNodeKind.Wait => "esperar", FlowNodeKind.Acquire => "tomar", FlowNodeKind.Release => "soltar",
@@ -55,7 +55,7 @@ public sealed partial class EditorDocument
         {
             FlowNodeKind.Source => new SourceNodeDefinition(id, new SourceDefinition(0, 10, 4), RoutingDefinition.None),
             FlowNodeKind.Queue => new QueueNodeDefinition(id, new QueueDefinition(), RoutingDefinition.None),
-            FlowNodeKind.Processor => new ProcessorNodeDefinition(id, new ProcessorDefinition(4), RoutingDefinition.None),
+            FlowNodeKind.Processor => MachineCatalog.Create(id, preset),
             FlowNodeKind.Operators => new OperatorPoolNodeDefinition(id, new OperatorPoolDefinition(1)),
             FlowNodeKind.Conveyor => new ConveyorNodeDefinition(id, new ConveyorDefinition(10, 1, 1), RoutingDefinition.None),
             FlowNodeKind.Transporters => new TransporterPoolNodeDefinition(id, new TransporterPoolDefinition(1, 1)),
@@ -106,7 +106,22 @@ public sealed partial class EditorDocument
         if (source.Routing.Rule == RoutingRule.ShortestQueue && target is not QueueNodeDefinition)
             throw new ArgumentException("La regla de cola más corta necesita una cola como destino.");
         var rule = source.Routing.Rule == RoutingRule.Fixed && source.Routing.Routes.Count > 0 ? RoutingRule.RoundRobin : source.Routing.Rule;
-        ReplaceNode(source with { Routing = source.Routing.With(rule, [.. source.Routing.Routes, new RouteDefinition(targetId)]) });
+        var routes = source.Routing.Routes.ToList();
+        var next = new RouteDefinition(targetId);
+        if (source is ProcessorNodeDefinition { Role: StationRole.Inspection } && rule == RoutingRule.Weighted)
+            next = next with { Weight = routes.Count switch { 0 => 90, 1 => 7, _ => 3 } };
+        if (source is ProcessorNodeDefinition { Role: StationRole.Sorting } && rule == RoutingRule.ByType)
+        {
+            var fallback = routes.FindIndex(r => r.Type is null);
+            if (fallback >= 0)
+            {
+                var type = 1;
+                while (routes.Any(r => r.Type == type)) type++;
+                routes[fallback] = routes[fallback] with { Type = type };
+            }
+        }
+        routes.Add(next);
+        ReplaceNode(source with { Routing = source.Routing.With(rule, routes) });
     }
 
     public void RemoveNode(string id)

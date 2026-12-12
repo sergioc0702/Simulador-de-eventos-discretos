@@ -227,12 +227,12 @@ public partial class MainWindow
         return true;
     }
 
-    private void AddPaletteObject(FlowNodeKind kind) => AddPlantObject(kind, Surface.NextPlacement());
+    private void AddPaletteObject(FlowNodeKind kind, MachinePreset preset) => AddPlantObject(kind, Surface.NextPlacement(), preset);
 
-    private void AddPlantObject(FlowNodeKind kind, NodePosition position)
+    private void AddPlantObject(FlowNodeKind kind, NodePosition position, MachinePreset preset)
     {
         var previous = _viewModel.Project;
-        _viewModel.AddNode(kind, position);
+        _viewModel.AddNode(kind, position, preset);
         if (ElementLibrary.IsVisible && !ExplorerPinned && !ReferenceEquals(previous, _viewModel.Project) && !_viewModel.IsError)
         {
             ShowObjects = false;

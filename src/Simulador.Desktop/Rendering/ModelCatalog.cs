@@ -6,7 +6,7 @@ using System.Windows.Media.Media3D;
 namespace Simulador.Desktop.Rendering;
 
 /// <summary>What a model can stand for in the 3D view.</summary>
-public enum ModelSlot { Source, Queue, Machine, Sink, Conveyor, Vehicle }
+public enum ModelSlot { Source, Queue, Machine, Sink, Conveyor, Vehicle, Assembly, Split, Pack, Unpack, Parallel, Batch, Inspection, Sorting, Stages }
 
 /// <summary>
 /// A model file for a slot. <paramref name="Turn"/>: degrees it is turned (anticlockwise seen from above) so
@@ -30,6 +30,15 @@ public sealed class ModelCatalog(string folder, IReadOnlyDictionary<ModelSlot, M
     public static IReadOnlyDictionary<ModelSlot, ModelEntry> Bundled { get; } = new Dictionary<ModelSlot, ModelEntry>
     {
         [ModelSlot.Source] = new("hopper-square.obj"),
+        [ModelSlot.Assembly] = new("robot-arm-a.obj"),
+        [ModelSlot.Split] = new("robot-arm-b.obj"),
+        [ModelSlot.Pack] = new("hopper-high-square.obj"),
+        [ModelSlot.Unpack] = new("hopper-high-round.obj"),
+        [ModelSlot.Parallel] = new("machine-window-bar.obj"),
+        [ModelSlot.Batch] = new("machine-fortified.obj"),
+        [ModelSlot.Inspection] = new("scanner-high.obj"),
+        [ModelSlot.Sorting] = new("conveyor-stripe-junction-t.obj"),
+        [ModelSlot.Stages] = new("machine-bed.obj"),
         [ModelSlot.Machine] = new("machine-window.obj"),
         [ModelSlot.Sink] = new("box-large.obj"),
         [ModelSlot.Conveyor] = new("conveyor-long-sides.obj", Repeat: true)

@@ -20,12 +20,13 @@
         <ItemsControl ItemsSource="{Binding Entries}" Margin="0,4,0,0">
          <ItemsControl.ItemTemplate>
           <DataTemplate>
-           <Button Tag="{Binding Kind}" Click="AddObject" PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="DragObject"
+           <Button Tag="{Binding}" Click="AddObject" PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="DragObject"
                    Margin="0,1" Padding="6,3" MinHeight="28" BorderBrush="Transparent" Background="Transparent"
                    FontSize="12" FontWeight="Normal" HorizontalContentAlignment="Stretch"
                    ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Label, StringFormat='Agregar {0}'}">
             <DockPanel>
-             <controls:ElementGlyph Kind="{Binding Kind}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,8,0" />
+             <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Visibility="{Binding Symbol}" FontFamily="Segoe UI Symbol" FontSize="15" Width="16" Margin="0,0,8,0" Foreground="{StaticResource MutedInk}" TextAlignment="Center" />
+             <controls:ElementGlyph Visibility="{Binding Glyph}" Kind="{Binding Kind}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,8,0" />
              <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             </DockPanel>
            </Button>

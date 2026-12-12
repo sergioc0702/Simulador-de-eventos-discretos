@@ -1,5 +1,11 @@
 # Hoja de ruta incremental
 
+## Fases 1 y 2 de producción
+
+- Implementadas las trece opciones de producción en la biblioteca, con selección, símbolos 2D, modelos 3D y persistencia.
+- Incorporadas llegadas agrupadas, liberación de colas por tamaño o plazo, configuración de etapas y equipos, recetas por origen y desempaque parcial.
+- Pendiente de validación comparativa con FlexSim en escenarios equivalentes.
+
 El usuario autorizó avanzar paso a paso hacia capacidades comparables a FlexSim, priorizando
 resultados correctos, claridad, memoria/rendimiento medidos y mantenimiento. Cada entrega se
 verifica antes de ampliar el alcance; estas etapas no significan que ya exista paridad funcional.

@@ -14,7 +14,8 @@ internal enum StreamPurpose
     Setup = 7,
     Stay = 8,
     Attribute = 9,
-    Expression = 10
+    Expression = 10,
+    QueueOrder = 11
 }
 
 /// <summary>

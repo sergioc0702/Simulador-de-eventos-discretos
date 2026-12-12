@@ -140,6 +140,8 @@ public sealed partial class InspectorViewModel : ObservableObject
         MinimumStay.PropertyChanged += (_, _) => MarkDirty();
         AddTypeTimeCommand = new RelayCommand(AddTypeTime);
         AddStageCommand = new RelayCommand(AddStage);
+        PreviewCommand = new RelayCommand(Preview);
+        AddIngredientCommand = new RelayCommand(() => AddIngredient("", "1"));
         AddAttributeCommand = new RelayCommand(AddAttribute);
     }
 
@@ -199,7 +201,15 @@ public sealed partial class InspectorViewModel : ObservableObject
         set { if (value) { HasBatch = false; HasSplit = false; } Edit(ref _hasAssembly, value); }
     }
     /// <summary>Parts as type:count separated by semicolons; a bare type means one part.</summary>
-    public string AssemblyRecipe { get => _assemblyRecipe; set => Edit(ref _assemblyRecipe, value); }
+    public string AssemblyRecipe
+    {
+        get => _assemblyRecipe;
+        set
+        {
+            Edit(ref _assemblyRecipe, value);
+            if (!_syncRecipe) ReadIngredients(value);
+        }
+    }
     public string AssemblyOutput { get => _assemblyOutput; set => Edit(ref _assemblyOutput, value); }
     public bool HasSplit
     {
@@ -228,7 +238,10 @@ public sealed partial class InspectorViewModel : ObservableObject
     public IReadOnlyList<Choice<QueueDiscipline>> DisciplineOptions { get; } = Array.AsReadOnly(new[]
     {
         new Choice<QueueDiscipline>(QueueDiscipline.Fifo, "FIFO · orden de llegada"),
-        new Choice<QueueDiscipline>(QueueDiscipline.Priority, "Prioridad")
+        new Choice<QueueDiscipline>(QueueDiscipline.Priority, "Prioridad"),
+        new Choice<QueueDiscipline>(QueueDiscipline.Lifo, "LIFO · última entrada primero"),
+        new Choice<QueueDiscipline>(QueueDiscipline.Random, "Aleatoria · sorteo al entrar"),
+        new Choice<QueueDiscipline>(QueueDiscipline.Attribute, "Atributo · menor valor primero")
     });
     public bool HasNode => _node is not null;
     public bool HasRouting => _node is not null and not SinkNodeDefinition and not OperatorPoolNodeDefinition and not TransporterPoolNodeDefinition
@@ -363,7 +376,22 @@ public sealed partial class InspectorViewModel : ObservableObject
     public bool IsProcessor => _node is ProcessorNodeDefinition;
     public bool IsDirty { get => _isDirty; private set => Set(ref _isDirty, value); }
     public string Title => _node?.Id ?? "Sin selección";
-    public string Role => _node is null ? "Selecciona un elemento" : NodeKinds.Name(NodeKinds.Of(_node));
+    public string Role => _node is null ? "Selecciona un elemento" : MachineCatalog.Name(_node);
+    private bool _independent, _reverse;
+    private string _quantity = "1", _unpackLimit = "";
+    public string Quantity { get => _quantity; set => Edit(ref _quantity, value); }
+    public bool Independent { get => _independent; set => Edit(ref _independent, value); }
+    public string UnpackLimit { get => _unpackLimit; set => Edit(ref _unpackLimit, value); }
+    public bool Reverse { get => _reverse; set => Edit(ref _reverse, value); }
+    public string MachineHelp => _node is ProcessorNodeDefinition p ? MachineCatalog.Describe(MachineCatalog.Of(p)).Help : "";
+    public bool ShowAssembly => HasBatch || HasAssembly || HasSplit;
+    public bool ShowStages => Stages.Count > 0;
+    private string _releaseSize = "1", _releaseWait = "", _sortAttribute = "";
+    private bool _stackItems;
+    public string ReleaseSize { get => _releaseSize; set => Edit(ref _releaseSize, value); }
+    public string ReleaseWait { get => _releaseWait; set => Edit(ref _releaseWait, value); }
+    public string SortAttribute { get => _sortAttribute; set => Edit(ref _sortAttribute, value); }
+    public bool StackItems { get => _stackItems; set => Edit(ref _stackItems, value); }
     public string FirstArrival { get => _firstArrival; set => Edit(ref _firstArrival, value); }
     public IReadOnlyList<Choice<ArrivalMode>> ArrivalModeOptions { get; } = Array.AsReadOnly(new[]
     {
@@ -466,6 +494,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         try
         {
             _node = node;
+            PreviewText = "";
             var processing = (node as ProcessorNodeDefinition)?.Processor;
             var minimumStay = (node as StorageNodeDefinition)?.Storage.MinimumStay;
             FirstArrival = "0"; Count = "1"; Priority = "0"; Capacity = "1"; Unlimited = true; EntityTypes = "";
@@ -485,8 +514,10 @@ public sealed partial class InspectorViewModel : ObservableObject
             SetupModeChoice = SetupModeOptions[0];
             SetupTime.Load(processing?.Setup?.Time ?? new ConstantDistribution(1));
             HasBatch = false; BatchSize = "4"; BatchMaxWait = "";
+            Ingredients.Clear(); KeepParts = false;
             HasAssembly = false; AssemblyRecipe = "1:1; 2:4"; AssemblyOutput = "3";
             HasSplit = false; SplitCount = "2"; SplitOutput = "";
+            UnpackLimit = ""; Reverse = false;
             PackIntoContainer = false; UnpackContainer = false;
             Stages.Clear();
             OperatorCount = "1"; OperatorGroup = null; HasOperators = false; OperatorsNeeded = "1"; OperatorModeChoice = OperatorModeOptions[0];
@@ -538,8 +569,10 @@ public sealed partial class InspectorViewModel : ObservableObject
             DisciplineChoice = DisciplineOptions[0];
             if (node is SourceNodeDefinition source)
             {
+                Quantity = source.Source.Quantity.ToString();
+                Independent = source.Source.IndependentArrivals;
                 FirstArrival = Format(source.Source.FirstArrivalTime);
-                Count = source.Source.Count.ToString(CultureInfo.InvariantCulture);
+                Count = source.Source.Count == long.MaxValue ? "" : source.Source.Count.ToString(CultureInfo.InvariantCulture);
                 Priority = source.Source.Priority.ToString(CultureInfo.InvariantCulture);
                 EntityTypes = source.Source.Types is { } types
                     ? string.Join("; ", types.Select(share => $"{share.Type}:{Format(share.Weight)}"))
@@ -568,6 +601,10 @@ public sealed partial class InspectorViewModel : ObservableObject
             {
                 Unlimited = queue.Queue.Capacity is null;
                 Capacity = (queue.Queue.Capacity ?? 1).ToString(CultureInfo.InvariantCulture);
+                ReleaseSize = queue.Queue.ReleaseSize.ToString(CultureInfo.InvariantCulture);
+                ReleaseWait = queue.Queue.ReleaseWait?.ToString(CultureInfo.CurrentCulture) ?? "";
+                SortAttribute = queue.Queue.SortAttribute ?? "";
+                StackItems = queue.Queue.StackItems;
                 DisciplineChoice = DisciplineOptions.Single(x => x.Value == queue.Queue.Discipline);
             }
             if (node is ProcessorNodeDefinition processor)
@@ -604,6 +641,9 @@ public sealed partial class InspectorViewModel : ObservableObject
                     HasAssembly = true;
                     PackIntoContainer = assembly.PackIntoContainer;
                     AssemblyRecipe = string.Join("; ", assembly.Parts.Select(part => $"{part.Type}:{part.Count}"));
+                    KeepParts = assembly.KeepParts;
+                    for (var index = 0; index < assembly.Parts.Count; index++)
+                        Ingredients[index].Origin = assembly.Parts[index].Origin ?? "";
                     AssemblyOutput = assembly.OutputType.ToString(CultureInfo.InvariantCulture);
                 }
                 if (processor.Processor.Operators is { } use)
@@ -617,6 +657,8 @@ public sealed partial class InspectorViewModel : ObservableObject
                 {
                     HasSplit = true;
                     UnpackContainer = split.UnpackContainer;
+                    UnpackLimit = split.UnpackLimit?.ToString() ?? "";
+                    Reverse = split.ReverseOrder;
                     SplitCount = split.Count.ToString(CultureInfo.InvariantCulture);
                     SplitOutput = split.OutputType?.ToString(CultureInfo.InvariantCulture) ?? "";
                 }
@@ -629,7 +671,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                     { OneWay = route.OneWay, Exclusive = route.Exclusive });
             LoadLogic(node);
             CustomLogic.Load(node);
-            foreach (var name in new[] { nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role) }) Raise(name);
+            foreach (var name in new[] { nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(MachineHelp) }) Raise(name);
         }
         finally { _loading = false; IsDirty = false; }
     }
@@ -671,7 +713,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         return _node switch
         {
             SourceNodeDefinition source => source with { Source = BuildSource(source.Source), Routing = routing },
-            QueueNodeDefinition queue => queue with { Queue = new QueueDefinition(BuildCapacity(), DisciplineChoice.Value), Routing = routing, Pull = pull },
+            QueueNodeDefinition queue => queue with { Queue = BuildQueue(), Routing = routing, Pull = pull },
             ConveyorNodeDefinition conveyor => conveyor with { Conveyor = BuildBelt(), Routing = routing, Pull = pull },
             StorageNodeDefinition storage => storage with { Storage = BuildStorage(stay: true), Routing = routing, Pull = pull },
             ProcessorNodeDefinition processor => processor with { Processor = new ProcessorDefinition(Service.Build("Tiempo de proceso"))
@@ -729,13 +771,26 @@ public sealed partial class InspectorViewModel : ObservableObject
         return new ShiftDefinition(cycle, ShiftText.Parse(ShiftPeriods, cycle)) { AtEnd = ShiftEndChoice.Value };
     }
 
+    private QueueDefinition BuildQueue()
+    {
+        var queue = new QueueDefinition(BuildCapacity(), DisciplineChoice.Value)
+        {
+            ReleaseSize = EditorNumber.Int(ReleaseSize, "Tamaño de grupo"),
+            ReleaseWait = string.IsNullOrWhiteSpace(ReleaseWait) ? null : EditorNumber.Duration(ReleaseWait, "Plazo de salida"),
+            SortAttribute = DisciplineChoice.Value == QueueDiscipline.Attribute ? SortAttribute.Trim() : null,
+            StackItems = StackItems
+        };
+        queue.Validate();
+        return queue;
+    }
+
     /// <summary>
     /// The source as typed. With a table, the hidden first arrival and interval keep their stored values,
     /// so that half-typed fields of the other mode do not get in the way.
     /// </summary>
     private SourceDefinition BuildSource(SourceDefinition stored)
     {
-        var count = EditorNumber.Count(Count, "Cantidad");
+        var count = string.IsNullOrWhiteSpace(Count) ? long.MaxValue : EditorNumber.Count(Count, "Cantidad");
         var priority = EditorNumber.Int(Priority, "Prioridad");
         var types = BuildTypes();
         var attributes = BuildAttributes();
@@ -745,12 +800,16 @@ public sealed partial class InspectorViewModel : ObservableObject
         if (IsTableArrival)
             return new SourceDefinition(stored.FirstArrivalTime, stored.ArrivalInterval, count, priority)
                 { Types = types, Table = BuildArrivalTable(), Attributes = attributes };
-        return new SourceDefinition(EditorNumber.Duration(FirstArrival, "Primera llegada"), Arrival.Build("Intervalo entre llegadas"), count, priority)
+        var intervalSource = new SourceDefinition(EditorNumber.Duration(FirstArrival, "Primera llegada"), Arrival.Build("Intervalo entre llegadas"), count, priority)
         {
             Types = types,
+            Quantity = EditorNumber.Int(Quantity, "Piezas por llegada"),
+            IndependentArrivals = Independent,
             Schedule = HasArrivalSchedule ? BuildArrivalSchedule() : null,
             Attributes = attributes
         };
+        intervalSource.Validate();
+        return intervalSource;
     }
 
     private AttributeAssignment[]? BuildAttributes()
@@ -902,16 +961,20 @@ public sealed partial class InspectorViewModel : ObservableObject
             var count = 1;
             if (fields.Length == 2 && (!int.TryParse(fields[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count < 1))
                 throw new ArgumentException($"{label}: la cantidad del tipo {type} debe ser un entero mayor o igual a 1.");
-            parts[i] = new PartCount(type, count);
+            var origin = Ingredients.ElementAtOrDefault(i)?.Origin?.Trim();
+            if (!string.IsNullOrEmpty(origin) && !Origins.Contains(origin))
+                throw new ArgumentException($"Conecta «{origin}» o corrige la entrada en la receta.");
+            parts[i] = new PartCount(type, count) { Origin = string.IsNullOrEmpty(origin) ? null : origin };
         }
-        if (parts.GroupBy(part => part.Type).FirstOrDefault(group => group.Count() > 1) is { } repeated)
+        if (parts.GroupBy(part => part.Type).FirstOrDefault(group => group.Count() > 1 &&
+            (group.Any(p => p.Origin is null) || group.Select(p => p.Origin).Distinct().Count() != group.Count())) is { } repeated)
             throw new ArgumentException($"{label}: el tipo {repeated.Key} está repetido.");
         if (parts.Sum(part => (long)part.Count) > AssemblyDefinition.MaxParts)
             throw new ArgumentException($"{label}: una receta lleva como máximo {AssemblyDefinition.MaxParts:N0} piezas.");
         var output = TypeNumber((AssemblyOutput ?? "").Trim(), "Tipo resultante");
         if (PackIntoContainer && (parts.Length < 2 || !parts.Any(part => part.Type == output && part.Count == 1)))
             throw new ArgumentException("Empacar requiere un contenedor vacío del tipo indicado y piezas de otro tipo.");
-        return new AssemblyDefinition(output, parts) { PackIntoContainer = PackIntoContainer };
+        return new AssemblyDefinition(output, parts) { KeepParts = KeepParts, PackIntoContainer = PackIntoContainer };
     }
 
     private OperatorUse? BuildOperators()
@@ -930,7 +993,11 @@ public sealed partial class InspectorViewModel : ObservableObject
     private SplitDefinition? BuildSplit()
     {
         if (!HasSplit) return null;
-        if (UnpackContainer) return new SplitDefinition(1) { UnpackContainer = true };
+        if (UnpackContainer) return new SplitDefinition(1)
+        {
+            UnpackContainer = true, ReverseOrder = Reverse,
+            UnpackLimit = string.IsNullOrWhiteSpace(UnpackLimit) ? null : EditorNumber.Int(UnpackLimit, "Piezas por retirar")
+        };
         if (!int.TryParse((SplitCount ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
             || count < 1 || count > SplitDefinition.MaxCount)
             throw new ArgumentException($"Piezas que salen: escribe un entero entre 1 y {SplitDefinition.MaxCount:N0}.");
@@ -1048,7 +1115,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         MarkDirty();
     }
     private void RouteChanged(object? sender, PropertyChangedEventArgs e) => MarkDirty();
-    private void MarkDirty() { if (!_loading && HasNode) IsDirty = true; }
+    private void MarkDirty() { if (!_loading && HasNode) { IsDirty = true; PreviewText = ""; } }
     private void Edit<T>(ref T field, T value, [CallerMemberName] string? name = null)
     { if (Set(ref field, value, name)) MarkDirty(); }
     private static string Format(double value) => value.ToString("R", CultureInfo.InvariantCulture);

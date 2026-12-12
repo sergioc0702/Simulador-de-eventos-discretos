@@ -123,7 +123,11 @@ public sealed class NetworkRun
             }
         }
         foreach (var machine in definition.Nodes.OfType<ProcessorNodeDefinition>())
+        {
             if (machine.Processor.Operators is { } use && _byId[use.PoolId] is OperatorPoolState { Walks: true }) Serve(use.PoolId, machine.Id);
+            foreach (var stage in machine.Processor.Stages)
+                if (stage.Team is { } team && _byId[team.PoolId] is OperatorPoolState { Walks: true }) Serve(team.PoolId, machine.Id);
+        }
         foreach (var places in served.Values)
         {
             var points = places.Select(id => (id, Position(id))).ToArray();
@@ -484,7 +488,7 @@ public sealed class NetworkRun
                 var origin = destination.Incoming[order];
                 if (!origin.IsBlocked || origin.PendingTrip is not null || origin.Peek() is not { } entity) continue;
                 if (redirected is not null && redirected.TryGetValue(origin, out var choice) &&
-                    choice.Entity.Id == entity.Id && origin.Routing.Target(choice.Route).Accepts(choice.Entity, hasReservation: true))
+                    choice.Entity.Id == entity.Id && origin.Routing.Target(choice.Route).Accepts(choice.Entity, hasReservation: true, origin: origin.Id))
                 {
                     if (ReferenceEquals(origin.Routing.Target(choice.Route), destination))
                         candidates.Add((origin, choice.Entity, choice.Route, pull.Score(origin, choice.Entity), order));
@@ -534,7 +538,7 @@ public sealed class NetworkRun
         var destination = node.Routing.Target(selected);
         if (node.Transporter is { } transporter)
         {
-            destination.Reserve(entity);
+            destination.Reserve(entity, node.Id);
             node.Routing.Commit(selected);
             node.IsBlocked = false;
             transporter.Request(node, destination, entity);

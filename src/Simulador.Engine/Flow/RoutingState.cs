@@ -62,28 +62,28 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
 
     internal int Select(FlowEntity entity)
     {
-        if (definition.Rule == RoutingRule.Fixed) return targets[0].Accepts(entity) ? 0 : -1;
+        if (definition.Rule == RoutingRule.Fixed) return targets[0].Accepts(entity, origin: nodeId) ? 0 : -1;
         if (definition.Rule is RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute or RoutingRule.ByExpression)
-            return targets[entity.PreferredDestination].Accepts(entity) ? entity.PreferredDestination : -1;
+            return targets[entity.PreferredDestination].Accepts(entity, origin: nodeId) ? entity.PreferredDestination : -1;
         if (definition.Rule == RoutingRule.RoundRobin)
         {
             for (var offset = 0; offset < targets.Length; offset++)
             {
                 var index = (_next + offset) % targets.Length;
-                if (targets[index].Accepts(entity)) return index;
+                if (targets[index].Accepts(entity, origin: nodeId)) return index;
             }
             return -1;
         }
         if (definition.Rule == RoutingRule.FirstAvailable)
         {
             for (var index = 0; index < targets.Length; index++)
-                if (targets[index].Accepts(entity)) return index;
+                if (targets[index].Accepts(entity, origin: nodeId)) return index;
             return -1;
         }
         if (definition.Rule == RoutingRule.RandomAvailable) return RandomAvailable(entity);
         var selected = -1;
         for (var i = 0; i < targets.Length; i++)
-            if (targets[i].Accepts(entity) && (selected < 0 || targets[i].Content < targets[selected].Content))
+            if (targets[i].Accepts(entity, origin: nodeId) && (selected < 0 || targets[i].Content < targets[selected].Content))
                 selected = i;
         return selected;
     }
@@ -96,7 +96,7 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
         for (var index = 0; index < targets.Length; index++)
         {
             var weight = definition.Routes[index].Weight;
-            if (weight == 0 || !targets[index].Accepts(entity)) continue;
+            if (weight == 0 || !targets[index].Accepts(entity, origin: nodeId)) continue;
             eligible[count++] = index;
             total += weight;
         }
