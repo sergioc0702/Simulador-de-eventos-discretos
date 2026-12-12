@@ -840,6 +840,14 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) => { if (!CaptureMode) SaveWorkspace(); };
     }
+    private void OpenIndicatorGantt(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.SelectedNodeId is not { } id || !_viewModel.CourseCharts.HasRecording) return;
+        _viewModel.CourseCharts.FocusMachine(id);
+        _viewModel.Mode = EditorMode.Analyze;
+        Analysis.ResultTabs.SelectedItem = Analysis.CourseTab;
+    }
+
     private void ShowAnalysis(object sender, RoutedEventArgs e) => _viewModel.Mode = EditorMode.Analyze;
 
     /// <summary>Opens «Ajustar a datos» for the distribution editor the button belongs to.</summary>

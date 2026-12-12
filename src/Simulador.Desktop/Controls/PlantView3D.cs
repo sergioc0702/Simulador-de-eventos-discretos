@@ -75,6 +75,8 @@ public sealed partial class PlantView3D : Grid
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed
         };
         Children.Add(_card);
+        _indicatorLayer = new IndicatorLayer(this) { IsHitTestVisible = false };
+        Children.Add(_indicatorLayer);
         System.Windows.Automation.AutomationProperties.SetName(this, "Vista 3D de la planta");
         _selection.Transform = _previewOffset;
         IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); else CancelObjectMove(); };
@@ -141,6 +143,7 @@ public sealed partial class PlantView3D : Grid
         var view = (PlantView3D)d;
         view.CancelObjectMove();
         view._fixturesDirty = true;
+        view._indicatorLayer.InvalidateVisual();
         // An add and its property edit can publish two projects before WPF draws the next frame.
         view.ScheduleContents();
     }
@@ -254,6 +257,7 @@ public sealed partial class PlantView3D : Grid
     {
         var (yaw, pitch) = (_yaw * Math.PI / 180, _pitch * Math.PI / 180);
         var offset = new Vector3D(Math.Cos(pitch) * Math.Sin(yaw), Math.Sin(pitch), Math.Cos(pitch) * Math.Cos(yaw)) * _distance;
+        _indicatorLayer.InvalidateVisual();
         _camera.Position = _target + offset;
         _camera.LookDirection = -offset;
         _camera.NearPlaneDistance = Math.Max(0.05, _distance * 0.01);

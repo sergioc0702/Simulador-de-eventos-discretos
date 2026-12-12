@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.6 · Estadísticas sobre la planta
+
+La sesión publica junto a cada imagen el inicio de la medición y el último intervalo completo. Los indicadores reutilizan WindowStatistics y MachineStates. El editor comparte las tarjetas de sesión entre 2D y 3D y abre el Gantt con la máquina seleccionada en primer lugar. No cambia el esquema JSON.
+
+Se comprobó una tasa de 120 por hora con una pieza en 30 segundos, la exclusión del calentamiento, el corte por hora civil, el reinicio y el dibujo 3D en ventanas de 1000 × 620 y 1440 × 900. Verify aprobó las 1.979 pruebas sin advertencias ni errores.
+
 ## 0.5 · Operarios y recursos
 
 Verify aprobó las 1.973 pruebas con cero errores y advertencias. ResourceDispatchTests cubre equipos fijos, prioridad, reasignación durante el desplazamiento y préstamos con capacidad parcial. La interrupción de viajes a máquinas tiene un modo propio para conservar las reglas anteriores. El monitor publica datos de recursos junto con las conexiones. Las pruebas de escritorio y persistencia verifican el inspector y la versión mínima del proyecto.

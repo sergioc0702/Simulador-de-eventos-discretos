@@ -1,5 +1,15 @@
 # Estadísticas por eventos y comparación de escenarios
 
+## Indicadores sobre la planta
+
+La planta muestra la primera réplica. Los resultados agregados de varias réplicas pueden diferir. La ventana acumulada empieza al terminar el calentamiento. Para convertir el conteo a una tasa por hora se multiplica por 3600 y se divide entre los segundos medidos. Una pieza en 30 segundos equivale a 120 por hora. Una ventana de duración cero no tiene tasa.
+
+- **Acumulada** usa todas las transferencias de la ventana. Una salida cuenta las piezas que recibe. Un contenedor recibido cuenta una vez aunque el total global incluya sus componentes.
+- **Último intervalo completo** usa el último de los 200 intervalos del horizonte que ya terminó y comenzó después del calentamiento o justo en su límite. Se expresa por hora para facilitar la comparación. Puede valer cero aunque la tasa acumulada sea positiva.
+- **Hora de calendario** aparece en salidas de proyectos con calendario al pausar o terminar. Cuenta recepciones durante la última hora civil completa, con inicio incluido y fin excluido, si queda dentro de la medición y el registro de recorridos cubre ese periodo.
+- El contenido y las solicitudes actuales describen el instante observado. El máximo de cola abarca toda la corrida. La media de espera se calcula solo sobre las piezas que salieron de la cola durante la medición.
+- Los colores de las máquinas siguen la leyenda de Estados. En marcha se usan contadores normalizados. Al detenerse, para un único puesto con registro completo, se utiliza la duración observada de cada estado. Los puestos paralelos conservan la composición agregada.
+
 ## Ventana y resultados
 
 La observación empieza en t=0 y termina en el reloj actual. No hay muestreo periódico, historial,

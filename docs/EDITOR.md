@@ -1,5 +1,22 @@
 # Manual del editor 2D y 3D
 
+## Estadísticas sobre la planta en la 0.6
+
+1. En **Simulación**, activa **Indicadores** junto a los botones 2D y 3D. Selecciona una máquina, cola, salida u otro equipo para consultar su tarjeta y el detalle inferior.
+2. Pulsa **Fijar** y selecciona otro elemento para comparar ambos. El punto junto al nombre identifica las tarjetas fijadas. Si falta espacio se da preferencia al equipo seleccionado. Acerca o desplaza la vista para separar las tarjetas.
+3. Usa **Desfijar** para liberar una tarjeta o **Quitar fijados** para retirar todas las fijaciones. El elemento seleccionado sigue visible mientras esté activa la opción. Reiniciar conserva las fijaciones y limpia las mediciones. Abrir otro proyecto las descarta.
+4. Pausa o termina la corrida, selecciona una máquina y pulsa **Ver Gantt**. Se abre **Analizar → Gráficas de curso → Estados** con esa máquina en la primera fila.
+
+| Objeto | Indicadores |
+|---|---|
+| Entrada | Enviadas, tasa y pendientes |
+| Cola | Contenido actual y medio, espera de las piezas que salieron y máximo desde el inicio |
+| Máquina | Utilización, salidas y barra de estados con porcentajes en el detalle |
+| Salida | Llegadas, tasa y permanencia media |
+| Operarios, vehículos y recursos | Ocupación, uso y solicitudes pendientes |
+
+Las tarjetas corresponden a la primera réplica. La franja inferior indica el calentamiento y el tiempo medido. Antes de disponer de tiempo medido aparece «Sin datos». La opción de velocidad sin gráficos actualiza al pausar o terminar. Si la máquina está bloqueada, pausa para consultar el estado del destino y el inicio de la espera cuando el motor los haya registrado.
+
 ## Operarios y recursos en la 0.5
 
 En **Construir**, selecciona el grupo de operarios y elige su **Orden de despacho**. La prioridad funciona con grupos fijos y móviles. El número menor gana y los empates respetan el orden de solicitud. Si ya comenzó un trabajo, continúa hasta que se libere el equipo.

@@ -51,12 +51,12 @@ public sealed partial class RunSession
         _measures = MeasureSet.For(project);
         _series = new SeriesRecorder(_run, project.Run.Horizon, _measures);
         if (project.Run.WarmUp == 0) TakeStart();
-        _picture = new Published(_run.GetSnapshot(), _run.GetMotion());
+        _picture = new Published(_run.GetSnapshot(), _run.GetMotion(), _start, _series.LastWindow);
         PublishDiagnostics();
     }
 
     /// <summary>A snapshot and the motion of the same instant, published together.</summary>
-    private sealed record Published(NetworkSnapshot Snapshot, PlantMotion Motion);
+    private sealed record Published(NetworkSnapshot Snapshot, PlantMotion Motion, NetworkSnapshot? Start, WindowStatistics? Interval);
 
     public SimulationProject Project { get; }
     public double Horizon => Project.Run.Horizon;
@@ -229,7 +229,7 @@ public sealed partial class RunSession
     {
         _series.MoveTo(Horizon);
         _end = _run.GetSnapshot();
-        _picture = new Published(_end, _run.GetMotion());
+        _picture = new Published(_end, _run.GetMotion(), _start, _series.LastWindow);
         Interlocked.Exchange(ref _eventCount, _run.EventCount);
         PublishRecording(_end);
         _state = RunSessionState.Finished;
@@ -251,7 +251,7 @@ public sealed partial class RunSession
             _connections = _run.InspectConnections();
             _monitorClock.Restart();
         }
-        _picture = new Published(_run.GetSnapshot(), _run.GetMotion());
+        _picture = new Published(_run.GetSnapshot(), _run.GetMotion(), _start, _series.LastWindow);
         Interlocked.Exchange(ref _eventCount, _run.EventCount);
     }
 }

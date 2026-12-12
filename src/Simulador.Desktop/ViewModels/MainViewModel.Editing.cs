@@ -55,6 +55,7 @@ internal sealed partial class MainViewModel
         RefreshPosition();
         Raise(nameof(SelectedNodeId));
         Raise(nameof(SelectedNodeIds));
+        RefreshIndicators();
         RefreshPausedLabels();
         Raise(nameof(CanInspectStorage)); Raise(nameof(ShowStorageRunButton));
         RefreshLiveCharts();

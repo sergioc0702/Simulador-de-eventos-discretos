@@ -73,6 +73,17 @@ public sealed class CourseChartsViewModel : ObservableObject
     public ICommand FindPartCommand { get; }
     public ICommand ApplyHistogramCommand { get; }
 
+    internal void FocusMachine(string id)
+    {
+        var page = PageFor(CourseTabKind.States);
+        if (page.Graph is not TimelinePlot plot) return;
+        _pages[CourseTabKind.States] = page with { Graph = plot with
+            { Rows = plot.Rows.OrderByDescending(row => row.Id == id).ToArray() } };
+        ShowTable = false;
+        SelectedTab = Tabs.Single(t => t.Kind == CourseTabKind.States);
+        Raise(nameof(CurrentPage));
+    }
+
     public CoursePage PageFor(CourseTabKind kind) => _pages.GetValueOrDefault(kind) ?? Empty;
 
     internal void Clear()

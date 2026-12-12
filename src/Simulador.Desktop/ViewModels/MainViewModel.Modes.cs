@@ -52,6 +52,7 @@ internal sealed partial class MainViewModel
     {
         Raise(nameof(CanEditPlant)); Raise(nameof(Mode)); Raise(nameof(IsBuildMode)); Raise(nameof(IsRunMode)); Raise(nameof(IsAnalyzeMode)); Raise(nameof(ShowHeaderFileActions)); Raise(nameof(HasPausedLabels));
         Raise(nameof(CanInspectStorage)); Raise(nameof(ShowStorageRunButton));
+        RefreshIndicators();
         RefreshLiveChartsVisibility();
         RefreshDiagnosticsVisibility();
     }

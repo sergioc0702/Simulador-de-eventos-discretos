@@ -68,6 +68,7 @@ internal sealed class SeriesRecorder
     private readonly (int Node, SeriesKind Kind)[] _sources;
     private readonly double[][] _values;
     private readonly object _lock = new();
+    internal WindowStatistics? LastWindow { get; private set; }
     private NetworkSnapshot _previous;
     private int _count;
 
@@ -128,6 +129,7 @@ internal sealed class SeriesRecorder
     {
         var snapshot = _run.GetSnapshot();
         var window = WindowStatistics.Between(_previous, snapshot);
+        LastWindow = window;
         lock (_lock)
         {
             for (var m = 0; m < _sources.Length; m++)

@@ -30,7 +30,7 @@ internal sealed partial class MainViewModel
 
     private void RefreshDiagnostics()
     {
-        if (_session is { } session) session.MonitorConnections = ShowDiagnostics;
+        if (_session is { } session) session.MonitorConnections = ShowDiagnostics || IndicatorsVisible;
         if (ShowDiagnostics)
         {
             Diagnostics.Connections = _session?.Connections;

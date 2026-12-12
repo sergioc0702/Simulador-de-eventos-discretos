@@ -120,6 +120,9 @@
             BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,3">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+       <ToggleButton Content="Indicadores" Style="{StaticResource ViewToggle}" Margin="0,0,6,0"
+                     Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" IsChecked="{Binding ShowIndicators}"
+                     ToolTip="Mostrar estadísticas sobre los equipos en 2D y 3D" />
        <ToggleButton Content="2D" IsChecked="{Binding Is2D, Mode=OneWay}" IsEnabled="{Binding Is3D}" Command="{Binding ToggleViewCommand}"
                      Style="{StaticResource ViewToggle}" AutomationProperties.Name="Vista en dos dimensiones" />
        <ToggleButton Content="3D" IsChecked="{Binding Is3D, Mode=OneWay}" IsEnabled="{Binding Is2D}" Command="{Binding ToggleViewCommand}"
@@ -131,8 +134,8 @@
       <TextBlock Text="Planta" FontWeight="SemiBold" VerticalAlignment="Center" />
      </DockPanel>
     </Border>
-    <controls:GraphSurface Grid.Row="1" x:Name="Surface" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
-    <controls:PlantView3D Grid.Row="1" x:Name="View3D" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}"
+    <controls:GraphSurface Grid.Row="1" x:Name="Surface" Indicators="{Binding IndicatorCards}" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
+    <controls:PlantView3D Grid.Row="1" x:Name="View3D" Indicators="{Binding IndicatorCards}" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}"
                           SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}"
                           IsMoveToolActive="{Binding IsMove3D}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
     <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
@@ -212,6 +215,19 @@
      </StackPanel>
     </Border>
     <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
+     <Border DockPanel.Dock="Top" Visibility="{Binding IndicatorsVisible, Converter={StaticResource VisibleWhenTrue}}"
+             Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,5" Margin="0,0,0,5" CornerRadius="5">
+      <StackPanel>
+       <WrapPanel>
+        <Button Content="{Binding PinCaption}" Command="{Binding TogglePinCommand}" Style="{StaticResource CaptionButton}" ToolTip="Mantener la tarjeta al seleccionar otro equipo" />
+        <Button Content="Quitar fijados" Command="{Binding ClearPinsCommand}" Style="{StaticResource CaptionButton}" Margin="4,0" />
+        <Button Content="Ver Gantt" Click="OpenIndicatorGantt" Style="{StaticResource CaptionButton}" IsEnabled="{Binding CourseCharts.HasRecording}"
+                Visibility="{Binding HasMachineIndicator, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Pausa o termina la corrida para consultar la máquina" />
+        <TextBlock Text="{Binding IndicatorWindow}" Foreground="{StaticResource MutedInk}" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="11" />
+       </WrapPanel>
+       <TextBlock Text="{Binding IndicatorDetail}" TextWrapping="Wrap" Margin="3,3,0,0" FontSize="12" />
+      </StackPanel>
+     </Border>
      <Button DockPanel.Dock="Right" Content="Ver análisis" Click="ShowAnalysis" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="Consultar las tablas y gráficas de la corrida" />
      <ContentControl Content="{Binding Results}" ContentTemplate="{StaticResource ResultIndicators}" />
     </DockPanel>

@@ -182,7 +182,7 @@ public sealed record WindowStatistics(double Start, double End, long Completed, 
         endTime > startTime ? (endMean * endTime - (startTime > 0 ? startMean * startTime : 0)) / (endTime - startTime) : double.NaN;
 
     // Means over completed entities: the window mean covers the entities that completed in it.
-    private static double EntityMean(double endMean, long endCount, double startMean, long startCount)
+    internal static double EntityMean(double endMean, long endCount, double startMean, long startCount)
     {
         var count = endCount - startCount;
         if (count <= 0) return double.NaN;

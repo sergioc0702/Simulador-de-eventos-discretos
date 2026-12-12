@@ -8,6 +8,25 @@ namespace Simulador.Desktop.Tests;
 public sealed class RunDiagnosticsTests
 {
     [Fact]
+    public async Task Plant_pins_survive_restart_without_carrying_over_measurements()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        view.ShowIndicators = true;
+        await view.RunForCaptureAsync();
+        Assert.True(view.SelectNode("salida"));
+        view.TogglePinCommand.Execute(null);
+        Assert.True(view.SelectNode("maquina"));
+        Assert.Equal(2, view.IndicatorCards.Count);
+        Assert.Equal(360, view.IndicatorCards.Single(c => c.Id == "salida").Data!.Rate);
+        Assert.Equal(.4, view.IndicatorCards.Single(c => c.Id == "maquina").Data!.Window.Utilization, 8);
+        view.RestartCommand.Execute(null);
+        Assert.Equal(2, view.IndicatorCards.Count);
+        Assert.All(view.IndicatorCards, card => Assert.Null(card.Data));
+        view.ClearPinsCommand.Execute(null);
+        Assert.Equal("maquina", Assert.Single(view.IndicatorCards).Id);
+    }
+
+    [Fact]
     public async Task ThePanelCanPauseOnTheMachineAndShowsUpcomingAndRecordedEvents()
     {
         var view = new MainViewModel(new Dialogs(), TestServices.Projects());

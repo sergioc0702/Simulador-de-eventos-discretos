@@ -68,6 +68,14 @@ public static class MachineStates
         return rows.AsReadOnly();
     }
 
+    internal static MachineStateRow ForNode(NodeWindow node, WindowStatistics window, RunRecording? recording)
+    {
+        if (recording is { SpansCutAt: null } && ObservedRow(node.Id, recording, window) is { } exact)
+            return exact;
+        return Row(node.Id, Fractions(node.Utilization, node.SetupFraction, node.DownFraction,
+            node.BlockedFraction, node.OffShiftFraction));
+    }
+
     private static MachineStateRow? ObservedRow(string id, RunRecording recording, WindowStatistics window)
     {
         var spans = recording.Activity(id);

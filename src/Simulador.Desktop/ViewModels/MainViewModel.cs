@@ -26,6 +26,8 @@ internal sealed partial class MainViewModel : ObservableObject
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         _projects = projects ?? throw new ArgumentNullException(nameof(projects));
         _editor = new EditorDocument(ReferenceProject());
+        TogglePinCommand = new RelayCommand(TogglePin, () => CanPin);
+        ClearPinsCommand = new RelayCommand(() => { _pins.Clear(); RefreshIndicators(); }, () => _pins.Count > 0);
         Diagnostics = new(this);
         PlantItems = new ReadOnlyObservableCollection<PlantItem>(_plantItems);
         RefreshPlantItems();
@@ -232,6 +234,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private void Adopt(EditorDocument editor, string? path)
     {
         IsConnecting = false;
+        _pins.Clear();
         _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
         // Scenarios compare variants of one plant: another project starts without them.
         Scenarios.Clear();
@@ -244,6 +247,11 @@ internal sealed partial class MainViewModel : ObservableObject
     }
     private void DocumentChanged()
     {
+        if (_pins.Count > 0)
+        {
+            var present = Project.Network.Nodes.Select(n => n.Id).ToHashSet();
+            _pins.RemoveWhere(id => !present.Contains(id));
+        }
         RefreshPlantItems();
         _modelParameters?.Refresh();
         _modelVariants?.Refresh();

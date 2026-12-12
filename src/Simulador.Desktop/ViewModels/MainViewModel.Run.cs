@@ -177,6 +177,7 @@ internal sealed partial class MainViewModel
     private void DiscardRun()
     {
         _session = null;
+        RefreshIndicators();
         _finished = null;
         Diagnostics.ResetProject();
         Results.Clear();
@@ -194,6 +195,7 @@ internal sealed partial class MainViewModel
         Results.Show(session.Latest);
         Results.ShowSeries(session.Series, session.Project.Run.WarmUp);
         ShowPlant(session);
+        RefreshIndicators();
         RefreshLiveCharts();
     }
 
@@ -213,6 +215,7 @@ internal sealed partial class MainViewModel
         Results.ShowSeries(result.Experiment?.Series, result.Experiment?.WarmUp ?? 0);
         _finished = result.Status is ExecutionStatus.Completed or ExecutionStatus.Stalled ? result.Experiment : null;
         PlantSnapshot = result.Snapshot;
+        RefreshIndicators();
         PlantMotion = _session?.Motion is { } motion && motion.Time == result.Snapshot.Time ? motion : null;
         RefreshLiveCharts();
         RaiseRun();

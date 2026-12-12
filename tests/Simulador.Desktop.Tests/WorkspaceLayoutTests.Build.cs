@@ -13,6 +13,57 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Theory]
+    [InlineData(1000, 620)]
+    [InlineData(1440, 900)]
+    public Task IndicatorsFollowTheViewAndOpenTheMachineChart(int width, int height) => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs())
+        {
+            Width = width, Height = height, Left = -10000, Top = -10000, ShowActivated = false,
+            ShowInTaskbar = false, CaptureMode = true
+        };
+        try
+        {
+            window.Show();
+            Flush();
+            var view = Assert.IsType<MainViewModel>(window.DataContext);
+            var task = view.RunForCaptureAsync();
+            var elapsed = Stopwatch.StartNew();
+            while (!task.IsCompleted && elapsed.Elapsed < TimeSpan.FromSeconds(10)) Flush();
+            Assert.True(task.IsCompletedSuccessfully, view.Status);
+            view.ShowIndicators = true;
+            Assert.True(view.SelectNode("salida"));
+            view.TogglePinCommand.Execute(null);
+            Assert.True(view.SelectNode("maquina"));
+            Flush();
+            var surface = Control<GraphSurface>(window, "Surface");
+            surface.FitToContent();
+            Flush();
+            Assert.Equal(2, surface.Indicators!.Count);
+            Assert.True(surface.ActualHeight > 110);
+            view.Is3D = true;
+            Flush();
+            var space = Control<PlantView3D>(window, "View3D");
+            space.FitToContent();
+            Flush();
+            Assert.True(space.IsVisible);
+            Assert.Equal(2, space.Indicators!.Count);
+            var overlay = Assert.IsAssignableFrom<FrameworkElement>(space.Children[space.Children.Count - 1]);
+            Assert.False(overlay.IsHitTestVisible);
+            Assert.False(System.Windows.Media.VisualTreeHelper.GetDrawing(overlay)!.Bounds.IsEmpty);
+            var gantt = Descendants<Button>(window).Single(button => Equals(button.Content, "Ver Gantt"));
+            Assert.True(gantt.IsVisible && gantt.IsEnabled);
+            gantt.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Flush();
+            Assert.True(view.IsAnalyzeMode);
+            Assert.True(window.Analysis.CourseTab.IsSelected);
+            var plot = Assert.IsType<TimelinePlot>(view.CourseCharts.CurrentPage.Graph);
+            Assert.Equal("maquina", plot.Rows[0].Id);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void WorkspaceLayoutCanBeRestoredAndDamagedPreferencesUseDefaults()
     {

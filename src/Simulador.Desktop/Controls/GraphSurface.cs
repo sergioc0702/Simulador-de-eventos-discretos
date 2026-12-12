@@ -379,6 +379,7 @@ public sealed partial class GraphSurface : FrameworkElement
             dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Muted), new Point(RulerSize + 24, RulerSize + 24));
         else if (positions.Count != 0) DrawPlant(dc);
         DrawPlanMeasurement(dc);
+        DrawIndicators(dc);
         if (selectingArea) dc.DrawRectangle(SelectionFill, FocusBorder, new Rect(pressed, pointer));
         DrawScaleBar(dc);
         dc.Pop();
