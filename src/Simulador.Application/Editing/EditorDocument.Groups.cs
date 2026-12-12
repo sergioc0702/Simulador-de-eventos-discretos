@@ -136,6 +136,11 @@ public sealed partial class EditorDocument
             var updatedCalendar = calendar.WithoutMachines(ids);
             if (!ReferenceEquals(calendar, updatedCalendar)) result = new CalendarChange(calendar, updatedCalendar, result);
         }
+        var board = Current.Dashboard;
+        if (board.Pins.Any(ids.Contains) || board.Cards.Any(c => !c.Missing && ids.Contains(c.NodeId)))
+            result = new DashboardChange(board, new DashboardSettings(
+                board.Cards.Select(c => ids.Contains(c.NodeId) ? c with { Missing = true } : c),
+                board.Pins.Where(id => !ids.Contains(id))), result);
         Current = _history.Execute(Current, result);
     }
 

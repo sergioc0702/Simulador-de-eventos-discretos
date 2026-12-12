@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 28;
+    private const int CurrentVersion = 29;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -40,6 +40,9 @@ internal static partial class ProjectDocumentMapper
         {
             Format = Format,
             Version = VersionOf(project),
+            Dashboard = project.Dashboard.HasContent ? new DashboardDocument(
+                project.Dashboard.Cards.Select(c => new CardDocument(c.NodeId, c.Metric, c.Title, c.Missing)).ToArray(),
+                [.. project.Dashboard.Pins]) : null,
             Plan = WritePlan(project.Plan),
             Name = project.Name,
             Run = new RunDocument
@@ -91,6 +94,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Dashboard.HasContent) return 29;
         if (project.Network.Nodes.Any(node => node is ResourceNodeDefinition { Resource.Dispatch: not ResourceDispatch.Fifo }
             or ProcessorNodeDefinition { Processor.Operators.Priority: not 0 }
             or OperatorPoolNodeDefinition { Pool.Dispatch: OperatorDispatchMode.PreemptiveTasks }
@@ -329,6 +333,10 @@ internal static partial class ProjectDocumentMapper
         if (document.Version is < 1 or > CurrentVersion)
             throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {CurrentVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Dashboard is { } board && (document.Version < 29 || board.Cards is null ||
+            board.Pins is null || board.Cards.Any(c => c is null)))
+            throw new ProjectFormatException("El tablero requiere versión 29, tarjetas e indicadores válidos.",
+                ProjectFormatError.InvalidProject, "$.dashboard");
         if (document.Version < PlanVersion && document.Plan is not null)
             throw new ProjectFormatException("El plano calibrado requiere la versión 17.", ProjectFormatError.InvalidProject, "$.plan");
         if (document.Version < ProcessFlowVersion && document.ProcessFlows is not null)
@@ -556,6 +564,9 @@ internal static partial class ProjectDocumentMapper
             Replications = document.Run.Replications ?? 1
         }, layout)
         {
+            Dashboard = document.Dashboard is { } settings ? new DashboardSettings(
+                settings.Cards.Select(c => new DashboardCard(c.NodeId, c.Metric, c.Title, c.Missing)), settings.Pins)
+                : DashboardSettings.Empty,
             Plan = ReadPlan(document.Plan),
             Parameters = (document.Parameters ?? []).Select((parameter, index) => ReadParameter(parameter, index, document.Version)).ToArray(),
             Variants = (document.Variants ?? []).Select((variant, index) => variant is null

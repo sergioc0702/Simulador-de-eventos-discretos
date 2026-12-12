@@ -8,6 +8,29 @@ namespace Simulador.Desktop.Tests;
 public sealed class RunDiagnosticsTests
 {
     [Fact]
+    public async Task DashboardTracksTheSinkAcrossEditsAndRestart()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await view.RunForCaptureAsync();
+        Assert.True(view.SelectNode("salida"));
+        view.AddCard("Rate");
+        view.AddCard("Count");
+        view.AddCard("Count");
+        Assert.Equal(2, view.Project.Dashboard.Cards.Count);
+        Assert.Equal("360/h", view.CardValues[0].Value);
+        view.UndoCommand.Execute(null);
+        Assert.Equal("360/h", Assert.Single(view.CardValues).Value);
+        view.RedoCommand.Execute(null);
+        view.EditCard(view.CardValues[1].Card, -1);
+        view.EditCard(view.CardValues[0].Card, title: "Producción");
+        Assert.Equal("Producción", view.Project.Dashboard.Cards[0].Title);
+        Assert.Equal("4", view.CardValues[0].Value);
+        view.EditCard(view.CardValues[0].Card);
+        view.RestartCommand.Execute(null);
+        Assert.Equal("Sin datos", Assert.Single(view.CardValues).Value);
+    }
+
+    [Fact]
     public async Task Plant_pins_survive_restart_without_carrying_over_measurements()
     {
         var view = new MainViewModel(new Dialogs(), TestServices.Projects());

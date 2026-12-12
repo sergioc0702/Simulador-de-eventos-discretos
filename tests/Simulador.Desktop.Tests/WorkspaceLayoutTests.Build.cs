@@ -35,6 +35,11 @@ public sealed partial class WorkspaceLayoutTests
             view.ShowIndicators = true;
             Assert.True(view.SelectNode("salida"));
             view.TogglePinCommand.Execute(null);
+            view.AddCard("Rate");
+            Flush();
+            Assert.True(Control<Button>(window, "AddDashboardCard").IsVisible);
+            Assert.Equal("360/h", Assert.Single(view.CardValues).Value);
+            view.DashboardExpanded = false;
             Assert.True(view.SelectNode("maquina"));
             Flush();
             var surface = Control<GraphSurface>(window, "Surface");

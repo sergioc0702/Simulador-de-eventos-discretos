@@ -27,7 +27,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _projects = projects ?? throw new ArgumentNullException(nameof(projects));
         _editor = new EditorDocument(ReferenceProject());
         TogglePinCommand = new RelayCommand(TogglePin, () => CanPin);
-        ClearPinsCommand = new RelayCommand(() => { _pins.Clear(); RefreshIndicators(); }, () => _pins.Count > 0);
+        ClearPinsCommand = new RelayCommand(() => CommitBoard(new(Project.Dashboard.Cards, [])), () => _pins.Count > 0);
         Diagnostics = new(this);
         PlantItems = new ReadOnlyObservableCollection<PlantItem>(_plantItems);
         RefreshPlantItems();
@@ -128,6 +128,7 @@ internal sealed partial class MainViewModel : ObservableObject
         }
         catch (ArgumentException error) { ShowError(error); return; }
         if (!TryApplyInspector() || !TryApplyProjectSettings()) return;
+        var previous = Project;
         var restored = redo ? _editor.Redo() : _editor.Undo();
         if (!restored)
         {
@@ -135,6 +136,11 @@ internal sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        if (ReferenceEquals(previous.Network, Project.Network) && previous.Dashboard != Project.Dashboard)
+        {
+            BoardChanged();
+            return;
+        }
         IsConnecting = false;
         var existing = Project.Network.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
         UpdateSelection(SelectedNodeIds.Where(existing.Contains), SelectedNodeId);
@@ -234,7 +240,6 @@ internal sealed partial class MainViewModel : ObservableObject
     private void Adopt(EditorDocument editor, string? path)
     {
         IsConnecting = false;
-        _pins.Clear();
         _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
         // Scenarios compare variants of one plant: another project starts without them.
         Scenarios.Clear();
@@ -247,11 +252,6 @@ internal sealed partial class MainViewModel : ObservableObject
     }
     private void DocumentChanged()
     {
-        if (_pins.Count > 0)
-        {
-            var present = Project.Network.Nodes.Select(n => n.Id).ToHashSet();
-            _pins.RemoveWhere(id => !present.Contains(id));
-        }
         RefreshPlantItems();
         _modelParameters?.Refresh();
         _modelVariants?.Refresh();

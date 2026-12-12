@@ -10,6 +10,34 @@ namespace Simulador.Persistence.Tests;
 
 public sealed class JsonProjectCodecTests
 {
+    [Fact]
+    public async Task DashboardRoundTripPreservesPinsAndDisconnectsDeletedNodes()
+    {
+        var editor = new Simulador.Application.Editing.EditorDocument(ProjectFixture.Create(RoutingRule.Fixed));
+        var id = editor.Current.Network.Nodes.OfType<SinkNodeDefinition>().First().Id;
+        editor.SetDashboard(new([new(id, "Rate", "Producción")], [id]));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, editor.Current);
+        stream.Position = 0;
+        var loaded = await codec.ReadAsync(stream);
+        Assert.Equal(id, Assert.Single(loaded.Dashboard.Pins));
+        Assert.Equal("Producción", Assert.Single(loaded.Dashboard.Cards).Title);
+        var json = JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(29, json["version"]!.GetValue<int>());
+        json["version"] = 28;
+        using var invalid = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        await Assert.ThrowsAsync<ProjectFormatException>(async () => await codec.ReadAsync(invalid));
+        editor.RemoveNodes([id]);
+        Assert.True(editor.Current.Dashboard.Cards[0].Missing);
+        Assert.Empty(editor.Current.Dashboard.Pins);
+        editor.Undo();
+        Assert.False(editor.Current.Dashboard.Cards[0].Missing);
+        Assert.Equal(id, Assert.Single(editor.Current.Dashboard.Pins));
+        editor.Redo();
+        Assert.True(editor.Current.Dashboard.Cards[0].Missing);
+    }
+
     [Theory]
     [InlineData(RoutingRule.Fixed)]
     [InlineData(RoutingRule.RoundRobin)]

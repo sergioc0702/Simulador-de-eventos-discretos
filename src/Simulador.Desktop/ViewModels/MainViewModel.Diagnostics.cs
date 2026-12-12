@@ -14,6 +14,7 @@ internal sealed partial class MainViewModel
             if (value)
             {
                 LiveChartsExpanded = false;
+                DashboardExpanded = false;
                 Diagnostics.LoadElements();
             }
             RefreshDiagnosticsVisibility();

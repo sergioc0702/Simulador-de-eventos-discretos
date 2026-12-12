@@ -1,5 +1,9 @@
 # Registro de desarrollo
 
+## 0.7 · Tablero personalizable
+
+DashboardSettings reúne las tarjetas y los indicadores fijados. DashboardChange integra los cambios con el historial y agrupa la pérdida del vínculo con la eliminación del objeto. El panel consulta los indicadores de la primera réplica solo mientras está visible. Cambiar el tablero conserva la corrida. Se añadieron pruebas de persistencia, control de versión, eliminación, historial, orden, títulos, reinicio y visibilidad en dos tamaños de ventana.
+
 ## 0.6 · Estadísticas sobre la planta
 
 La sesión publica junto a cada imagen el inicio de la medición y el último intervalo completo. Los indicadores reutilizan WindowStatistics y MachineStates. El editor comparte las tarjetas de sesión entre 2D y 3D y abre el Gantt con la máquina seleccionada en primer lugar. No cambia el esquema JSON.

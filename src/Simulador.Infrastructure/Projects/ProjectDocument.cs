@@ -26,6 +26,7 @@ internal sealed class ProjectDocument
     public SavedExperimentDocument[]? Experiments { get; init; }
     public required NodeDocument[] Nodes { get; init; }
     public LayoutDocument[]? Layout { get; init; }
+    public DashboardDocument? Dashboard { get; init; }
     public PlanDocument? Plan { get; init; }
 }
 
@@ -479,3 +480,6 @@ internal sealed class RouteDocument
     public ConditionDocument? Condition { get; init; }
     public string? ConditionText { get; init; }
 }
+
+internal sealed record DashboardDocument(CardDocument[] Cards, string[] Pins);
+internal sealed record CardDocument(string NodeId, string Metric, string Title, bool Missing);

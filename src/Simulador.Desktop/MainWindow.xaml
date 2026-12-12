@@ -120,6 +120,8 @@
             BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,3">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+       <ToggleButton Content="Tablero" Style="{StaticResource ViewToggle}" Margin="0,0,6,0"
+                     Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" IsChecked="{Binding DashboardExpanded}" />
        <ToggleButton Content="Indicadores" Style="{StaticResource ViewToggle}" Margin="0,0,6,0"
                      Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" IsChecked="{Binding ShowIndicators}"
                      ToolTip="Mostrar estadísticas sobre los equipos en 2D y 3D" />
@@ -158,6 +160,48 @@
          </DataTemplate>
         </ItemsControl.ItemTemplate>
        </ItemsControl>
+      </ScrollViewer>
+     </DockPanel>
+    </Border>
+    <Border Grid.Row="1" Grid.Column="1" Width="304" Margin="8,0,0,0" Padding="10" CornerRadius="6"
+            Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1"
+            Visibility="{Binding ShowDashboard, Converter={StaticResource VisibleWhenTrue}}">
+     <DockPanel>
+      <StackPanel DockPanel.Dock="Top">
+       <TextBlock Text="Mi tablero" FontSize="17" FontWeight="SemiBold" />
+       <TextBlock Text="{Binding BoardCaption}" Foreground="{StaticResource MutedInk}" Margin="0,2,0,8" />
+       <Button x:Name="AddDashboardCard" Click="ChooseMetric" Style="{StaticResource CaptionButton}" Margin="0,0,0,8">
+        <TextBlock Text="{Binding BoardButton}" TextTrimming="CharacterEllipsis" MaxWidth="245" />
+       </Button>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <Grid>
+        <TextBlock Text="Elige un equipo y añade una métrica. Las tarjetas se guardan con el proyecto." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}">
+         <TextBlock.Style><Style TargetType="TextBlock">
+          <Setter Property="Visibility" Value="Collapsed" />
+          <Style.Triggers><DataTrigger Binding="{Binding CardValues.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+         </Style></TextBlock.Style>
+        </TextBlock>
+        <ItemsControl ItemsSource="{Binding CardValues}">
+         <ItemsControl.ItemTemplate><DataTemplate>
+          <Border Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="5" Padding="9" Margin="0,0,0,7">
+           <StackPanel>
+            <DockPanel>
+             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Content="↑" ToolTip="Subir" Tag="-1" Click="ChangeCard" Padding="5,0" />
+              <Button Content="↓" ToolTip="Bajar" Tag="1" Click="ChangeCard" Padding="5,0" />
+              <Button Content="×" ToolTip="Quitar del tablero" Tag="0" Click="ChangeCard" Padding="5,0" />
+             </StackPanel>
+             <TextBlock Text="{Binding Card.NodeId}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBox Text="{Binding Card.Title, Mode=OneWay}" MaxLength="80" Padding="0,3" BorderThickness="0" FontWeight="SemiBold"
+                     ToolTip="Editar título y pulsar Intro" KeyDown="TitleKey" LostKeyboardFocus="RenameCard" />
+            <TextBlock Text="{Binding Value}" FontSize="21" Foreground="#126557" TextWrapping="Wrap" />
+           </StackPanel>
+          </Border>
+         </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </Grid>
       </ScrollViewer>
      </DockPanel>
     </Border>

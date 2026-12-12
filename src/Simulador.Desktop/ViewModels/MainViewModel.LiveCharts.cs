@@ -11,7 +11,7 @@ internal sealed partial class MainViewModel
         set
         {
             if (!Set(ref _liveChartsExpanded, value)) return;
-            if (value) DiagnosticsExpanded = false;
+            if (value) { DiagnosticsExpanded = false; DashboardExpanded = false; }
             RefreshLiveChartsVisibility();
         }
     }

@@ -29,6 +29,7 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
 
 public sealed record SimulationProject(string Name, NetworkDefinition Network, RunSettings Run, ProjectLayout? Layout = null)
 {
+    public DashboardSettings Dashboard { get; init; } = DashboardSettings.Empty;
     public PlantPlan? Plan { get; init; }
 
     private readonly IReadOnlyList<ModelParameter> _parameters = Array.Empty<ModelParameter>();
@@ -96,6 +97,7 @@ public sealed record SimulationProject(string Name, NetworkDefinition Network, R
         ArgumentNullException.ThrowIfNull(Run);
         Run.Validate();
         Network.Validate();
+        Dashboard.Validate(this);
         Run.Calendar?.ValidateMachines(Network);
         ProcessFlowDefinition.Validate(ProcessFlows, Network);
         Layout?.Validate(Network.Nodes.Select(node => node.Id));

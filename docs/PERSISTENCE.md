@@ -1,5 +1,11 @@
 # Formato de proyectos JSON
 
+## Versión 29 · Tablero e indicadores de planta
+
+El campo opcional `dashboard` contiene `pins` (identificadores de equipos) y `cards` en orden de presentación. Cada tarjeta guarda `nodeId`, `metric`, `title` (hasta 80 caracteres) y `missing`. Las métricas disponibles según el equipo son `Count`, `Rate`, `Interval`, `Time`, `Content`, `Mean`, `Use` y `Requests`. Una tarjeta activa requiere un equipo compatible y una combinación única de equipo y métrica.
+
+Eliminar un equipo retira su fijación y marca sus tarjetas con `missing` para evitar que hereden datos al reutilizar el identificador. El archivo omite los valores medidos. Si ambas listas están vacías se omite el campo y se usa la versión mínima del resto del proyecto.
+
 ## Versión 28 · Asignación de personal y recursos
 
 El escritor usa la versión 28 para una prioridad de máquina distinta de cero (`processor.operatorPriority`), despacho por prioridad sin desplazamiento, interrupción de viajes a máquinas y recogidas, o una regla de recurso distinta del orden de llegada. En `resource.dispatch` se admiten `fifo`, `priority` y `firstFit`. El campo `operators.dispatch` conserva los valores 0 a 2 e incorpora el 3 para interrumpir también viajes a máquinas. Las asignaciones en curso son propias de cada corrida y no se guardan. La lectura de configuraciones anteriores conserva el comportamiento de recogidas.

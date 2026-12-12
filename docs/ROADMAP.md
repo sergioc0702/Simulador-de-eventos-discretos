@@ -10,12 +10,12 @@
 | 0.4 | Implementada | Puertos, conexiones y diagnóstico |
 | 0.5 | Implementada | Operarios y gestión avanzada de recursos |
 | 0.6 | Implementada | Estadísticas sobre la planta |
-| 0.7 | Siguiente | Dashboards personalizables |
-| 0.8 | Prevista | Editor, autoguardado y plantillas |
+| 0.7 | Implementada | Dashboards personalizables |
+| 0.8 | Siguiente | Editor, autoguardado y plantillas |
 | 0.9 | Prevista | Validación integral y rendimiento |
 | 1.0 | Prevista | Primera versión estable distribuible |
 
-La 0.6 muestra estadísticas por objeto en 2D y 3D, con tarjetas fijadas durante la sesión y acceso al Gantt. El tablero persistente corresponde a la 0.7.
+La 0.7 guarda un tablero por proyecto con métricas por equipo, títulos editables, orden y fijaciones sobre la planta. Usa las estadísticas de la 0.6.
 
 La 0.5 incorpora prioridad de máquina, despacho de operarios fijos, reasignación de trayectos individuales, reglas de recursos compartidos y monitor de solicitudes.
 

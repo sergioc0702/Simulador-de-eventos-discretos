@@ -5,19 +5,25 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.6
+## Novedades de la 0.7
+
+En **Simulación → Tablero**, selecciona la salida y usa **Añadir** para incluir **Piezas recibidas**
+y **Tasa acumulada por hora**. Puedes combinar tarjetas de varios equipos, cambiar sus títulos
+y ordenarlas. Al guardar el proyecto se conservan el tablero y los indicadores fijados en la planta.
+Cada corrida empieza con las mediciones en blanco.
+
+## Indicadores sobre la planta
 
 **Simulación → Indicadores** muestra estadísticas sobre los objetos en 2D y 3D.
 Selecciona un equipo y pulsa **Fijar** para conservar su tarjeta al elegir otro. Las tarjetas
-siguen a la planta al cambiar de vista y se reinician con la corrida. Se mantienen durante
-la sesión del proyecto. Consulta el [manual del editor](docs/EDITOR.md).
+siguen a la planta al cambiar de vista y se reinician con la corrida. Consulta el [manual del editor](docs/EDITOR.md).
 
 Prueba la [línea de referencia](samples/projects/reference.sim.json) con sus valores originales.
 Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a **360 por hora**.
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.7, dedicada a tableros personalizables.
+La próxima entrega prevista es la 0.8, dedicada al editor, el autoguardado y las plantillas.
 
 ## Operarios y recursos desde la 0.5
 
@@ -339,8 +345,8 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.6 admite
-hasta la **versión 28 del JSON** para las nuevas reglas de asignación. Separar destinos requiere la 27. Las opciones avanzadas de producción
+La numeración de las entregas y la del formato de archivo son independientes. La 0.7 admite
+hasta la **versión 29 del JSON** para el tablero y los indicadores fijados. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 
 Se escriben proyectos JSON con la versión mínima que conserva sus funciones y se leen las versiones

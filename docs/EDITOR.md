@@ -1,10 +1,22 @@
 # Manual del editor 2D y 3D
 
+## Tablero personalizable de la 0.7
+
+1. Abre **Simulación → Tablero** en 2D o 3D. Selecciona un objeto de la planta.
+2. Pulsa **Añadir** y elige una métrica. El menú ofrece las que corresponden al objeto y omite las que ya están en el tablero.
+3. Para comparar la producción con la carga de la máquina, añade **Piezas recibidas** y **Tasa acumulada por hora** de la salida y **Utilización** de la máquina. En la línea de referencia a los 40 segundos verás 4 piezas, 360 por hora y 40 %.
+4. Escribe sobre el título y pulsa Intro para confirmar o Esc para cancelar. Usa las flechas para mover la tarjeta y × para quitarla. Puedes deshacer y rehacer los cambios.
+5. Guarda el proyecto. Al abrirlo de nuevo, activa **Tablero** para recuperar las tarjetas. El panel comparte espacio con gráficos en vivo y diagnóstico. Abrir uno cierra el anterior.
+
+El tablero muestra la primera réplica. La tasa acumulada usa el tiempo medido tras el calentamiento. La tasa del último intervalo espera un intervalo completo. **Sin datos** indica que aún falta una medición válida. Reiniciar limpia los valores.
+
+Si eliminas un equipo, sus tarjetas muestran **Objeto eliminado**. Deshacer recupera el vínculo. Si creas un equipo nuevo con el mismo identificador, retira las tarjetas antiguas y añade las del nuevo equipo.
+
 ## Estadísticas sobre la planta en la 0.6
 
 1. En **Simulación**, activa **Indicadores** junto a los botones 2D y 3D. Selecciona una máquina, cola, salida u otro equipo para consultar su tarjeta y el detalle inferior.
 2. Pulsa **Fijar** y selecciona otro elemento para comparar ambos. El punto junto al nombre identifica las tarjetas fijadas. Si falta espacio se da preferencia al equipo seleccionado. Acerca o desplaza la vista para separar las tarjetas.
-3. Usa **Desfijar** para liberar una tarjeta o **Quitar fijados** para retirar todas las fijaciones. El elemento seleccionado sigue visible mientras esté activa la opción. Reiniciar conserva las fijaciones y limpia las mediciones. Abrir otro proyecto las descarta.
+3. Usa **Desfijar** para liberar una tarjeta o **Quitar fijados** para retirar todas las fijaciones. El elemento seleccionado sigue visible mientras esté activa la opción. Reiniciar conserva las fijaciones y limpia las mediciones. Cada proyecto guarda sus propias fijaciones.
 4. Pausa o termina la corrida, selecciona una máquina y pulsa **Ver Gantt**. Se abre **Analizar → Gráficas de curso → Estados** con esa máquina en la primera fila.
 
 | Objeto | Indicadores |

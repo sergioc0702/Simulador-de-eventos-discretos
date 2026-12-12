@@ -204,11 +204,12 @@ internal sealed partial class MainViewModel
         if (IsBusy || _selectedIds.Count == 0 || !TryApplyInspector()) return;
         var calendar = Project.Run.Calendar;
         var keepCalendarDraft = CalendarChanged;
+        var affected = Project.Dashboard.Cards.Count(c => !c.Missing && _selectedIds.Contains(c.NodeId));
         _editor.RemoveNodes(_selectedIds);
         if (!keepCalendarDraft && !ReferenceEquals(calendar, Project.Run.Calendar)) ResetCalendarFields();
         UpdateSelection([]);
         DocumentChanged();
-        Inform("Selección y conexiones asociadas eliminadas. Deshacer restaura el grupo completo.");
+        Inform(affected > 0 ? $"Tarjetas sin equipo en el tablero: {affected}. Deshacer recupera los vínculos." : "Selección y conexiones asociadas eliminadas. Deshacer restaura el grupo completo.");
     }
 
     private bool TryApplyInspector()

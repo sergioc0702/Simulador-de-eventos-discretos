@@ -30,7 +30,7 @@ public sealed record IndicatorCard(string Id, PlantIndicator? Data, bool Pinned,
 
 internal sealed partial class MainViewModel
 {
-    private readonly HashSet<string> _pins = new(StringComparer.Ordinal);
+    private IReadOnlyList<string> _pins => Project.Dashboard.Pins;
     private bool _showIndicators;
     public bool ShowIndicators
     {
@@ -50,13 +50,13 @@ internal sealed partial class MainViewModel
     private void TogglePin()
     {
         if (_selectedId is not { } id) return;
-        if (!_pins.Add(id)) _pins.Remove(id);
-        RefreshIndicators();
+        CommitBoard(new(Project.Dashboard.Cards, _pins.Contains(id) ? _pins.Where(p => p != id) : _pins.Append(id)));
     }
 
     private void RefreshIndicators()
     {
         if (_session is { } session) session.MonitorConnections = ShowDiagnostics || IndicatorsVisible;
+        RefreshBoard();
         Raise(nameof(IndicatorsVisible));
         if (!IndicatorsVisible && IndicatorCards.Count == 0) return;
         var ids = new List<string>();
