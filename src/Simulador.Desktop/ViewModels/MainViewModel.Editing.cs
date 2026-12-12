@@ -67,7 +67,8 @@ internal sealed partial class MainViewModel
     internal IEnumerable<PortIssue> ConnectionIssues()
     {
         var nodes = Project.Network.Nodes.ToDictionary(node => node.Id);
-        foreach (var id in ElementsWithoutDestination())
+        var missing = ElementsWithoutDestination().ToArray();
+        foreach (var id in missing)
             yield return new(id, "Falta una conexión de salida.");
         foreach (var node in nodes.Values)
         {
@@ -96,6 +97,10 @@ internal sealed partial class MainViewModel
                     or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition)
                     yield return new(node.Id, $"Elige otro destino en lugar de «{route.TargetId}».");
         }
+        // Fix open ports first: a single missing edge can disconnect an entire line.
+        if (missing.Length != 0) yield break;
+        foreach (var warning in _editor.FlowWarnings())
+            yield return new(warning.Id, warning.Message);
     }
 
     internal IEnumerable<string> ElementsWithoutDestination() => _editor.ElementsWithoutDestination();

@@ -8,6 +8,11 @@ using Simulador.Engine;
 throw new InvalidOperationException("Run this benchmark in Release configuration.");
 #endif
 
+if (args is ["--indicators"])
+{
+    await IndicatorBenchmark.RunAsync();
+    return;
+}
 if (args is ["--line"])
 {
     ProductionLineBenchmark.Run();
@@ -18,7 +23,7 @@ if (args is ["--bounded"])
     ProductionLineBenchmark.Run(bounded: true);
     return;
 }
-if (args.Length != 0) throw new ArgumentException("Expected no arguments, --line, or --bounded.");
+if (args.Length != 0) throw new ArgumentException("Expected no arguments, --line, --bounded, or --indicators.");
 
 const int pendingEvents = 10_000;
 const int expectedEvents = 1_000_000;

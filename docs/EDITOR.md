@@ -1,5 +1,13 @@
 # Manual del editor 2D y 3D
 
+## Validación de recorridos en la 0.9
+
+Abre **Construir → Vista → Mostrar u ocultar diagnóstico**. Si falta alguna conexión de salida, completa primero esos puertos. Una sola conexión pendiente puede dejar aislada una línea entera.
+
+Cuando los puertos están completos, el panel busca rutas desde las entradas y hacia las salidas. Pulsa **Ir al elemento** para examinar una rama aislada o un circuito cerrado. Los avisos permiten conservar un circuito intencional. El análisis excluye recursos, grupos de transporte, operarios y puntos de paso.
+
+La comprobación usa las conexiones dibujadas. Para verificar las condiciones de envío, los horarios y la disponibilidad de recursos, ejecuta la corrida y revisa el diagnóstico en **Simulación**.
+
 ## Plantillas, organización y recuperación en la 0.8
 
 En **Construir → Archivo → Nuevo desde plantilla** elige la línea de referencia, la cola sin plazo, la cola con plazo de 5 segundos o tres máquinas con un operario. Cada modelo se abre como una copia pendiente de guardar. Usa **Ctrl+S** para elegir su destino.

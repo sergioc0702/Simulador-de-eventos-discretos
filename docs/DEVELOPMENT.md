@@ -1,5 +1,29 @@
 # Registro de desarrollo
 
+## 0.9 · Validación integral y rendimiento
+
+- [x] Verificar las cuatro plantillas en ejecución directa y tras autoguardado, reapertura, paso y continuación. Coinciden las piezas terminadas y las estadísticas por nodo con las del informe.
+- [x] Detectar circuitos sin camino a una salida y equipos inalcanzables desde una entrada mediante dos recorridos iterativos. Los avisos orientan la edición sin impedir la ejecución.
+- [x] Compartir el cálculo de NodeBetween con el informe completo. Los indicadores recorren la lista de nodos y calculan solo los solicitados. Se comprueban identificadores repetidos, inexistentes, orden y asignaciones de memoria.
+- [x] Verify en Release aprobó 1.994 pruebas sin advertencias ni errores. Se publicó el escritorio local.
+
+### Mediciones
+
+Para repetir la consulta en PowerShell, ejecuta `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Measure.ps1 -Scenario indicators -Repetitions 5`. Cada proceso ejecuta una planta de 300 entradas y 300 salidas, realiza 100 consultas de calentamiento y mide 2.000 consultas de tres indicadores sobre una imagen fija. Se verifican 1.200 piezas terminadas y una suma de control de 24.000.
+
+| Mediana de cinco procesos | Antes | Después |
+|---|---:|---:|
+| Tiempo de las consultas | 504,02 ms | 101,92 ms |
+| Bytes asignados en el hilo durante las consultas | 640.988.688 | 4.352.128 |
+
+Otra serie de cinco procesos con el script publicado dio 104,36 ms y la misma asignación. Estas cifras excluyen el dibujo, la ejecución del modelo y la memoria residente total.
+
+L1, 15 pares frente a 35deb58, dio medianas de 2.692.110 y 2.701.790 eventos/s. La mediana de las variaciones por par fue −1,6 %, dentro del límite de −3 %. Se usó una copia de la base obtenida con git archive y el mismo bucle de medición de Compare-L1. Las medianas independientes y la mediana de cocientes se calculan por separado.
+
+### Notas de ejecución
+
+La prueba de ventana compacta detectó avisos derivados de un único puerto sin conectar. Se priorizan los puertos pendientes y se difiere la revisión de recorridos hasta completarlos. La validación de esta entrega es interna y queda pendiente el contraste con FlexSim.
+
 ## 0.8 · Editor, autoguardado y plantillas
 
 Se añadieron cuatro plantillas integradas, alineación y distribución mediante MoveNodes y un temporizador de recuperación que se desactiva en capturas. El autoguardado usa un documento temporal para validar cambios pendientes del inspector y la configuración sin alterar el historial. Las pruebas cubren sesiones aisladas, recuperación, limpieza, borradores válidos e inválidos y deshacer cambios de posición.

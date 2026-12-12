@@ -132,25 +132,8 @@ public sealed record WindowStatistics(double Start, double End, long Completed, 
     /// <summary>Differences of the cumulative statistics of two snapshots of the same run.</summary>
     internal static WindowStatistics Between(NetworkSnapshot start, NetworkSnapshot end)
     {
-        var length = end.Time - start.Time;
         var startNodes = start.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
-        var nodes = end.Nodes.Select(node =>
-        {
-            var before = startNodes[node.Id];
-            var transferred = node.Kind == FlowNodeKind.Sink ? node.ReceivedCount - before.ReceivedCount : node.DepartedCount - before.DepartedCount;
-            var machine = node.Kind == FlowNodeKind.Processor;
-            // Operator and transporter groups and resources report busy time per operator, vehicle or unit, so their utilization is computed the same way.
-            return new NodeWindow(node.Id, node.Kind, transferred,
-                TimeMean(node.MeanContent, end.Time, before.MeanContent, start.Time),
-                NodeKinds.MeasuresUtilization(node.Kind) ? Fraction(node.BusyTime - before.BusyTime, length) : double.NaN,
-                machine ? Fraction(node.DownTime - before.DownTime, length) : double.NaN,
-                machine ? Fraction(node.SetupTime - before.SetupTime, length) : double.NaN)
-            {
-                BlockedFraction = machine ? Fraction(node.BlockedTime - before.BlockedTime, length) : double.NaN,
-                // Machines off shift and sources outside their arrival schedule.
-                OffShiftFraction = machine || node.Kind == FlowNodeKind.Source ? Fraction(node.OffShiftTime - before.OffShiftTime, length) : double.NaN
-            };
-        }).ToArray();
+        var nodes = end.Nodes.Select(node => NodeBetween(startNodes[node.Id], node, start.Time, end.Time)).ToArray();
         var startTypes = start.Types.ToDictionary(type => type.Type);
         var types = end.Types.Select(type =>
         {
@@ -172,6 +155,24 @@ public sealed record WindowStatistics(double Start, double End, long Completed, 
                 var count = milestone.Count - before.Count;
                 return new MilestoneWindow(milestone.Name, count, count > 0 ? (milestone.TotalDuration - before.TotalDuration) / count : double.NaN);
             }).ToArray())
+        };
+    }
+
+    internal static NodeWindow NodeBetween(NodeSnapshot before, NodeSnapshot node, double startTime, double endTime)
+    {
+        var length = endTime - startTime;
+        var transferred = node.Kind == FlowNodeKind.Sink ? node.ReceivedCount - before.ReceivedCount : node.DepartedCount - before.DepartedCount;
+        var machine = node.Kind == FlowNodeKind.Processor;
+        // Operator and transporter groups and resources report busy time per operator, vehicle or unit, so their utilization is computed the same way.
+        return new NodeWindow(node.Id, node.Kind, transferred,
+            TimeMean(node.MeanContent, endTime, before.MeanContent, startTime),
+            NodeKinds.MeasuresUtilization(node.Kind) ? Fraction(node.BusyTime - before.BusyTime, length) : double.NaN,
+            machine ? Fraction(node.DownTime - before.DownTime, length) : double.NaN,
+            machine ? Fraction(node.SetupTime - before.SetupTime, length) : double.NaN)
+        {
+            BlockedFraction = machine ? Fraction(node.BlockedTime - before.BlockedTime, length) : double.NaN,
+            // Machines off shift and sources outside their arrival schedule.
+            OffShiftFraction = machine || node.Kind == FlowNodeKind.Source ? Fraction(node.OffShiftTime - before.OffShiftTime, length) : double.NaN
         };
     }
 

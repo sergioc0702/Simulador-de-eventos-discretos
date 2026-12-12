@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Simulador.Application/Simulador.Application.csproj" />
     <ProjectReference Include="../../src/Simulador.Engine/Simulador.Engine.csproj" />
   </ItemGroup>
   <ItemGroup>

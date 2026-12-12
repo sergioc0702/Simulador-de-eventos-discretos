@@ -5,7 +5,16 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.8
+## Novedades de la 0.9
+
+En **Construir → Diagnóstico**, revisa qué equipos quedan fuera del recorrido de las piezas.
+El panel señala los puertos pendientes y, al completarlos, comprueba si cada equipo se puede
+alcanzar desde una entrada y tiene un camino a una salida. Usa **Ir al elemento** para localizarlo.
+
+Las tarjetas de planta y el tablero calculan las estadísticas de los equipos solicitados.
+Consulta las [pruebas de validación y rendimiento](docs/DEVELOPMENT.md).
+
+## Editor y recuperación de la 0.8
 
 En **Construir → Archivo → Nuevo desde plantilla** puedes empezar con una línea de producción,
 dos variantes de cola o tres máquinas con un operario compartido. Para alinear o distribuir
@@ -33,7 +42,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9, dedicada a la validación integral y el rendimiento.
+La próxima entrega prevista es la 1.0, primera versión estable distribuible.
 
 ## Operarios y recursos desde la 0.5
 
@@ -355,7 +364,7 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.8 admite
+La numeración de las entregas y la del formato de archivo son independientes. La 0.9 admite
 hasta la **versión 29 del JSON** para el tablero y los indicadores fijados. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 

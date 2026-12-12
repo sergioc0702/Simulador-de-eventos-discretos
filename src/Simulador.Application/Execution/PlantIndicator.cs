@@ -20,7 +20,6 @@ public sealed partial class RunSession
         var picture = _picture;
         var end = picture.Snapshot;
         if (ids.Count == 0 || picture.Start is not { } start || end.Time <= start.Time || end.IsFaulted) return [];
-        var window = WindowStatistics.Between(start, end);
         var interval = picture.Interval is { Length: > 0 } last && last.Start >= start.Time ? last : null;
         var wanted = ids.ToHashSet(StringComparer.Ordinal);
         var cards = new List<PlantIndicator>();
@@ -28,7 +27,7 @@ public sealed partial class RunSession
         DateTimeOffset? hour = null;
         var counts = new Dictionary<string, long>();
         if (Project.Run.Calendar is { } calendar && recording is not null &&
-            window.Nodes.Any(n => n.Kind == FlowNodeKind.Sink && wanted.Contains(n.Id)))
+            end.Nodes.Any(n => n.Kind == FlowNodeKind.Sink && wanted.Contains(n.Id)))
         {
             var offset = calendar.Start.TimeOfDay.TotalSeconds % 3600;
             var through = Math.Floor((end.Time + offset) / 3600) * 3600 - offset;
@@ -45,12 +44,12 @@ public sealed partial class RunSession
                 }
             }
         }
-        for (var i = 0; i < window.Nodes.Count; i++)
+        for (var i = 0; i < end.Nodes.Count; i++)
         {
-            var node = window.Nodes[i];
-            if (!wanted.Contains(node.Id) || node.Kind == FlowNodeKind.Waypoint) continue;
             var current = end.Nodes[i];
+            if (!wanted.Contains(current.Id) || current.Kind == FlowNodeKind.Waypoint) continue;
             var before = start.Nodes[i];
+            var node = WindowStatistics.NodeBetween(before, current, start.Time, end.Time);
             var mean = node.Kind switch
             {
                 FlowNodeKind.Queue => WindowStatistics.EntityMean(current.MeanWaitingTime, current.DepartedCount,
@@ -61,8 +60,8 @@ public sealed partial class RunSession
             };
             var single = Project.Network.Nodes[i] is ProcessorNodeDefinition { Processor.Capacity: 1 };
             var states = node.Kind == FlowNodeKind.Processor
-                ? MachineStates.ForNode(node, window, single ? recording : null).Slices : [];
-            cards.Add(new(node, current, window.Length, mean, interval?.Length ?? 0,
+                ? MachineStates.ForNode(node, start.Time, end.Time, single ? recording : null).Slices : [];
+            cards.Add(new(node, current, end.Time - start.Time, mean, interval?.Length ?? 0,
                 interval is null ? double.NaN : interval.Nodes[i].Transferred / interval.Length * 3600, states)
             {
                 CalendarHour = node.Kind == FlowNodeKind.Sink ? hour : null,

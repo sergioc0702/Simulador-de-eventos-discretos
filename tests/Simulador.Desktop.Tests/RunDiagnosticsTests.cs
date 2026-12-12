@@ -1,3 +1,5 @@
+using Simulador.Application;
+using Simulador.Application.Execution;
 using Simulador.Desktop.Services;
 using Simulador.Desktop.ViewModels;
 using Simulador.Model;
@@ -7,6 +9,54 @@ namespace Simulador.Desktop.Tests;
 
 public sealed class RunDiagnosticsTests
 {
+    [Fact]
+    public void Validation09DetectsIsolatedAndClosedBranchesWithoutBlockingEditing()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        Assert.Empty(view.ConnectionIssues());
+        view.AdoptForCapture(new SimulationProject("Circuito", new NetworkDefinition(
+            new SourceNodeDefinition("entrada", new SourceDefinition(0, 10, 4), RoutingDefinition.To("a")),
+            new QueueNodeDefinition("a", new QueueDefinition(), RoutingDefinition.To("b")),
+            new ProcessorNodeDefinition("b", new ProcessorDefinition(4), RoutingDefinition.To("a")),
+            new SinkNodeDefinition("aislada")), new RunSettings(40)));
+        var issues = view.ConnectionIssues().ToArray();
+        Assert.Contains(issues, i => i.Id == "aislada" && i.Message.Contains("entrada"));
+        Assert.Contains(issues, i => i.Id == "b" && i.Message.Contains("salida"));
+        Assert.True(view.SelectNode("b"));
+    }
+
+    [Theory]
+    [InlineData("reference")]
+    [InlineData("ejemplo-cola-0")]
+    [InlineData("ejemplo-cola-5")]
+    [InlineData("prioridad-operarios")]
+    public async Task Validation09TemplatesMatchAfterRecoveryAndStep(string template)
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory();
+        try
+        {
+            var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+            await view.LoadTemplateAsync(template);
+            Assert.Empty(view.ConnectionIssues());
+            var original = new RunSession(view.Project);
+            await original.RunAsync();
+            Assert.Equal(RunSessionState.Finished, original.State);
+            await view.AutosaveAsync(root.FullName);
+            var restored = new RunSession(await TestServices.Projects().OpenAsync(Assert.Single(root.GetFiles()).FullName));
+            await restored.StepAsync();
+            await restored.RunAsync();
+            Assert.Equal(RunSessionState.Finished, restored.State);
+            Assert.True(original.Latest.CompletedCount > 0);
+            Assert.Equal(original.Latest.CompletedCount, restored.Latest.CompletedCount);
+            var ids = view.Project.Network.Nodes.Select(n => n.Id).ToArray();
+            Assert.Equal(original.Indicators(ids).Select(c => c.Window), restored.Indicators(ids).Select(c => c.Window));
+            var report = await restored.FinishAsync();
+            var window = report.Experiment!.Replications[0].Window;
+            Assert.Equal(window.Nodes, restored.Indicators(ids).Select(c => c.Window));
+        }
+        finally { root.Delete(true); }
+    }
+
     [Theory]
     [InlineData("reference")]
     [InlineData("ejemplo-cola-0")]

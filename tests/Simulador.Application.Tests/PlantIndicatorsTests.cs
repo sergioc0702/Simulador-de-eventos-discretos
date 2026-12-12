@@ -13,6 +13,23 @@ public class PlantIndicatorsTests
             new SinkNodeDefinition("fin")), new RunSettings(horizon) { WarmUp = warmUp }));
 
     [Fact]
+    public async Task Sparse_indicators_do_not_allocate_a_window_for_every_unselected_node()
+    {
+        var nodes = Enumerable.Range(0, 200).SelectMany(i => new FlowNodeDefinition[] {
+            new SourceNodeDefinition($"a{i}", new SourceDefinition(0, 10, 4), RoutingDefinition.To($"z{i}")),
+            new SinkNodeDefinition($"z{i}") }).ToArray();
+        var run = new RunSession(new SimulationProject("Carga", new NetworkDefinition(nodes), new RunSettings(40)));
+        await run.RunAsync();
+        string[] ids = ["z199", "absent", "a0", "z199"];
+        var cards = run.Indicators(ids);
+        Assert.Equal(["a0", "z199"], cards.Select(c => c.Window.Id));
+        Assert.All(cards, card => Assert.Equal(360, card.Rate));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 10; i++) run.Indicators(ids);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 100_000);
+    }
+
+    [Fact]
     public async Task Calendar_counts_the_last_complete_civil_hour_excluding_partial_hours()
     {
         var project = new SimulationProject("Turno", new NetworkDefinition(

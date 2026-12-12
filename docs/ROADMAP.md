@@ -12,8 +12,10 @@
 | 0.6 | Implementada | Estadísticas sobre la planta |
 | 0.7 | Implementada | Dashboards personalizables |
 | 0.8 | Implementada | Editor, autoguardado y plantillas |
-| 0.9 | Siguiente | Validación integral y rendimiento |
-| 1.0 | Prevista | Primera versión estable distribuible |
+| 0.9 | Implementada | Validación integral y rendimiento |
+| 1.0 | Siguiente | Primera versión estable distribuible |
+
+La 0.9 valida recorridos, comprueba la recuperación y reproducción de las cuatro plantillas y reduce el costo de consultar indicadores en plantas grandes.
 
 La 0.8 incorpora cuatro plantillas, alineación y distribución de equipos y copias locales de recuperación cada 30 segundos.
 

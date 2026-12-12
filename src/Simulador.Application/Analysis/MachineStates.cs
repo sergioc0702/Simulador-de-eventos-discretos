@@ -49,7 +49,7 @@ public static class MachineStates
         {
             var element = windows[0].Nodes[i];
             if (element.Kind != FlowNodeKind.Processor) continue;
-            if (observed?.Contains(element.Id) == true && ObservedRow(element.Id, recording!, windows[0]) is { } exact)
+            if (observed?.Contains(element.Id) == true && ObservedRow(element.Id, recording!, windows[0].Start, windows[0].End) is { } exact)
             {
                 rows.Add(exact);
                 continue;
@@ -68,23 +68,24 @@ public static class MachineStates
         return rows.AsReadOnly();
     }
 
-    internal static MachineStateRow ForNode(NodeWindow node, WindowStatistics window, RunRecording? recording)
+    internal static MachineStateRow ForNode(NodeWindow node, double start, double end, RunRecording? recording)
     {
-        if (recording is { SpansCutAt: null } && ObservedRow(node.Id, recording, window) is { } exact)
+        if (recording is { SpansCutAt: null } && ObservedRow(node.Id, recording, start, end) is { } exact)
             return exact;
         return Row(node.Id, Fractions(node.Utilization, node.SetupFraction, node.DownFraction,
             node.BlockedFraction, node.OffShiftFraction));
     }
 
-    private static MachineStateRow? ObservedRow(string id, RunRecording recording, WindowStatistics window)
+    private static MachineStateRow? ObservedRow(string id, RunRecording recording, double start, double end)
     {
         var spans = recording.Activity(id);
-        if (window.Length <= 0 || spans.Count == 0 || spans[^1].End < window.End) return null;
+        var length = end - start;
+        if (length <= 0 || spans.Count == 0 || spans[^1].End < end) return null;
         var totals = new double[Keys.Count];
         foreach (var span in spans)
         {
-            var duration = Math.Min(window.End, span.End) - Math.Max(window.Start, span.Start);
-            if (duration > 0) totals[StateIndex[CourseCharts.Light(span.Activity)]] += duration / window.Length;
+            var duration = Math.Min(end, span.End) - Math.Max(start, span.Start);
+            if (duration > 0) totals[StateIndex[CourseCharts.Light(span.Activity)]] += duration / length;
         }
         return Row(id, totals);
     }
