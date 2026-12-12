@@ -6,7 +6,11 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
   <StackPanel Margin="12,11,12,8">
    <Label Content="_Buscar objetos" Target="{Binding ElementName=ObjectsSearch}" Padding="0,0,0,3" FontSize="12" />
-   <TextBox x:Name="ObjectsSearch" TextChanged="SearchChanged" KeyDown="SearchKeyDown" AutomationProperties.Name="Buscar objetos" />
+   <Grid>
+    <TextBox Padding="27,5,6,5" x:Name="ObjectsSearch" TextChanged="SearchChanged" KeyDown="SearchKeyDown" AutomationProperties.Name="Buscar objetos" />
+    <Path Data="{StaticResource IconSearch}" Stroke="{StaticResource MutedInk}" StrokeThickness="1.5" Stretch="Uniform"
+          Width="15" Height="15" HorizontalAlignment="Left" Margin="8,0,0,0" IsHitTestVisible="False" />
+   </Grid>
   </StackPanel>
   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,0,8,8">
    <StackPanel>
@@ -16,8 +20,8 @@
     <ItemsControl x:Name="ObjectGroups">
      <ItemsControl.ItemTemplate>
       <DataTemplate>
-       <Expander Header="{Binding Title}" IsExpanded="{Binding Expanded, Mode=OneWay}" Margin="3,3,3,5" FontWeight="SemiBold">
-        <ItemsControl ItemsSource="{Binding Entries}" Margin="0,4,0,0">
+       <Expander Background="{StaticResource AccentTint}" Foreground="{StaticResource Ink}" Header="{Binding Title}" IsExpanded="{Binding Expanded, Mode=OneWay}" Margin="3,3,3,5" FontWeight="SemiBold">
+        <ItemsControl Background="{StaticResource PanelSurface}" ItemsSource="{Binding Entries}" Margin="0,4,0,0">
          <ItemsControl.ItemTemplate>
           <DataTemplate>
            <Button Tag="{Binding}" Click="AddObject" PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="DragObject"

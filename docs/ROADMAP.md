@@ -13,7 +13,16 @@
 | 0.7 | Implementada | Dashboards personalizables |
 | 0.8 | Implementada | Editor, autoguardado y plantillas |
 | 0.9 | Implementada | Validación integral y rendimiento |
-| 1.0 | Siguiente | Primera versión estable distribuible |
+| 0.9.1 | Implementada | Sistema visual, iconografía y componentes |
+| 0.9.2 | Siguiente | Ventana principal, menús y barras de herramientas |
+| 0.9.3 | Prevista | Biblioteca, modelos y miniaturas 3D |
+| 0.9.4 | Prevista | Inspector contextual |
+| 0.9.5 | Prevista | Construcción interactiva en 3D |
+| 0.9.6 | Prevista | Paneles flotantes y acoplables |
+| 0.9.7 | Prevista | Tableros avanzados y pestañas |
+| 0.9.8 | Prevista | Temas y preferencias |
+| 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |
+| 1.0 | Prevista | Primera versión estable distribuible |
 
 La 0.9 valida recorridos, comprueba la recuperación y reproducción de las cuatro plantillas y reduce el costo de consultar indicadores en plantas grandes.
 

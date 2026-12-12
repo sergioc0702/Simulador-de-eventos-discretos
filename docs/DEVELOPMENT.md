@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.1 · Sistema visual industrial
+
+- [x] Actualizar el tema WPF, cabeceras, búsqueda, pestañas, controles de ejecución y reloj. Los iconos se dibujan con geometrías vectoriales y conservan etiquetas de texto.
+- [x] Unificar fondo, cuadrícula y selección de las vistas 2D y 3D. Se conservan los modelos CC0 y los colores funcionales.
+- [x] Comprobar contraste mínimo de 4,5 a 1 en seis pares de colores y presencia de ocho geometrías. Revisar capturas reales de construcción, paneles acoplados y simulación 3D. Verify aprobó 1.995 pruebas sin errores ni advertencias.
+
 ## 0.9 · Validación integral y rendimiento
 
 - [x] Verificar las cuatro plantillas en ejecución directa y tras autoguardado, reapertura, paso y continuación. Coinciden las piezas terminadas y las estadísticas por nodo con las del informe.

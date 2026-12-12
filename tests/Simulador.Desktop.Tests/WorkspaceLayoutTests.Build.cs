@@ -13,6 +13,26 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Fact]
+    public Task IndustrialThemeSuppliesReadableChromeAndVectorTools() => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true };
+        try
+        {
+            double Light(string key)
+            {
+                var color = Assert.IsType<System.Windows.Media.SolidColorBrush>(window.FindResource(key)).Color;
+                return .2126 * color.ScR + .7152 * color.ScG + .0722 * color.ScB;
+            }
+            foreach (var (dark, light) in new[] { ("Header", "HeaderText"), ("DockHeader", "HeaderText"),
+                ("Ink", "PanelSurface"), ("MutedInk", "ShellSurface"), ("Accent", "PanelSurface"), ("Header", "RunTint") })
+                Assert.True((Light(light) + .05) / (Light(dark) + .05) >= 4.5, dark);
+            foreach (var tool in new[] { "Cube", "Save", "Open", "New", "Step", "Reset", "Pause", "Connect" })
+                Assert.False(Assert.IsAssignableFrom<System.Windows.Media.Geometry>(window.FindResource("Icon" + tool)).Bounds.IsEmpty);
+        }
+        finally { window.Close(); }
+    });
+
     [Theory]
     [InlineData(1000, 620)]
     [InlineData(1440, 900)]

@@ -1,5 +1,9 @@
 # Manual del editor 2D y 3D
 
+## Referencias visuales de la 0.9.1
+
+El subrayado turquesa identifica el modo activo. El botón verde con un triángulo permite ejecutar o continuar. Los paneles de exploración y propiedades tienen cabeceras en azul verdoso. La selección en el plano y el volumen translúcido en 3D comparten el acento turquesa. Las balizas de los equipos conservan su significado.
+
 ## Validación de recorridos en la 0.9
 
 Abre **Construir → Vista → Mostrar u ocultar diagnóstico**. Si falta alguna conexión de salida, completa primero esos puertos. Una sola conexión pendiente puede dejar aislada una línea entera.

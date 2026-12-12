@@ -6,10 +6,10 @@
    <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
     <DockPanel VerticalAlignment="Center" Margin="0,0,18,0">
-     <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="4" Background="#294539" Margin="0,0,11,0">
-      <Path Width="20" Height="20" Stretch="Uniform" Stroke="{StaticResource Signal}" StrokeThickness="1.5"
+     <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="4" Background="Transparent" Margin="0,0,11,0">
+      <Path Width="30" Height="30" Stretch="Uniform" Stroke="{StaticResource Signal}" StrokeThickness="1.5"
             StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
-            Data="M1,15 L1,8 L6,11 L6,6 L12,9 L12,3 L17,3 L17,17 L1,17 Z M5,14 L7,14 M10,14 L12,14" />
+            Data="{StaticResource IconCube}" />
      </Border>
      <StackPanel VerticalAlignment="Center">
       <TextBlock Text="{Binding Project.Name}" Foreground="{StaticResource HeaderText}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -22,11 +22,11 @@
      <RadioButton Content="Analizar" GroupName="Mode" IsChecked="{Binding IsAnalyzeMode}" Style="{StaticResource ModeButton}" ToolTip="Consultar los resultados de la corrida" />
     </StackPanel>
     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <Button Content="Nuevo" Command="{Binding NewCommand}" Style="{StaticResource HeaderButton}" ToolTip="Nuevo proyecto · Ctrl+N"
+     <Button Content="Nuevo" Command="{Binding NewCommand}" Tag="{StaticResource IconNew}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource HeaderButton}" ToolTip="Nuevo proyecto · Ctrl+N"
              Visibility="{Binding ShowHeaderFileActions, Converter={StaticResource VisibleWhenTrue}}" />
-     <Button Content="Abrir" Command="{Binding OpenCommand}" Style="{StaticResource HeaderButton}" ToolTip="Abrir proyecto · Ctrl+O"
+     <Button Content="Abrir" Command="{Binding OpenCommand}" Tag="{StaticResource IconOpen}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource HeaderButton}" ToolTip="Abrir proyecto · Ctrl+O"
              Visibility="{Binding ShowHeaderFileActions, Converter={StaticResource VisibleWhenTrue}}" />
-     <Button Content="Guardar" Command="{Binding SaveCommand}" Style="{StaticResource HeaderButton}" ToolTip="Guardar · Ctrl+S" />
+     <Button Content="Guardar" Command="{Binding SaveCommand}" Tag="{StaticResource IconSave}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource HeaderButton}" ToolTip="Guardar · Ctrl+S" />
      <Button Content="Guardar como" Command="{Binding SaveAsCommand}" Style="{StaticResource HeaderButton}"
              Visibility="{Binding ShowHeaderFileActions, Converter={StaticResource VisibleWhenTrue}}" />
     </StackPanel>

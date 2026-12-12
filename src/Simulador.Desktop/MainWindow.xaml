@@ -196,7 +196,7 @@
             </DockPanel>
             <TextBox Text="{Binding Card.Title, Mode=OneWay}" MaxLength="80" Padding="0,3" BorderThickness="0" FontWeight="SemiBold"
                      ToolTip="Editar título y pulsar Intro" KeyDown="TitleKey" LostKeyboardFocus="RenameCard" />
-            <TextBlock Text="{Binding Value}" FontSize="21" Foreground="#126557" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Value}" FontSize="21" Foreground="#006862" TextWrapping="Wrap" />
            </StackPanel>
           </Border>
          </DataTemplate></ItemsControl.ItemTemplate>
@@ -302,15 +302,15 @@
     </Border.Style>
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-     <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="4,3" Background="{StaticResource ShellSurface}">
+     <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="4,3" Background="{StaticResource DockHeader}">
       <DockPanel>
        <ToggleButton x:Name="ExplorerPin" DockPanel.Dock="Right" Style="{StaticResource DockPin}"
                      IsChecked="{Binding ExplorerPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                      ToolTip="Fijar o superponer el explorador" AutomationProperties.Name="Fijar el explorador" />
        <WrapPanel>
-        <ToggleButton Content="Biblioteca" Style="{StaticResource ViewToggle}" Click="ShowLibraryTab"
+        <ToggleButton Content="Biblioteca" Style="{StaticResource DockTab}" Click="ShowLibraryTab"
                       IsEnabled="{Binding CanEditPlant}" IsChecked="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
-        <ToggleButton x:Name="ModelTab" Content="Modelo" Style="{StaticResource ViewToggle}" Click="ShowModelTab"
+        <ToggleButton x:Name="ModelTab" Content="Modelo" Style="{StaticResource DockTab}" Click="ShowModelTab"
                       IsChecked="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
        </WrapPanel>
       </DockPanel>
@@ -377,12 +377,12 @@
       </Style.Triggers></Style>
      </DockPanel.Style>
      <StackPanel DockPanel.Dock="Top">
-      <Border Background="{StaticResource ShellSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="9,3">
+      <Border Background="{StaticResource DockHeader}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="9,3">
        <DockPanel>
         <ToggleButton DockPanel.Dock="Right" Style="{StaticResource DockPin}"
                       IsChecked="{Binding InspectorPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                       ToolTip="Fijar o superponer Propiedades" AutomationProperties.Name="Fijar Propiedades" />
-        <TextBlock Text="Propiedades" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="Propiedades" Foreground="{StaticResource HeaderText}" FontWeight="SemiBold" VerticalAlignment="Center" />
        </DockPanel>
       </Border>
       <StackPanel Margin="12,7,10,3">
@@ -764,7 +764,7 @@
   <!-- Messages from the editor and the run. -->
   <StackPanel Grid.Row="3">
    <Border Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}">
-   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#DCE8DF" /><Style.Triggers>
+   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#E3EFF3" /><Style.Triggers>
      <MultiDataTrigger><MultiDataTrigger.Conditions>
       <Condition Binding="{Binding IsConnecting}" Value="True" />
       <Condition Binding="{Binding IsError}" Value="False" />

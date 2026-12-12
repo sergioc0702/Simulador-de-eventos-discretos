@@ -60,8 +60,8 @@ public sealed partial class GraphSurface : FrameworkElement
     private static SolidColorBrush Brush(string color) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)); b.Freeze(); return b; }
     private static Pen Stroke(Brush brush, double width) { var p = new Pen(brush, width); p.Freeze(); return p; }
     private static Pen DashedStroke(Brush brush, double width) { var p = new Pen(brush, width) { DashStyle = new DashStyle([4, 3], 0) }; p.Freeze(); return p; }
-    private static readonly Brush Paper = Brush("#FAFBF8"), Ink = Brush("#172720"), Muted = Brush("#4B6357"), Accent = Brush("#265844"),
-        SelectionFill = Brush("#26265844"), White = Brushes.White, RulerFill = Brush("#F0F4F0"), BeltFill = Brush("#E9EDF0"), Item = Brush("#735B19"), Setup = Brush("#B7791F");
+    private static readonly Brush Paper = Brush("#F5F8FA"), Ink = Brush("#152733"), Muted = Brush("#475F70"), Accent = Brush("#006862"),
+        SelectionFill = Brush("#2600BBAE"), White = Brushes.White, RulerFill = Brush("#EDF2F6"), BeltFill = Brush("#E9EDF0"), Item = Brush("#735B19"), Setup = Brush("#B7791F");
     private static readonly Pen RouteHighlight = Stroke(Accent, 3), RoutePreview = DashedStroke(Accent, 1.8);
     private static readonly Pen VehicleEdge = Stroke(Brushes.White, 1.2);
     private static readonly Brush[] Roles = [Brush("#126A58"), Brush("#735B19"), Brush("#176B91"), Brush("#654E87"), Brush("#9A4A2F"), Brush("#56606B"), Brush("#8C3B6E"), Brush("#5B6F7E"), Brush("#4D6B2E"),
@@ -76,7 +76,7 @@ public sealed partial class GraphSurface : FrameworkElement
     // Aisles: a 1 m band in a light grey under everything else.
     private static readonly Brush AisleFill = Brush("#DDE4E9"), ExclusiveAisleFill = Brush("#F0D08B");
     private static readonly Pen Border = Stroke(Brush("#8EA396"), 1.2), Link = Stroke(Muted, 1.6), Selection = Stroke(Accent, 2.5), FocusBorder = Stroke(Accent, 1),
-        MinorGrid = Stroke(Brush("#E6EDE7"), 1), MajorGrid = Stroke(Brush("#C9D8CE"), 1), RulerEdge = Stroke(Brush("#CDD9D1"), 1),
+        MinorGrid = Stroke(Brush("#E4EBF1"), 1), MajorGrid = Stroke(Brush("#C7D4DF"), 1), RulerEdge = Stroke(Brush("#C7D3DD"), 1),
         MinorTick = Stroke(Brush("#8EA396"), 1), MajorTick = Stroke(Muted, 1), Roller = Stroke(Brush("#B7C2CA"), 1), Dimension = Stroke(Accent, 1.2),
         ScaleInk = Stroke(Ink, 1.2);
     // Operator assignments are not entity flow: a dashed line without arrow, in the operators' color.

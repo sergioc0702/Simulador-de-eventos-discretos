@@ -2,7 +2,7 @@
 
 ## Distribución
 
-La ventana WPF organiza el trabajo en **Construir**, **Simulación** y **Analizar**. El encabezado verde oscuro identifica el proyecto y el modo. Dos filas compactas agrupan la edición y los controles de corrida. **Ejecutar** usa el acento lima y la pestaña de modo activa tiene un subrayado.
+La ventana WPF organiza el trabajo en **Construir**, **Simulación** y **Analizar**. El encabezado azul petróleo identifica el proyecto y el modo. Dos filas compactas agrupan la edición y los controles de corrida. **Ejecutar** usa un fondo verde menta y la pestaña de modo activa tiene un subrayado.
 
 En **Construir**, el plano central usa la misma escala en los cambios de distribución. A la izquierda, **Biblioteca** y **Modelo** comparten un explorador. A la derecha, **Propiedades** prioriza los campos del equipo, sus conexiones y los grupos plegados. Los dos laterales se pueden acoplar o superponer. El panel inferior **Diagnóstico** lista las salidas requeridas que faltan y permite localizar su equipo.
 
@@ -12,13 +12,15 @@ En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones d
 
 ## Sistema visual
 
+Las cabeceras laterales usan #065A60. El cubo de identidad y el subrayado del modo activo usan #33E5CE. El diccionario Themes/Workspace.xaml reúne los pinceles y los trazados de las herramientas. El icono de 15 DIP acompaña la etiqueta de la acción.
+
 - Segoe UI, con 11–13 DIP para los controles, 15–17 para encabezados de panel, 22 para el título
   de resultados y 25 para los indicadores. Cifras tabulares en indicadores y reloj.
-- Encabezado #172B23, superficie del área de trabajo #E8EEEA, paneles #F8FAF8 y tinta #172720.
-  Selección y cotas #265844, selección suave #DDEBE1 y señal de ejecución #D3EA90.
-- Plano 2D y suelo 3D en #FAFBF8. Cuadrícula 2D fina #E6EDE7 y marcada #C9D8CE.
+- Encabezado #003443, superficie del área de trabajo #E7EDF3, paneles #F8FAFC y tinta #152733.
+  Selección y cotas #006862, selección suave #D1F3EE y señal de ejecución #B3F4DA.
+- Plano 2D y suelo 3D en #F5F8FA. Cuadrícula 2D fina #E4EBF1 y marcada #C7D4DF.
   El color de un elemento sigue indicando su función y el color de la baliza indica el estado.
-- Bordes #CDD9D1 en divisiones del espacio de trabajo y #9BAFA2 en controles. Botones, tabla y
+- Bordes #C7D3DD en divisiones del espacio de trabajo y #94A9B9 en controles. Botones, tabla y
   pestañas tienen estados de selección y foco. Los estados de máquina incluyen nombre y porcentaje.
 - Barra superior de 49 DIP, explorador de 218 DIP, panel de propiedades de 324 DIP y barra de
   estado de 28 DIP. La cinta y la línea de mensajes ajustan su altura al contenido.
@@ -39,7 +41,7 @@ En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones d
 - Pasillos: bandas #DDE4E9 de 1 m (mínimo 3 px) con extremos redondeados, debajo de todo; su largo en
   una pastilla blanca en Construir cuando el tramo mide al menos 60 px. Puntos de paso: círculo #5B6F7E
   de 0,5 m (mínimo 3,5 px de radio) con borde blanco y su nombre en 10 px #526575 a la derecha.
-- Cotas del elemento seleccionado en Construir: su largo en una pastilla verde y el hueco libre
+- Cotas del elemento seleccionado en Construir: su largo en una pastilla turquesa y el hueco libre
   hasta cada elemento conectado. Barra de escala con el zoom abajo a la derecha.
 - Por debajo de 6 px/m se omiten los textos; los elementos pequeños siguen siendo seleccionables.
 
@@ -47,7 +49,7 @@ En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones d
 
 - «Ver en 3D» / «Ver en 2D» en la barra de la planta, junto a «Ajustar», en Construir y en
   Ejecutar. El texto de ayuda de la barra cambia a «Arrastrar: girar · Botón derecho: mover · Rueda: zoom».
-- Fondo #E8EEEA; suelo #FAFBF8 con líneas cada metro (#E4EBE5, 4 cm) y cada 5 m (#C9D8CE, 8 cm), 10 m
+- Fondo #E7EDF3; suelo #F5F8FA con líneas cada metro (#E4EBE5, 4 cm) y cada 5 m (#C7D4DF, 8 cm), 10 m
   más allá de la planta. Luz ambiente gris y dos luces direccionales, sin sombras.
 - Cuerpos altos (entrada 1 m, salida 0,6 m, máquina 1,2 m) en #F1F4F6 con una franja de 10 cm de su color
   de rol arriba. Cola: plataforma de 0,15 m en su color de rol aclarado al 55 %, como las bases de
@@ -69,7 +71,7 @@ En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones d
   para la salida y tramo de cinta con laterales repetido a lo largo. Escalados sin deformar a la huella;
   la baliza y las piezas suben o bajan a su parte de arriba. Colas, almacenes, bloques, grupos, carros
   y operarios siguen con las formas simples de arriba.
-- Selección: volumen verde translúcido (#265844 al 28 %) 10 cm más grande que el elemento, y una
+- Selección: volumen turquesa translúcido (#00C5B5 al 35 %) 10 cm más grande que el elemento, y una
   tarjeta blanca arriba a la izquierda con el nombre (13 px seminegrita) y «Tipo · estado» (11 px
   #526575), las mismas palabras que el plano.
 - Cámara: vista desde delante y arriba (42°), girada 20° a la izquierda, ajustada para que entren todas

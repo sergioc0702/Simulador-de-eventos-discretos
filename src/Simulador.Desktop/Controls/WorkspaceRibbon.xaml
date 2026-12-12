@@ -61,8 +61,8 @@
         <MenuItem Header="Restablecer distribución" Click="ResetWorkspace" />
        </MenuItem>
       </Menu>
-      <Button Content="Seleccionar" Command="{Binding SelectCommand}" Style="{StaticResource ToolButton}" />
-      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige el origen y después el destino. Escape cancela la conexión." Command="{Binding ConnectCommand}">
+      <Button Content="Seleccionar" Command="{Binding SelectCommand}" Tag="{StaticResource IconSelect}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource ToolButton}" />
+      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige el origen y después el destino. Escape cancela la conexión." Command="{Binding ConnectCommand}" Tag="{StaticResource IconConnect}" ContentTemplate="{StaticResource ToolLabel}">
        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ToolButton}"><Style.Triggers><DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger></Style.Triggers></Style></Button.Style>
       </Button>
       <ToggleButton x:Name="ObjectsToggle" Content="+ Agregar" ToolTip="Abrir la biblioteca de objetos" Margin="0,0,5,0"
@@ -100,21 +100,21 @@
                     Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" />
      </StackPanel>
      <WrapPanel VerticalAlignment="Center">
-      <Button Content="Reiniciar" Command="{Binding RestartCommand}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
+      <Button Content="Reiniciar" Command="{Binding RestartCommand}" Tag="{StaticResource IconReset}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Volver a t = 0 · Ctrl+Mayús+F5" />
       <Button x:Name="WorkspaceRunButton" Command="{Binding RunCommand}" MinHeight="25"
               Style="{StaticResource HeaderRun}" Margin="0,0,5,0" ToolTip="Ejecutar o continuar · F5"
               AutomationProperties.Name="{Binding RunLabel}">
        <StackPanel Orientation="Horizontal">
-        <Path Data="M0,0 L0,10 L8,5 Z" Fill="{StaticResource Header}" Margin="0,0,6,0" VerticalAlignment="Center" />
+        <Path Data="M0,0 L0,10 L8,5 Z" Fill="{StaticResource RunGlyph}" Margin="0,0,6,0" VerticalAlignment="Center" />
         <TextBlock Text="{Binding RunLabel}" />
        </StackPanel>
       </Button>
       <Button Content="Inventario y pedidos" Click="OpenStorageInventory" Style="{StaticResource ToolButton}"
               Visibility="{Binding ShowStorageRunButton, Converter={StaticResource VisibleWhenTrue}}" IsEnabled="{Binding CanInspectStorage}"
               ToolTip="Consultar el almacén durante una pausa o al terminar la corrida" />
-      <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Pausar la corrida o cancelar el lote · F6" />
-      <Button Content="Paso" Command="{Binding StepCommand}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Ejecutar el siguiente evento · F10" />
-      <TextBlock Text="{Binding WorkspaceClockText}" Style="{StaticResource StatusText}" FontFamily="Consolas" Margin="5,0,10,0" />
+      <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" Tag="{StaticResource IconPause}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Pausar la corrida o cancelar el lote · F6" />
+      <Button Content="Paso" Command="{Binding StepCommand}" Tag="{StaticResource IconStep}" ContentTemplate="{StaticResource ToolLabel}" Style="{StaticResource CaptionButton}" Margin="0,0,5,0" ToolTip="Ejecutar el siguiente evento · F10" />
+      <TextBlock Text="{Binding WorkspaceClockText}" Style="{StaticResource StatusText}" FontFamily="Consolas" FontWeight="Bold" Foreground="{StaticResource Ink}" Background="{StaticResource ShellSurface}" Padding="5,3" Margin="5,0,10,0" />
       <Border Width="1" Height="21" Background="{StaticResource Divider}" VerticalAlignment="Center" Margin="4,0,10,0" />
       <StackPanel Orientation="Horizontal" Margin="0,0,9,0">
        <TextBlock Text="Velocidad" Style="{StaticResource StatusText}" Margin="0,0,6,0" />
