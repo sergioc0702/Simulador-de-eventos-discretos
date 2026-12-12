@@ -1,4 +1,4 @@
-# Incremento 3: capacidades, bloqueo y rutas
+# Redes, capacidades, bloqueo y rutas
 
 ## Arquitectura
 
@@ -15,18 +15,23 @@ nuevas, archivos en el motor, interfaz gráfica, plugins ni estado global mutabl
 
 ## Elementos y capacidad
 
-- Fuente: por intervalo retiene una entidad como máximo. Cuando está bloqueada no agenda nuevas
-  llegadas. Tras liberar la entidad, agenda la siguiente en tiempo de liberación + intervalo. Esta es
-  una fuente con contrapresión, no llegadas externas ilimitadas ni un modelo de rechazo. Con una tabla
-  de llegadas puede retener varias (ver «Horarios y tablas de llegadas»).
+- La fuente por intervalo genera una o varias piezas por llegada. Por defecto, el siguiente
+  intervalo empieza al salir la última pieza del grupo. Con llegadas independientes, la generación
+  continúa durante el bloqueo. El límite total cuenta piezas y puede recortar el último grupo.
 - Cola: capacidad positiva o null para ilimitada. La capacidad cuenta solo entidades esperando,
   no la entidad que ya está en la máquina. Capacidad cero se rechaza; no hay rendezvous en esta etapa.
-- Procesador: una entidad, sin buffer interno. Al terminar servicio conserva la entidad si el
-  destino está lleno. No procesa otra hasta transferirla.
+- Cada puesto retiene el producto terminado hasta poder transferirlo. Los demás puestos pueden
+  seguir trabajando. En una máquina por lotes, las piezas comparten el ciclo y salen individualmente.
 - Salida: acepta inmediatamente y acumula resultados; no conserva las entidades completadas.
 - Almacén: bahías × niveles huecos; retiene cada pieza al menos su estancia mínima (ver «Almacenes»).
 
-La cola admite FIFO o prioridad no preventiva. Menor número significa mayor prioridad; empates
+La cola admite FIFO, LIFO, prioridad, orden aleatorio con sorteo al entrar y atributo ascendente.
+Al alcanzar el tamaño de grupo o vencer el plazo desde la primera pieza pendiente,
+la cola fija el orden de ese grupo. Las llegadas posteriores forman el siguiente grupo.
+`ReadyToLeave` indica cuántas piezas están listas y `BatchDeadline` indica el vencimiento
+del grupo en formación, si existe.
+
+En prioridad no preventiva, un número menor significa mayor prioridad. Los empates
 se resuelven por orden de entrada a esa cola. La prioridad se configura por fuente y viaja con
 la entidad; si el tipo de la entidad tiene prioridad en el catálogo, esa la reemplaza (ver «Tipos de
 producto y atributos»). Una llegada prioritaria no interrumpe trabajo en servicio ni evita al ocupante
@@ -34,7 +39,7 @@ de una máquina bloqueada. No hay prioridad por expresiones.
 
 Al transferir se quita la entidad del origen y se registra en el receptor antes de agendar nuevas
 acciones. Los errores de programación de tiempos conservan la ubicación de diagnóstico. La corrida
-se marca fallida y no se reanuda. El balance observable tras cada evento es:
+se marca fallida y no se reanuda. En una línea simple sin transformaciones ni transporte, el balance es
 
 `creadas = salidas + retenidas en fuentes + esperando en colas + en máquinas`
 
@@ -45,6 +50,7 @@ un límite de memoria. La capacidad ilimitada es una elección explícita que pu
 
 | Regla | Elección | Si no hay capacidad |
 |---|---|---|
+| ByOutput | La primera ruta recibe copias o piezas y la segunda recibe el original o la caja con su contenido restante. | Espera por el destino asignado. |
 | Fixed | Un único destino | Retiene la entidad. |
 | RoundRobin | Alterna entre destinos disponibles; avanza al confirmar transferencia | Espera si todos están llenos. |
 | ShortestQueue | Cola disponible con menos entidades esperando; empate por orden de rutas | Espera si todas están llenas. |

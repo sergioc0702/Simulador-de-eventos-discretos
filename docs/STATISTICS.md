@@ -1,4 +1,4 @@
-# Incremento 4: estadísticas por eventos
+# Estadísticas por eventos y comparación de escenarios
 
 ## Ventana y resultados
 

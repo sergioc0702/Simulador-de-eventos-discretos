@@ -1,4 +1,4 @@
-# Incremento 5: proyectos JSON versionados
+# Formato de proyectos JSON
 
 ## Versión 27 · Destinos separados
 

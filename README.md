@@ -5,6 +5,33 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+## Novedades de la 0.3
+
+La entrega actual incorpora **colas por grupos, separación de piezas, procesamiento por lotes y etapas ordenables**.
+La siguiente entrega prevista es la 0.4, dedicada a puertos, conexiones y diagnóstico.
+
+[Instalación](#instalación-desde-el-código-fuente) · [Primer uso](#primer-uso) · [Actualizar](#actualizar-la-aplicación) · [Manual del editor](docs/EDITOR.md) · [Hoja de ruta](docs/ROADMAP.md)
+
+### Qué objeto elegir
+
+En **Construir → Biblioteca** puedes buscar y colocar 13 opciones de producción. La vista 3D
+combina modelos de [Kenney Factory Kit](src/Simulador.Desktop/Models/CREDITOS.txt) con licencia
+CC0. Las siluetas y bases de colores ayudan a distinguir las funciones.
+
+| Necesidad | Objeto | Qué configurar |
+|---|---|---|
+| Crear y retirar piezas | Entrada y Salida | Intervalos, grupos, tipos y total de llegadas en la entrada |
+| Esperar antes de avanzar | Cola | Capacidad, orden, tamaño del grupo y plazo de liberación |
+| Trabajar una pieza por puesto | Máquina y Procesador paralelo | Tiempo de servicio y puestos independientes |
+| Procesar varias piezas juntas | Procesador por lotes | Tamaño y espera máxima antes de iniciar un ciclo incompleto |
+| Ejecutar operaciones consecutivas | Multiprocesador | Proceso base, orden de etapas, tiempos y equipos |
+| Armar o dividir un producto | Ensambladora y Separadora | Receta por origen y tipo, transformación o copias |
+| Conservar las piezas dentro de una caja | Empacadora y Desempacadora | Contenedor, extracción parcial, orden y destino de la caja |
+| Distribuir el flujo | Inspector de calidad y Clasificador | Pesos de aprobación, rechazo y reproceso o rutas por tipo |
+
+La cola libera piezas hacia el siguiente equipo según su capacidad. El procesador por lotes
+atiende al grupo en un ciclo compartido.
+
 ## Instalación desde el código fuente
 
 ### 1. Preparar Windows
@@ -89,6 +116,27 @@ genera al ejecutar el paso de publicación anterior.
 El ejemplo de referencia termina con cuatro salidas, espera media cero y permanencia media de
 cuatro segundos. La [guía del editor](docs/EDITOR.md) describe los paneles, los equipos y las
 opciones de simulación.
+
+### Prueba de la 0.3
+
+Puedes abrir los dos proyectos desde **Archivo → Abrir** o reproducir los pasos siguientes.
+
+| Proyecto de ejemplo | Salidas a los 40 s | Pendientes | Permanencia media |
+|---|---:|---:|---:|
+| [Grupo de tres sin plazo](samples/projects/ejemplo-cola-0.sim.json) | 3 | 1 | 18 s |
+| [Grupo de tres con plazo de 5 s](samples/projects/ejemplo-cola-5.sim.json) | 4 | 0 | 9 s |
+
+En el primer caso el simulador indica estancamiento porque la última pieza espera un grupo que
+ya no puede completarse. La permanencia media solo incluye las piezas terminadas.
+
+1. Abre una copia de la línea de referencia. Conserva las llegadas en los segundos 0, 10, 20 y 30,
+   el servicio de 4 segundos y el horizonte de 40 segundos.
+2. Selecciona la cola, conserva FIFO y fija el tamaño de grupo en **3**. Deja el plazo vacío,
+   aplica los cambios y ejecuta desde el inicio.
+3. Comprueba **3 salidas**. El grupo se libera en el segundo 20 y las piezas terminan en
+   los segundos 24, 28 y 32. La cuarta pieza queda en la cola.
+4. Fija el plazo de la cola en **5 segundos** y reinicia. Cada pieza sale de la cola antes
+   de la siguiente llegada. La última termina en el segundo 39 y obtienes **4 salidas**.
 
 ## Actualizar la aplicación
 
@@ -235,23 +283,28 @@ Consulta `docs/PRODUCTION-LINE.md` para la referencia inicial y `docs/NETWORK.md
 
 ## Redes y bloqueo disponibles
 
-`NetworkDefinition` permite conectar múltiples fuentes, colas, máquinas y salidas. `QueueDefinition`
-acepta capacidad positiva o null para ilimitada, y disciplina FIFO/prioridad. Una máquina terminada
-conserva la entidad cuando el destino está lleno. La fuente bloqueada retiene una entidad y pausa
-las llegadas; el siguiente intervalo empieza al liberarla. No se descartan entidades.
+`NetworkDefinition` permite conectar múltiples fuentes, colas, máquinas y salidas.
+Las colas admiten FIFO, LIFO, prioridad, orden aleatorio y orden por atributo. Una vez formado
+un grupo, las nuevas llegadas respetan su orden aunque el destino esté bloqueado.
+La entrada puede esperar a que salga el grupo anterior o continuar generando llegadas independientes.
 
-Rutas disponibles: destino fijo, alternancia entre disponibles, cola disponible más corta y pesos
-con semilla reproducible. Los resultados separan trabajo y bloqueo; IsStalled informa de entidades
-retenidas sin eventos futuros. Las restricciones y la semántica están en `docs/NETWORK.md`.
+Hay diez reglas de salida. Puedes elegir un destino fijo, alternar, buscar la cola más corta,
+usar pesos, tipo, atributo o expresión, elegir el primer destino libre, sortear entre los libres
+o separar piezas y original. Consulta [Redes y bloqueo](docs/NETWORK.md).
 
 ## Estadísticas disponibles
 
-Los ejemplos muestran contenido medio y máximo por nodo, WIP global, producción por segundo y
-permanencia. También se miden tiempos de cola vacía/llena y servicio/bloqueo/inactividad de máquinas,
-sin guardar historial ni muestrear periódicamente. Las medias por entidad incluyen solo completadas;
-los promedios temporales también incluyen las pendientes. Ver `docs/STATISTICS.md`.
+**Analizar** reúne producción, permanencia, esperas, contenido, utilización y comparación de
+escenarios. En el Gantt de una máquina de un puesto puedes consultar los tiempos por etapa.
+Si dos escenarios comparten semillas y el pareo es incompleto, se muestra la diferencia de
+medias sin intervalo de confianza. Con semillas disjuntas se usa Welch cuando hay datos
+suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
+
+La numeración de las entregas y la del formato de archivo son independientes. La 0.3 admite
+hasta la **versión 27 del JSON** para destinos separados. Las opciones avanzadas de producción
+de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 
 Se escriben proyectos JSON con la versión mínima que conserva sus funciones y se leen las versiones
 anteriores admitidas, con nombre, red y configuración de corrida (semilla, horizonte y límites).

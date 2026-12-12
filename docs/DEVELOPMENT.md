@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## Documentación y ejemplos de la 0.3
+
+Se actualizaron la portada, la guía de redes y la hoja de ruta. Con semilla 42 y horizonte de 40 s,
+Open-Project confirmó tres salidas y una pieza pendiente sin plazo, y cuatro salidas con plazo de 5 s.
+Las permanencias medias fueron 18 y 9 s, respectivamente. Verify aprobó 1.957 pruebas.
+
 ## 0.3 · Colas, separación, lotes y multiprocesamiento
 
 - QueueReleaseTests reprodujo un reemplazo de piezas tras el vencimiento de un grupo LIFO. La cola congela la composición y el orden al liberar cada grupo. El plano distingue pendientes y listas.

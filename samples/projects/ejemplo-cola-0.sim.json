@@ -1,0 +1,98 @@
+{
+  "format": "simulador-project",
+  "version": 26,
+  "name": "Cola sin plazo",
+  "run": {
+    "horizon": 40,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 10
+        },
+        "count": 4,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cola",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cola",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo",
+        "releaseSize": 3
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquina",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquina",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "nodeId": "cola",
+      "x": 6,
+      "y": 0
+    },
+    {
+      "nodeId": "maquina",
+      "x": 12,
+      "y": 0
+    },
+    {
+      "nodeId": "salida",
+      "x": 18,
+      "y": 0
+    }
+  ]
+}

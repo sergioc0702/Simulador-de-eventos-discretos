@@ -1,4 +1,4 @@
-# Incremento 6: editor mínimo 2D
+# Manual del editor 2D y 3D
 
 ## Grupos, separación y etapas en la versión 0.3
 
