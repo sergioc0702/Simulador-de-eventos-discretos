@@ -111,7 +111,7 @@ public static class ResultsCsv
                     && ScenarioComparison.Compare(scenario.Experiment, reference!.Experiment, measure) is { } found)
                 {
                     var scale = measure.IsPercent ? 100 : 1;
-                    difference = [Number(found.Mean * scale, culture), Number(found.HalfWidth * scale, culture), found.IsClear ? "sí" : "no"];
+                    difference = [Number(found.Mean * scale, culture), Number(found.HalfWidth * scale, culture), found.HasSeedOverlap ? "Sin IC por semillas compartidas" : found.IsClear ? "sí" : "no"];
                 }
                 table.Row([scenario.Name, scenario.Experiment.Replications.Count.ToString(culture), label,
                     .. Pair(ScenarioComparison.EstimateOf(scenario.Experiment, measure), measure.IsPercent, culture), .. difference]);

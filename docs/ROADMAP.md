@@ -6,6 +6,8 @@ verifica antes de ampliar el alcance; estas etapas no significan que ya exista p
 
 ## Disponible
 
+La comparación de escenarios detecta semillas compartidas sin pareo completo y explica cuándo se omite el intervalo de la diferencia.
+
 Configuración, herramientas de planta y análisis comparten el estilo del editor. Las vistas de resultados se agrupan por corrida, gráficas y comparación.
 
 Construir dispone de laterales acoplables con Biblioteca, Modelo y Propiedades. El plano guía la creación de conexiones y Diagnóstico permite localizar salidas pendientes.

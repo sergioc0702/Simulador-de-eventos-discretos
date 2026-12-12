@@ -155,6 +155,7 @@ public static partial class ResultsReport
                         measure.IsPercent, measure.Unit, culture);
                     html.Append(difference.IsClear ? "<br><strong>Δ " : "<br><span class=\"note\">Δ ")
                         .Append(Escape(diff)).Append(difference.IsClear ? "</strong>" : "</span>");
+                    if (difference.HasSeedOverlap) html.Append("<br>Sin IC de la diferencia por semillas compartidas");
                 }
                 html.Append("</td>");
             }

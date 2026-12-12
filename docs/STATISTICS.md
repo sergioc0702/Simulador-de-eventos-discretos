@@ -109,7 +109,7 @@ en español), 15 cifras significativas sin separador de miles, media y semiancho
 y porcentajes en %; lo que no existe queda vacío y un infinito se escribe «fuera de rango».
 `ScenarioComparison` compara escenarios medida por medida. Con las mismas semillas y réplicas la
 diferencia es pareada: media y semiancho de las diferencias réplica a réplica, donde los números
-aleatorios comunes quitan buena parte del ruido. Si no, intervalo de Welch con los grados de libertad
+aleatorios comunes quitan buena parte del ruido. Si hay semillas comunes sin pareo completo, se conserva la diferencia de medias de todas las observaciones válidas sin inferir un intervalo. Con semillas disjuntas se usa el intervalo de Welch con los grados de libertad
 de Welch–Satterthwaite redondeados hacia abajo. Una diferencia es clara cuando su intervalo no contiene
 el 0; con una réplica no hay intervalo y ninguna lo es.
 

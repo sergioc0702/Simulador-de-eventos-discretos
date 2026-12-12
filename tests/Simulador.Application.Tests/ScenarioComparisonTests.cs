@@ -60,8 +60,21 @@ public sealed class ScenarioComparisonTests
         Assert.False(difference.IsClear);
     }
 
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(3, 4)]
+    public void Overlap_preserves_all_means_without_claiming_independence(int first, int second)
+    {
+        var baseline = Experiment([1, 2, 3], [10, 12, 14]);
+        var scenario = Experiment([first, second], [50, 54]);
+        var delta = ScenarioComparison.Compare(scenario, baseline, Outputs)!.Value;
+        Assert.Equal(40d, delta.Mean);
+        Assert.True(double.IsNaN(delta.HalfWidth));
+        Assert.False(delta.IsClear);
+    }
+
     [Fact]
-    public void Other_seeds_or_another_number_of_replications_use_Welch()
+    public void Disjoint_seeds_use_Welch()
     {
         var baseline = Experiment([1, 2, 3], [10, 12, 14]);
         var scenario = Experiment([4, 5, 6], [11, 13, 16]);

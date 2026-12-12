@@ -11,7 +11,7 @@ namespace Simulador.Desktop.ViewModels;
 /// <summary>
 /// Results of finished experiments kept under a name (up to <see cref="Limit"/>, in memory, cleared with
 /// the project) and compared with the base: each figure carries its difference as «Δ ± IC 95 %», paired
-/// when the seeds and replications match and Welch otherwise.
+/// when the seeds and replications match and Welch for disjoint seeds.
 /// </summary>
 internal sealed class ScenariosViewModel : ObservableObject
 {
@@ -65,6 +65,8 @@ internal sealed class ScenariosViewModel : ObservableObject
             var others = _scenarios.Where(scenario => !ReferenceEquals(scenario, reference)).ToArray();
             var paired = others.Count(scenario => ScenarioComparison.ArePaired(scenario.Experiment, reference.Experiment));
             var method = others.Length == 0 ? "guarda otro para ver diferencias"
+                : others.Any(s => ScenarioComparison.HasUnpairedOverlap(s.Experiment, reference.Experiment))
+                    ? "Para obtener el IC de cada diferencia, usa las mismas semillas en el mismo orden o conjuntos sin semillas comunes"
                 : paired == others.Length ? "diferencias pareadas: mismas semillas y réplicas"
                 : paired == 0 ? "diferencias de Welch: semillas o réplicas distintas"
                 : "diferencias pareadas donde coinciden semillas y réplicas, de Welch en los demás";
@@ -199,7 +201,7 @@ internal sealed class ScenariosViewModel : ObservableObject
             return title + ". La base no tiene datos comparables.";
         var text = ResultsViewModel.Format(new Estimate(delta.Mean, double.NaN, 1), ChartMeasure.IsPercent, ChartMeasure.Unit);
         var sign = delta.Mean > 0 ? "+" : "";
-        var clarity = delta.IsClear ? "clara" : "no clara";
+        var clarity = delta.HasSeedOverlap ? "sin IC por semillas compartidas" : delta.IsClear ? "clara" : "no clara";
         return $"{title}, {sign}{text} frente a la base ({clarity}).";
     }
 
@@ -209,6 +211,7 @@ internal sealed class ScenariosViewModel : ObservableObject
         var measures = _element is null ? ScenarioMeasure.Plant : [.. ScenarioMeasure.Plant, _element];
         var cells = measures.Select(measure => Cell(scenario, reference, measure, isBase)).ToArray();
         var clear = isBase ? "Base"
+            : ScenarioComparison.HasUnpairedOverlap(scenario.Experiment, reference.Experiment) ? "Sin IC por semillas compartidas"
             : scenario.Experiment.Replications.Count < 2 || reference.Experiment.Replications.Count < 2 ? "Sin intervalo: hacen falta 2 réplicas o más"
             : string.Join(", ", measures.Zip(cells).Where(pair => pair.Second.IsClear).Select(pair => pair.First.Label + (pair.Second.Up ? " ↑" : " ↓"))) is { Length: > 0 } list
                 ? list : "Ninguna";

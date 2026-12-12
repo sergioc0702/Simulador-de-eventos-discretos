@@ -74,14 +74,15 @@ public sealed record ScenarioMeasure(ScenarioMeasureKind Kind, string? NodeId = 
 /// <summary>Scenario minus base, with its 95 % half-width; NaN half-width when there is no interval (one replication).</summary>
 public readonly record struct Difference(double Mean, double HalfWidth, bool Paired)
 {
+    public bool HasSeedOverlap { get; init; }
+
     /// <summary>The interval leaves out 0: the difference is not noise.</summary>
     public bool IsClear => double.IsFinite(Mean) && double.IsFinite(HalfWidth) && Math.Abs(Mean) > HalfWidth;
 }
 
 /// <summary>
 /// Compares scenarios measure by measure. With the same seeds and replications the difference is paired
-/// (replication k against replication k: common random numbers cancel much of the noise); otherwise
-/// it is Welch's interval for two independent samples.
+/// (replication k against replication k: common random numbers cancel much of the noise); Welch requires disjoint seeds.
 /// </summary>
 public static class ScenarioComparison
 {
@@ -147,6 +148,12 @@ public static class ScenarioComparison
         scenario.Replications.Count == baseline.Replications.Count
         && scenario.Replications.Select(replication => replication.Seed).SequenceEqual(baseline.Replications.Select(replication => replication.Seed));
 
+    public static bool HasUnpairedOverlap(ExperimentResult scenario, ExperimentResult baseline) =>
+        !ArePaired(scenario, baseline) && SharesSeeds(scenario, baseline);
+
+    private static bool SharesSeeds(ExperimentResult scenario, ExperimentResult baseline) =>
+        scenario.Replications.Select(r => r.Seed).Intersect(baseline.Replications.Select(r => r.Seed)).Any();
+
     /// <summary>Scenario minus base; null when the measure does not exist in one of them.</summary>
     public static Difference? Compare(ExperimentResult scenario, ExperimentResult baseline, ScenarioMeasure measure)
     {
@@ -161,6 +168,8 @@ public static class ScenarioComparison
         var b = Sample(baseline, measure);
         if (a.Length == 0 || b.Length == 0) return null;
         var mean = a.Average() - b.Average();
+        if (SharesSeeds(scenario, baseline))
+            return new Difference(mean, double.NaN, Paired: false) { HasSeedOverlap = true };
         if (a.Length < 2 || b.Length < 2) return new Difference(mean, double.NaN, Paired: false);
         var (va, vb) = (Variance(a) / a.Length, Variance(b) / b.Length);
         var error = va + vb;

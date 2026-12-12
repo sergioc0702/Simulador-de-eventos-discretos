@@ -568,7 +568,9 @@ la lista.
   La pestaña Escenarios da réplicas, salidas por hora, en el sistema, espera, permanencia y otra medida
   a elegir (una medida propia, un hito o la de un elemento); debajo de cada cifra, la diferencia con la base («Comparar con») como
   Δ ± IC 95 %, en negrita cuando es clara, y la columna «Diferencias claras» con ↑ o ↓. Pareada con
-  las mismas semillas y réplicas; de Welch si no.
+  las mismas semillas en el mismo orden, o de Welch con semillas disjuntas.
+  Si comparten semillas sin coincidir por completo, se muestra la diferencia de medias sin intervalo.
+  Para obtenerlo, repite ambos escenarios con la misma semilla inicial e igual número de réplicas (al menos dos).
 - **Gráfica de escenarios**: en **Escenarios**, elige la **Medida de la gráfica** para comparar las
   medias y sus intervalos de confianza del 95 %. El punto relleno identifica la base. La aplicación
   indica el mejor escenario para salidas por hora, en el sistema, espera y permanencia, y señala si

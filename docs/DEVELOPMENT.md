@@ -1,5 +1,10 @@
 # Registro de desarrollo
 
+## Comparación de escenarios con semillas compartidas
+
+- Si hay semillas comunes sin pareo completo, se conserva la diferencia de medias y se omite su intervalo. La pantalla, el CSV y el informe HTML indican la causa.
+- Dos pruebas reprodujeron el fallo con un subconjunto de semillas y con una sola semilla común. Verify aprobó las 1939 pruebas.
+
 ## Ventanas secundarias de configuración, simulación y análisis
 
 - Configuración agrupa sus cinco secciones bajo un selector. La acción de aplicar la corrida permanece visible al recorrer los campos. Parámetros y Medidas dejan espacio para editar el valor o la expresión en un lateral de 324 DIP.
