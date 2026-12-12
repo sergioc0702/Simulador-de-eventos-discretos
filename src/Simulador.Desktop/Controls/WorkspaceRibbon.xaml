@@ -8,9 +8,20 @@
       <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
        <MenuItem Header="Archivo" Padding="8,6">
         <MenuItem Header="Nuevo" Command="{Binding NewCommand}" InputGestureText="Ctrl+N" />
+        <MenuItem Header="Nuevo desde plantilla">
+         <MenuItem Header="Línea de referencia" Command="{Binding LineTemplate}" />
+         <MenuItem Header="Cola sin plazo" Command="{Binding QueueTemplate}" />
+         <MenuItem Header="Cola con plazo de 5 s" Command="{Binding TimeoutTemplate}" />
+         <MenuItem Header="Tres máquinas y un operario" Command="{Binding TeamTemplate}" />
+        </MenuItem>
         <MenuItem Header="Abrir…" Command="{Binding OpenCommand}" InputGestureText="Ctrl+O" />
         <MenuItem Header="Guardar" Command="{Binding SaveCommand}" InputGestureText="Ctrl+S" />
         <MenuItem Header="Guardar como…" Command="{Binding SaveAsCommand}" />
+        <Separator />
+        <MenuItem Header="Autoguardado cada 30 s" IsCheckable="True" IsChecked="{Binding AutoSaveEnabled, Mode=TwoWay}"
+                  ToolTip="Guarda una copia local de cambios válidos mientras el editor está libre." />
+        <MenuItem Header="Recuperar copia…" Command="{Binding RecoverCommand}" />
+        <MenuItem Header="{Binding BackupStatus}" IsEnabled="False" MaxWidth="420" />
        </MenuItem>
       </Menu>
       <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,4,0">
@@ -29,6 +40,12 @@
         <MenuItem Header="Pegar" Command="{Binding PasteCommand}" InputGestureText="Ctrl+V" />
         <MenuItem Header="Eliminar" Command="{Binding DeleteCommand}" InputGestureText="Supr" />
         <Separator />
+        <MenuItem Header="Organizar selección">
+         <MenuItem Header="Alinear en fila" Command="{Binding AlignRow}" />
+         <MenuItem Header="Alinear en columna" Command="{Binding AlignColumn}" />
+         <MenuItem Header="Distribuir horizontalmente" Command="{Binding SpaceRow}" />
+         <MenuItem Header="Distribuir verticalmente" Command="{Binding SpaceColumn}" />
+        </MenuItem>
         <MenuItem Header="Guardar celda…" Command="{Binding SaveCellCommand}" />
         <MenuItem Header="Insertar celda…" Command="{Binding InsertCellCommand}" />
        </MenuItem>

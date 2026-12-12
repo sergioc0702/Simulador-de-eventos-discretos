@@ -1,5 +1,9 @@
 # Formato de proyectos JSON
 
+## Recuperación local de la 0.8
+
+Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 29. El historial de edición y el estado de ejecución quedan fuera del archivo.
+
 ## Versión 29 · Tablero e indicadores de planta
 
 El campo opcional `dashboard` contiene `pins` (identificadores de equipos) y `cards` en orden de presentación. Cada tarjeta guarda `nodeId`, `metric`, `title` (hasta 80 caracteres) y `missing`. Las métricas disponibles según el equipo son `Count`, `Rate`, `Interval`, `Time`, `Content`, `Mean`, `Use` y `Requests`. Una tarjeta activa requiere un equipo compatible y una combinación única de equipo y métrica.

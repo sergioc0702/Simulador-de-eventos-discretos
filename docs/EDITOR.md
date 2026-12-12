@@ -1,5 +1,21 @@
 # Manual del editor 2D y 3D
 
+## Plantillas, organización y recuperación en la 0.8
+
+En **Construir → Archivo → Nuevo desde plantilla** elige la línea de referencia, la cola sin plazo, la cola con plazo de 5 segundos o tres máquinas con un operario. Cada modelo se abre como una copia pendiente de guardar. Usa **Ctrl+S** para elegir su destino.
+
+En **Editar → Organizar selección** puedes alinear dos o más equipos en la fila superior o en la columna izquierda del grupo. Para distribuirlos selecciona al menos tres. Los extremos se mantienen fijos y el resto queda a intervalos iguales en el eje elegido. Revisa posibles superposiciones y distancias de recorrido. **Ctrl+Z** revierte la operación completa.
+
+### Recuperar después de un cierre inesperado
+
+1. Al iniciar, revisa el aviso de copias disponibles. Abre **Construir → Archivo → Recuperar copia**.
+2. Ordena por fecha de modificación y elige la copia de la sesión que buscas. El nombre incluye la fecha de creación y un identificador único.
+3. Revisa el modelo y guárdalo con un nombre nuevo. La copia recuperada de una sesión anterior sigue disponible en la carpeta hasta que la retires manualmente.
+
+El autoguardado se activa al iniciar y se puede desactivar para la sesión desde **Archivo**. Allí se indica la última copia o el motivo de un fallo. Cada 30 segundos se comprueban los cambios si el editor está libre. Se incluyen los valores válidos del inspector y la configuración general. Un borrador inválido deja pendiente la actualización y conserva la última copia válida. Las corridas activas y otras operaciones ocupadas aplazan el guardado.
+
+Guardar, descartar al cambiar de proyecto o cerrar normalmente retira la copia de la sesión actual. Guarda explícitamente antes de salir si quieres conservar los cambios.
+
 ## Tablero personalizable de la 0.7
 
 1. Abre **Simulación → Tablero** en 2D o 3D. Selecciona un objeto de la planta.

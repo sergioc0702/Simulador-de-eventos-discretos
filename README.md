@@ -5,7 +5,17 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.7
+## Novedades de la 0.8
+
+En **Construir → Archivo → Nuevo desde plantilla** puedes empezar con una línea de producción,
+dos variantes de cola o tres máquinas con un operario compartido. Para alinear o distribuir
+varios equipos, usa **Editar → Organizar selección**.
+
+Cada 30 segundos el editor comprueba si hay cambios y guarda una copia local cuando está libre
+y el proyecto es válido. Tras un cierre inesperado, usa **Archivo → Recuperar copia**.
+Consulta el [manual del editor](docs/EDITOR.md) para conocer los límites de la recuperación.
+
+## Tablero de la 0.7
 
 En **Simulación → Tablero**, selecciona la salida y usa **Añadir** para incluir **Piezas recibidas**
 y **Tasa acumulada por hora**. Puedes combinar tarjetas de varios equipos, cambiar sus títulos
@@ -23,7 +33,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.8, dedicada al editor, el autoguardado y las plantillas.
+La próxima entrega prevista es la 0.9, dedicada a la validación integral y el rendimiento.
 
 ## Operarios y recursos desde la 0.5
 
@@ -345,7 +355,7 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.7 admite
+La numeración de las entregas y la del formato de archivo son independientes. La 0.8 admite
 hasta la **versión 29 del JSON** para el tablero y los indicadores fijados. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 

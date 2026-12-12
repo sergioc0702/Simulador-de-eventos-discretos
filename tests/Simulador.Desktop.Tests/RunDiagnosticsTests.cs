@@ -7,6 +7,93 @@ namespace Simulador.Desktop.Tests;
 
 public sealed class RunDiagnosticsTests
 {
+    [Theory]
+    [InlineData("reference")]
+    [InlineData("ejemplo-cola-0")]
+    [InlineData("ejemplo-cola-5")]
+    [InlineData("prioridad-operarios")]
+    public async Task RecoveryCopiesTemplatesWithoutOverwritingTheSource(string template)
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory();
+        try
+        {
+            var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+            await view.LoadTemplateAsync(template);
+            Assert.True(view.HasUnsavedChanges);
+            await view.AutosaveAsync(root.FullName);
+            var path = Assert.Single(root.GetFiles()).FullName;
+            var copy = new MainViewModel(new Dialogs(), TestServices.Projects());
+            await copy.RecoverAsync(path);
+            Assert.True(copy.HasUnsavedChanges);
+            Assert.Equal(view.Project.Name, copy.Project.Name);
+            Assert.False(await copy.ConfirmAbandonAsync());
+            await copy.AutosaveAsync(root.FullName);
+            Assert.Equal(2, root.GetFiles().Length);
+            await copy.EndRecoveryAsync();
+            Assert.Equal(path, Assert.Single(root.GetFiles()).FullName);
+            await view.EndRecoveryAsync();
+            Assert.Empty(root.GetFiles());
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RecoveryIncludesPendingInspectorValuesWithoutApplyingThem()
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory();
+        try
+        {
+            var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+            Assert.True(view.SelectNode("entrada"));
+            view.Inspector.Count = "17";
+            await view.AutosaveAsync(root.FullName);
+            var project = await TestServices.Projects().OpenAsync(Assert.Single(root.GetFiles()).FullName);
+            Assert.Equal(17, project.Network.Nodes.OfType<SourceNodeDefinition>().Single().Source.Count);
+            Assert.Equal(4, view.Project.Network.Nodes.OfType<SourceNodeDefinition>().Single().Source.Count);
+            Assert.True(view.Inspector.IsDirty);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RecoveryRetainsValidSettingsWhenTheNextDraftIsInvalid()
+    {
+        var root = System.IO.Directory.CreateTempSubdirectory();
+        try
+        {
+            var view = new MainViewModel(new Dialogs(), TestServices.Projects()) { Horizon = "80", AutoSaveEnabled = false };
+            await view.AutosaveAsync(root.FullName);
+            Assert.Empty(root.GetFiles());
+            view.AutoSaveEnabled = true;
+            await view.AutosaveAsync(root.FullName);
+            view.Horizon = "abc";
+            await view.AutosaveAsync(root.FullName);
+            Assert.Contains("pendiente", view.BackupStatus);
+            var project = await TestServices.Projects().OpenAsync(Assert.Single(root.GetFiles()).FullName);
+            Assert.Equal(80, project.Run.Horizon);
+            Assert.Equal(40, view.Project.Run.Horizon);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public void RecoveryAfterDistributionCanUndoAsOneStep()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        view.MoveNode("maquina", new(220, 430));
+        var before = view.Project.Layout!.Positions;
+        view.SelectAllCommand.Execute(null);
+        view.ArrangeSelection(horizontal: true, distribute: false);
+        Assert.Single(view.Project.Layout!.Positions.Values.Select(p => p.Y).Distinct());
+        view.UndoCommand.Execute(null);
+        Assert.Equal(before, view.Project.Layout!.Positions);
+        view.ArrangeSelection(horizontal: true, distribute: true);
+        var xs = view.Project.Layout!.Positions.Values.Select(p => p.X).Order().ToArray();
+        Assert.Equal(xs[1] - xs[0], xs[3] - xs[2], 6);
+        view.UndoCommand.Execute(null);
+        Assert.Equal(before, view.Project.Layout!.Positions);
+    }
+
     [Fact]
     public async Task DashboardTracksTheSinkAcrossEditsAndRestart()
     {

@@ -15,6 +15,7 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private bool _closing, _allowClose;
+    private readonly DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     internal bool CaptureMode { get; set; }
     internal async Task PrepareCaptureAsync()
     {
@@ -835,10 +836,19 @@ public partial class MainWindow : Window
         _viewModel.ParameterFocusRequested += CenterPlantElement;
         Loaded += (_, _) =>
         {
-            if (!CaptureMode) LoadWorkspace();
+            if (!CaptureMode)
+            {
+                LoadWorkspace();
+                _viewModel.CheckRecovery();
+                _backupTimer.Start();
+            }
             Surface.FitToContent();
         };
-        Closed += (_, _) => { if (!CaptureMode) SaveWorkspace(); };
+        _backupTimer.Tick += async (_, _) =>
+        {
+            if (!_closing) await _viewModel.AutosaveAsync(MainViewModel.RecoveryFolder);
+        };
+        Closed += (_, _) => { _backupTimer.Stop(); if (!CaptureMode) SaveWorkspace(); };
     }
     private void OpenIndicatorGantt(object sender, RoutedEventArgs e)
     {
@@ -901,7 +911,12 @@ public partial class MainWindow : Window
         _closing = true;
         try
         {
-            if (await _viewModel.ConfirmAbandonAsync()) { _allowClose = true; Close(); }
+            if (await _viewModel.ConfirmAbandonAsync())
+            {
+                await _viewModel.EndRecoveryAsync();
+                _allowClose = true;
+                Close();
+            }
         }
         finally { _closing = false; }
     }

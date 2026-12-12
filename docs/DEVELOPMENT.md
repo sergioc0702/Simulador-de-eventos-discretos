@@ -1,5 +1,9 @@
 # Registro de desarrollo
 
+## 0.8 · Editor, autoguardado y plantillas
+
+Se añadieron cuatro plantillas integradas, alineación y distribución mediante MoveNodes y un temporizador de recuperación que se desactiva en capturas. El autoguardado usa un documento temporal para validar cambios pendientes del inspector y la configuración sin alterar el historial. Las pruebas cubren sesiones aisladas, recuperación, limpieza, borradores válidos e inválidos y deshacer cambios de posición.
+
 ## 0.7 · Tablero personalizable
 
 DashboardSettings reúne las tarjetas y los indicadores fijados. DashboardChange integra los cambios con el historial y agrupa la pérdida del vínculo con la eliminación del objeto. El panel consulta los indicadores de la primera réplica solo mientras está visible. Cambiar el tablero conserva la corrida. Se añadieron pruebas de persistencia, control de versión, eliminación, historial, orden, títulos, reinicio y visibilidad en dos tamaños de ventana.

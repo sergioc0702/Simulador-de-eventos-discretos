@@ -68,7 +68,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public InspectorViewModel Inspector { get; } = new();
     public SimulationProject Project => _editor.Current;
     public string Title => $"{Project.Name}{(HasUnsavedChanges ? " *" : "")} — Simulador";
-    public bool HasUnsavedChanges => _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
+    public bool HasUnsavedChanges => _unsavedCopy || _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
     private bool SettingsChanged => ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture)
         || WarmUp != Project.Run.WarmUp.ToString("G", CultureInfo.InvariantCulture) || Replications != Project.Run.Replications.ToString(CultureInfo.InvariantCulture)
         || ProductTypes != TypeCatalogText.Format(Project.Network.Types) || CalendarChanged;
@@ -203,6 +203,8 @@ internal sealed partial class MainViewModel : ObservableObject
             await Task.Run(() => _projects.SaveAsync(path, snapshot));
             _filePath = path;
             _editor.MarkSaved(snapshot);
+            _unsavedCopy = false;
+            await EndRecoveryAsync();
             RefreshTitle();
             Inform("Proyecto guardado: " + System.IO.Path.GetFileName(path));
             return true;
@@ -220,14 +222,16 @@ internal sealed partial class MainViewModel : ObservableObject
         try
         {
             var project = await Task.Run(() => _projects.OpenAsync(path));
-            Adopt(new EditorDocument(project), path);
+            var document = new EditorDocument(project);
+            await EndRecoveryAsync();
+            Adopt(document, path);
             Inform("Proyecto abierto. Cada ejecución comienza con una corrida nueva.");
         }
         finally { IsBusy = false; }
     }
     private async Task NewAsync()
     {
-        if (await ConfirmAbandonAsync()) { Adopt(EditorDocument.New(), null); Inform("Agrega una entrada, una cola, una máquina y una salida para comenzar."); }
+        if (await ConfirmAbandonAsync()) { await EndRecoveryAsync(); Adopt(EditorDocument.New(), null); Inform("Agrega una entrada, una cola, una máquina y una salida para comenzar."); }
     }
     public async Task<bool> ConfirmAbandonAsync()
     {
@@ -240,6 +244,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private void Adopt(EditorDocument editor, string? path)
     {
         IsConnecting = false;
+        _unsavedCopy = false;
         _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
         // Scenarios compare variants of one plant: another project starts without them.
         Scenarios.Clear();
