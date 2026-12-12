@@ -3,7 +3,7 @@ using Simulador.Model.Expressions;
 
 namespace Simulador.Model;
 
-public enum RoutingRule { Fixed, RoundRobin, ShortestQueue, Weighted, ByType, ByAttribute, FirstAvailable, RandomAvailable, ByExpression }
+public enum RoutingRule { Fixed, RoundRobin, ShortestQueue, Weighted, ByType, ByAttribute, FirstAvailable, RandomAvailable, ByExpression, ByOutput }
 
 /// <summary>
 /// <paramref name="Type"/> is only used by <see cref="RoutingRule.ByType"/>: the entity type this

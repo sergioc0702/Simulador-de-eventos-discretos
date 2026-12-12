@@ -10,6 +10,37 @@ public sealed class AssemblySplitEditorTests
     private static MainViewModel Create() => new(new Dialogs(), TestServices.Projects());
     private static ProcessorDefinition Machine(MainViewModel vm) => ((ProcessorNodeDefinition)vm.Project.Network.Nodes[2]).Processor;
 
+    [Fact]
+    public void Moving_a_stage_keeps_its_settings_and_changes_the_cycle_order()
+    {
+        var vm = Create();
+        Assert.True(vm.SelectNode("maquina"));
+        var inspector = vm.Inspector;
+        inspector.AddStageCommand.Execute(null);
+        inspector.AddStageCommand.Execute(null);
+        inspector.Stages[1].Automatic = true;
+        inspector.Stages[1].MoveUp.Execute(null);
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        Assert.True(Machine(vm).Stages[0].Automatic);
+        Assert.Equal("Etapa 2", Machine(vm).Stages[0].Name);
+    }
+
+    [Fact]
+    public void Separate_destinations_can_be_reversed_in_the_inspector()
+    {
+        var inspector = Create().Inspector;
+        inspector.Load(new ProcessorNodeDefinition("abrir", new ProcessorDefinition(1)
+            { Split = new SplitDefinition(1) { UnpackContainer = true } },
+            new RoutingDefinition(RoutingRule.RoundRobin, new RouteDefinition("a"), new RouteDefinition("b"))));
+        inspector.SeparateOutputs = true;
+        inspector.SwapOutputsCommand.Execute(null);
+        var node = Assert.IsType<ProcessorNodeDefinition>(inspector.Build());
+        Assert.Equal(RoutingRule.ByOutput, node.Routing.Rule);
+        Assert.Equal("b", node.Routing.Routes[0].TargetId);
+        Assert.Equal("a", node.Routing.Routes[1].TargetId);
+    }
+
     [Theory]
     [InlineData("1:1; 2:4", "1:1; 2:4")]
     [InlineData(" 2 ; 1 : 3 ", "2:1; 1:3")]

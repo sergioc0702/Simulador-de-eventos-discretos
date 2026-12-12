@@ -1,5 +1,15 @@
 # Incremento 6: editor mínimo 2D
 
+## Grupos, separación y etapas en la versión 0.3
+
+En la **cola**, el plazo comienza con la primera pieza de cada grupo. Al alcanzar el tamaño o vencer el plazo se fija el orden según la disciplina elegida. Si la máquina solo recibe una pieza, las demás mantienen su turno frente a las llegadas siguientes. En el plano, «Grupo» cuenta las pendientes del próximo grupo y «listas» indica las que ya pueden salir.
+
+En **Procesador por lotes**, la espera máxima permite iniciar un ciclo incompleto. El lote recorre junto el proceso base y todas las etapas. El plano indica el avance de la recolección y el instante de vencimiento en segundos de simulación.
+
+En **Separadora** o **Desempacadora**, conecta dos destinos y activa **Separar destinos**. La primera conexión recibe las copias o piezas retiradas y la segunda el original o la caja con el remanente. Usa **Intercambiar destinos** para invertirlas. Para copiar, deja vacío el tipo resultante y elige al menos dos piezas. Para compartir una salida, desactiva la opción y conserva un destino fijo. Con dos conexiones, al desactivarla se vuelve a la rotación por turnos.
+
+En **Multiprocesador → Etapas adicionales**, usa **Subir** o **Bajar** para mover cada etapa junto con su equipo, tiempo y acciones. El proceso base sigue primero. En el Gantt de una máquina de un puesto, pasa el puntero sobre una barra para consultar la etapa y su duración. Los puestos paralelos conservan la vista agregada.
+
 ## Biblioteca de producción
 
 En 3D, las bases de colores distinguen funciones. La empacadora tiene una tolva con dos paquetes, la desempacadora una grúa con una caja, el procesador paralelo dos módulos y el multiprocesador tres cabezales. Estas formas identifican la función. Consulta las cantidades configuradas en el inspector.

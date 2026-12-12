@@ -230,7 +230,14 @@ internal sealed partial class ProcessorState : NodeState
             $"La entidad de tipo {type} llegó a '{Id}', que ensambla otros tipos: la receta no incluye el tipo {type}.");
     }
 
-    internal override FlowEntity? Peek() => !Stopped && _finished.TryPeek(out var place) ? place.Items[place.Head] : null;
+    internal override FlowEntity? Peek()
+    {
+        if (Stopped || !_finished.TryPeek(out var place)) return null;
+        var entity = place.Items[place.Head];
+        if (!Routing.SeparatesOutputs) return entity;
+        var original = _unpack ? place.Count == 1 : place.Head == 0;
+        return entity with { PreferredDestination = original ? 1 : 0 };
+    }
 
     internal void Start(Func<string, OperatorPoolState> pools)
     {
@@ -728,7 +735,10 @@ internal sealed partial class ProcessorState : NodeState
             : state.IsSettingUp ? MachineActivity.SettingUp
             : state.IsBlocked || state.IsWaitingTransport ? MachineActivity.Blocked
             : state.IsProcessing ? MachineActivity.Working : MachineActivity.Idle;
-        recording.SetActivity(Id, activity);
+        var stage = activity == MachineActivity.Working && _stages.Count > 0 && _stations.Length == 1
+            ? Single.StageIndex == 0 ? "Proceso base" : $"{Single.StageIndex} · {_stages[Single.StageIndex - 1].Name}"
+            : null;
+        recording.SetActivity(Id, activity, stage);
     }
 
     internal override NodeSnapshot Snapshot()
@@ -772,6 +782,7 @@ internal sealed partial class ProcessorState : NodeState
             SetupCount = _setupCount,
             IsCollecting = IsCollecting && Open,
             CollectingTime = _collecting.TimeAt(now),
+            BatchDeadline = IsCollecting && _maxWait.HasValue ? _deadlineAt : null,
             BatchCount = _batchCount,
             ProcessedCount = _processedCount,
             Assembles = _missing is not null,

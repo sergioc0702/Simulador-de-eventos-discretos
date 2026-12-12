@@ -27,8 +27,11 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
     private int _next;
 
     // Pin weighted and by-type choices to entities so priority-queue reorders cannot change a blocked choice.
+    internal bool SeparatesOutputs => definition.Rule == RoutingRule.ByOutput;
+
     internal int Preselect(FlowEntity entity)
     {
+        if (SeparatesOutputs) return entity.PreferredDestination;
         if (_connection is { } connection)
         {
             var port = expressions!.Evaluate(connection, entity, "número de conexión");
@@ -63,7 +66,7 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
     internal int Select(FlowEntity entity)
     {
         if (definition.Rule == RoutingRule.Fixed) return targets[0].Accepts(entity, origin: nodeId) ? 0 : -1;
-        if (definition.Rule is RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute or RoutingRule.ByExpression)
+        if (definition.Rule is RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute or RoutingRule.ByExpression or RoutingRule.ByOutput)
             return targets[entity.PreferredDestination].Accepts(entity, origin: nodeId) ? entity.PreferredDestination : -1;
         if (definition.Rule == RoutingRule.RoundRobin)
         {

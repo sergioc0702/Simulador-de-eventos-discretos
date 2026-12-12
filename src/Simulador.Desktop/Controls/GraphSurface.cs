@@ -770,6 +770,11 @@ public sealed partial class GraphSurface : FrameworkElement
             FlowNodeKind.Source => $"{state.ReceivedCount:N0} creadas"
                 + (state.IsWaitingTransport ? " · esperando transporte" : state.Content > 1 ? $" · {state.Content:N0} esperando" : state.IsBlocked ? " · bloqueada" : "")
                 + (state.IsOffShift ? " · fuera de horario" : ""),
+            FlowNodeKind.Queue when node is QueueNodeDefinition { Queue.ReleaseSize: > 1 and var size } =>
+                $"Grupo {state.Content - state.ReadyToLeave}/{size} · {state.ReadyToLeave} listas"
+                + (state.BatchDeadline is { } t ? $" · vence a {t:G5} s" : "") + (state.IsBlocked ? " · bloqueada" : ""),
+            FlowNodeKind.Processor when state.IsCollecting && node is ProcessorNodeDefinition { Processor.Batch: { } batch } =>
+                $"Lote {state.Content}/{batch.Size}" + (state.BatchDeadline is { } due ? $" · vence a {due:G5} s" : ""),
             FlowNodeKind.Queue => $"{state.Content:N0} en espera{(state.IsWaitingTransport ? " · esperando transporte" : state.IsBlocked ? " · bloqueada" : "")}",
             FlowNodeKind.Assign or FlowNodeKind.Release => $"{state.DepartedCount:N0} pasaron"
                 + (state.IsWaitingTransport ? " · esperando transporte" : state.Content > 0 ? " · bloqueado" : ""),

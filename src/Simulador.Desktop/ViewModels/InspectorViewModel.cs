@@ -139,6 +139,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         SetupTime.PropertyChanged += (_, _) => MarkDirty();
         MinimumStay.PropertyChanged += (_, _) => MarkDirty();
         AddTypeTimeCommand = new RelayCommand(AddTypeTime);
+        SwapOutputsCommand = new RelayCommand(() => Routes.Move(0, 1), () => Routes.Count == 2);
         AddStageCommand = new RelayCommand(AddStage);
         PreviewCommand = new RelayCommand(Preview);
         AddIngredientCommand = new RelayCommand(() => AddIngredient("", "1"));
@@ -214,7 +215,33 @@ public sealed partial class InspectorViewModel : ObservableObject
     public bool HasSplit
     {
         get => _hasSplit;
-        set { if (value) { HasBatch = false; HasAssembly = false; } Edit(ref _hasSplit, value); }
+        set
+        {
+            if (value) { HasBatch = false; HasAssembly = false; }
+            else if (!_loading) SeparateOutputs = false;
+            Edit(ref _hasSplit, value);
+            if (!_loading) Raise(nameof(RoutingOptions));
+        }
+    }
+    public ICommand SwapOutputsCommand { get; }
+    public bool SeparateOutputs
+    {
+        get => RoutingChoice.Value == RoutingRule.ByOutput;
+        set
+        {
+            if (value == SeparateOutputs) return;
+            var rule = value ? RoutingRule.ByOutput : Routes.Count > 1 ? RoutingRule.RoundRobin : RoutingRule.Fixed;
+            RoutingChoice = RoutingOptions.Single(o => o.Value == rule);
+        }
+    }
+    public string OutputSummary
+    {
+        get
+        {
+            var first = Routes.ElementAtOrDefault(0)?.TargetId ?? "sin conectar";
+            var second = Routes.ElementAtOrDefault(1)?.TargetId ?? "sin conectar";
+            return UnpackContainer ? $"Piezas → {first}\nCaja → {second}" : $"Copias → {first}\nOriginal → {second}";
+        }
     }
     public string SplitCount { get => _splitCount; set => Edit(ref _splitCount, value); }
     /// <summary>Type of the pieces that leave; empty keeps the original type (original plus copies).</summary>
@@ -223,7 +250,8 @@ public sealed partial class InspectorViewModel : ObservableObject
     /// <summary>Seconds after the first entity before an incomplete batch starts; empty waits for a full batch.</summary>
     public string BatchMaxWait { get => _batchMaxWait; set => Edit(ref _batchMaxWait, value); }
 
-    public IReadOnlyList<Choice<RoutingRule>> RoutingOptions { get; } = Array.AsReadOnly(new[]
+    public IReadOnlyList<Choice<RoutingRule>> RoutingOptions => HasSplit ? SplitRules : CommonRules;
+    private static readonly IReadOnlyList<Choice<RoutingRule>> SplitRules = Array.AsReadOnly(new[]
     {
         new Choice<RoutingRule>(RoutingRule.Fixed, "Destino fijo"),
         new Choice<RoutingRule>(RoutingRule.RoundRobin, "Por turnos"),
@@ -233,8 +261,11 @@ public sealed partial class InspectorViewModel : ObservableObject
         new Choice<RoutingRule>(RoutingRule.ByAttribute, "Según atributo"),
         new Choice<RoutingRule>(RoutingRule.FirstAvailable, "Primer destino libre"),
         new Choice<RoutingRule>(RoutingRule.RandomAvailable, "Al azar entre los libres"),
-        new Choice<RoutingRule>(RoutingRule.ByExpression, "Según expresión")
+        new Choice<RoutingRule>(RoutingRule.ByExpression, "Según expresión"),
+        new Choice<RoutingRule>(RoutingRule.ByOutput, "Separar piezas y original")
     });
+    private static readonly IReadOnlyList<Choice<RoutingRule>> CommonRules =
+        Array.AsReadOnly(SplitRules.Where(option => option.Value != RoutingRule.ByOutput).ToArray());
     public IReadOnlyList<Choice<QueueDiscipline>> DisciplineOptions { get; } = Array.AsReadOnly(new[]
     {
         new Choice<QueueDiscipline>(QueueDiscipline.Fifo, "FIFO · orden de llegada"),
@@ -480,7 +511,7 @@ public sealed partial class InspectorViewModel : ObservableObject
     public Choice<RoutingRule> RoutingChoice
     {
         get => _routingChoice;
-        set { Edit(ref _routingChoice, value); Raise(nameof(IsByAttribute)); Raise(nameof(IsByExpression)); }
+        set { if (value is null) return; Edit(ref _routingChoice, value); Raise(nameof(IsByAttribute)); Raise(nameof(IsByExpression)); Raise(nameof(SeparateOutputs)); }
     }
     /// <summary>Routes are chosen by the first condition that holds.</summary>
     public bool IsByAttribute => RoutingChoice.Value == RoutingRule.ByAttribute;
@@ -563,7 +594,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             }
             Arrival.Load((node as SourceNodeDefinition)?.Source.ArrivalInterval ?? new ConstantDistribution(1));
             Service.Load(processing?.ProcessingTime ?? new ConstantDistribution(1));
-            RoutingChoice = RoutingOptions.Single(x => x.Value == (node?.Routing.Rule ?? RoutingRule.Fixed));
+            RoutingChoice = SplitRules.Single(x => x.Value == (node?.Routing.Rule ?? RoutingRule.Fixed));
             LoadPull(node);
             LoadCosts(node);
             DisciplineChoice = DisciplineOptions[0];
@@ -671,7 +702,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                     { OneWay = route.OneWay, Exclusive = route.Exclusive });
             LoadLogic(node);
             CustomLogic.Load(node);
-            foreach (var name in new[] { nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(MachineHelp) }) Raise(name);
+            foreach (var name in new[] { nameof(RoutingOptions), nameof(RoutingChoice), nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(MachineHelp) }) Raise(name);
         }
         finally { _loading = false; IsDirty = false; }
     }
@@ -900,6 +931,12 @@ public sealed partial class InspectorViewModel : ObservableObject
     {
         var rule = RoutingChoice.Value;
         if (!Enum.IsDefined(rule)) throw new ArgumentException("Seleccione una regla de destino válida.");
+        if (rule == RoutingRule.ByOutput)
+        {
+            if (!HasSplit || !UnpackContainer && BuildSplit() is not { OutputType: null, Count: >= 2 })
+                throw new ArgumentException("Para separar salidas, desempaca una caja o genera copias conservando el original.");
+            if (Routes.Count > 2) throw new ArgumentException("Conserva solo dos destinos para separar las salidas.");
+        }
         if (rule == RoutingRule.Fixed && Routes.Count > 1)
             throw new ArgumentException("Destino fijo: conserve un solo destino o seleccione otra regla.");
         var routes = Routes.Select(route =>
@@ -1111,6 +1148,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         { route.PropertyChanged -= RouteChanged; _observedRoutes.Remove(route); }
         foreach (var route in Routes)
             if (_observedRoutes.Add(route)) route.PropertyChanged += RouteChanged;
+        Raise(nameof(OutputSummary));
         for (var index = 0; index < Routes.Count; index++) Routes[index].Number = index + 1;
         MarkDirty();
     }

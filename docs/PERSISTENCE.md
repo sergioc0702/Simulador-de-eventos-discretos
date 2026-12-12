@@ -1,5 +1,9 @@
 # Incremento 5: proyectos JSON versionados
 
+## Versión 27 · Destinos separados
+
+La regla de salida `byOutput` conserva el orden de las dos conexiones. La primera recibe piezas o copias y la segunda recibe caja u original. El editor admite conexiones pendientes al guardar un borrador. La simulación exige dos destinos y una operación compatible. Los demás proyectos siguen usando la versión mínima anterior. Los grupos en espera y las barras del Gantt pertenecen a cada corrida.
+
 ## Versión 26 · Producción
 
 El escritor selecciona la versión mínima. Los proyectos con las opciones nuevas requieren la versión 26. Entre ellas están la cantidad por llegada y las llegadas independientes, el orden y la liberación de grupos de la cola, los roles de inspección y clasificación, las etapas con equipo, prioridad o acciones, los orígenes de la receta, la conservación del grupo y la extracción parcial o inversa. El lector rechaza estas extensiones si se declara una versión previa. Los modelos 3D se distribuyen con la aplicación y no se incrustan en el proyecto.

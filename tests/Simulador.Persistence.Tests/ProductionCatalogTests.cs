@@ -9,6 +9,28 @@ namespace Simulador.Persistence.Tests;
 public class ProductionCatalogTests
 {
     [Fact]
+    public async Task Separate_destinations_require_version_27()
+    {
+        var node = new ProcessorNodeDefinition("abrir", new ProcessorDefinition(1)
+            { Split = new SplitDefinition(2) },
+            new RoutingDefinition(RoutingRule.ByOutput, new RouteDefinition("a"), new RouteDefinition("b")));
+        var project = new SimulationProject("Copias", new NetworkDefinition(node, new SinkNodeDefinition("a"),
+            new SinkNodeDefinition("b")), new RunSettings(10));
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, project);
+        stream.Position = 0;
+        var routes = (await codec.ReadAsync(stream)).Network.Nodes[0].Routing;
+        Assert.Equal(RoutingRule.ByOutput, routes.Rule);
+        Assert.Equal(new[] { "a", "b" }, routes.Routes.Select(r => r.TargetId));
+        var json = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(27, json["version"]!.GetValue<int>());
+        json["version"] = 26;
+        using var older = new MemoryStream(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(json));
+        await Assert.ThrowsAsync<ProjectFormatException>(async () => await codec.ReadAsync(older));
+    }
+
+    [Fact]
     public async Task Advanced_production_settings_require_v26_and_round_trip()
     {
         var source = new SourceDefinition(0, 5, 12) { Quantity = 3, IndependentArrivals = true };

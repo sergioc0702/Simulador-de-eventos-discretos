@@ -105,6 +105,8 @@ public sealed partial class EditorDocument
         if (source.Routing.Routes.Any(route => route.TargetId == targetId)) throw new ArgumentException("La conexión ya existe.");
         if (source.Routing.Rule == RoutingRule.ShortestQueue && target is not QueueNodeDefinition)
             throw new ArgumentException("La regla de cola más corta necesita una cola como destino.");
+        if (source.Routing.Rule == RoutingRule.ByOutput && source.Routing.Routes.Count >= 2)
+            throw new ArgumentException("La separación ya tiene dos destinos. Quita una conexión o cambia la regla.");
         var rule = source.Routing.Rule == RoutingRule.Fixed && source.Routing.Routes.Count > 0 ? RoutingRule.RoundRobin : source.Routing.Rule;
         var routes = source.Routing.Routes.ToList();
         var next = new RouteDefinition(targetId);

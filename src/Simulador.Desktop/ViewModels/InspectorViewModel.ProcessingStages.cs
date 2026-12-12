@@ -6,7 +6,7 @@ using Simulador.Application.Editing;
 
 namespace Simulador.Desktop.ViewModels;
 
-public sealed class ProcessingStageDraft(string name, Action remove) : ObservableObject
+public sealed class ProcessingStageDraft(string name, Action remove, Action<int> move, Func<int, bool> canMove) : ObservableObject
 {
     private string _name = name, _count = "1", _priority = "0";
     private string _start = "", _finish = "";
@@ -20,6 +20,8 @@ public sealed class ProcessingStageDraft(string name, Action remove) : Observabl
     public string Priority { get => _priority; set => Set(ref _priority, value); }
     public string Name { get => _name; set => Set(ref _name, value); }
     public DistributionEditorViewModel Time { get; } = new();
+    public ICommand MoveUp { get; } = new RelayCommand(() => move(-1), () => canMove(-1));
+    public ICommand MoveDown { get; } = new RelayCommand(() => move(1), () => canMove(1));
     public ICommand RemoveCommand { get; } = new RelayCommand(remove);
 }
 
@@ -35,6 +37,7 @@ public sealed partial class InspectorViewModel
         {
             Edit(ref _unpackContainer, value);
             Raise(nameof(ShowsSplitSettings));
+            Raise(nameof(OutputSummary));
         }
     }
     public bool ShowsSplitSettings => !UnpackContainer;
@@ -46,7 +49,13 @@ public sealed partial class InspectorViewModel
     private void AddStage(ProcessingStage stage)
     {
         ProcessingStageDraft? draft = null;
-        draft = new ProcessingStageDraft(stage.Name, () => { if (Stages.Remove(draft!)) MarkDirty(); });
+        draft = new ProcessingStageDraft(stage.Name, () => { if (Stages.Remove(draft!)) MarkDirty(); },
+            offset =>
+            {
+                var index = Stages.IndexOf(draft!);
+                Stages.Move(index, index + offset);
+                MarkDirty();
+            }, offset => Stages.IndexOf(draft!) is var i && i >= 0 && i + offset >= 0 && i + offset < Stages.Count);
         draft.Start = stage.OnStart ?? "";
         draft.Finish = stage.OnFinish ?? "";
         draft.Automatic = stage.Automatic;

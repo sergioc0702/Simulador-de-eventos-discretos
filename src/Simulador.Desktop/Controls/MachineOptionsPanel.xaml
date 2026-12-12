@@ -29,7 +29,11 @@
           <TextBlock Text="Usa una etiqueta definida, por ejemplo esta.contador = esta.contador + 1" TextWrapping="Wrap" FontSize="11" />
          </StackPanel>
         </Expander>
-        <Button Content="Quitar etapa" Command="{Binding RemoveCommand}" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+        <WrapPanel Margin="0,4,0,0">
+         <Button Content="↑ Subir" Command="{Binding MoveUp}" Style="{StaticResource ToolButton}" />
+         <Button Content="↓ Bajar" Command="{Binding MoveDown}" Style="{StaticResource ToolButton}" />
+         <Button Content="Quitar etapa" Command="{Binding RemoveCommand}" Style="{StaticResource ToolButton}" />
+        </WrapPanel>
        </StackPanel>
       </DataTemplate>
      </ItemsControl.ItemTemplate>
@@ -83,6 +87,11 @@
     </StackPanel>
     <CheckBox Content="Separa piezas" IsChecked="{Binding Inspector.HasSplit}" Margin="0,14,0,0" FontWeight="SemiBold" />
     <StackPanel Visibility="{Binding Inspector.HasSplit, Converter={StaticResource VisibleWhenTrue}}">
+     <CheckBox Content="Separar destinos" IsChecked="{Binding Inspector.SeparateOutputs}" Margin="0,6" />
+     <StackPanel Visibility="{Binding Inspector.SeparateOutputs, Converter={StaticResource VisibleWhenTrue}}">
+      <TextBlock Text="{Binding Inspector.OutputSummary}" TextWrapping="Wrap" />
+      <Button Content="Intercambiar destinos" HorizontalAlignment="Left" Command="{Binding Inspector.SwapOutputsCommand}" Style="{StaticResource ToolButton}" />
+     </StackPanel>
      <CheckBox Content="Desempacar contenedor" IsChecked="{Binding Inspector.UnpackContainer}" Margin="0,6,0,0"
                ToolTip="Devuelve las piezas originales y el contenedor vacío." />
      <StackPanel Visibility="{Binding Inspector.UnpackContainer, Converter={StaticResource VisibleWhenTrue}}">

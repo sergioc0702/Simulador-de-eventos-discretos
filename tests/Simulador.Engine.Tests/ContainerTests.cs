@@ -6,6 +6,38 @@ namespace Simulador.Engine.Tests;
 public sealed class ContainerTests
 {
     [Fact]
+    public void Separate_outputs_keep_the_original_apart_from_identical_copies()
+    {
+        var split = new ProcessorDefinition(1) { Split = new SplitDefinition(3) };
+        var route = new RoutingDefinition(RoutingRule.ByOutput, new RouteDefinition("copias"), new RouteDefinition("original"));
+        var run = new NetworkRun(new NetworkDefinition(Supply("a", 1, 1), new ProcessorNodeDefinition("pack", split, route),
+            new SinkNodeDefinition("copias"), new SinkNodeDefinition("original")));
+        run.RunUntil(3);
+        Assert.Equal(2, run.GetNodeSnapshot("copias").ReceivedCount);
+        Assert.Equal(1, run.GetNodeSnapshot("original").LastReceivedEntityId);
+        Assert.Throws<ArgumentException>(() => new NetworkRun(new NetworkDefinition(
+            new ProcessorNodeDefinition("pack", split, new RoutingDefinition(RoutingRule.ByOutput, new RouteDefinition("copias"))),
+            new SinkNodeDefinition("copias"))));
+    }
+
+    [Fact]
+    public void Ten_parts_and_one_box_reach_their_own_outputs()
+    {
+        var route = new RoutingDefinition(RoutingRule.ByOutput, new RouteDefinition("piezas"), new RouteDefinition("cajas"));
+        var run = new NetworkRun(new NetworkDefinition(Supply("box", 2, 1), Supply("parts", 1, 10),
+            new ProcessorNodeDefinition("pack", new ProcessorDefinition(1) { Assembly =
+                new AssemblyDefinition(2, new PartCount(2, 1), new PartCount(1, 10)) { PackIntoContainer = true } }, RoutingDefinition.To("abrir")),
+            new ProcessorNodeDefinition("abrir", new ProcessorDefinition(1) { Split = new SplitDefinition(1) { UnpackContainer = true } }, route),
+            new SinkNodeDefinition("piezas"), new SinkNodeDefinition("cajas")));
+        run.StartRecording();
+        run.RunUntil(20);
+        Assert.Equal(10, run.GetNodeSnapshot("piezas").ReceivedCount);
+        Assert.Equal(1, run.GetNodeSnapshot("cajas").ReceivedCount);
+        Assert.Equal(11, run.Recording!.Completions.Select(c => c.EntityId).Distinct().Count());
+        Assert.Equal(0, run.WorkInProcess);
+    }
+
+    [Fact]
     public void Partial_unpack_keeps_the_rest_inside_the_box()
     {
         var run = new NetworkRun(new NetworkDefinition(Supply("box", 2, 1), Supply("parts", 1, 2),

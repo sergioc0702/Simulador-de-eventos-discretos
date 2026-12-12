@@ -163,6 +163,14 @@ public sealed class NetworkDefinition
             var routing = node.Routing;
             if (!Enum.IsDefined(routing.Rule)) throw new ArgumentOutOfRangeException(nameof(routing.Rule));
             ValidateRoutingStrategy(node);
+            if (routing.Rule == RoutingRule.ByOutput)
+            {
+                if (node is not ProcessorNodeDefinition { Processor.Split: { } split } ||
+                    !split.UnpackContainer && (split.OutputType is not null || split.Count < 2))
+                    throw new ArgumentException($"«{node.Id}» necesita desempacar o conservar el original y generar copias para separar salidas.");
+                if (routing.Routes.Count > 2 || !openConnections && routing.Routes.Count != 2)
+                    throw new ArgumentException($"Conecta dos destinos en «{node.Id}». Primero las piezas o copias y después la caja o el original.");
+            }
             if (node is QueueNodeDefinition { Queue.Discipline: QueueDiscipline.Attribute } queue && !attributes.Contains(queue.Queue.SortAttribute!))
                 throw new ArgumentException($"La cola {queue.Id} necesita un atributo definido en una fuente.");
             if (node is ProcessorNodeDefinition { Processor.TimeAttribute: { } timeAttribute } timed)

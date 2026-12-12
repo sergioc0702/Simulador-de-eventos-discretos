@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## 0.3 · Colas, separación, lotes y multiprocesamiento
+
+- QueueReleaseTests reprodujo un reemplazo de piezas tras el vencimiento de un grupo LIFO. La cola congela la composición y el orden al liberar cada grupo. El plano distingue pendientes y listas.
+- ContainerTests verifica diez piezas distintas y una caja, además de copias del mismo tipo que su original. ByOutput se decide al consultar la pieza pendiente, sin sorteo adicional.
+- El registro conserva las fronteras de las etapas de un puesto, incluso si el estado sigue siendo trabajo. Se comprobó una secuencia de 2, 10 y 3 segundos con 5 segundos de ocupación humana y un lote parcial de tres que termina en un único ciclo.
+- Las pruebas de editor y persistencia cubren cambio de orden, intercambio de destinos y lectura de la versión mínima.
+
 ## Producción por etapas y biblioteca
 
 La caché de la escena 3D compara también los perfiles de estación. Cada pieza del conjunto se selecciona con el mismo identificador y la altura de los indicadores sigue el punto más alto.

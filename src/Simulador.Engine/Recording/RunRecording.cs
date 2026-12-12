@@ -14,6 +14,7 @@ public sealed class RunRecording
         internal List<ActivitySpan> Closed { get; } = [];
         internal double Start = start;
         internal MachineActivity Current = activity;
+        internal string? Stage;
     }
 
     private readonly Func<double> _clock;
@@ -110,33 +111,34 @@ public sealed class RunRecording
         if (!_machines.TryGetValue(machineId, out var timeline)) return [];
         var spans = new ActivitySpan[timeline.Closed.Count + 1];
         timeline.Closed.CopyTo(spans);
-        spans[^1] = new(timeline.Start, SpansCutAt ?? _clock(), timeline.Current);
+        spans[^1] = new(timeline.Start, SpansCutAt ?? _clock(), timeline.Current, timeline.Stage);
         return Array.AsReadOnly(spans);
     }
 
-    internal void SetActivity(string machineId, MachineActivity activity)
+    internal void SetActivity(string machineId, MachineActivity activity, string? stage = null)
     {
         if (SpansCutAt is not null) return;
         var now = _clock();
         if (!_machines.TryGetValue(machineId, out var timeline))
         {
-            if (ReserveSpan(now)) _machines.Add(machineId, new(now, activity));
+            if (ReserveSpan(now)) _machines.Add(machineId, new(now, activity) { Stage = stage });
             return;
         }
-        if (timeline.Current == activity) return;
+        if (timeline.Current == activity && timeline.Stage == stage) return;
         if (now > timeline.Start)
         {
             if (!ReserveSpan(now)) return;
-            timeline.Closed.Add(new(timeline.Start, now, timeline.Current));
+            timeline.Closed.Add(new(timeline.Start, now, timeline.Current, timeline.Stage));
             timeline.Start = now;
         }
-        else if (timeline.Closed.Count > 0 && timeline.Closed[^1].Activity == activity)
+        else if (timeline.Closed.Count > 0 && timeline.Closed[^1].Activity == activity && timeline.Closed[^1].Stage == stage)
         {
             timeline.Start = timeline.Closed[^1].Start;
             timeline.Closed.RemoveAt(timeline.Closed.Count - 1);
             _spanCount--;
         }
         timeline.Current = activity;
+        timeline.Stage = stage;
     }
 
     /// <summary>A copy for readers that can outlive the current instant of the owning run.</summary>
@@ -151,7 +153,7 @@ public sealed class RunRecording
         };
         foreach (var (id, timeline) in _machines)
         {
-            var closed = new Timeline(timeline.Start, timeline.Current);
+            var closed = new Timeline(timeline.Start, timeline.Current) { Stage = timeline.Stage };
             closed.Closed.AddRange(timeline.Closed);
             copy._machines.Add(id, closed);
         }

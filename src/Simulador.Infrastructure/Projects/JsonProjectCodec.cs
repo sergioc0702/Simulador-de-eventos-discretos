@@ -37,7 +37,7 @@ public sealed class JsonProjectCodec
             new LiteralEnumConverter<RoutingRule>(("fixed", RoutingRule.Fixed), ("roundRobin", RoutingRule.RoundRobin),
                 ("shortestQueue", RoutingRule.ShortestQueue), ("weighted", RoutingRule.Weighted), ("byType", RoutingRule.ByType),
                 ("byAttribute", RoutingRule.ByAttribute), ("firstAvailable", RoutingRule.FirstAvailable),
-                ("randomAvailable", RoutingRule.RandomAvailable), ("byExpression", RoutingRule.ByExpression)),
+                ("randomAvailable", RoutingRule.RandomAvailable), ("byExpression", RoutingRule.ByExpression), ("byOutput", RoutingRule.ByOutput)),
             new LiteralEnumConverter<PullRule>(("inputOrder", PullRule.InputOrder), ("longestWaiting", PullRule.LongestWaiting),
                 ("highestPriority", PullRule.HighestPriority), ("byExpression", PullRule.ByExpression)),
             new LiteralEnumConverter<Comparison>(("less", Comparison.Less), ("lessOrEqual", Comparison.LessOrEqual),

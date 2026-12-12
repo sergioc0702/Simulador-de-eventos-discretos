@@ -6,7 +6,7 @@ using Simulador.Model;
 namespace Simulador.Application.Analysis;
 
 public sealed record GanttRow(string Id, IReadOnlyList<GanttBar> Bars);
-public sealed record GanttBar(double Start, double End, MachineStateKey State);
+public sealed record GanttBar(double Start, double End, MachineStateKey State, string? Stage = null);
 public sealed record PartTrace(long EntityId, int Type, IReadOnlyList<TraceStep> Steps);
 public sealed record TraceStep(string NodeId, double Entered, double? Left);
 public sealed record Histogram(IReadOnlyList<HistogramBin> Bins, int Count, double Mean, double P50, double P90, double P95);
@@ -26,7 +26,7 @@ public static class CourseCharts
 
     public static IReadOnlyList<GanttRow> Gantt(RunRecording recording, IEnumerable<string> machineIds) =>
         Array.AsReadOnly(machineIds.Select(id => new GanttRow(id, Array.AsReadOnly(recording.Activity(id)
-            .Select(span => new GanttBar(span.Start, span.End, StateKeys[Light(span.Activity)])).ToArray()))).ToArray());
+            .Select(span => new GanttBar(span.Start, span.End, StateKeys[Light(span.Activity)], span.Stage)).ToArray()))).ToArray());
 
     /// <summary>Subpixel activity shares a band. The highest share supplies its visible colour.</summary>
     public static IReadOnlyList<GanttBar> VisibleBars(IReadOnlyList<GanttBar> bars, double end, double width)
@@ -61,9 +61,10 @@ public static class CourseCharts
             if (durations[winner] == 0) continue;
             var from = Math.Max(start, bars[at].Start);
             var to = Math.Min(stop, bars[last].End);
-            if (result.Count > 0 && result[^1].End == from && result[^1].State == states[winner])
+            var stage = at == last ? bars[at].Stage : null;
+            if (result.Count > 0 && result[^1].End == from && result[^1].State == states[winner] && result[^1].Stage == stage)
                 result[^1] = result[^1] with { End = to };
-            else result.Add(new(from, to, states[winner]!));
+            else result.Add(new(from, to, states[winner]!, stage));
         }
         return result.AsReadOnly();
     }

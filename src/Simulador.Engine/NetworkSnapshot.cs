@@ -31,6 +31,8 @@ public readonly record struct NodeSnapshot(
     /// <summary>Machines only: waiting to complete a batch now, total time doing so and batches processed.</summary>
     public bool IsCollecting { get; init; }
     public double CollectingTime { get; init; }
+    public int ReadyToLeave { get; init; }
+    public double? BatchDeadline { get; init; }
     public long BatchCount { get; init; }
     /// <summary>Parts whose processing finished, including parts in a batch and those still blocked at the machine.</summary>
     public long ProcessedCount { get; init; }

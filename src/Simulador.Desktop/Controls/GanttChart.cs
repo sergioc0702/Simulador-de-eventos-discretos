@@ -54,6 +54,15 @@ public sealed class GanttChart : CourseDrawing, IScrollInfo
                 var x = _plot.X + _plot.Width * (bar.Start / end);
                 var width = _plot.Width * ((bar.End - bar.Start) / end);
                 context.DrawRectangle(SeriesBrush(bar.State.Color), null, new Rect(x, y + 3, Math.Max(1, width), RowHeight - 7));
+                if (bar.Stage is { } stage)
+                {
+                    context.DrawRectangle(Brushes.White, null, new Rect(x, y + 3, 1, RowHeight - 7));
+                    if (width > 45)
+                    {
+                        context.DrawRectangle(Brushes.WhiteSmoke, null, new Rect(x + 3, y + 5, width - 6, RowHeight - 11));
+                        Text(context, stage, x + 5, y + 4, width - 10);
+                    }
+                }
             }
         }
         context.Pop();
@@ -78,7 +87,7 @@ public sealed class GanttChart : CourseDrawing, IScrollInfo
         }
         if (low == 0 || time > bars[low - 1].End) return row.Id;
         var bar = bars[low - 1];
-        return $"{row.Id} · {bar.State.Label}\n{Number(bar.Start)} a {Number(bar.End)} s · {Number(bar.End - bar.Start)} s";
+        return $"{row.Id} · {bar.Stage ?? bar.State.Label}\n{Number(bar.Start)} a {Number(bar.End)} s · {Number(bar.End - bar.Start)} s";
     }
 
     public bool CanHorizontallyScroll { get; set; }

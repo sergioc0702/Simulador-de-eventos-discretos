@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 26;
+    private const int CurrentVersion = 27;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -91,6 +91,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(node => node.Routing.Rule == RoutingRule.ByOutput)) return 27;
         if (project.Network.Nodes.Any(node => node is ProcessorNodeDefinition { Role: not null } ||
             node is SourceNodeDefinition s && (s.Source.Quantity != 1 || s.Source.IndependentArrivals) ||
             node is ProcessorNodeDefinition m && (m.Processor.Assembly is { } recipe && (recipe.KeepParts || recipe.Parts.Any(p => p.Origin != null)) ||
@@ -366,6 +367,8 @@ internal static partial class ProjectDocumentMapper
             if (document.Version < CostVersion && node.Cost is not null)
                 throw new ProjectFormatException($"Los costos requieren la versión {CostVersion}.",
                     ProjectFormatError.InvalidProject, $"$.nodes[{i}].cost");
+            if (document.Version < 27 && node.Routing?.Rule == RoutingRule.ByOutput)
+                throw new ProjectFormatException("Separar destinos requiere la versión 27.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].routing.rule");
             if (document.Version < 26 && (node.Source?.Quantity is not null || node.Source?.IndependentArrivals is not null ||
                 node.Processor?.Assembly?.KeepParts is not null || node.Processor?.Assembly?.Parts?.Any(p => p?.Origin is not null) == true ||
                 node.Processor?.Split?.UnpackLimit is not null || node.Processor?.Split?.ReverseOrder is not null ||
