@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 
 namespace Simulador.Engine;
 
-public sealed class NetworkRun
+public sealed partial class NetworkRun
 {
     private readonly NodeState[] _nodes;
     private readonly Dictionary<string, NodeState> _byId;
@@ -467,7 +467,7 @@ public sealed class NetworkRun
             var selected = node.Routing.Select(entity);
             if (selected < 0)
             {
-                node.IsBlocked = true;
+                node.Refused(node.Routing.RefusedPort(entity));
                 node.OnBlocked();
                 continue;
             }
@@ -497,7 +497,7 @@ public sealed class NetworkRun
 
                 if (origin.Triggers is { } triggers) entity = triggers.Prepare(entity, origin.Routing);
                 var route = origin.Routing.Select(entity);
-                if (route < 0) continue;
+                if (route < 0) { origin.Refused(origin.Routing.RefusedPort(entity)); continue; }
 
                 var target = origin.Routing.Target(route);
                 if (ReferenceEquals(target, destination))

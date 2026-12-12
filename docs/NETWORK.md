@@ -1,5 +1,11 @@
 # Redes, capacidades, bloqueo y rutas
 
+## Monitor de conexiones
+
+RunSession publica el recuento de entregas del registro de la réplica 1. La selección fallida conserva el puerto elegido o indica que se intentaron las alternativas disponibles. La inspección no vuelve a evaluar expresiones ni consume sorteos. El estado mostrado describe el destino en el instante observado. Si no hay una causa específica confirmada se indica que el destino no acepta la pieza.
+
+Con eventos pendientes, una espera puede resolverse. Al agotarse el calendario con trabajo pendiente se informa del estancamiento. El detector busca un ciclo entre orígenes que esperan a un único destino. No demuestra ausencia de otros ciclos con múltiples alternativas. Los grupos incompletos se muestran como contenido pendiente, sin atribuir el bloqueo al siguiente equipo.
+
 ## Arquitectura
 
 NetworkDefinition contiene una copia inmutable de los nodos y RoutingDefinition una copia de

@@ -1,5 +1,15 @@
 # Manual del editor 2D y 3D
 
+## Puertos y conexiones en la 0.4
+
+1. En **Construir**, selecciona un equipo en 2D. Acerca el plano si las etiquetas se ocultan. S1 es la primera salida y E1 la primera entrada. Las entradas se numeran según el orden de los orígenes en el proyecto.
+2. Pulsa una flecha o abre **Propiedades → Editar rutas y transporte**. Selecciona una fila, usa **Subir**, **Bajar** o **Quitar conexión seleccionada** y aplica los cambios. Cada fila conserva su destino, peso, tipo y condición. Las expresiones numéricas y las funciones de S1 y S2 siguen las posiciones, así que revisa su significado tras reordenar.
+3. Elige una regla de salida. La ayuda explica qué datos usar. **Separar piezas y original** solo aparece al separar o desempacar. Abre **Diagnóstico** de Construir para localizar destinos pendientes y revisar reglas sin alternativa. Una advertencia sobre tipos sin salida predeterminada puede ser válida si ya cubres todos los productos.
+4. En **Simulación → Diagnóstico → Conexiones**, selecciona una ruta para resaltarla en el plano o en la vista 3D. Se cuentan entregas desde el inicio de la primera réplica, incluido el calentamiento. El monitor se actualiza con las imágenes de la simulación. Sin imágenes, pausa o termina para ver datos exactos.
+5. Si una salida espera, lee el estado del receptor y el instante de inicio de la espera en segundos. Cuando una regla prueba varios destinos se muestran todas las alternativas elegibles bloqueadas. Una entrega en tránsito se cuenta al llegar.
+
+Abre [espera circular](../samples/projects/espera-circular.sim.json) y pulsa **Paso** cuatro veces. En el segundo 1, «uno» espera a «dos». En el segundo 2, «dos» también espera y se agotan los eventos. El monitor muestra la cadena «uno → dos → uno». Reinicia para poner los contadores a cero.
+
 ## Grupos, separación y etapas en la versión 0.3
 
 En la **cola**, el plazo comienza con la primera pieza de cada grupo. Al alcanzar el tamaño o vencer el plazo se fija el orden según la disciplina elegida. Si la máquina solo recibe una pieza, las demás mantienen su turno frente a las llegadas siguientes. En el plano, «Grupo» cuenta las pendientes del próximo grupo y «listas» indica las que ya pueden salir.

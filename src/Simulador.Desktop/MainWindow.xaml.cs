@@ -823,6 +823,7 @@ public partial class MainWindow : Window
         ElementLibrary.AddRequested += AddPaletteObject;
         Surface.SelectionSetRequest = _viewModel.SetSelectedNodes;
         Surface.MoveRequested += _viewModel.MoveNodes;
+        Surface.RoutePicked += EditRoute;
         Surface.ConnectionRequested += _viewModel.Connect;
         Surface.InstructionChanged += message => _viewModel.Inform(message);
         Surface.ZoomChanged += zoom => ZoomText.Text = zoom.ToString("P0");

@@ -80,7 +80,20 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
     internal bool IsBlocked
     {
         get => _blocked.IsActive;
-        set => _blocked.Set(Run.Now, value);
+        set
+        {
+            _blocked.Set(Run.Now, value);
+            if (!value) RefusedPort = null;
+        }
+    }
+
+    internal int? RefusedPort { get; private set; }
+    internal double RefusedSince { get; private set; }
+    internal void Refused(int port)
+    {
+        if (RefusedPort != port) RefusedSince = Run.Now;
+        RefusedPort = port;
+        IsBlocked = true;
     }
     internal double BlockedSince => _blocked.StartedAt;
     protected long ReceivedCount { get; private set; }

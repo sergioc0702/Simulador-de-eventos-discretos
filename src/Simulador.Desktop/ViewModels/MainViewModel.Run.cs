@@ -190,6 +190,7 @@ internal sealed partial class MainViewModel
     private void ShowSession(RunSession session)
     {
         Results.Catalog = Project.Network.Types;
+        if (ShowDiagnostics) Diagnostics.Connections = session.Connections;
         Results.Show(session.Latest);
         Results.ShowSeries(session.Series, session.Project.Run.WarmUp);
         ShowPlant(session);
@@ -218,7 +219,7 @@ internal sealed partial class MainViewModel
         Inform(result.Status switch
         {
             ExecutionStatus.Cancelled => "Réplicas detenidas. Se muestran las que terminaron; la planta muestra la réplica 1 al final.",
-            ExecutionStatus.Stalled => "Modelo estancado: quedan entidades sin eventos futuros. Revisa las conexiones y capacidades.",
+            ExecutionStatus.Stalled => "Modelo estancado. " + _session?.Connections.Detail + " Abre Diagnóstico → Conexiones.",
             ExecutionStatus.Faulted => "La corrida se detuvo: " + result.Error,
             _ when result.Experiment is { IsReplicated: true } experiment =>
                 $"Experimento finalizado: {experiment.Replications.Count:N0} {(experiment.Replications.Count == 1 ? "réplica" : "réplicas")}. "

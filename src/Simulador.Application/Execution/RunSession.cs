@@ -30,6 +30,10 @@ public sealed partial class RunSession
     private readonly object _gate = new();
     private NetworkSnapshot? _start, _end;
     private volatile Published _picture;
+    private volatile ConnectionReport _connections = new(0, false, "", []);
+    private readonly Stopwatch _monitorClock = Stopwatch.StartNew();
+    public volatile bool MonitorConnections;
+    public ConnectionReport Connections => _connections;
     private RunRecording? _recording;
     private CostSheet? _observedCosts;
     private long _speedBits = BitConverter.DoubleToInt64Bits(double.NaN);
@@ -242,6 +246,11 @@ public sealed partial class RunSession
 
     private void Publish()
     {
+        if (MonitorConnections && _monitorClock.ElapsedMilliseconds >= 200)
+        {
+            _connections = _run.InspectConnections();
+            _monitorClock.Restart();
+        }
         _picture = new Published(_run.GetSnapshot(), _run.GetMotion());
         Interlocked.Exchange(ref _eventCount, _run.EventCount);
     }

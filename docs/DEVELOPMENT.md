@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.4 · Puertos, conexiones y diagnóstico
+
+Se numeran los extremos de cada ruta, se separan las flechas opuestas y se conserva la configuración de la fila al moverla. El monitor reutiliza los contadores de RunRecording. Durante la marcha se actualiza como máximo cada 200 ms con el diagnóstico visible. No cambia el formato JSON.
+
+Se verificaron el reinicio de entregas, la espera por tipo, los grupos incompletos, un ciclo de dos máquinas, la geometría de la flecha 3D y la reordenación de salidas. Open-Project confirmó dos piezas pendientes y cero completadas en el ejemplo de espera circular.
+
 ## Documentación y ejemplos de la 0.3
 
 Se actualizaron la portada, la guía de redes y la hoja de ruta. Con semilla 42 y horizonte de 40 s,

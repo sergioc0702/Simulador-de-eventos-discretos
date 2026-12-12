@@ -587,21 +587,25 @@
          <Expander x:Name="RoutingDetails" Header="Editar rutas y transporte" Margin="0,8,0,0">
           <StackPanel>
          <TextBlock Text="Rutas de salida" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-         <DataGrid AutomationProperties.Name="Conexiones de salida" ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
+         <DataGrid x:Name="OutputGrid" SelectionChanged="OutputSelected" AutomationProperties.Name="Conexiones de salida" ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
           <DataGrid.Columns>
-           <DataGridTextColumn Header="N.º" Binding="{Binding Number}" IsReadOnly="True" Width="38" MinWidth="38"
-              Visibility="{Binding Data.Inspector.IsByExpression, Source={StaticResource Root}, Converter={StaticResource VisibleWhenTrue}}" />
+           <DataGridTextColumn Header="Salida" Binding="{Binding Number}" IsReadOnly="True" Width="54" />
            <DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" MinWidth="125" />
            <DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="52" MinWidth="52" />
            <DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" MinWidth="46" />
           </DataGrid.Columns>
          </DataGrid>
+           <WrapPanel Margin="0,4">
+            <Button Content="↑ Subir" Command="{Binding Inspector.MoveRouteUp}" Style="{StaticResource ToolButton}" />
+            <Button Content="↓ Bajar" Command="{Binding Inspector.MoveRouteDown}" Style="{StaticResource ToolButton}" />
+           </WrapPanel>
+           <TextBlock Text="El orden define los números de salida. Revisa las expresiones y los destinos separados al cambiarlo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
            <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Regla de salida" />
            <StackPanel Visibility="{Binding Inspector.IsByExpression, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="Número de conexión" Style="{StaticResource FieldLabel}" />
             <TextBox Text="{Binding Inspector.RoutingExpression, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número de conexión" />
            </StackPanel>
-           <TextBlock Text="Tipo solo se usa con «Según tipo»; vacío = los demás tipos." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+           <TextBlock Text="{Binding Inspector.RouteHelp}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
            <StackPanel Visibility="{Binding Inspector.IsByAttribute, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="Condiciones, en orden" Style="{StaticResource FieldLabel}" />
             <ItemsControl ItemsSource="{Binding Inspector.Routes}" Focusable="False">
@@ -711,7 +715,7 @@
              Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}"
              Background="{StaticResource PanelSurface}" Padding="10,4">
     <DockPanel Margin="3,2,3,4">
-     <TextBlock DockPanel.Dock="Top" Margin="3" Text="Todas las salidas requeridas están conectadas." Foreground="{StaticResource MutedInk}">
+     <TextBlock DockPanel.Dock="Top" Margin="3" Text="No hay avisos de conexión." Foreground="{StaticResource MutedInk}">
       <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
        <DataTrigger Binding="{Binding HasItems, ElementName=BuildIssues}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
       </Style.Triggers></Style></TextBlock.Style>
@@ -722,7 +726,7 @@
       <ListBox.ItemTemplate><DataTemplate>
        <DockPanel Margin="3,1">
         <Button DockPanel.Dock="Right" Content="Ir al elemento" Click="LocateIssue" Style="{StaticResource CaptionButton}" Margin="10,0,0,0" />
-        <TextBlock Text="{Binding StringFormat='{}{0} · falta una conexión de salida.'}" TextWrapping="Wrap" Foreground="#704C12" VerticalAlignment="Center" />
+        <TextBlock TextWrapping="Wrap" Foreground="#704C12" VerticalAlignment="Center"><Run Text="{Binding Id, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" · "/><Run Text="{Binding Message, Mode=OneWay}"/></TextBlock>
        </DockPanel>
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>

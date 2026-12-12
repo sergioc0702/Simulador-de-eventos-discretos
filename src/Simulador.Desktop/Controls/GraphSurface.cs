@@ -129,7 +129,75 @@ public sealed partial class GraphSurface : FrameworkElement
     private Point pressed, pointer;
     private Vector originalPan;
     private string? connectionOrigin, dragAnchor;
+    internal event Action<string, string>? RoutePicked;
+    private readonly Dictionary<(string From, string To), (int Output, int Input)> ports = [];
     private (string From, string To)? highlightedConnection;
+
+    private (Rect From, Rect To) RouteEnds(string from, string to)
+    {
+        var a = Screen(Footprint(from));
+        var b = Screen(Footprint(to));
+        if (ports.ContainsKey((to, from)))
+        {
+            var axis = Centre(b) - Centre(a);
+            if (axis.Length > 1)
+            {
+                axis.Normalize();
+                var offset = new Vector(-axis.Y, axis.X) * Math.Min(11, Math.Min(a.Height, b.Height) * .32);
+                a.Offset(offset);
+                b.Offset(offset);
+            }
+        }
+        return (a, b);
+    }
+
+    internal (string From, string To)? RouteAt(Point point)
+    {
+        var best = 36d;
+        (string From, string To)? result = null;
+        foreach (var key in ports.Keys)
+        {
+            var (from, to) = RouteEnds(key.From, key.To);
+            var a = Centre(from);
+            var b = Centre(to);
+            var d = b - a;
+            if (d.LengthSquared < 1) continue;
+            var t = Math.Clamp(Vector.Multiply(point - a, d) / d.LengthSquared, 0, 1);
+            var distance = (point - (a + d * t)).LengthSquared;
+            if (distance < best) { best = distance; result = key; }
+        }
+        return result;
+    }
+
+    private void DrawPorts(DrawingContext dc, Rect view)
+    {
+        foreach (var (key, pair) in ports)
+        {
+            if (key.From != SelectedNodeId && key.To != SelectedNodeId && key.From != connectionOrigin && highlightedConnection != key) continue;
+            var (from, to) = RouteEnds(key.From, key.To);
+            var a = Centre(from);
+            var b = Centre(to);
+            if ((b - a).LengthSquared < 1) continue;
+            var start = Exit(from, a, b);
+            var end = Exit(to, b, a);
+            var d = end - start;
+            if (d.Length < 34 || !view.IntersectsWith(Inflated(new Rect(start, end), 20, 20))) continue;
+            d.Normalize();
+            if ((end - start).Length < 84) Label($"S{pair.Output}→E{pair.Input}", start + (end - start) * .5);
+            else
+            {
+                Label($"S{pair.Output}", start + d * 17);
+                Label($"E{pair.Input}", end - d * 24);
+            }
+        }
+        void Label(string value, Point at)
+        {
+            var text = Text(value, 10, true, White);
+            var rect = new Rect(at.X - text.Width / 2 - 4, at.Y - 8, text.Width + 8, 16);
+            dc.DrawRoundedRectangle(Accent, null, rect, 5, 5);
+            dc.DrawText(text, new Point(rect.Left + 4, at.Y - text.Height / 2));
+        }
+    }
 
     internal void HighlightConnection((string From, string To)? link)
     {
@@ -178,6 +246,21 @@ public sealed partial class GraphSurface : FrameworkElement
                     var node = project.Network.Nodes[i];
                     surface.nodes[node.Id] = node;
                     surface.positions[node.Id] = project.Layout?.Positions.GetValueOrDefault(node.Id) ?? PlantGeometry.DefaultPosition(i, 5);
+                }
+            surface.ports.Clear();
+            var inputs = new Dictionary<string, int>();
+            if (surface.Project is { } model)
+                foreach (var source in model.Network.Nodes)
+                {
+                    if (source is WaypointNodeDefinition) continue;
+                    var output = 0;
+                    foreach (var route in source.Routing.Routes)
+                    {
+                        output++;
+                        if (!surface.nodes.ContainsKey(route.TargetId)) continue;
+                        var input = inputs[route.TargetId] = inputs.GetValueOrDefault(route.TargetId) + 1;
+                        surface.ports[(source.Id, route.TargetId)] = (output, input);
+                    }
                 }
             // Applying inspector edits replaces the immutable project during selection.
             // Keep the origin when it still exists so that the destination click completes the edge.
@@ -383,7 +466,8 @@ public sealed partial class GraphSurface : FrameworkElement
                     if (nodes.ContainsKey(route.TargetId))
                     {
                         var carried = node.Routing.TransporterId is not null;
-                        DrawLink(dc, Screen(Footprint(node.Id)), Screen(Footprint(route.TargetId)), view, highlightedConnection == (node.Id, route.TargetId) ? RouteHighlight : carried ? TransportLink : Link, arrow: true);
+                        var ends = RouteEnds(node.Id, route.TargetId);
+                        DrawLink(dc, ends.From, ends.To, view, highlightedConnection == (node.Id, route.TargetId) ? RouteHighlight : carried ? TransportLink : Link, arrow: true);
                         // With aisles a trip is longer than the straight line, so that distance would mislead.
                         if (carried && showText && !aisles) DrawDistance(dc, node.Id, route.TargetId, view);
                     }
@@ -416,6 +500,8 @@ public sealed partial class GraphSurface : FrameworkElement
             dc.DrawText(Text(node.Id, 12, true, Ink), new Point(rect.Left, rect.Top - 18));
             dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Muted), new Point(rect.Left, rect.Bottom + 4));
         }
+        if (showText && (SelectedNodeId is not null || highlightedConnection.HasValue || connectionOrigin is not null))
+            DrawPorts(dc, view);
         if (Snapshot is not null && Motion is { } motion)
             foreach (var vehicle in motion.Vehicles)
                 if (nodes.ContainsKey(vehicle.PoolId)) DrawVehicle(dc, vehicle, view);
@@ -824,7 +910,7 @@ public sealed partial class GraphSurface : FrameworkElement
         var normal = new Vector(-direction.Y, direction.X);
         var head = new StreamGeometry();
         using (var ctx = head.Open()) { ctx.BeginFigure(end, true, true); ctx.LineTo(end - direction * 9 + normal * 4, true, false); ctx.LineTo(end - direction * 9 - normal * 4, true, false); }
-        head.Freeze(); dc.DrawGeometry(Muted, null, head);
+        head.Freeze(); dc.DrawGeometry(pen.Brush, null, head);
     }
 
     private static Point Centre(Rect rect) => new(rect.Left + rect.Width / 2, rect.Top + rect.Height / 2);

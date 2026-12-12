@@ -181,6 +181,28 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
         return builder.Build();
     }
 
+    internal static Model3DGroup? Route(SimulationProject project, string from, string to)
+    {
+        var layout = PlantGeometry.CompleteLayout(project).Positions;
+        if (!layout.TryGetValue(from, out var a) || !layout.TryGetValue(to, out var b)) return null;
+        var d = new Vector(b.X - a.X, b.Y - a.Y);
+        var length = d.Length;
+        if (length < .01) return null;
+        var angle = Math.Atan2(d.Y, d.X) * 180 / Math.PI;
+        var builder = new Builder();
+        var ink = Paint(Color.FromRgb(0, 145, 164), true);
+        builder.Box(ink, null, a.X + d.X / 2, a.Y + d.Y / 2, .025, length, .105, .045, angle);
+        var wing = Math.Min(.48, length / 8);
+        foreach (var side in new[] { -1, 1 })
+        {
+            var turn = angle + 35 * side;
+            var radians = turn * Math.PI / 180;
+            builder.Box(ink, null, a.X + d.X * .6 - Math.Cos(radians) * wing / 2,
+                a.Y + d.Y * .6 - Math.Sin(radians) * wing / 2, .06, wing, .14, .06, turn);
+        }
+        return builder.Build().Model;
+    }
+
     /// <summary>A translucent blue volume around the selected element.</summary>
     public static Model3DGroup Selection(SceneObject volume)
     {

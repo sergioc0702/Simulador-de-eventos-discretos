@@ -30,6 +30,12 @@ public sealed partial class GraphSurface
             e.Handled = true;
             return;
         }
+        if (id is null && !toggle && RoutePicked is not null && RouteAt(pressed) is { } route)
+        {
+            RoutePicked(route.From, route.To);
+            e.Handled = true;
+            return;
+        }
         if (SelectionRequest?.Invoke(id, toggle, !toggle) == false) { e.Handled = true; return; }
         if (toggle && id is not null) { e.Handled = true; return; }
         if (id is not null && AllowEditing)
@@ -66,7 +72,11 @@ public sealed partial class GraphSurface
             SetConnectionOrigin(id);
             return;
         }
-        if (connectionOrigin == id) return;
+        if (connectionOrigin == id)
+        {
+            InstructionChanged?.Invoke("Elige un destino diferente del origen.");
+            return;
+        }
         var origin = connectionOrigin;
         SetConnectionOrigin(null);
         ConnectionRequested?.Invoke(origin, id);

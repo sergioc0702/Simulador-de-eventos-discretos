@@ -81,6 +81,7 @@ public sealed partial class RunSession
 
     private void PublishDiagnostics()
     {
+        _connections = _run.InspectConnections();
         var recording = _run.Recording!;
         _diagnostics = new(_run.Now, _run.PendingEventCount, _run.NextEvents(), recording.Events,
             recording.DiscardedEventCount, _breakpointHit)

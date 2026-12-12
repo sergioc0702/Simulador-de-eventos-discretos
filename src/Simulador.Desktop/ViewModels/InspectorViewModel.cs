@@ -139,6 +139,8 @@ public sealed partial class InspectorViewModel : ObservableObject
         SetupTime.PropertyChanged += (_, _) => MarkDirty();
         MinimumStay.PropertyChanged += (_, _) => MarkDirty();
         AddTypeTimeCommand = new RelayCommand(AddTypeTime);
+        MoveRouteUp = new RelayCommand(() => MoveRoute(-1), () => SelectedRoute is { } r && Routes.IndexOf(r) > 0);
+        MoveRouteDown = new RelayCommand(() => MoveRoute(1), () => SelectedRoute is { } r && Routes.Contains(r) && Routes.IndexOf(r) < Routes.Count - 1);
         SwapOutputsCommand = new RelayCommand(() => Routes.Move(0, 1), () => Routes.Count == 2);
         AddStageCommand = new RelayCommand(AddStage);
         PreviewCommand = new RelayCommand(Preview);
@@ -223,6 +225,16 @@ public sealed partial class InspectorViewModel : ObservableObject
             if (!_loading) Raise(nameof(RoutingOptions));
         }
     }
+    public ICommand MoveRouteUp { get; }
+    public ICommand MoveRouteDown { get; }
+    private void MoveRoute(int offset)
+    {
+        var route = SelectedRoute!;
+        var index = Routes.IndexOf(route);
+        Routes.Move(index, index + offset);
+        SelectedRoute = route;
+    }
+
     public ICommand SwapOutputsCommand { get; }
     public bool SeparateOutputs
     {
@@ -511,9 +523,24 @@ public sealed partial class InspectorViewModel : ObservableObject
     public Choice<RoutingRule> RoutingChoice
     {
         get => _routingChoice;
-        set { if (value is null) return; Edit(ref _routingChoice, value); Raise(nameof(IsByAttribute)); Raise(nameof(IsByExpression)); Raise(nameof(SeparateOutputs)); }
+        set { if (value is null) return; Edit(ref _routingChoice, value); Raise(nameof(IsByAttribute)); Raise(nameof(IsByExpression)); Raise(nameof(SeparateOutputs)); Raise(nameof(RouteHelp)); }
     }
     /// <summary>Routes are chosen by the first condition that holds.</summary>
+    public string RouteHelp => RoutingChoice.Value switch
+    {
+        RoutingRule.Fixed => "Conecta un único destino. Si está ocupado, la pieza espera.",
+        RoutingRule.RoundRobin => "Alterna entre las salidas disponibles siguiendo el orden de la tabla.",
+        RoutingRule.ShortestQueue => "Usa solo colas. En caso de empate gana la primera disponible.",
+        RoutingRule.Weighted => "Sortea según pesos relativos. Si el destino está lleno, espera por él.",
+        RoutingRule.ByType => "Indica un tipo por salida. Deja una fila sin tipo para los demás.",
+        RoutingRule.ByAttribute => "Se usa la primera condición válida. Deja una fila sin condición como alternativa.",
+        RoutingRule.FirstAvailable => "Prueba las salidas en orden hasta encontrar una disponible.",
+        RoutingRule.RandomAvailable => "Sortea entre destinos libres con peso positivo.",
+        RoutingRule.ByExpression => "La expresión debe dar un número entero de salida, desde 1.",
+        RoutingRule.ByOutput => "S1 recibe copias o piezas. S2 recibe el original o la caja.",
+        _ => ""
+    };
+
     public bool IsByAttribute => RoutingChoice.Value == RoutingRule.ByAttribute;
     public Choice<QueueDiscipline> DisciplineChoice { get => _disciplineChoice; set => Edit(ref _disciplineChoice, value); }
     public ObservableCollection<RouteViewModel> Routes { get; } = [];

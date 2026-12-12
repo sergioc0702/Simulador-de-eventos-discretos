@@ -30,6 +30,11 @@ internal sealed partial class MainViewModel
 
     private void RefreshDiagnostics()
     {
-        if (ShowDiagnostics) Diagnostics.Show(_session?.Diagnostics);
+        if (_session is { } session) session.MonitorConnections = ShowDiagnostics;
+        if (ShowDiagnostics)
+        {
+            Diagnostics.Connections = _session?.Connections;
+            Diagnostics.Show(_session?.Diagnostics);
+        }
     }
 }

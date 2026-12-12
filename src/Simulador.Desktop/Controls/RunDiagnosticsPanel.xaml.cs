@@ -9,6 +9,12 @@ public partial class RunDiagnosticsPanel : UserControl
 {
     public RunDiagnosticsPanel() => InitializeComponent();
 
+    private void InspectRoute(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ListBox { SelectedItem: Simulador.Engine.ConnectionRow row } && Window.GetWindow(this) is MainWindow window)
+            window.HighlightRoute((row.From, row.To));
+    }
+
     private void ExportJournalExcel(object sender, RoutedEventArgs e)
     {
         if (DataContext is RunDiagnosticsViewModel { HasJournal: true } diagnostics)

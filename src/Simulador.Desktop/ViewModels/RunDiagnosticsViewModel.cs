@@ -38,6 +38,22 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
         RemoveBreakpointCommand = new RelayCommand(Remove, () => CanConfigure && SelectedBreakpoint is not null);
     }
 
+    private Simulador.Engine.ConnectionReport? _connections;
+    public Simulador.Engine.ConnectionReport? Connections
+    {
+        get => _connections;
+        internal set
+        {
+            if (ReferenceEquals(value, _connections)) return;
+            _connections = value;
+            Raise(nameof(Connections));
+            Raise(nameof(ConnectionSummary));
+        }
+    }
+    public string ConnectionSummary => Connections is { } report
+        ? $"t = {report.Time:G6} s · {report.Rows.Count(r => r.Since.HasValue)} rutas en espera. {report.Detail}"
+        : "Avanza un evento para consultar las conexiones.";
+
     public bool CanConfigure => !_owner.IsBusy;
     public bool LogEvents { get => _logEvents; set => Set(ref _logEvents, value); }
     public IReadOnlyList<DiagnosticElement> ElementOptions { get; private set; } = [AnyElement];
@@ -110,6 +126,7 @@ internal sealed class RunDiagnosticsViewModel : ObservableObject
 
     internal void ResetProject()
     {
+        Connections = null;
         _breakpoints.Clear();
         SelectedBreakpoint = null;
         Condition = "";

@@ -63,6 +63,15 @@ internal sealed class RoutingState(string nodeId, RoutingDefinition definition, 
         return lastPositive;
     }
 
+    // A negative port means every eligible destination was tried. Never draw again for diagnostics.
+    internal int RefusedPort(in FlowEntity entity) => definition.Rule switch
+    {
+        RoutingRule.Fixed => 0,
+        RoutingRule.Weighted or RoutingRule.ByType or RoutingRule.ByAttribute or RoutingRule.ByExpression
+            or RoutingRule.ByOutput => entity.PreferredDestination,
+        _ => -1
+    };
+
     internal int Select(FlowEntity entity)
     {
         if (definition.Rule == RoutingRule.Fixed) return targets[0].Accepts(entity, origin: nodeId) ? 0 : -1;

@@ -36,6 +36,21 @@
                      AutomationProperties.Name="Próximos eventos del calendario" />
     </DockPanel>
    </TabItem>
+   <TabItem Header="Conexiones">
+    <DockPanel Margin="0,8,0,0">
+     <TextBlock DockPanel.Dock="Top" Text="{Binding ConnectionSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,5" />
+     <TextBlock DockPanel.Dock="Top" Text="S = salida · E = entrada. Selecciona una ruta para verla en la planta. Entregas acumuladas desde el inicio." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,0,0,6" />
+     <ListBox ItemsSource="{Binding Connections.Rows}" SelectionChanged="InspectRoute" HorizontalContentAlignment="Stretch"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Monitor de conexiones">
+      <ListBox.ItemTemplate><DataTemplate>
+       <StackPanel Margin="3,4">
+        <TextBlock TextWrapping="Wrap" FontWeight="SemiBold"><Run Text="{Binding From, Mode=OneWay}"/><Run Text=" · S"/><Run Text="{Binding Output, Mode=OneWay}"/><Run Text=" → E"/><Run Text="{Binding Input, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding To, Mode=OneWay}"/></TextBlock>
+        <TextBlock TextWrapping="Wrap"><Run Text="{Binding Delivered, Mode=OneWay}"/><Run Text=" entregas  "/><Run Text="{Binding Status, Mode=OneWay}" Foreground="#91450C"/><Run Text="{Binding Since, Mode=OneWay, StringFormat=' desde {0:G6} s', TargetNullValue=''}"/></TextBlock>
+       </StackPanel>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+    </DockPanel>
+   </TabItem>
    <TabItem Header="Bitácora">
     <DockPanel Margin="0,8,0,0">
      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,7">

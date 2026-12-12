@@ -32,7 +32,7 @@ public sealed partial class PlantView3D : Grid
     private const double DefaultYaw = -20, DefaultPitch = 42;
     private readonly Viewport3D _viewport = new() { ClipToBounds = true };
     private readonly PerspectiveCamera _camera = new() { FieldOfView = 45, UpDirection = new Vector3D(0, 1, 0) };
-    private readonly ModelVisual3D _floor = new(), _fixtures = new(), _contents = new(), _selection = new();
+    private readonly ModelVisual3D _floor = new(), _fixtures = new(), _contents = new(), _selection = new(), _route = new();
     private readonly Border _card;
     private readonly TextBlock _cardName = new() { FontWeight = FontWeights.SemiBold, FontSize = 13, Foreground = Ink() };
     private readonly TextBlock _cardStatus = new() { FontSize = 11, Foreground = Muted(), TextWrapping = TextWrapping.Wrap, MaxWidth = 300 };
@@ -63,7 +63,7 @@ public sealed partial class PlantView3D : Grid
         lights.Children.Add(new DirectionalLight(Color.FromRgb(0x3C, 0x3C, 0x3C), new Vector3D(0.6, -0.5, 0.8)));
         lights.Freeze();
         _viewport.Children.Add(new ModelVisual3D { Content = lights });
-        foreach (var layer in new[] { _floor, _fixtures, _contents, _selection }) _viewport.Children.Add(layer);
+        foreach (var layer in new[] { _floor, _fixtures, _contents, _selection, _route }) _viewport.Children.Add(layer);
         Children.Add(_viewport);
         var text = new StackPanel();
         text.Children.Add(_cardName);
@@ -221,6 +221,12 @@ public sealed partial class PlantView3D : Grid
         LastBuild = (LastBuild.Fixtures, clock.Elapsed, things.Count);
         if (fixturesChanged) UpdateSelection();
         else UpdateCard();
+    }
+
+    internal void HighlightConnection((string From, string To)? route)
+    {
+        _route.Content = Project is { } project && route is { } link
+            ? SceneModelBuilder.Route(project, link.From, link.To) : null;
     }
 
     private void UpdateSelection()

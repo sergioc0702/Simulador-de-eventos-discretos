@@ -34,7 +34,7 @@ public partial class MainWindow
 
         if (e.PropertyName is nameof(MainViewModel.SelectedNodeId) or nameof(MainViewModel.Project))
         {
-            Surface.HighlightConnection(null);
+            HighlightRoute(null);
             UpdateConnectionPanel();
         }
 
@@ -73,7 +73,30 @@ public partial class MainWindow
     private void InspectLink(PlantConnectionsPanel.Endpoint link)
     {
         LocatePlantElement(link.Label, keepZoom: true);
-        Surface.HighlightConnection((link.From, link.To));
+        HighlightRoute((link.From, link.To));
+    }
+
+    internal void HighlightRoute((string From, string To)? route)
+    {
+        Surface.HighlightConnection(route);
+        View3D.HighlightConnection(route);
+    }
+
+    private void OutputSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is DataGrid { SelectedItem: RouteViewModel item } && _viewModel?.SelectedNodeId is { } from)
+            HighlightRoute((from, item.TargetId));
+    }
+
+    private void EditRoute(string from, string to)
+    {
+        if (_viewModel.IsBuildMode && SelectPlantElement(from, false, false))
+        {
+            RoutingDetails.IsExpanded = true;
+            _viewModel.Inspector.SelectedRoute = _viewModel.Inspector.Routes.FirstOrDefault(r => r.TargetId == to);
+            OutputGrid.BringIntoView();
+        }
+        HighlightRoute((from, to));
     }
 
     private void OpenViewTools(object sender, RoutedEventArgs e)
@@ -90,12 +113,12 @@ public partial class MainWindow
     {
         if (_viewModel is null || ReferenceEquals(_diagnosedProject, _viewModel.Project)) return;
         _diagnosedProject = _viewModel.Project;
-        BuildIssues.ItemsSource = _viewModel.ElementsWithoutDestination().ToArray();
+        BuildIssues.ItemsSource = _viewModel.ConnectionIssues().ToArray();
     }
 
     private void LocateIssue(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: string id } && SelectPlantElement(id, false, false))
+        if (sender is Button { DataContext: MainViewModel.PortIssue { Id: var id } } && SelectPlantElement(id, false, false))
             LocatePlantElement(id, keepZoom: true);
     }
 }

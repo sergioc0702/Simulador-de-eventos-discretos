@@ -11,6 +11,20 @@ public sealed class AssemblySplitEditorTests
     private static ProcessorDefinition Machine(MainViewModel vm) => ((ProcessorNodeDefinition)vm.Project.Network.Nodes[2]).Processor;
 
     [Fact]
+    public void Moving_an_output_keeps_its_weight_and_updates_the_port_numbers()
+    {
+        var inspector = Create().Inspector;
+        inspector.Load(new ProcessorNodeDefinition("m", new ProcessorDefinition(1),
+            new RoutingDefinition(RoutingRule.Weighted, new RouteDefinition("a", 7), new RouteDefinition("b", 3))));
+        inspector.SelectedRoute = inspector.Routes[1];
+        inspector.MoveRouteUp.Execute(null);
+        Assert.Equal(1, inspector.Routes[0].Number);
+        Assert.Equal("b", inspector.Routes[0].TargetId);
+        Assert.Equal(3, inspector.Build()!.Routing.Routes[0].Weight);
+        Assert.True(inspector.IsDirty);
+    }
+
+    [Fact]
     public void Moving_a_stage_keeps_its_settings_and_changes_the_cycle_order()
     {
         var vm = Create();

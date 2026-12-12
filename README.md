@@ -5,10 +5,23 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.3
+## Novedades de la 0.4
 
-La entrega actual incorpora **colas por grupos, separación de piezas, procesamiento por lotes y etapas ordenables**.
-La siguiente entrega prevista es la 0.4, dedicada a puertos, conexiones y diagnóstico.
+Selecciona un equipo en 2D para ver los números de salida e ingreso. Pulsa una flecha para
+editar su ruta o cambiar el orden de las conexiones. En **Simulación → Diagnóstico → Conexiones**
+puedes consultar las entregas por ruta, ver desde cuándo espera cada salida y resaltar el
+sentido de circulación en 2D o 3D.
+
+Prueba el [ejemplo de espera circular](samples/projects/espera-circular.sim.json).
+Al avanzar tres eventos, la primera máquina espera mientras la segunda trabaja.
+Al terminar el cuarto evento las dos se esperan entre sí. El monitor identifica el ciclo
+y quedan dos piezas pendientes. Consulta el [manual del editor](docs/EDITOR.md).
+
+La siguiente entrega prevista es la 0.5, dedicada a operarios y gestión avanzada de recursos.
+
+## Producción desde la 0.3
+
+La 0.3 incorporó **colas por grupos, separación de piezas, procesamiento por lotes y etapas ordenables**.
 
 [Instalación](#instalación-desde-el-código-fuente) · [Primer uso](#primer-uso) · [Actualizar](#actualizar-la-aplicación) · [Manual del editor](docs/EDITOR.md) · [Hoja de ruta](docs/ROADMAP.md)
 
@@ -302,7 +315,7 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.3 admite
+La numeración de las entregas y la del formato de archivo son independientes. La 0.4 admite
 hasta la **versión 27 del JSON** para destinos separados. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 

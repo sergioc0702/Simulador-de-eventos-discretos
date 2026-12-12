@@ -57,6 +57,17 @@ public sealed class Plant3DTests
     }
 
     [Fact]
+    public void A_highlighted_connection_spans_its_endpoints_and_ignores_removed_nodes()
+    {
+        var project = Project((new ProcessorNodeDefinition("m", new ProcessorDefinition(1), Out), 2, 4),
+            (new SinkNodeDefinition("salida"), 10, 4));
+        var arrow = SceneModelBuilder.Route(project, "m", "salida");
+        Assert.NotNull(arrow);
+        Assert.Equal(8, arrow.Bounds.SizeX, 5);
+        Assert.Null(SceneModelBuilder.Route(project, "m", "eliminado"));
+    }
+
+    [Fact]
     public void A_changed_station_rebuilds_its_silhouette_at_the_same_position()
     {
         var builder = new SceneModelBuilder(ModelCatalog.Default);

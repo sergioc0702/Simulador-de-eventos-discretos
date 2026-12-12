@@ -21,12 +21,14 @@ public sealed class RunDiagnosticsTests
         Assert.True(view.IsPaused);
         Assert.Contains("Punto de parada", view.Status);
         Assert.Equal(4, view.PlantSnapshot!.Time);
+        Assert.Equal(1, Assert.Single(view.Diagnostics.Connections!.Rows, r => r.To == "salida").Delivered);
         Assert.Equal(10, Assert.Single(view.Diagnostics.Upcoming).Time);
         Assert.Equal(new[] { "maquina", "entrada" }, view.Diagnostics.Journal.Select(entry => entry.Element));
 
         view.RestartCommand.Execute(null);
         Assert.Equal(0, Assert.Single(view.Diagnostics.Upcoming).Time);
         Assert.Empty(view.Diagnostics.Journal);
+        Assert.All(view.Diagnostics.Connections!.Rows, r => Assert.Equal(0, r.Delivered));
         Assert.Single(view.Diagnostics.Breakpoints);
 
         view.AddNode(FlowNodeKind.Queue, new(8, 12));

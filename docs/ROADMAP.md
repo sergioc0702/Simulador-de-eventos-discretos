@@ -7,13 +7,15 @@
 | 0.1 | Implementada | Biblioteca ampliada y objetos especializados |
 | 0.2 | Implementada | Propiedades, recetas y configuración avanzada |
 | 0.3 | Implementada | Colas, separación, lotes y multiprocesamiento |
-| 0.4 | Siguiente | Puertos, conexiones y diagnóstico |
-| 0.5 | Prevista | Operarios y gestión avanzada de recursos |
+| 0.4 | Implementada | Puertos, conexiones y diagnóstico |
+| 0.5 | Siguiente | Operarios y gestión avanzada de recursos |
 | 0.6 | Prevista | Estadísticas sobre la planta |
 | 0.7 | Prevista | Dashboards personalizables |
 | 0.8 | Prevista | Editor, autoguardado y plantillas |
 | 0.9 | Prevista | Validación integral y rendimiento |
 | 1.0 | Prevista | Primera versión estable distribuible |
+
+La 0.4 añade puertos numerados, edición de rutas, avisos de conexión y un monitor de entregas y bloqueos. Los ciclos se notifican cuando se agotan los eventos y hay dependencias únicas de espera.
 
 La entrega 0.3 incorpora grupos estables en colas bloqueadas, avance y vencimiento del lote, separación por función, reordenación de etapas y detalle del Gantt para máquinas de un puesto.
 

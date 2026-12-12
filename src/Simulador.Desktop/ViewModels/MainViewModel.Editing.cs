@@ -61,6 +61,42 @@ internal sealed partial class MainViewModel
         RefreshTitle();
     }
 
+    internal sealed record PortIssue(string Id, string Message);
+
+    internal IEnumerable<PortIssue> ConnectionIssues()
+    {
+        var nodes = Project.Network.Nodes.ToDictionary(node => node.Id);
+        foreach (var id in ElementsWithoutDestination())
+            yield return new(id, "Falta una conexión de salida.");
+        foreach (var node in nodes.Values)
+        {
+            if (node is WaypointNodeDefinition) continue;
+            var routes = node.Routing.Routes;
+            if (routes.Count == 0) continue;
+            string? issue = node.Routing.Rule switch
+            {
+                RoutingRule.ByOutput when routes.Count != 2 => "Conecta dos destinos para separar piezas y original.",
+                RoutingRule.Fixed when routes.Count > 1 => "Conserva solo un destino fijo.",
+                RoutingRule.ShortestQueue when routes.Any(r => nodes.GetValueOrDefault(r.TargetId) is not QueueNodeDefinition)
+                    => "La cola más corta requiere que todos los destinos sean colas.",
+                RoutingRule.ByType when routes.GroupBy(r => r.Type).Any(g => g.Count() > 1)
+                    => "Evita repetir tipos o destinos predeterminados.",
+                RoutingRule.ByType when routes.All(r => r.Type.HasValue)
+                    => "Sin salida para otros tipos. Comprueba que todos tengan destino.",
+                RoutingRule.ByAttribute when routes.All(r => r.HasCondition)
+                    => "Sin salida por defecto. Revisa las condiciones de envío.",
+                RoutingRule.Weighted or RoutingRule.RandomAvailable when !routes.Any(r => r.Weight > 0)
+                    => "Asigna un peso positivo a una salida.",
+                _ => null
+            };
+            if (issue is not null) yield return new(node.Id, issue);
+            foreach (var route in routes)
+                if (nodes.GetValueOrDefault(route.TargetId) is null or SourceNodeDefinition or WaypointNodeDefinition
+                    or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition)
+                    yield return new(node.Id, $"Elige otro destino en lugar de «{route.TargetId}».");
+        }
+    }
+
     internal IEnumerable<string> ElementsWithoutDestination() => _editor.ElementsWithoutDestination();
 
     private void LoadInspector(FlowNodeDefinition? node)
