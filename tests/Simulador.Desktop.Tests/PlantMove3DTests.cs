@@ -7,6 +7,7 @@ using Simulador.Desktop.Controls;
 using Simulador.Desktop.Rendering;
 using Simulador.Desktop.Services;
 using Simulador.Desktop.ViewModels;
+using Simulador.Model;
 using Xunit;
 
 namespace Simulador.Desktop.Tests;
@@ -101,6 +102,61 @@ public sealed class PlantMove3DTests
             finally { File.Delete(path); }
         });
     }
+
+    [Fact]
+    public Task Palette_projects_all_entries_and_connections_share_history() => OnSta(() =>
+    {
+        var vm = new MainViewModel(new Dialogs(""), TestServices.Projects()) { Is3D = true };
+        var view = new PlantView3D { Project = vm.Project, AllowEditing = true };
+        view.Measure(new Size(800, 600));
+        view.Arrange(new Rect(0, 0, 800, 600));
+        view.RebuildNow();
+        view.FitTo(new(30, 30, 50, 50));
+        var center = new Point(400, 300);
+        Assert.Equal(new NodePosition(40, 40), view.NextPlacement());
+        Assert.Null(view.Placement(new(-1, 20)));
+        view.AddRequested += vm.AddNode;
+        var initial = vm.Project.Network.Nodes.Count;
+        var count = 0;
+        foreach (var kind in Enum.GetValues<FlowNodeKind>())
+        foreach (var preset in kind == FlowNodeKind.Processor ? Enum.GetValues<MachinePreset>() : new[] { MachinePreset.Simple })
+        {
+            var data = new DataObject(GraphSurface.NodeDragFormat, (kind, preset));
+            Assert.True(view.PlaceItem(data, center, false));
+            Assert.Equal(initial, vm.Project.Network.Nodes.Count);
+            Assert.True(view.PlaceItem(data, center, true));
+            var node = vm.Project.Network.Nodes.Single(n => n.Id == vm.SelectedNodeId);
+            Assert.Equal(kind, NodeKinds.Of(node));
+            if (node is ProcessorNodeDefinition machine) Assert.Equal(preset, MachineCatalog.Of(machine));
+            Assert.Equal(new NodePosition(40, 40), vm.Project.Layout!.Positions[node.Id]);
+            vm.UndoCommand.Execute(null);
+            Assert.Equal(initial, vm.Project.Network.Nodes.Count);
+            count++;
+        }
+        Assert.Equal(24, count);
+        var graph = new GraphSurface { Project = vm.Project, AllowEditing = true, IsConnecting = true };
+        graph.ConnectionRequested += vm.Connect;
+        graph.ConnectionOriginChanged += view.SetRouteOrigin;
+        view.EndpointRequested += graph.ChooseConnectionEndpoint;
+        view.IsConnecting = true;
+        Assert.Null(view.Placement(center));
+        void Pick(string id)
+        {
+            var pos = vm.Project.Layout!.Positions[id];
+            view.FitTo(new(pos.X - 6, pos.Y - 6, pos.X + 6, pos.Y + 6));
+            view.ChooseEndpoint(center);
+        }
+        Pick("cola");
+        Assert.Contains("destino", graph.ConnectionInstruction);
+        Pick("salida");
+        Assert.Contains(vm.Project.Network.Nodes.Single(n => n.Id == "cola").Routing.Routes, r => r.TargetId == "salida");
+        vm.UndoCommand.Execute(null);
+        Assert.DoesNotContain(vm.Project.Network.Nodes.Single(n => n.Id == "cola").Routing.Routes, r => r.TargetId == "salida");
+        view.IsConnecting = false;
+        view.AllowEditing = false;
+        Assert.Null(view.Placement(center));
+        return Task.CompletedTask;
+    });
 
     private static Task OnSta(Func<Task> action)
     {

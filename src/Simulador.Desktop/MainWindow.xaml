@@ -174,7 +174,7 @@
     <controls:GraphSurface Grid.Row="1" x:Name="Surface" Indicators="{Binding IndicatorCards}" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}" SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}" SelectedNodeIds="{Binding SelectedNodeIds}" IsConnecting="{Binding IsConnecting}" ShowDimensions="{Binding IsBuildMode}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" />
     <controls:PlantView3D Grid.Row="1" x:Name="View3D" Indicators="{Binding IndicatorCards}" Project="{Binding Project}" Snapshot="{Binding PlantSnapshot}" Motion="{Binding PlantMotion}"
                           SelectedNodeId="{Binding SelectedNodeId, Mode=OneWay}"
-                          IsMoveToolActive="{Binding IsMove3D}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
+                          IsConnecting="{Binding IsConnecting}" IsMoveToolActive="{Binding IsMove3D}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
     <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
     <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
             BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="White" Padding="12"

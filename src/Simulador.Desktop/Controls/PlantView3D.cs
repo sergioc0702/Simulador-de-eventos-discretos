@@ -59,8 +59,11 @@ public sealed partial class PlantView3D : Grid
         _viewport.Camera = _camera;
         var lights = EquipmentPreview.Lights();
         _viewport.Children.Add(new ModelVisual3D { Content = lights });
-        foreach (var layer in new[] { _floor, _fixtures, _contents, _selection, _route }) _viewport.Children.Add(layer);
+        foreach (var layer in new[] { _floor, _fixtures, _contents, _selection, _route, _connections }) _viewport.Children.Add(layer);
         Children.Add(_viewport);
+        AllowDrop = true;
+        Children.Add(_guide);
+        Children.Add(_ghost);
         var text = new StackPanel();
         text.Children.Add(_cardName);
         text.Children.Add(_cardStatus);
@@ -165,6 +168,7 @@ public sealed partial class PlantView3D : Grid
     private void RebuildFixtures()
     {
         _fixturesDirty = false;
+        RefreshRoutes();
         if (Project is not { } project)
         {
             _builder.ClearFixtures();
@@ -255,6 +259,7 @@ public sealed partial class PlantView3D : Grid
         var (yaw, pitch) = (_yaw * Math.PI / 180, _pitch * Math.PI / 180);
         var offset = new Vector3D(Math.Cos(pitch) * Math.Sin(yaw), Math.Sin(pitch), Math.Cos(pitch) * Math.Cos(yaw)) * _distance;
         _indicatorLayer.InvalidateVisual();
+        _guide.Visibility = Visibility.Collapsed;
         _camera.Position = _target + offset;
         _camera.LookDirection = -offset;
         _camera.NearPlaneDistance = Math.Max(0.05, _distance * 0.01);
@@ -292,7 +297,7 @@ public sealed partial class PlantView3D : Grid
         base.OnMouseDown(e);
         Focus();
         if (_dragging is not null) return;
-        if (e.ClickCount == 2 && e.ChangedButton == MouseButton.Left && Keyboard.Modifiers == ModifierKeys.None &&
+        if (!IsConnecting && e.ClickCount == 2 && e.ChangedButton == MouseButton.Left && Keyboard.Modifiers == ModifierKeys.None &&
             HitElement(e.GetPosition(_viewport))?.Id is { } id && InspectRequested != null)
         {
             InspectRequested(id);
@@ -311,7 +316,12 @@ public sealed partial class PlantView3D : Grid
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (_dragging is not { } button) return;
+        if (_dragging is not { } button)
+        {
+            PreviewRoute(e.GetPosition(_viewport));
+            return;
+        }
+        _guide.Visibility = Visibility.Collapsed;
         if (_objectMove is not null)
         {
             PreviewObjectMove(e.GetPosition(_viewport));
@@ -339,7 +349,11 @@ public sealed partial class PlantView3D : Grid
         _dragging = null;
         ReleaseMouseCapture();
         if (!_moved && e.ChangedButton == MouseButton.Left)
-            SelectionRequest?.Invoke(HitElement(e.GetPosition(_viewport))?.Id, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), false);
+        {
+            var point = e.GetPosition(_viewport);
+            if (IsConnecting) ChooseEndpoint(point);
+            else SelectionRequest?.Invoke(HitElement(point)?.Id, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), false);
+        }
         e.Handled = true;
     }
 

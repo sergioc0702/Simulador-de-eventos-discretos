@@ -206,9 +206,11 @@ public sealed partial class GraphSurface : FrameworkElement
         InvalidateVisual();
     }
 
+    internal event Action<string?>? ConnectionOriginChanged;
     private void SetConnectionOrigin(string? id)
     {
         connectionOrigin = id;
+        ConnectionOriginChanged?.Invoke(id);
         SetValue(ConnectionInstructionPropertyKey, id is null ? "Conectar · Elige el origen" : "Conectar · Elige el destino");
         InvalidateVisual();
     }

@@ -720,7 +720,7 @@ public partial class MainWindow : Window
         Surface.FitToContent();
     }
     /// <summary>The reference line beside the equipment gallery and properties.</summary>
-    internal void PrepareLibraryCapture()
+    internal void PrepareLibraryCapture(bool connections = false)
     {
         _viewModel.Is3D = true;
         ShowObjects = ShowInspector = true;
@@ -729,6 +729,7 @@ public partial class MainWindow : Window
         UpdateLayout();
         View3D.RebuildNow();
         View3D.FitToContent();
+        if (connections) _viewModel.ConnectCommand.Execute(null);
     }
 
     internal async Task Prepare3DCaptureAsync()
@@ -846,6 +847,9 @@ public partial class MainWindow : Window
         Surface.PointerMoved += _viewModel.ShowPointer;
         View3D.SelectionRequest = SelectPlantElement;
         View3D.MoveRequested += _viewModel.MoveNode;
+        View3D.AddRequested += AddPlantObject;
+        View3D.EndpointRequested += Surface.ChooseConnectionEndpoint;
+        Surface.ConnectionOriginChanged += View3D.SetRouteOrigin;
         _viewModel.ScenariosRequested += () => Analysis.ResultTabs.SelectedItem = Analysis.ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
         _viewModel.ParameterFocusRequested += CenterPlantElement;

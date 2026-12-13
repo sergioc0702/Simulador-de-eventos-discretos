@@ -283,7 +283,7 @@ public sealed class Plant3DTests
     }
 
     [Fact]
-    public void Looking_in_3D_stops_connecting_but_the_selection_works_as_always()
+    public void Switching_views_cancels_pending_routes_and_3D_tools_are_exclusive()
     {
         var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
         vm.ConnectCommand.Execute(null);
@@ -291,7 +291,15 @@ public sealed class Plant3DTests
 
         vm.ToggleViewCommand.Execute(null);
         Assert.Equal((true, false, false), (vm.Is3D, vm.Is2D, vm.IsConnecting));
-        Assert.False(vm.ConnectCommand.CanExecute(null));
+        Assert.True(vm.ConnectCommand.CanExecute(null));
+        vm.IsMove3D = true;
+        vm.ConnectCommand.Execute(null);
+        Assert.True(vm.IsConnecting);
+        Assert.False(vm.IsMove3D);
+        vm.IsMove3D = true;
+        Assert.False(vm.IsConnecting);
+        vm.SelectCommand.Execute(null);
+        Assert.False(vm.IsMove3D);
         Assert.Equal(("Ver en 2D", "Arrastrar: girar · Botón derecho: desplazar · Rueda: zoom"), (vm.ViewLabel, vm.ViewHint));
         Assert.StartsWith("Vista 3D", vm.Status);
 

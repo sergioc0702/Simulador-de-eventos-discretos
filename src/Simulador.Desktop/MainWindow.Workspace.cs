@@ -228,7 +228,14 @@ public partial class MainWindow
         return true;
     }
 
-    private void AddPaletteObject(FlowNodeKind kind, MachinePreset preset) => AddPlantObject(kind, Surface.NextPlacement(), preset);
+    private void AddPaletteObject(FlowNodeKind kind, MachinePreset preset)
+    {
+        if (!_viewModel.CanEditPlant) return;
+        _viewModel.IsConnecting = false;
+        if (!_viewModel.Is3D) AddPlantObject(kind, Surface.NextPlacement(), preset);
+        else if (View3D.NextPlacement() is { } point) AddPlantObject(kind, point, preset);
+        else _viewModel.Inform("Aleja la cámara o arrastra el objeto a un punto libre de la planta.");
+    }
 
     private void AddPlantObject(FlowNodeKind kind, NodePosition position, MachinePreset preset)
     {

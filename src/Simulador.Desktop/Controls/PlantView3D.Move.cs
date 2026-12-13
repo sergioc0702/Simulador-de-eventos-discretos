@@ -29,11 +29,11 @@ public sealed partial class PlantView3D
     private readonly TranslateTransform3D _previewOffset = new();
 
     private static void MoveToolChanged(DependencyObject target, DependencyPropertyChangedEventArgs e) =>
-        ((PlantView3D)target).CancelObjectMove();
+        ((PlantView3D)target).ResetGesture();
 
     internal bool TryStartObjectMove(Point screen)
     {
-        if (!AllowEditing || !IsMoveToolActive || _fixturesDirty || HitElement(screen, fixturesOnly: true) is not { } hit ||
+        if (!AllowEditing || IsConnecting || !IsMoveToolActive || _fixturesDirty || HitElement(screen, fixturesOnly: true) is not { } hit ||
             Project?.Layout?.Positions.ContainsKey(hit.Id) != true ||
             PlantMoveProjection.Intersect(_camera, _viewport.RenderSize, screen, hit.Height) is not { } anchor)
             return false;

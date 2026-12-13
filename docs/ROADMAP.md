@@ -17,8 +17,8 @@
 | 0.9.2 | Implementada | Ventana principal, menús y barras de herramientas |
 | 0.9.3 | Implementada | Biblioteca con 24 modelos y miniaturas 3D |
 | 0.9.4 | Implementada | Inspector contextual |
-| 0.9.5 | Siguiente | Construcción interactiva en 3D |
-| 0.9.6 | Prevista | Paneles flotantes y acoplables |
+| 0.9.5 | Implementada | Construcción interactiva en 3D |
+| 0.9.6 | Siguiente | Paneles flotantes y acoplables |
 | 0.9.7 | Prevista | Tableros avanzados y pestañas |
 | 0.9.8 | Prevista | Temas y preferencias |
 | 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |

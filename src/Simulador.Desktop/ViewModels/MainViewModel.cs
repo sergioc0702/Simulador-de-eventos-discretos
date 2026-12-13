@@ -57,8 +57,8 @@ internal sealed partial class MainViewModel : ObservableObject
         ApplyCommand = new RelayCommand(() => TryApplyInspector(), () => !IsBusy && Inspector.HasNode);
         ApplyProjectCommand = new RelayCommand(() => TryApplyProjectSettings(), () => !IsBusy && SettingsChanged);
         RemoveRouteCommand = new RelayCommand(Inspector.RemoveSelectedRoute, () => !IsBusy && Inspector.SelectedRoute is not null);
-        SelectCommand = new RelayCommand(() => IsConnecting = false, () => !IsBusy);
-        ConnectCommand = new RelayCommand(() => { if (TryApplyInspector()) IsConnecting = !IsConnecting; }, () => !IsBusy && !Is3D);
+        SelectCommand = new RelayCommand(() => { IsConnecting = false; IsMove3D = false; }, () => !IsBusy);
+        ConnectCommand = new RelayCommand(() => { if (TryApplyInspector()) IsConnecting = !IsConnecting; }, () => CanEditPlant);
         ToggleViewCommand = new RelayCommand(() => Is3D = !Is3D);
         FitCommand = new RelayCommand(() => FitRequested?.Invoke());
         ExportCommand = new RelayCommand(Export, () => !IsBusy && _finished is not null);
@@ -85,7 +85,7 @@ internal sealed partial class MainViewModel : ObservableObject
     public bool IsBusy { get => _isBusy; private set { if (Set(ref _isBusy, value)) { Raise(nameof(IsEditable)); Raise(nameof(CanEditPlant)); Diagnostics.BusyChanged(); CommandManager.InvalidateRequerySuggested(); } } }
     public bool IsEditable => !IsBusy;
     public bool IsRunning { get => _isRunning; private set { if (Set(ref _isRunning, value)) CommandManager.InvalidateRequerySuggested(); } }
-    public bool IsConnecting { get => _isConnecting; set { if (Set(ref _isConnecting, value)) Inform(value ? "Conectar: elige primero el origen y luego el destino." : "Selecciona o arrastra un elemento. Arrastra el fondo para mover el plano."); } }
+    public bool IsConnecting { get => _isConnecting; set { if (value) IsMove3D = false; if (Set(ref _isConnecting, value)) Inform(value ? "Conectar: elige primero el origen y luego el destino." : Is3D ? "Vista 3D · Arrastra el fondo para girar." : "Selecciona o arrastra un elemento. Arrastra el fondo para mover el plano."); } }
     public ResultsViewModel Results { get; } = new();
     public ScenariosViewModel Scenarios { get; } = new();
     public string ElementsText => $"{Project.Network.Nodes.Count} elementos · {Project.Network.Nodes.Sum(node => node.Routing.Routes.Count)} conexiones";

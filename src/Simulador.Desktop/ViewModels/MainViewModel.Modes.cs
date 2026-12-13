@@ -71,11 +71,11 @@ internal sealed partial class MainViewModel
         set
         {
             if (!Set(ref _is3D, value)) return;
-            if (value) IsConnecting = false;
-            else IsMove3D = false;
+            IsConnecting = false;
+            IsMove3D = false;
             Raise(nameof(Is2D)); Raise(nameof(ViewLabel)); Raise(nameof(ViewHint));
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
-            Inform(value ? "Vista 3D: arrastra para girar. En Construir, activa Mover 3D para cambiar la posición de un elemento."
+            Inform(value ? "Vista 3D · Arrastra el fondo para girar. En Construir, arrastra objetos desde la biblioteca o usa Conectar."
                 : "Vista 2D: selecciona o arrastra un elemento. Arrastra el fondo para mover el plano.");
         }
     }
@@ -91,6 +91,7 @@ internal sealed partial class MainViewModel
         set
         {
             if (value && (!Is3D || !CanEditPlant)) return;
+            if (value) IsConnecting = false;
             if (!Set(ref _isMove3D, value)) return;
             Raise(nameof(ViewHint));
             if (value) Inform("Mover 3D: arrastra un elemento y suéltalo en su nueva posición. Escape cancela.");

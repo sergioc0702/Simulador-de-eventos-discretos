@@ -21,7 +21,7 @@ Durante la corrida, abre **Simulación → Ficha** y selecciona distintos objeto
 
 ## Biblioteca visual de la 0.9.3
 
-Abre **Construir → Agregar** y elige una miniatura. Las categorías separan básicos, especializados, transporte, recursos y pasillos y lógica. Busca por nombre o por alias como Processor, Combiner y Separator. Intro inserta el primer resultado y el arrastre permite colocarlo en el plano 2D. Cambia a 3D para ver la estación y usa **Mover 3D** para reposicionarla.
+Abre **Construir → Agregar** y elige una miniatura. Las categorías separan básicos, especializados, transporte, recursos y pasillos y lógica. Busca por nombre o por alias como Processor, Combiner y Separator. Intro inserta el primer resultado y el arrastre permite colocarlo en 2D o 3D. En 3D usa **Mover 3D** para reposicionarla.
 
 ## Menús y barra de herramientas de la 0.9.2
 
@@ -319,11 +319,11 @@ carga ese valor. Captura de revisión: `--capture-fit`.
 
 El plano ocupa el centro de **Construir**. La chincheta de cada lateral alterna entre fijarlo junto al plano y superponerlo. En ventanas de al menos 1200 DIP la distribución inicial abre ambos laterales fijados. En ventanas más estrechas empieza con el plano libre. El simulador recuerda tus laterales al cerrar. Usa **Vista → Restablecer distribución** para recuperar el ajuste inicial.
 
-- Abre **+ Agregar** o la pestaña **Biblioteca** para buscar y agregar objetos. Puedes pulsar Intro para agregar el primer resultado o arrastrar un objeto a una posición en el plano 2D.
+- Abre **+ Agregar** o la pestaña **Biblioteca** para buscar y agregar objetos. Puedes pulsar Intro para agregar el primer resultado o arrastrar un objeto a una posición en 2D o 3D.
 - Abre **Modelo** para buscar un equipo ya colocado por nombre o tipo. Al seleccionarlo, la vista lo centra al zoom actual y muestra sus propiedades en Construir.
 - En **Propiedades → Flujo → Conexiones**, pulsa un nombre de **Recibe de** o **Envía a** para localizar el equipo al otro extremo. En 2D también se resalta la ruta. **Editar rutas** abre las reglas, pesos y demás opciones de envío.
 - En **Propiedades**, al pulsar el fondo aparecen el ajuste a la cuadrícula y las herramientas de vista. Con una máquina seleccionada se muestran el tiempo de proceso y su capacidad. Abre **Operarios**, **Averías y turnos** o **Etapas adicionales** para modificar esos ajustes.
-- Pulsa **Conectar** en 2D. El plano te pide un origen y luego un destino. Sigue la línea punteada o pulsa Escape para cancelar. Si falta una salida requerida, abre **Diagnóstico** abajo y pulsa **Ir al elemento**.
+- Pulsa **Conectar** en 2D o 3D. La planta te pide un origen y luego un destino. Sigue la línea punteada o pulsa Escape para cancelar. Si falta una salida requerida, abre **Diagnóstico** abajo y pulsa **Ir al elemento**.
 - **Configuración** reúne la corrida, el calendario, los parámetros, las tablas, las variantes y las medidas. En la barra de simulación se puede ejecutar, pausar, avanzar por evento y elegir la velocidad.
 - Usa **Pantalla completa** o F11 en **Construir** o **Simulación**. F11 recupera la distribución anterior al salir. La cinta se mantiene accesible.
 
@@ -866,8 +866,11 @@ tarjeta indican el destino en metros mientras arrastras. Suelta dentro de la vis
 pulsa Escape para cancelar. Si está activado **Ajustar a la cuadrícula**, la posición se ajusta a 0,5 m.
 El plano 2D refleja la nueva posición. Puedes guardarla, deshacerla o rehacerla.
 
-Para dibujar conexiones o arrastrar un objeto desde la paleta, usa el plano 2D. También puedes agregar
-objetos con los botones de la paleta mientras miras la planta en 3D.
+En **Construir → 3D**, abre **Agregar** y arrastra una miniatura sobre el suelo. La vista previa sigue la cuadrícula si está activada. Al soltar, la planta se actualiza en ambas vistas. Para elegir el lugar automáticamente, pulsa una miniatura o usa Intro en el buscador. Si no queda espacio cerca del centro, aleja la cámara. Al arrastrar manualmente, evita superponer equipos.
+
+Activa **Conectar** para ver las rutas existentes. Pulsa primero el equipo de origen y luego el destino. La línea discontinua sigue el puntero. Si te equivocas de origen, pulsa el fondo para empezar de nuevo. **Esc** o cambiar de vista cancela la conexión pendiente. **Seleccionar** desactiva tanto Conectar como Mover 3D. El arrastre desde la biblioteca está desactivado mientras conectas.
+
+Para practicar, agrega una entrada, una cola, una máquina y una salida. Conecta cada pareja consecutiva, sal de la herramienta y cambia a 2D para revisar los puertos. Usa **Deshacer** para retirar la última conexión.
 
 Para girar alrededor de la planta, arrastra el fondo con el botón izquierdo. Arrastra con el botón derecho o
 central para desplazar la cámara y usa la rueda para cambiar el zoom. Con el foco en la vista, las flechas

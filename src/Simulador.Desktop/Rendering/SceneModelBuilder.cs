@@ -208,12 +208,31 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
     {
         var layout = PlantGeometry.CompleteLayout(project).Positions;
         if (!layout.TryGetValue(from, out var a) || !layout.TryGetValue(to, out var b)) return null;
-        var d = new Vector(b.X - a.X, b.Y - a.Y);
-        var length = d.Length;
-        if (length < .01) return null;
-        var angle = Math.Atan2(d.Y, d.X) * 180 / Math.PI;
+        var builder = new Builder();
+        AddArrow(builder, Paint(Color.FromRgb(0, 145, 164), true), a, b);
+        return builder.Build().Model;
+    }
+
+    internal static Model3DGroup Connections(SimulationProject project)
+    {
+        var layout = PlantGeometry.CompleteLayout(project).Positions;
         var builder = new Builder();
         var ink = Paint(Color.FromRgb(0, 145, 164), true);
+        foreach (var node in project.Network.Nodes)
+        {
+            if (!layout.TryGetValue(node.Id, out var start)) continue;
+            foreach (var route in node.Routing.Routes)
+                if (layout.TryGetValue(route.TargetId, out var end)) AddArrow(builder, ink, start, end);
+        }
+        return builder.Build().Model;
+    }
+
+    private static void AddArrow(Builder builder, Material ink, NodePosition a, NodePosition b)
+    {
+        var d = new Vector(b.X - a.X, b.Y - a.Y);
+        var length = d.Length;
+        if (length < .01) return;
+        var angle = Math.Atan2(d.Y, d.X) * 180 / Math.PI;
         builder.Box(ink, null, a.X + d.X / 2, a.Y + d.Y / 2, .025, length, .105, .045, angle);
         var wing = Math.Min(.48, length / 8);
         foreach (var side in new[] { -1, 1 })
@@ -223,7 +242,6 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             builder.Box(ink, null, a.X + d.X * .6 - Math.Cos(radians) * wing / 2,
                 a.Y + d.Y * .6 - Math.Sin(radians) * wing / 2, .06, wing, .14, .06, turn);
         }
-        return builder.Build().Model;
     }
 
     /// <summary>A turquoise outline around the selected footprint.</summary>

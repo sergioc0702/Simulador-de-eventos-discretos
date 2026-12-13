@@ -1,5 +1,9 @@
 # Diseño del espacio de trabajo
 
+## Construcción 3D
+
+La biblioteca usa la misma miniatura durante el arrastre. Las flechas turquesa en el suelo aparecen con **Conectar** y la línea discontinua marca la conexión pendiente. Seleccionar, mover y conectar son herramientas excluyentes.
+
 ## Inspector contextual
 
 La cabecera combina la miniatura del catálogo con la selección. La vista inicial muestra los campos de uso frecuente. **Más opciones** revela hasta seis pestañas en tres columnas. Los tiempos constantes se editan directamente en segundos. La ficha separa las tasas y los promedios secundarios bajo **Más indicadores**. El pie mantiene **Aplicar** y **Revertir** visibles al desplazar los campos. La ventana ampliada reutiliza el editor lateral. Las lecturas de la ficha y de Estadísticas comparten la misma presentación.

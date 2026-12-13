@@ -1,9 +1,13 @@
 # Simulador
 
 Simulador de eventos discretos para Windows, desarrollado en C# y WPF sobre .NET 10.
-Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, simular el movimiento
+Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimiento
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
+
+## Novedades de la 0.9.5
+
+En **Construir → 3D**, arrastra cualquiera de los 24 objetos desde la biblioteca hasta el suelo. La miniatura anticipa dónde se colocará. Usa **Mover 3D** para corregir su posición y **Conectar** para ver las flechas de las rutas y elegir origen y destino. Pulsa **Esc** para salir de Conectar. Los cambios y el historial se comparten con el plano 2D.
 
 ## Novedades de la 0.9.4
 
@@ -60,7 +64,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.5, dedicada a la construcción interactiva en 3D.
+La próxima entrega prevista es la 0.9.6, dedicada a los paneles flotantes y acoplables.
 
 ## Operarios y recursos desde la 0.5
 

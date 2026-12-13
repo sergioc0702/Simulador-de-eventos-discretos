@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.5 · Construcción interactiva en 3D
+
+- [x] Proyectar las 24 entradas de la biblioteca sobre el suelo con la cámara activa. Comprobar vista previa sin cambios, inserción, variante, coordenadas y deshacer.
+- [x] Compartir la elección de extremos con el plano, dibujar flechas en modo Conectar y probar la creación y reversión de una ruta desde la vista 3D.
+- [x] Separar las herramientas y bloquear la colocación durante la simulación. Captura reproducible con `--capture-connections-3d`.
+
 ## 0.9.4 · Vista básica
 
 - [x] Abrir los 24 objetos en vista básica y conservar las opciones completas al ampliar o editar una conexión. Compartir los tiempos constantes y el borrador entre ambas vistas.

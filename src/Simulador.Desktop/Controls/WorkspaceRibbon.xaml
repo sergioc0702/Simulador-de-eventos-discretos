@@ -46,7 +46,10 @@
      </StackPanel>
      <Button Content="Seleccionar" Command="{Binding SelectCommand}" Tag="{StaticResource IconSelect}">
       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Tool}"><Style.Triggers>
-       <DataTrigger Binding="{Binding IsConnecting}" Value="False"><Setter Property="Background" Value="{StaticResource AccentTint}" /></DataTrigger>
+       <MultiDataTrigger><MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding IsConnecting}" Value="False" />
+        <Condition Binding="{Binding IsMove3D}" Value="False" />
+       </MultiDataTrigger.Conditions><Setter Property="Background" Value="{StaticResource AccentTint}" /></MultiDataTrigger>
       </Style.Triggers></Style></Button.Style>
      </Button>
      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige origen y destino. Esc cancela." Command="{Binding ConnectCommand}" Tag="{StaticResource IconConnect}">
