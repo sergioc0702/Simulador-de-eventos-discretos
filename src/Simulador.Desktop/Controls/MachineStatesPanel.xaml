@@ -9,12 +9,12 @@
     <DataTemplate>
      <StackPanel Orientation="Horizontal" Margin="0,0,12,4">
       <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}" Margin="0,0,4,0" />
-      <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource MutedInk}" VerticalAlignment="Center" />
      </StackPanel>
     </DataTemplate>
    </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <TextBlock DockPanel.Dock="Top" Text="Aún no hay tiempo medido para las máquinas." Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
+  <TextBlock DockPanel.Dock="Top" Text="Aún no hay tiempo medido para las máquinas." Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap">
    <TextBlock.Style>
     <Style TargetType="TextBlock">
      <Setter Property="Visibility" Value="Collapsed" />
@@ -35,7 +35,7 @@
        <ItemsControl.ItemTemplate>
         <DataTemplate>
          <StackPanel Orientation="Horizontal" Margin="0,0,12,2">
-          <TextBlock Text="{Binding Key.Label}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,0,4,0" />
+          <TextBlock Text="{Binding Key.Label}" Foreground="{DynamicResource MutedInk}" FontSize="11" Margin="0,0,4,0" />
           <TextBlock Text="{Binding Fraction, StringFormat=P1}" FontSize="11" FontWeight="SemiBold" />
          </StackPanel>
         </DataTemplate>

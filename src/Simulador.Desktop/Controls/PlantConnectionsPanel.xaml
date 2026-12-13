@@ -6,7 +6,7 @@
    <Button Content="{Binding Label}" Click="Navigate" HorizontalAlignment="Left" MaxWidth="260"
            Style="{StaticResource CaptionButton}" ToolTip="{Binding Label}" Margin="0,1">
     <Button.ContentTemplate>
-     <DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Accent}" /></DataTemplate>
+     <DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Accent}" /></DataTemplate>
     </Button.ContentTemplate>
    </Button>
   </DataTemplate>
@@ -18,7 +18,7 @@
    <TextBlock Text="Recibe de" Margin="0,6,4,0" />
    <StackPanel Grid.Column="1">
     <ItemsControl x:Name="Incoming" ItemTemplate="{StaticResource EndpointLink}" />
-    <TextBlock Text="Sin conexiones de entrada" Foreground="{StaticResource MutedInk}" Margin="4,3">
+    <TextBlock Text="Sin conexiones de entrada" Foreground="{DynamicResource MutedInk}" Margin="4,3">
      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
       <DataTrigger Binding="{Binding HasItems, ElementName=Incoming}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
      </Style.Triggers></Style></TextBlock.Style>
@@ -30,7 +30,7 @@
    <TextBlock Text="Envía a" Margin="0,6,4,0" />
    <StackPanel Grid.Column="1">
     <ItemsControl x:Name="Outgoing" ItemTemplate="{StaticResource EndpointLink}" />
-    <TextBlock Text="Sin conexiones de salida" Foreground="{StaticResource MutedInk}" Margin="4,3">
+    <TextBlock Text="Sin conexiones de salida" Foreground="{DynamicResource MutedInk}" Margin="4,3">
      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
       <DataTrigger Binding="{Binding HasItems, ElementName=Outgoing}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
      </Style.Triggers></Style></TextBlock.Style>

@@ -1,8 +1,8 @@
-<Window x:Class="Simulador.Desktop.Controls.ConveyorPointsWindow"
+<Window Foreground="{DynamicResource Ink}" FontSize="{DynamicResource WorkspaceFont}" x:Class="Simulador.Desktop.Controls.ConveyorPointsWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Puntos en la cinta"
  Width="550" Height="385" MinWidth="460" MinHeight="310" WindowStartupLocation="CenterOwner"
- ShowInTaskbar="False" Background="{StaticResource PanelSurface}" FocusManager.FocusedElement="{Binding ElementName=AddButton}">
+ ShowInTaskbar="False" Background="{DynamicResource PanelSurface}" FocusManager.FocusedElement="{Binding ElementName=AddButton}">
  <DockPanel Margin="18">
   <StackPanel DockPanel.Dock="Top">
    <TextBlock Text="Puntos de detección y espera" Style="{StaticResource WorkspaceSectionTitle}"/>
@@ -19,7 +19,7 @@
    </StackPanel>
   </StackPanel>
   <StackPanel DockPanel.Dock="Bottom">
-   <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}" Margin="0,8,0,0"
+   <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" Foreground="{DynamicResource ErrorInk}" Margin="0,8,0,0"
               AutomationProperties.LiveSetting="Polite">
     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
      <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
@@ -30,7 +30,7 @@
     <Button Content="Aceptar puntos" IsDefault="True" Click="Apply" Style="{StaticResource PrimaryButton}"/>
    </StackPanel>
   </StackPanel>
-  <Border Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1">
+  <Border Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Divider}" BorderThickness="1">
    <Grid>
     <DataGrid x:Name="Points" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
               CanUserReorderColumns="False" CellEditEnding="ClearError" AutomationProperties.Name="Puntos de detección y espera"

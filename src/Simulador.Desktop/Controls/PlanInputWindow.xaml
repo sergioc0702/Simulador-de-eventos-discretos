@@ -1,12 +1,12 @@
-<Window x:Class="Simulador.Desktop.Controls.PlanInputWindow"
+<Window Foreground="{DynamicResource Ink}" FontSize="{DynamicResource WorkspaceFont}" x:Class="Simulador.Desktop.Controls.PlanInputWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Width="390" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
- WindowStartupLocation="CenterOwner" Background="{StaticResource PanelSurface}">
+ WindowStartupLocation="CenterOwner" Background="{DynamicResource PanelSurface}">
  <StackPanel Margin="18">
   <Label x:Name="InputLabel" Target="{Binding ElementName=Input}" Padding="0,0,0,6" FontWeight="SemiBold"/>
   <TextBox x:Name="Input" TextChanged="InputChanged" AutomationProperties.LabeledBy="{Binding ElementName=InputLabel}"/>
-  <TextBlock x:Name="ErrorText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}" AutomationProperties.LiveSetting="Assertive">
+  <TextBlock x:Name="ErrorText" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource ErrorInk}" AutomationProperties.LiveSetting="Assertive">
    <TextBlock.Style>
     <Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style>
    </TextBlock.Style>

@@ -5,6 +5,10 @@ Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimie
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+## Novedades de la 0.9.8
+
+Desde **Construir → Editar → Preferencias** elige el tema claro, oscuro o del sistema, el tamaño del texto, la cuadrícula 2D y el fondo 3D. Puedes recordar los paneles y elegir la velocidad inicial. Los ajustes son locales y se guardan al pulsar **Aplicar**. Consulta el [manual](docs/EDITOR.md).
+
 ## Novedades de la 0.9.7
 
 Abre **Simulación → Tablero** y pulsa **+** para elegir Producción, Recursos, Cuellos de botella o un tablero en blanco. Cada pestaña guarda sus tarjetas con el proyecto. Selecciona un equipo en la planta para añadir un indicador y elige una presentación compatible. El menú **⋯** de la tarjeta exporta una imagen PNG y el del tablero genera un informe HTML independiente.
@@ -78,7 +82,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.8, dedicada a temas y preferencias.
+La próxima entrega prevista es la 0.9.9, dedicada a usabilidad, rendimiento y compatibilidad.
 
 ## Operarios y recursos desde la 0.5
 

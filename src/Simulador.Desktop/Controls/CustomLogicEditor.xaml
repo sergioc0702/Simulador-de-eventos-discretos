@@ -32,12 +32,12 @@
     <TextBlock Text="Al entrar" FontWeight="SemiBold" Margin="0,6,0,3" />
     <TextBox Text="{Binding Enter, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
              FontFamily="Consolas" MinHeight="54" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Acciones al entrar" />
-    <TextBlock Text="{Binding EnterError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock Text="{Binding EnterError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
     <StackPanel Visibility="{Binding SupportsBeforeExit, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="Antes de salir" FontWeight="SemiBold" Margin="0,6,0,3" />
      <TextBox Text="{Binding BeforeExit, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
               FontFamily="Consolas" MinHeight="54" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Acciones antes de salir" />
-     <TextBlock Text="{Binding BeforeExitError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+     <TextBlock Text="{Binding BeforeExitError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
    </StackPanel>
   </Expander>
@@ -57,7 +57,7 @@
         <StackPanel>
          <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
                   FontFamily="Consolas" MinHeight="54" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{Binding Label}" />
-         <TextBlock Text="{Binding Error}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+         <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
        </Expander>
       </DataTemplate>

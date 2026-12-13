@@ -1,8 +1,8 @@
-<Window x:Class="Simulador.Desktop.Controls.StorageOrdersWindow"
+<Window Foreground="{DynamicResource Ink}" FontSize="{DynamicResource WorkspaceFont}" x:Class="Simulador.Desktop.Controls.StorageOrdersWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Pedidos del almacén"
  Width="610" Height="420" MinWidth="480" MinHeight="320" WindowStartupLocation="CenterOwner"
- ShowInTaskbar="False" Background="{StaticResource PanelSurface}" FocusManager.FocusedElement="{Binding ElementName=AddButton}">
+ ShowInTaskbar="False" Background="{DynamicResource PanelSurface}" FocusManager.FocusedElement="{Binding ElementName=AddButton}">
  <DockPanel Margin="18">
   <StackPanel DockPanel.Dock="Top">
    <TextBlock Text="Pedidos programados" Style="{StaticResource WorkspaceSectionTitle}"/>
@@ -19,7 +19,7 @@
    </StackPanel>
   </StackPanel>
   <StackPanel DockPanel.Dock="Bottom">
-   <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}" Margin="0,8,0,0"
+   <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" Foreground="{DynamicResource ErrorInk}" Margin="0,8,0,0"
               AutomationProperties.LiveSetting="Polite">
     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
      <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
@@ -30,7 +30,7 @@
     <Button Content="Aceptar pedidos" IsDefault="True" Click="Apply" Style="{StaticResource PrimaryButton}"/>
    </StackPanel>
   </StackPanel>
-  <Border Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1">
+  <Border Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Divider}" BorderThickness="1">
    <Grid>
     <DataGrid x:Name="Orders" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
               CanUserReorderColumns="False" CellEditEnding="ClearError" AutomationProperties.Name="Pedidos programados"

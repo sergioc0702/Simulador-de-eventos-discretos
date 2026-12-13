@@ -30,6 +30,10 @@ La cabecera del plano alterna 2D, 3D y pantalla completa. Los dos pasos de **Con
 
 En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones de guardar y comparar escenarios pertenecen a su propia vista. Los monitores de gráficas y diagnóstico se cierran también desde su cabecera.
 
+## Preferencias y contraste
+
+El tema claro es el inicial. El oscuro combina superficies azul petróleo con texto claro y selecciones turquesa. La cuadrícula y las cotas se adaptan al tema en plantas sin plano importado. Los planos de fondo conservan su paleta original para mantener el contraste de las anotaciones. Las gráficas exportables, los objetos, las reglas y algunos controles de Windows conservan superficies claras. El selector de tema muestra la selección antes de aplicarla.
+
 ## Sistema visual
 
 Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo activo se subraya en #006862. El diccionario Themes/Workspace.xaml reúne los pinceles y los trazados de las herramientas. La barra usa iconos de 19 DIP sobre las etiquetas. Por debajo de 1210 DIP disponibles se ocultan los accesos de archivo y por debajo de 1080 DIP se ocultan también los de historial.

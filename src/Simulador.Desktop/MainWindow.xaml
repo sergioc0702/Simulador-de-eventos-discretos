@@ -1,4 +1,4 @@
-<Window x:Class="Simulador.Desktop.MainWindow"
+<Window Foreground="{DynamicResource Ink}" FontSize="{DynamicResource WorkspaceFont}" x:Class="Simulador.Desktop.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
@@ -27,7 +27,7 @@
   </Style>
   <controls:PositiveIntegerHint x:Key="PositiveIntegerHint" />
   <Style x:Key="InputHint" TargetType="TextBlock">
-   <Setter Property="Foreground" Value="{StaticResource ErrorInk}" />
+   <Setter Property="Foreground" Value="{DynamicResource ErrorInk}" />
    <Setter Property="FontSize" Value="12" />
    <Setter Property="TextWrapping" Value="Wrap" />
    <Style.Triggers>
@@ -36,7 +36,7 @@
   </Style>
   <DataTemplate x:Key="MetricRow">
       <DockPanel Margin="0,3">
-       <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="6,0,0,0" />
+       <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Margin="6,0,0,0" />
        <TextBlock Text="{Binding Card.Title}" TextWrapping="Wrap" />
       </DockPanel>
   </DataTemplate>
@@ -49,7 +49,7 @@
       <Grid Margin="0,3">
        <Grid.ColumnDefinitions><ColumnDefinition Width="105" /><ColumnDefinition /><ColumnDefinition Width="53" /></Grid.ColumnDefinitions>
        <TextBlock Text="{Binding Key.Label}" FontSize="12" TextWrapping="Wrap" />
-       <ProgressBar Grid.Column="1" Height="10" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" Foreground="{Binding Key.Color}" Background="{StaticResource ShellSurface}" BorderThickness="0" />
+       <ProgressBar Grid.Column="1" Height="10" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" Foreground="{Binding Key.Color}" Background="{DynamicResource ShellSurface}" BorderThickness="0" />
        <TextBlock Grid.Column="2" Text="{Binding Fraction, StringFormat={}{0:P1}}" FontSize="12" HorizontalAlignment="Right" />
       </Grid>
      </DataTemplate></ItemsControl.ItemTemplate>
@@ -65,10 +65,10 @@
   <DataTemplate DataType="{x:Type vm:DistributionEditorViewModel}">
    <StackPanel>
     <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type}" DisplayMemberPath="Label" MaxDropDownHeight="420" AutomationProperties.Name="Tipo de distribución" />
-    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
     <StackPanel Visibility="{Binding ShowFirst, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="{Binding FirstCaption}" Style="{StaticResource FieldLabel}" /><controls:DurationBox IsDuration="{Binding FirstIsTime}" Raw="{Binding First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FirstCaption}" />
-     <TextBlock Text="{Binding ExpressionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+     <TextBlock Text="{Binding ExpressionError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowSecond, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="{Binding SecondCaption}" Style="{StaticResource FieldLabel}" /><controls:DurationBox IsDuration="{Binding SecondIsTime}" Raw="{Binding Second, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SecondCaption}" />
@@ -86,26 +86,26 @@
      </WrapPanel>
      <TextBlock Text="Valores y pesos (tiempos en s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
     </StackPanel>
-    <TextBlock Text="{Binding Summary}" Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock Text="{Binding Summary}" Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
     <Button Content="Ajustar a datos…" Click="FitToData" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
      ToolTip="Pegar tiempos medidos y elegir la distribución que mejor los explica" />
    </StackPanel>
   </DataTemplate>
   <Style x:Key="PlantPopover" TargetType="Border">
-   <Setter Property="Background" Value="{StaticResource PanelSurface}" />
-   <Setter Property="BorderBrush" Value="{StaticResource Divider}" />
+   <Setter Property="Background" Value="{DynamicResource PanelSurface}" />
+   <Setter Property="BorderBrush" Value="{DynamicResource Divider}" />
    <Setter Property="BorderThickness" Value="1" />
    <Setter Property="CornerRadius" Value="5" />
    <Setter Property="Visibility" Value="Collapsed" />
   </Style>
   <Style x:Key="PanelHeading" TargetType="TextBlock"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,0,0,3" /></Style>
-  <Style x:Key="KpiLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  <Style x:Key="KpiLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MutedInk}" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
   <Style x:Key="KpiValue" TargetType="TextBlock"><Setter Property="FontSize" Value="25" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Typography.NumeralAlignment" Value="Tabular" /></Style>
   <Style x:Key="IndicatorCell" TargetType="Border">
-   <Setter Property="Padding" Value="16,10" /><Setter Property="BorderBrush" Value="{StaticResource Divider}" /><Setter Property="BorderThickness" Value="0,0,1,0" />
+   <Setter Property="Padding" Value="16,10" /><Setter Property="BorderBrush" Value="{DynamicResource Divider}" /><Setter Property="BorderThickness" Value="0,0,1,0" />
   </Style>
   <DataTemplate x:Key="ResultIndicators">
-   <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="5">
+   <Border Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="5">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
      <Border Style="{StaticResource IndicatorCell}">
@@ -139,7 +139,7 @@
   <KeyBinding Key="V" Modifiers="Control" Command="{Binding PasteCommand}" />
   <KeyBinding Key="A" Modifiers="Control" Command="{Binding SelectAllCommand}" />
  </Window.InputBindings>
- <Grid Background="{StaticResource ShellSurface}">
+ <Grid Background="{DynamicResource ShellSurface}">
   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
   <controls:WorkspaceHeader x:Name="ProjectHeader">
    <controls:WorkspaceHeader.Style>
@@ -164,12 +164,12 @@
     <ColumnDefinition Width="Auto" />
    </Grid.ColumnDefinitions>
    <!-- The plant: shared by Construir and Ejecutar. -->
-   <Grid Grid.Column="1" Background="{StaticResource PanelSurface}">
+   <Grid Grid.Column="1" Background="{DynamicResource PanelSurface}">
     <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Grid.Style>
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-    <Border x:Name="PlantCaption" Grid.ColumnSpan="2" Background="{StaticResource PanelSurface}"
-            BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,3">
+    <Border x:Name="PlantCaption" Grid.ColumnSpan="2" Background="{DynamicResource PanelSurface}"
+            BorderBrush="{DynamicResource Divider}" BorderThickness="1" Padding="9,3">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
        <ToggleButton Content="Ficha" Style="{StaticResource ViewToggle}" Margin="0,0,6,0" IsChecked="{Binding LiveInspector}" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Estadísticas del objeto seleccionado" />
@@ -195,12 +195,12 @@
                           IsConnecting="{Binding IsConnecting}" IsMoveToolActive="{Binding IsMove3D}" SnapToGrid="{Binding SnapToGrid}" Visibility="{Binding Is3D, Converter={StaticResource VisibleWhenTrue}}" />
     <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
     <Border Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="230" MaxHeight="280"
-            BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="White" Padding="12"
+            BorderBrush="#D9E2E8" BorderThickness="1" CornerRadius="6" Background="{DynamicResource Sheet}" Padding="12"
             Margin="12" Visibility="{Binding HasPausedLabels, Converter={StaticResource VisibleWhenTrue}}">
      <DockPanel>
       <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
        <TextBlock Text="Etiquetas en pausa" FontWeight="SemiBold" />
-       <TextBlock Text="{Binding SelectedNodeId}" Foreground="{StaticResource MutedInk}" />
+       <TextBlock Text="{Binding SelectedNodeId}" Foreground="{DynamicResource MutedInk}" />
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto">
        <ItemsControl ItemsSource="{Binding PausedLabels}">
@@ -216,19 +216,19 @@
       </ScrollViewer>
      </DockPanel>
     </Border>
-    <Border Grid.Row="1" Grid.Column="1" Width="300" Background="White" Padding="12" Margin="8,0,0,0"
+    <Border Grid.Row="1" Grid.Column="1" Width="300" Background="{DynamicResource Sheet}" Padding="12" Margin="8,0,0,0"
             Visibility="{Binding ShowLiveInspector, Converter={StaticResource VisibleWhenTrue}}">
      <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel>
        <Image Source="{Binding InspectorPreview}" Height="70" RenderOptions.BitmapScalingMode="HighQuality" />
        <TextBlock Text="{Binding SelectionTitle}" Style="{StaticResource WorkspaceSectionTitle}" TextWrapping="Wrap"/>
-       <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" />
+       <TextBlock Text="{Binding SelectionDescription}" Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap" />
        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ObjectStatistics}" />
       </StackPanel>
      </ScrollViewer>
     </Border>
     <Border Grid.Row="1" Grid.Column="1" Width="356" Margin="8,0,0,0" Padding="10" CornerRadius="6"
-            Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1"
+            Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource Divider}" BorderThickness="1"
             Visibility="{Binding ShowDashboard, Converter={StaticResource VisibleWhenTrue}}">
      <DockPanel>
       <StackPanel DockPanel.Dock="Top">
@@ -240,27 +240,27 @@
                  BorderThickness="0" Background="Transparent" SelectionChanged="ScrollBoardTab">
          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
          <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-          <Setter Property="Padding" Value="9,5" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" />
+          <Setter Property="Padding" Value="9,5" /><Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
           <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
            <Border x:Name="Tab" Padding="{TemplateBinding Padding}" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent">
             <ContentPresenter />
            </Border>
            <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource ShellSurface}" /></Trigger>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="Foreground" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{DynamicResource ShellSurface}" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter Property="Foreground" Value="{DynamicResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Trigger>
            </ControlTemplate.Triggers>
           </ControlTemplate></Setter.Value></Setter>
          </Style></ListBox.ItemContainerStyle>
         </ListBox>
        </DockPanel>
-       <TextBlock Text="{Binding BoardCaption}" Foreground="{StaticResource MutedInk}" Margin="0,2,0,8" />
+       <TextBlock Text="{Binding BoardCaption}" Foreground="{DynamicResource MutedInk}" Margin="0,2,0,8" />
        <Button x:Name="AddDashboardCard" Click="ChooseMetric" Style="{StaticResource CaptionButton}" Margin="0,0,0,8">
         <TextBlock Text="{Binding BoardButton}" TextTrimming="CharacterEllipsis" MaxWidth="245" />
        </Button>
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <Grid>
-        <TextBlock Text="Pulsa + para elegir una plantilla o selecciona un equipo en la planta para añadir tu primer indicador." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}">
+        <TextBlock Text="Pulsa + para elegir una plantilla o selecciona un equipo en la planta para añadir tu primer indicador." TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}">
          <TextBlock.Style><Style TargetType="TextBlock">
           <Setter Property="Visibility" Value="Collapsed" />
           <Style.Triggers><DataTrigger Binding="{Binding CardValues.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
@@ -268,23 +268,23 @@
         </TextBlock>
         <ItemsControl x:Name="BoardItems" ItemsSource="{Binding CardValues}">
          <ItemsControl.ItemTemplate><DataTemplate>
-          <Border Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="5" Padding="9" Margin="0,0,0,7">
+          <Border Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="5" Padding="9" Margin="0,0,0,7">
            <StackPanel>
             <DockPanel>
              <Button DockPanel.Dock="Right" Content="⋯" Click="CardTools" Style="{StaticResource CaptionButton}" ToolTip="Presentación y opciones" AutomationProperties.Name="Opciones del indicador"/>
              <Thumb DockPanel.Dock="Left" Cursor="SizeAll" DragCompleted="MoveTile" ToolTip="Arrastra para mover" Width="22">
-              <Thumb.Template><ControlTemplate TargetType="Thumb"><TextBlock Text="⠿" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" Background="Transparent" FontSize="16"/></ControlTemplate></Thumb.Template>
+              <Thumb.Template><ControlTemplate TargetType="Thumb"><TextBlock Text="⠿" VerticalAlignment="Center" Foreground="{DynamicResource MutedInk}" Background="Transparent" FontSize="16"/></ControlTemplate></Thumb.Template>
              </Thumb>
-             <TextBlock Text="{Binding Card.NodeId}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+             <TextBlock Text="{Binding Card.NodeId}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedInk}" VerticalAlignment="Center" />
             </DockPanel>
             <TextBox Text="{Binding Card.Title, Mode=OneWay}" MaxLength="80" Padding="0,3" BorderThickness="0" FontWeight="SemiBold"
                      ToolTip="Editar título y pulsar Intro" KeyDown="TitleKey" LostKeyboardFocus="RenameCard" />
-            <TextBlock Text="{Binding Value}" FontSize="21" Foreground="#006862" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Value}" FontSize="21" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" />
             <StackPanel Visibility="{Binding HasChart, Converter={StaticResource VisibleWhenTrue}}">
              <controls:DashboardPlot Card="{Binding Card}" Samples="{Binding Samples}" Height="{Binding Card.Height}" />
              <TextBlock Text="{Binding ChartNote}" Style="{StaticResource StatusText}" HorizontalAlignment="Center" />
              <Thumb Cursor="SizeNS" Height="12" ToolTip="Arrastra para cambiar la altura" DragDelta="SizeTile" DragCompleted="FinishSizing">
-              <Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Border Background="{StaticResource StrongDivider}" HorizontalAlignment="Center" Width="35" Height="3" CornerRadius="1" /></Grid></ControlTemplate></Thumb.Template>
+              <Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Border Background="{DynamicResource StrongDivider}" HorizontalAlignment="Center" Width="35" Height="3" CornerRadius="1" /></Grid></ControlTemplate></Thumb.Template>
              </Thumb>
             </StackPanel>
            </StackPanel>
@@ -298,7 +298,7 @@
     <ContentControl Grid.Row="1" x:Name="LiveChartsHost" Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
      <ContentControl.Resources>
       <DataTemplate x:Key="LiveChartsTemplate">
-       <Border Width="318" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6">
+       <Border Width="318" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="6">
         <controls:LiveChartsView />
        </Border>
       </DataTemplate>
@@ -319,7 +319,7 @@
     <ContentControl Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
      <ContentControl.Resources>
       <DataTemplate x:Key="DiagnosticTemplate">
-       <Border Width="368" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6">
+       <Border Width="368" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="6">
         <controls:RunDiagnosticsPanel />
        </Border>
       </DataTemplate>
@@ -338,26 +338,26 @@
      </ContentControl.Style>
     </ContentControl>
     <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,33,0,0"
-            Background="{StaticResource AccentTint}" BorderBrush="{StaticResource Accent}" BorderThickness="1"
+            Background="{DynamicResource AccentTint}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
             CornerRadius="3" Padding="9,4" IsHitTestVisible="False" Visibility="{Binding IsConnecting, Converter={StaticResource VisibleWhenTrue}}">
      <StackPanel Orientation="Horizontal">
       <TextBlock x:Name="ConnectionPrompt" Text="{Binding ConnectionInstruction, ElementName=Surface}" FontWeight="SemiBold"
                  AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" />
-      <Border BorderThickness="1" BorderBrush="{StaticResource StrongDivider}" Padding="4,1" Margin="13,0,0,0" CornerRadius="2">
+      <Border BorderThickness="1" BorderBrush="{DynamicResource StrongDivider}" Padding="4,1" Margin="13,0,0,0" CornerRadius="2">
        <TextBlock Text="Esc" FontSize="10" />
       </Border>
      </StackPanel>
     </Border>
     <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}">
      <Border DockPanel.Dock="Top" Visibility="{Binding IndicatorsVisible, Converter={StaticResource VisibleWhenTrue}}"
-             Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,5" Margin="0,0,0,5" CornerRadius="5">
+             Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" Padding="9,5" Margin="0,0,0,5" CornerRadius="5">
       <StackPanel>
        <WrapPanel>
         <Button Content="{Binding PinCaption}" Command="{Binding TogglePinCommand}" Style="{StaticResource CaptionButton}" ToolTip="Mantener la tarjeta al seleccionar otro equipo" />
         <Button Content="Quitar fijados" Command="{Binding ClearPinsCommand}" Style="{StaticResource CaptionButton}" Margin="4,0" />
         <Button Content="Ver Gantt" Click="OpenIndicatorGantt" Style="{StaticResource CaptionButton}" IsEnabled="{Binding CourseCharts.HasRecording}"
                 Visibility="{Binding HasMachineIndicator, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Pausa o termina la corrida para consultar la máquina" />
-        <TextBlock Text="{Binding IndicatorWindow}" Foreground="{StaticResource MutedInk}" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="11" />
+        <TextBlock Text="{Binding IndicatorWindow}" Foreground="{DynamicResource MutedInk}" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="11" />
        </WrapPanel>
        <TextBlock Text="{Binding IndicatorDetail}" TextWrapping="Wrap" Margin="3,3,0,0" FontSize="12" />
       </StackPanel>
@@ -392,7 +392,7 @@
     </Border.Style>
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-     <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="4,3" Background="{StaticResource DockHeader}">
+     <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="4,3" Background="{StaticResource DockHeader}">
       <DockPanel>
        <Button x:Name="FloatExplorer" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" />
        <ToggleButton x:Name="ExplorerPin" DockPanel.Dock="Right" Style="{StaticResource DockPin}"
@@ -416,7 +416,7 @@
       <TextBlock Text="{Binding Project.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="4,10,0,0" />
      </StackPanel>
      <Grid MinHeight="110">
-      <TextBlock Margin="8" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" IsHitTestVisible="False"
+      <TextBlock Margin="8" Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap" IsHitTestVisible="False"
                  Text="No se encontraron elementos.">
        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
         <DataTrigger Binding="{Binding HasItems, ElementName=PlantInventory}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
@@ -446,7 +446,7 @@
     </Grid>
    </Border>
    <!-- Build panels share the right edge of the plant. -->
-   <Border x:Name="ElementInspector" IsVisibleChanged="RefreshConnectionPanel" Background="White" HorizontalAlignment="Right" Width="324" Panel.ZIndex="1" IsEnabled="{Binding IsEditable}">
+   <Border x:Name="ElementInspector" IsVisibleChanged="RefreshConnectionPanel" Background="{DynamicResource Sheet}" HorizontalAlignment="Right" Width="324" Panel.ZIndex="1" IsEnabled="{Binding IsEditable}">
     <Border.Style>
      <Style TargetType="Border" BasedOn="{StaticResource PlantPopover}">
       <Setter Property="Grid.Column" Value="1" />
@@ -461,14 +461,14 @@
       </Style.Triggers>
      </Style>
     </Border.Style>
-    <DockPanel Background="White">
+    <DockPanel Background="{DynamicResource Sheet}">
      <DockPanel.Style>
       <Style TargetType="DockPanel"><Style.Triggers>
        <Trigger Property="IsVisible" Value="False"><Setter Property="DataContext" Value="{x:Null}" /></Trigger>
       </Style.Triggers></Style>
      </DockPanel.Style>
      <StackPanel DockPanel.Dock="Top">
-      <Border Background="{StaticResource DockHeader}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="9,3">
+      <Border Background="{StaticResource DockHeader}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="9,3">
        <DockPanel>
         <Button x:Name="FloatProperties" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" />
        <ToggleButton x:Name="InspectorPin" DockPanel.Dock="Right" Style="{StaticResource DockPin}"
@@ -489,7 +489,7 @@
          </DataTrigger></Style.Triggers>
         </Style></TextBlock.Style>
        </TextBlock>
-       <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
+       <TextBlock Text="{Binding SelectionDescription}" Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap">
         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
          <DataTrigger Binding="{Binding Tag.ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
         </Style.Triggers></Style></TextBlock.Style>
@@ -507,7 +507,7 @@
       </ToggleButton>
      <DockPanel x:Name="InspectorEditor" controls:DurationBox.Unit="{Binding Inspector.EffectiveUnit}">
       <DockPanel Margin="10,1,10,2" DockPanel.Dock="Top" Visibility="{Binding ShowTimeUnit, Converter={StaticResource VisibleWhenTrue}}">
-       <TextBlock Text="Tiempo en" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedInk}" />
+       <TextBlock Text="Tiempo en" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedInk}" />
        <ComboBox x:Name="ObjectUnit" SelectedIndex="{Binding Inspector.UnitIndex, Mode=TwoWay}" AutomationProperties.Name="Unidad de tiempo del objeto"
                  ToolTip="Convierte los tiempos de este objeto sin cambiar su duración." MinHeight="26">
         <ComboBoxItem Content="{Binding Inspector.InheritedUnit}" />
@@ -516,7 +516,7 @@
        </ComboBox>
       </DockPanel>
       <ListBox x:Name="InspectorTabs" DockPanel.Dock="Top" ItemsSource="{Binding InspectorPages}" SelectedItem="{Binding InspectorPage, Mode=TwoWay}"
-          Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}" BorderThickness="0" Margin="7,0" Padding="0" Background="{StaticResource PanelSurface}"
+          Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}" BorderThickness="0" Margin="7,0" Padding="0" Background="{DynamicResource PanelSurface}"
           ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Secciones de propiedades">
        <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ListBox.ItemsPanel>
        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
@@ -526,8 +526,8 @@
           <ContentPresenter HorizontalAlignment="Center" />
          </Border>
          <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource ShellSurface}" /></Trigger>
-          <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource AccentTint}" /><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{DynamicResource ShellSurface}" /></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="{DynamicResource AccentTint}" /><Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Trigger>
          </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
        </Style></ListBox.ItemContainerStyle>
@@ -623,7 +623,7 @@
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.Quantity, Converter={StaticResource PositiveIntegerHint}}" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
           <CheckBox Content="Seguir generando si hay bloqueo" IsChecked="{Binding Inspector.Independent}" Margin="0,6" />
-          <TextBlock Text="Al activarlo, las piezas esperan en la fuente. Si lo desactivas, el intervalo empieza al salir la última pieza del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Al activarlo, las piezas esperan en la fuente. Si lo desactivas, el intervalo empieza al salir la última pieza del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
           <Button Content="Prever cinco llegadas" Style="{StaticResource ToolButton}" Command="{Binding Inspector.PreviewCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
           <TextBlock Text="{Binding Inspector.PreviewText}" TextWrapping="Wrap" FontSize="12" />
           <CheckBox Content="Solo dentro de un horario" IsChecked="{Binding Inspector.HasArrivalSchedule}" Margin="0,12,0,0" />
@@ -631,28 +631,28 @@
            <TextBlock Text="Ciclo (h)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalCycle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración del ciclo del horario de llegadas en horas" />
            <TextBlock Text="Horario de llegadas" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalPeriods, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Periodos en que llegan piezas" />
            <TextBlock Text="{Binding Inspector.ArrivalScheduleSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
-           <TextBlock Text="Periodos como 8:00-12:00; 13:00-17:00, desde las 0:00 de la corrida. El intervalo solo corre dentro del horario: lo que faltaba al cerrar sigue al abrir. Una primera llegada fuera del horario llega al abrir." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+           <TextBlock Text="Periodos como 8:00-12:00; 13:00-17:00, desde las 0:00 de la corrida. El intervalo solo corre dentro del horario: lo que faltaba al cerrar sigue al abrir. Una primera llegada fuera del horario llega al abrir." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
           </StackPanel>
         </StackPanel>
          </StackPanel>
          <StackPanel Visibility="{Binding Inspector.IsTableArrival, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Tabla de llegadas" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.ArrivalRows, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="88" MaxHeight="220" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Tabla de llegadas, una por línea: hora, cantidad y tipo opcional" />
-          <TextBlock Text="Una llegada por línea: hora y cantidad, y el tipo si quieres otro (10:00 15 tipo 2). Sin tipo, se usa el reparto de tipos de abajo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Una llegada por línea: hora y cantidad, y el tipo si quieres otro (10:00 15 tipo 2). Sin tipo, se usa el reparto de tipos de abajo." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
           <CheckBox Content="Repetir cada ciclo" IsChecked="{Binding Inspector.RepeatsTable}" Margin="0,12,0,0" />
           <StackPanel Visibility="{Binding Inspector.RepeatsTable, Converter={StaticResource VisibleWhenTrue}}">
            <TextBlock Text="Repetir cada (h)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.TableCycle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horas tras las que se repite la tabla" />
           </StackPanel>
           <TextBlock Text="{Binding Inspector.ArrivalTableSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
-          <TextBlock Text="Las piezas de una fila llegan juntas y esperan en la entrada, en orden, si no pueden salir. Sin repetir, las horas cuentan desde el inicio de la corrida y pueden pasar de 24." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Las piezas de una fila llegan juntas y esperan en la entrada, en orden, si no pueden salir. Sin repetir, las horas cuentan desde el inicio de la corrida y pueden pasar de 24." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
          <TextBlock Text="Total de piezas (vacío sin límite)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Count, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de entidades" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Prioridad (menor primero)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.Priority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad" />
          <TextBlock Text="Producto o mezcla por pesos" Style="{StaticResource FieldLabel}" />
          <ComboBox ItemsSource="{Binding Inspector.Products}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Inspector.PickProduct}" AutomationProperties.Name="Seleccionar producto" ToolTip="Elige un producto del catálogo para reemplazar la mezcla" /><TextBox Text="{Binding Inspector.EntityTypes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipos de entidad" />
-         <TextBlock Text="tipo:peso separados por punto y coma, por ejemplo 1:3; 2:1. Vacío = todas tipo 1." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="tipo:peso separados por punto y coma, por ejemplo 1:3; 2:1. Vacío = todas tipo 1." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          <TextBlock Text="Atributos" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-         <TextBlock Text="Cada pieza saca su valor al crearse y lo conserva. Un atributo que una pieza no recibe vale 0." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+         <TextBlock Text="Cada pieza saca su valor al crearse y lo conserva. Un atributo que una pieza no recibe vale 0." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" />
          <ItemsControl ItemsSource="{Binding Inspector.Attributes}" Focusable="False">
           <ItemsControl.ItemTemplate>
            <DataTemplate>
@@ -664,7 +664,7 @@
               </DockPanel>
               <DockPanel Margin="0,6,0,0">
                <TextBox DockPanel.Dock="Right" Width="56" Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name, StringFormat='Solo el tipo que recibe {0}; vacío para todas'}" />
-               <TextBlock Text="Solo el tipo (vacío = todas)" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+               <TextBlock Text="Solo el tipo (vacío = todas)" FontSize="11" Foreground="{DynamicResource MutedInk}" VerticalAlignment="Center" />
               </DockPanel>
               <ContentControl Content="{Binding Editor}" Focusable="False" Margin="0,6,0,0" />
              </StackPanel>
@@ -676,7 +676,7 @@
           <Button DockPanel.Dock="Right" Content="Agregar atributo" Command="{Binding Inspector.AddAttributeCommand}" Padding="9,5" Margin="6,0,0,0" />
           <TextBox Text="{Binding Inspector.NewAttributeName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del atributo para agregar" />
          </DockPanel>
-         <TextBlock Text="{Binding Inspector.AttributeError}" Foreground="#A32932" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+         <TextBlock Text="{Binding Inspector.AttributeError}" Foreground="{DynamicResource ErrorInk}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
         </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsQueue, Converter={StaticResource VisibleWhenTrue}}">
@@ -694,7 +694,7 @@
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.ReleaseSize, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="Plazo para liberar grupo parcial" Style="{StaticResource FieldLabel}" />
          <controls:DurationBox Raw="{Binding Inspector.ReleaseWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Plazo de salida" />
-         <TextBlock Text="Usa 1 para salida inmediata. Deja el plazo vacío para esperar al grupo completo." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
+         <TextBlock Text="Usa 1 para salida inmediata. Deja el plazo vacío para esperar al grupo completo." FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" />
          <CheckBox Content="Apilar piezas en 3D" Margin="0,6" IsChecked="{Binding Inspector.StackItems}" />
         </StackPanel>
         </StackPanel>
@@ -705,7 +705,7 @@
          <TextBlock Text="{Binding Inspector.BeltSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
          <Button Content="{Binding Inspector.BeltPointsCaption}" Click="EditConveyorPoints" Margin="0,8,0,0" HorizontalAlignment="Left" />
-         <TextBlock Text="Si la pieza del frente no puede salir, las demás se juntan detrás; cuando la cinta se llena, detiene lo que le envía." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Si la pieza del frente no puede salir, las demás se juntan detrás; cuando la cinta se llena, detiene lo que le envía." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}">
@@ -715,11 +715,11 @@
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.StorageLevels, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="{Binding Inspector.StorageSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Cada bahía mide 1 m de frente y 1,2 m de fondo. Cada pieza conserva su hueco hasta salir." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Cada bahía mide 1 m de frente y 1,2 m de fondo. Cada pieza conserva su hueco hasta salir." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          <CheckBox Content="Estancia mínima" IsChecked="{Binding Inspector.HasMinimumStay}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Las piezas se quedan un tiempo mínimo" />
          <StackPanel Visibility="{Binding Inspector.HasMinimumStay, Converter={StaticResource VisibleWhenTrue}}">
           <ContentControl Content="{Binding Inspector.MinimumStay}" Focusable="False" />
-          <TextBlock Text="Una pieza no puede salir antes de cumplir este tiempo (por ejemplo, secado o curado). Cada pieza toma su propio valor." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Una pieza no puede salir antes de cumplir este tiempo (por ejemplo, secado o curado). Cada pieza toma su propio valor." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
          <CheckBox Content="Salida por pedido" IsChecked="{Binding Inspector.StorageByOrder}" Margin="0,12,0,0" />
          <Button Content="{Binding Inspector.StorageOrdersCaption}" Click="EditStorageOrders" HorizontalAlignment="Left" Margin="0,6,0,0"
@@ -755,7 +755,7 @@
          </StackPanel>
          <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.MachineCapacity, Converter={StaticResource PositiveIntegerHint}}" />
-         <TextBlock Text="{Binding Inspector.MachineHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,2,0,6">
+         <TextBlock Text="{Binding Inspector.MachineHelp}" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" Margin="0,2,0,6">
           <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding AdvancedInspector}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
          </TextBlock>
         </StackPanel>
@@ -779,7 +779,7 @@
          </DataGrid>
          <Button Content="Quitar tramo seleccionado" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Con «Conectar», une este punto con otro. Sentido único permite ir desde este punto hasta el destino. Exclusivo deja entrar a un solo vehículo u operario a la vez." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Con «Conectar», une este punto con otro. Sentido único permite ir desde este punto hasta el destino. Exclusivo deja entrar a un solo vehículo u operario a la vez." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
         </StackPanel>
         <controls:PlantConnectionsPanel x:Name="ConnectionsPanel" />
@@ -799,13 +799,13 @@
             <Button Content="↑ Subir" Command="{Binding Inspector.MoveRouteUp}" Style="{StaticResource ToolButton}" />
             <Button Content="↓ Bajar" Command="{Binding Inspector.MoveRouteDown}" Style="{StaticResource ToolButton}" />
            </WrapPanel>
-           <TextBlock Text="El orden define los números de salida. Revisa las expresiones y los destinos separados al cambiarlo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+           <TextBlock Text="El orden define los números de salida. Revisa las expresiones y los destinos separados al cambiarlo." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" />
            <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Regla de salida" />
            <StackPanel Visibility="{Binding Inspector.IsByExpression, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="Número de conexión" Style="{StaticResource FieldLabel}" />
             <TextBox Text="{Binding Inspector.RoutingExpression, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número de conexión" />
            </StackPanel>
-           <TextBlock Text="{Binding Inspector.RouteHelp}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+           <TextBlock Text="{Binding Inspector.RouteHelp}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
            <StackPanel Visibility="{Binding Inspector.IsByAttribute, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="Condiciones, en orden" Style="{StaticResource FieldLabel}" />
             <ItemsControl ItemsSource="{Binding Inspector.Routes}" Focusable="False">
@@ -816,12 +816,12 @@
                  <TextBlock DockPanel.Dock="Left" Width="86" Text="{Binding TargetId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding TargetId}" />
                  <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding TargetId, StringFormat='Condición de la conexión a {0}'}" />
                 </DockPanel>
-                <TextBlock Text="{Binding ConditionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding ConditionError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
                </StackPanel>
               </DataTemplate>
              </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="Escribe una expresión, por ejemplo peso &gt; 10 y tiempo &gt; 5. Se usa la primera que se cumple. Deja una vacía para «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" />
+            <TextBlock Text="Escribe una expresión, por ejemplo peso &gt; 10 y tiempo &gt; 5. Se usa la primera que se cumple. Deja una vacía para «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,2,0,0" />
            </StackPanel>
            <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
           </StackPanel>
@@ -854,19 +854,19 @@
          <TextBlock Text="Cantidad de operarios" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.OperatorCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de operarios" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.OperatorCount, Converter={StaticResource PositiveIntegerHint}}" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Personas intercambiables que atienden las máquinas que las piden. No reciben piezas: se asignan desde cada máquina con «Necesita operario»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Personas intercambiables que atienden las máquinas que las piden. No reciben piezas: se asignan desde cada máquina con «Necesita operario»." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
            <TextBlock Text="Orden de despacho" Style="{StaticResource FieldLabel}" />
            <ComboBox ItemsSource="{Binding Inspector.OperatorDispatchOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
                      SelectedValue="{Binding Inspector.OperatorDispatch}" AutomationProperties.Name="Orden de despacho" />
-         <TextBlock Text="El número menor tiene preferencia. La interrupción solo desvía a una persona en camino, sin carga y fuera de tramos protegidos." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+         <TextBlock Text="El número menor tiene preferencia. La interrupción solo desvía a una persona en camino, sin carga y fuera de tramos protegidos." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" />
         </StackPanel>
          <CheckBox Content="Caminan hasta la máquina" IsChecked="{Binding Inspector.OperatorsWalk}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Los operarios caminan hasta la máquina" />
          <StackPanel Visibility="{Binding Inspector.OperatorsWalk, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Velocidad al caminar (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.WalkSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad al caminar en metros por segundo" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
-          <TextBlock Text="Va el operario libre más cercano, por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro); la máquina empieza cuando llega." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Va el operario libre más cercano, por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro); la máquina empieza cuando llega." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
            <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.OperatorsReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los operarios vuelven a la base al quedar libres" />
-          <TextBlock Text="Sin marcar, se quedan donde trabajaron. Si otra máquina los llama mientras vuelven, salen desde donde están." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Sin marcar, se quedan donde trabajaron. Si otra máquina los llama mientras vuelven, salen desde donde están." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
          </StackPanel>
         </StackPanel>
@@ -882,13 +882,13 @@
          <StackPanel Visibility="{Binding Inspector.UsesStandardFleet, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Piezas por viaje" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que lleva cada vehículo por viaje" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.FleetCapacity, Converter={StaticResource PositiveIntegerHint}}" />
-          <TextBlock Text="Viajan por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro). No reciben piezas: se asignan desde quien envía con «Usar transportador». Va el vehículo libre más cercano." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-          <TextBlock Text="Con más de una pieza por viaje, el vehículo no espera a llenarse: mientras carga, sube también lo que esté listo en el mismo lugar, y entrega en el orden en que cargó, juntando las del mismo destino." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Viajan por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro). No reciben piezas: se asignan desde quien envía con «Usar transportador». Va el vehículo libre más cercano." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Con más de una pieza por viaje, el vehículo no espera a llenarse: mientras carga, sube también lo que esté listo en el mismo lugar, y entrega en el orden en que cargó, juntando las del mismo destino." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
           <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.FleetReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los vehículos vuelven a la base al quedar libres" />
-          <TextBlock Text="Sin marcar, cada vehículo queda donde descargó. El regreso no cuenta como ocupado; si llega un pedido mientras vuelve, sale desde donde está." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Sin marcar, cada vehículo queda donde descargó. El regreso no cuenta como ocupado; si llega un pedido mientras vuelve, sale desde donde está." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
          <StackPanel Visibility="{Binding Inspector.UseAgvBattery, Converter={StaticResource VisibleWhenTrue}}">
-          <TextBlock Text="Cada AGV lleva una pieza y regresa a esta base antes de tomar otra solicitud." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Cada AGV lleva una pieza y regresa a esta base antes de tomar otra solicitud." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
           <TextBlock Text="Autonomía (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvRange, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Autonomía del AGV en metros" />
           <TextBlock Text="Reserva al regresar (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvReserve, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reserva al regresar en metros" />
           <TextBlock Text="Recarga completa" Style="{StaticResource FieldLabel}" /><controls:DurationBox Raw="{Binding Inspector.AgvChargeTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración de recarga completa" />
@@ -903,8 +903,8 @@
          <TextBlock Text="Asignación de unidades" Style="{StaticResource FieldLabel}" />
          <ComboBox ItemsSource="{Binding Inspector.ResourceRules}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Inspector.ResourceRule}" AutomationProperties.Name="Asignación de unidades" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="La prioridad menor se atiende primero. La primera solicitud que cabe aprovecha las unidades libres, pero puede retrasar pedidos grandes." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
-         <TextBlock Text="Tarjetas, pallets o útiles que las piezas toman en «Tomar recurso» y devuelven en «Soltar recurso». No recibe piezas ni tiene conexiones." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="La prioridad menor se atiende primero. La primera solicitud que cabe aprovecha las unidades libres, pero puede retrasar pedidos grandes." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" />
+         <TextBlock Text="Tarjetas, pallets o útiles que las piezas toman en «Tomar recurso» y devuelven en «Soltar recurso». No recibe piezas ni tiene conexiones." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
         </StackPanel>
   <Expander Header="Operarios" Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}" Margin="0,10,0,0">
@@ -916,9 +916,9 @@
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.OperatorsNeeded, Converter={StaticResource PositiveIntegerHint}}" />
      <TextBlock Text="Prioridad de la máquina" Style="{StaticResource FieldLabel}" />
      <TextBox Text="{Binding Inspector.OperatorPriority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad de la máquina" />
-     <TextBlock Text="Menor número, mayor prioridad. Aplica a preparación y proceso base cuando el grupo despacha por prioridad." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+     <TextBlock Text="Menor número, mayor prioridad. Aplica a preparación y proceso base cuando el grupo despacha por prioridad." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" />
      <TextBlock Text="Para qué" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorModeOptions}" SelectedItem="{Binding Inspector.OperatorModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Para qué necesita operario" />
-     <TextBlock Text="Si están ocupados, la máquina espera según el orden de despacho del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+     <TextBlock Text="Si están ocupados, la máquina espera según el orden de despacho del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
     </StackPanel>
    </StackPanel>
   </Expander>
@@ -926,7 +926,7 @@
             <CheckBox Content="Usar transporte" IsChecked="{Binding Inspector.UsesTransporter}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Usar transportador" />
             <StackPanel Visibility="{Binding Inspector.UsesTransporter, Converter={StaticResource VisibleWhenTrue}}">
              <TextBlock Text="Grupo de transporte" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.TransporterGroups}" SelectedItem="{Binding Inspector.Transporter}" AutomationProperties.Name="Grupo de transporte"  />
-             <TextBlock Text="La pieza espera aquí hasta que la cargan; su sitio en el destino queda reservado." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+             <TextBlock Text="La pieza espera aquí hasta que la cargan; su sitio en el destino queda reservado." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
             </StackPanel>
            </StackPanel>
        </StackPanel>
@@ -937,7 +937,7 @@
         </Style></StackPanel.Style>
         <StackPanel Visibility="{Binding Inspector.IsAssign, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Cambios, en orden" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-         <TextBlock Text="Cada pieza que pasa recibe los cambios al instante, en este orden. «Suma» parte del valor que ya trae, 0 si no lo tiene." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Cada pieza que pasa recibe los cambios al instante, en este orden. «Suma» parte del valor que ya trae, 0 si no lo tiene." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          <ItemsControl ItemsSource="{Binding Inspector.Changes}" Focusable="False">
           <ItemsControl.ItemTemplate>
            <DataTemplate>
@@ -950,7 +950,7 @@
               <ComboBox ItemsSource="{Binding OperationOptions}" SelectedItem="{Binding OperationChoice}" DisplayMemberPath="Label" Margin="0,6,0,0" AutomationProperties.Name="{Binding Name, StringFormat='Cómo cambia {0}'}" />
               <DockPanel Margin="0,6,0,0">
                <TextBox DockPanel.Dock="Right" Width="56" Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name, StringFormat='Solo el tipo al que cambia {0}; vacío para todas'}" />
-               <TextBlock Text="Solo el tipo (vacío = todas)" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+               <TextBlock Text="Solo el tipo (vacío = todas)" FontSize="11" Foreground="{DynamicResource MutedInk}" VerticalAlignment="Center" />
               </DockPanel>
               <ContentControl Content="{Binding Editor}" Focusable="False" Margin="0,6,0,0" />
              </StackPanel>
@@ -962,11 +962,11 @@
           <Button DockPanel.Dock="Right" Content="Agregar cambio" Command="{Binding Inspector.AddChangeCommand}" Padding="9,5" Margin="6,0,0,0" />
           <ComboBox IsEditable="True" ItemsSource="{Binding Inspector.KnownAttributes}" Text="{Binding Inspector.NewChangeName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo del cambio para agregar" />
          </DockPanel>
-         <TextBlock Text="{Binding Inspector.ChangeError}" Foreground="#A32932" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+         <TextBlock Text="{Binding Inspector.ChangeError}" Foreground="{DynamicResource ErrorInk}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
          <CheckBox Content="Cambiar el tipo de la pieza" IsChecked="{Binding Inspector.HasNewType}" Margin="0,14,0,0" FontWeight="SemiBold" />
          <StackPanel Visibility="{Binding Inspector.HasNewType, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Tipo nuevo" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.NewType, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tipo nuevo de la pieza" />
-          <TextBlock Text="Se aplica después de los cambios. La pieza conserva sus atributos y cuenta como consumida de su tipo y creada del nuevo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Se aplica después de los cambios. La pieza conserva sus atributos y cuenta como consumida de su tipo y creada del nuevo." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsWait, Converter={StaticResource VisibleWhenTrue}}">
@@ -976,7 +976,7 @@
          </StackPanel>
          <TextBlock Text="{Binding Inspector.WaitCountLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.WaitCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Inspector.WaitCountLabel}" />
          <TextBlock Text="{Binding Inspector.WaitSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0" />
-         <TextBlock Text="{Binding Inspector.WaitHint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="{Binding Inspector.WaitHint}" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
          <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
          <TextBox Text="{Binding Inspector.Capacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capacidad del bloque Esperar">
@@ -987,7 +987,7 @@
          <TextBlock Text="Recurso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.Resources}" SelectedItem="{Binding Inspector.ResourceChoice}" AutomationProperties.Name="Recurso del que toma unidades" />
          <TextBlock Text="Unidades que toma" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AcquireUnits, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unidades que toma cada pieza" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.AcquireUnits, Converter={StaticResource PositiveIntegerHint}}" />
-         <TextBlock Text="Cada pieza espera aquí hasta que hay unidades libres y se las lleva; las devuelve en «Soltar recurso» o al salir de la planta. Si varios bloques piden el mismo recurso, va primero la pieza que lleva más tiempo esperando." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Cada pieza espera aquí hasta que hay unidades libres y se las lleva; las devuelve en «Soltar recurso» o al salir de la planta. Si varios bloques piden el mismo recurso, va primero la pieza que lleva más tiempo esperando." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
          <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
          <TextBox Text="{Binding Inspector.Capacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capacidad del bloque Tomar recurso">
@@ -996,14 +996,14 @@
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsRelease, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Recurso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.Resources}" SelectedItem="{Binding Inspector.ResourceChoice}" AutomationProperties.Name="Recurso que devuelve" />
-         <TextBlock Text="Cada pieza que pasa devuelve todas las unidades que lleva de este recurso, al instante; la que no lleva pasa igual." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <TextBlock Text="Cada pieza que pasa devuelve todas las unidades que lleva de este recurso, al instante; la que no lleva pasa igual." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsSynchronize, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Espera una pieza de cada entrada y las deja salir juntas, en el orden de las entradas. Necesita al menos dos conexiones que lleguen a él." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,8,0,0" />
+         <TextBlock Text="Espera una pieza de cada entrada y las deja salir juntas, en el orden de las entradas. Necesita al menos dos conexiones que lleguen a él." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,8,0,0" />
          <CheckBox Content="Emparejar por atributo" IsChecked="{Binding Inspector.HasMatchAttribute}" Margin="0,12,0,0" FontWeight="SemiBold" />
          <StackPanel Visibility="{Binding Inspector.HasMatchAttribute, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Atributo" Style="{StaticResource FieldLabel}" /><ComboBox IsEditable="True" ItemsSource="{Binding Inspector.KnownAttributes}" Text="{Binding Inspector.MatchAttribute, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo por el que se emparejan las piezas" />
-          <TextBlock Text="Solo salen juntas las piezas con el mismo valor, por ejemplo el mismo número de pedido." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+          <TextBlock Text="Solo salen juntas las piezas con el mismo valor, por ejemplo el mismo número de pedido." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
@@ -1022,7 +1022,7 @@
      </DockPanel>
     </DockPanel>
    </Border>
-   <Border x:Name="SettingsHost" Grid.Column="1" Panel.ZIndex="2" Background="White" HorizontalAlignment="Right" Width="540"
+   <Border x:Name="SettingsHost" Grid.Column="1" Panel.ZIndex="2" Background="{DynamicResource Sheet}" HorizontalAlignment="Right" Width="540"
            MaxWidth="{Binding ActualWidth, ElementName=WorkspaceBody, Converter={StaticResource InspectorWidthLimit}}"
            IsEnabled="{Binding IsEditable}">
     <Border.Style>
@@ -1041,30 +1041,30 @@
       </Style.Triggers></Style>
      </controls:ProjectSettingsPanel.Style>
     </controls:ProjectSettingsPanel>
-    <Button x:Name="FloatSettings" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" Foreground="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0" />
+    <Button x:Name="FloatSettings" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0" />
     </Grid>
    </Border>
   </Grid>
 
   <!-- Messages from the editor and the run. -->
   <StackPanel Grid.Row="3">
-   <Border Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}">
-   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#E3EFF3" /><Style.Triggers>
+   <Border Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Divider}">
+   <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource PanelSurface}" /><Style.Triggers>
      <MultiDataTrigger><MultiDataTrigger.Conditions>
       <Condition Binding="{Binding IsConnecting}" Value="True" />
       <Condition Binding="{Binding IsError}" Value="False" />
      </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed" /></MultiDataTrigger>
-     <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="{StaticResource ErrorTint}" /></DataTrigger>
+     <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="{DynamicResource ErrorTint}" /></DataTrigger>
     </Style.Triggers></Style></Border.Style>
    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" MaxHeight="54">
-    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Style.Triggers><DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="#A32932" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>
   </Border>
    <Expander x:Name="BuildDiagnostics" Header="Diagnóstico" Expanded="BuildDiagnosticsChanged"
              Visibility="{Binding IsBuildMode, Converter={StaticResource VisibleWhenTrue}}"
-             Background="{StaticResource PanelSurface}" Padding="10,4">
+             Background="{DynamicResource PanelSurface}" Padding="10,4">
     <DockPanel Margin="3,2,3,4">
-     <TextBlock DockPanel.Dock="Top" Margin="3" Text="No hay avisos de conexión." Foreground="{StaticResource MutedInk}">
+     <TextBlock DockPanel.Dock="Top" Margin="3" Text="No hay avisos de conexión." Foreground="{DynamicResource MutedInk}">
       <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
        <DataTrigger Binding="{Binding HasItems, ElementName=BuildIssues}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
       </Style.Triggers></Style></TextBlock.Style>
@@ -1083,13 +1083,13 @@
    </Expander>
   </StackPanel>
   <!-- Status bar: where the pointer is, the grid and the size of the model. -->
-  <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="16,0" Background="{StaticResource PanelSurface}">
+  <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Divider}" Padding="16,0" Background="{DynamicResource PanelSurface}">
    <DockPanel VerticalAlignment="Center">
     <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Text="100 %" Style="{StaticResource StatusText}" Margin="16,0,0,0" ToolTip="Zoom de la planta" />
     <TextBlock DockPanel.Dock="Right" Text="{Binding ElementsText}" Style="{StaticResource StatusText}" />
     <TextBlock Text="{Binding CursorText}" Style="{StaticResource StatusText}" MinWidth="150" />
     <TextBlock Text="Cuadrícula 1 m" Style="{StaticResource StatusText}" Margin="16,0" />
-    <CheckBox Content="Ajustar a la cuadrícula (0,5 m)" IsChecked="{Binding SnapToGrid}" FontSize="11" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
+    <CheckBox Content="Ajustar a la cuadrícula (0,5 m)" IsChecked="{Binding SnapToGrid}" FontSize="11" Foreground="{DynamicResource MutedInk}" VerticalAlignment="Center" />
    </DockPanel>
   </Border>
  </Grid>

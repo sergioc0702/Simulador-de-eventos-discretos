@@ -858,7 +858,7 @@ public partial class MainWindow : Window
         {
             if (!CaptureMode)
             {
-                LoadWorkspace();
+                RestorePreferences();
                 _viewModel.CheckRecovery();
                 _backupTimer.Start();
             }
@@ -868,7 +868,7 @@ public partial class MainWindow : Window
         {
             if (!_closing) await _viewModel.AutosaveAsync(MainViewModel.RecoveryFolder);
         };
-        Closed += (_, _) => { _backupTimer.Stop(); if (!CaptureMode) SaveWorkspace(); };
+        Closed += (_, _) => { _backupTimer.Stop(); if (!CaptureMode && _personal.RememberLayout) SaveWorkspace(); };
     }
     private void OpenIndicatorGantt(object sender, RoutedEventArgs e)
     {

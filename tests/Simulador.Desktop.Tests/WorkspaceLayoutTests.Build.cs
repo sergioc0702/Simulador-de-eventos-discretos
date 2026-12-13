@@ -189,8 +189,10 @@ public sealed partial class WorkspaceLayoutTests
         finally { window.Close(); }
     });
 
-    [Fact]
-    public Task ContextInspectorCoversEveryCatalogEntryAndPreservesDrafts() => OnDesktop(() =>
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public Task ContextInspectorCoversEveryCatalogEntryAndPreservesDrafts(string theme) => OnDesktop(() =>
     {
         var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true, Left = -10000,
             Top = -10000, ShowActivated = false, ShowInTaskbar = false };
@@ -200,6 +202,7 @@ public sealed partial class WorkspaceLayoutTests
             window.ShowInspector = true;
             var view = (MainViewModel)window.DataContext;
             var tabs = Control<ListBox>(window, "InspectorTabs");
+            window.ApplyAppearance(new(theme));
             int count = 0;
             foreach (var kind in Enum.GetValues<FlowNodeKind>())
             foreach (var preset in kind == FlowNodeKind.Processor ? Enum.GetValues<Simulador.Application.MachinePreset>()
@@ -249,7 +252,7 @@ public sealed partial class WorkspaceLayoutTests
             Assert.Equal("1", view.Inspector.MachineCapacity);
             Assert.False(view.Inspector.IsDirty);
         }
-        finally { window.Close(); }
+        finally { window.ApplyAppearance(new()); window.Close(); }
     });
 
     [Fact]

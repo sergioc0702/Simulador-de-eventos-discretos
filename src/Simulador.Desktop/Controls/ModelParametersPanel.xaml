@@ -36,7 +36,7 @@
          <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding ApplyCommand}" /></TextBox.InputBindings>
         </TextBox>
        </DockPanel>
-       <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}" AutomationProperties.LiveSetting="Polite">
+       <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorInk}" AutomationProperties.LiveSetting="Polite">
         <TextBlock.Style>
          <Style TargetType="TextBlock">
           <Style.Triggers><DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
@@ -88,7 +88,7 @@
        </Style>
       </ComboBox.ItemContainerStyle>
      </ComboBox>
-     <TextBlock Text="{Binding TargetPreview}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" />
+     <TextBlock Text="{Binding TargetPreview}" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" Margin="0,4,0,0" />
      <TextBlock Text="Agrega operarios, cintas, máquinas, colas con capacidad, vehículos o entradas con intervalo constante o exponencial para disponer de más propiedades."
                 TextWrapping="Wrap" Margin="0,5,0,0">
       <TextBlock.Style>
@@ -112,7 +112,7 @@
    <Expander Header="Agregar valor libre">
     <StackPanel Margin="2,8,0,0">
      <TextBlock Text="Un número propio del modelo, sin elemento. Las expresiones lo leen como parametro.nombre (rutas, tiempos, disparadores y medidas)."
-                TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,0,0,6" />
+                TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" Margin="0,0,0,6" />
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /></Grid.ColumnDefinitions>
       <StackPanel>
@@ -124,7 +124,7 @@
        <TextBox Text="{Binding FreeValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valor inicial del valor libre" />
       </StackPanel>
      </Grid>
-     <TextBlock Text="{Binding FreeError}" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}" AutomationProperties.LiveSetting="Polite" />
+     <TextBlock Text="{Binding FreeError}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorInk}" AutomationProperties.LiveSetting="Polite" />
      <Button Content="Agregar valor libre" Command="{Binding AddFreeCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
     </StackPanel>
    </Expander>

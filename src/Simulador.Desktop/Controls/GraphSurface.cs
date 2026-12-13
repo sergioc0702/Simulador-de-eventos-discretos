@@ -367,18 +367,25 @@ public sealed partial class GraphSurface : FrameworkElement
         return null;
     }
 
+    private static readonly Brush NightPaper = Brush("#172732"), NightInk = Brush("#E2EFF4"), NightMuted = Brush("#B6CCD7");
+    private static readonly Pen NightMinor = Stroke(Brush("#213644"), 1), NightMajor = Stroke(Brush("#354D5B"), 1),
+        NightLink = Stroke(NightMuted, 1.6), NightDimension = Stroke(Brush("#58E1CD"), 1.2);
+    internal bool DarkCanvas { get; set; }
+    private bool Night => DarkCanvas && Project?.Plan is null;
+    internal bool ShowGrid { get; set; } = true;
+
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         var area = new Rect(RenderSize);
-        dc.DrawRectangle(Paper, null, area);
+        dc.DrawRectangle(Night ? NightPaper : Paper, null, area);
         dc.PushClip(new RectangleGeometry(new Rect(RulerSize, RulerSize, Math.Max(0, ActualWidth - RulerSize), Math.Max(0, ActualHeight - RulerSize))));
         var (minor, major) = GridSteps();
         DrawPlanBackground(dc);
-        DrawGrid(dc, minor, major);
+        if (ShowGrid) DrawGrid(dc, minor, major);
         DrawPlanAnnotations(dc);
         if (Project is null || Project.Network.Nodes.Count == 0 && Project.Plan is null)
-            dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Muted), new Point(RulerSize + 24, RulerSize + 24));
+            dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Night ? NightMuted : Muted), new Point(RulerSize + 24, RulerSize + 24));
         else if (positions.Count != 0) DrawPlant(dc);
         DrawPlanMeasurement(dc);
         DrawIndicators(dc);
@@ -401,16 +408,18 @@ public sealed partial class GraphSurface : FrameworkElement
 
     private void DrawGrid(DrawingContext dc, double minor, double major)
     {
+        var majorPen = Night ? NightMajor : MajorGrid;
+        var minorPen = Night ? NightMinor : MinorGrid;
         var start = World(new Point(RulerSize, RulerSize)); var end = World(new Point(ActualWidth, ActualHeight));
         for (var x = Math.Floor(start.X / minor) * minor; x <= end.X; x += minor)
         {
             var sx = Math.Round(Screen(x, 0).X) + .5;
-            dc.DrawLine(IsMultiple(x, major) ? MajorGrid : MinorGrid, new Point(sx, RulerSize), new Point(sx, ActualHeight));
+            dc.DrawLine(IsMultiple(x, major) ? majorPen : minorPen, new Point(sx, RulerSize), new Point(sx, ActualHeight));
         }
         for (var y = Math.Floor(start.Y / minor) * minor; y <= end.Y; y += minor)
         {
             var sy = Math.Round(Screen(0, y).Y) + .5;
-            dc.DrawLine(IsMultiple(y, major) ? MajorGrid : MinorGrid, new Point(RulerSize, sy), new Point(ActualWidth, sy));
+            dc.DrawLine(IsMultiple(y, major) ? majorPen : minorPen, new Point(RulerSize, sy), new Point(ActualWidth, sy));
         }
     }
 
@@ -470,7 +479,7 @@ public sealed partial class GraphSurface : FrameworkElement
                     {
                         var carried = node.Routing.TransporterId is not null;
                         var ends = RouteEnds(node.Id, route.TargetId);
-                        DrawLink(dc, ends.From, ends.To, view, highlightedConnection == (node.Id, route.TargetId) ? RouteHighlight : carried ? TransportLink : Link, arrow: true);
+                        DrawLink(dc, ends.From, ends.To, view, highlightedConnection == (node.Id, route.TargetId) ? RouteHighlight : carried ? TransportLink : Night ? NightLink : Link, arrow: true);
                         // With aisles a trip is longer than the straight line, so that distance would mislead.
                         if (carried && showText && !aisles) DrawDistance(dc, node.Id, route.TargetId, view);
                     }
@@ -505,11 +514,11 @@ public sealed partial class GraphSurface : FrameworkElement
             if (node is WaypointNodeDefinition)
             {
                 // Only its name, while building: a waypoint has nothing to report.
-                if (Snapshot is null || selected) dc.DrawText(Text(node.Id, 10, false, Muted), new Point(rect.Right + 3, rect.Top - 12));
+                if (Snapshot is null || selected) dc.DrawText(Text(node.Id, 10, false, Night ? NightMuted : Muted), new Point(rect.Right + 3, rect.Top - 12));
                 continue;
             }
-            dc.DrawText(Text(node.Id, 12, true, Ink), new Point(rect.Left, rect.Top - 18));
-            dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Muted), new Point(rect.Left, rect.Bottom + 4));
+            dc.DrawText(Text(node.Id, 12, true, Night ? NightInk : Ink), new Point(rect.Left, rect.Top - 18));
+            dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Night ? NightMuted : Muted), new Point(rect.Left, rect.Bottom + 4));
         }
         if (showText && (SelectedNodeId is not null || highlightedConnection.HasValue || connectionOrigin is not null))
             DrawPorts(dc, view);
@@ -972,7 +981,8 @@ public sealed partial class GraphSurface : FrameworkElement
     {
         if ((b - a).Length < 6) return;
         var along = b - a; along.Normalize(); var tick = new Vector(-along.Y, along.X) * 5;
-        dc.DrawLine(Dimension, a, b); dc.DrawLine(Dimension, a - tick, a + tick); dc.DrawLine(Dimension, b - tick, b + tick);
+        var pen = Night ? NightDimension : Dimension;
+        dc.DrawLine(pen, a, b); dc.DrawLine(pen, a - tick, a + tick); dc.DrawLine(pen, b - tick, b + tick);
         var middle = a + (b - a) / 2;
         if (pill)
         {
@@ -983,7 +993,7 @@ public sealed partial class GraphSurface : FrameworkElement
         }
         else
         {
-            var text = Text(label, 11, false, Accent);
+            var text = Text(label, 11, false, pen.Brush);
             var vertical = Math.Abs(along.Y) > Math.Abs(along.X);
             dc.DrawText(text, vertical ? new Point(middle.X + 6, middle.Y - text.Height / 2) : new Point(middle.X - text.Width / 2, middle.Y + 3));
         }

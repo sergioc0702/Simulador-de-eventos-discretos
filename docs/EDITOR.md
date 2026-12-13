@@ -1,5 +1,16 @@
 # Manual del editor 2D y 3D
 
+## Preferencias personales
+
+En **Construir → Editar → Preferencias** elige una categoría. Pulsa **Aplicar** para guardar o **Cancelar** para descartar. **Restablecer valores** prepara los valores iniciales de todas las categorías y requiere **Aplicar**. Para volver a acoplar los paneles utiliza **Vista → Restablecer distribución**.
+
+- **Apariencia** permite elegir Claro, Oscuro o Sistema. Sistema consulta el tema de aplicaciones de Windows al abrir el simulador y al aplicar cambios. El tamaño del texto afecta a los controles que heredan el tamaño base. Las cotas y etiquetas del dibujo conservan su escala.
+- **Espacio de trabajo** permite ocultar la cuadrícula 2D sin cambiar el ajuste a la cuadrícula. Si desactivas recordar paneles, al iniciar se usa la distribución predeterminada para el ancho de la ventana.
+- **Simulación** fija la velocidad para el próximo inicio. La velocidad de la sesión actual y las unidades del proyecto se mantienen.
+- **Gráficos 3D** cambia el fondo alrededor de la planta sin alterar materiales ni iluminación.
+
+Los ajustes se guardan en `%LocalAppData%/Simulador/preferences.json`. La disposición de paneles se conserva en `workspace.json`. Si falta el archivo de preferencias o está dañado, la aplicación usa los valores iniciales.
+
 ## Unidades de tiempo de la 0.9.6.1
 
 1. En **Construir → Configuración → Corrida**, elige la unidad del proyecto. El horizonte, el calentamiento y la parada usan esa unidad. Activa **Mostrar reloj como HH:MM:SS** si prefieres tiempo transcurrido. Si hay calendario, prevalece su fecha y hora.

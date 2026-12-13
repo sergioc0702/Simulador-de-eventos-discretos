@@ -11,7 +11,7 @@
     <Button Content="Guardar diseño actual" Command="{Binding SaveCommand}" Margin="8,0,12,0"
             ToolTip="Guarda el modelo activo, el horizonte y las semillas en el archivo del proyecto." />
    </WrapPanel>
-   <TextBlock Text="{Binding Error}" Foreground="#A32932" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+   <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
    <WrapPanel Margin="0,6,0,0">
     <TextBlock Text="Experimento" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
     <ComboBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name"
@@ -21,7 +21,7 @@
     <Button Content="Cancelar" Command="{Binding CancelCommand}" Margin="8,0,0,0"
             Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}" />
    </WrapPanel>
-   <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,8,0,0" />
+   <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" Margin="0,8,0,0" />
   </StackPanel>
   <TabControl>
    <TabItem Header="Réplicas">

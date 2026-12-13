@@ -86,7 +86,7 @@
     </Expander.Style>
     <StackPanel Margin="0,8,0,0">
      <TextBlock Text="Intervalos del barrido" Style="{StaticResource WorkspaceSectionTitle}" />
-     <TextBlock Text="Hasta 3 parámetros: se crea una variante por combinación (20 como máximo)." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,0,0,6" />
+     <TextBlock Text="Hasta 3 parámetros: se crea una variante por combinación (20 como máximo)." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,0,0,6" />
      <TextBlock Text="Parámetro" Margin="0,0,0,4" />
      <ComboBox ItemsSource="{Binding SweepParameters}" SelectedItem="{Binding SweepParameter}" AutomationProperties.Name="Parámetro del barrido" />
      <Grid Margin="0,8,0,0">
@@ -123,11 +123,11 @@
       <Button Content="Agregar parámetro" Command="{Binding AddAxisCommand}" Margin="0,0,6,6" />
       <Button Content="Generar variantes" Command="{Binding GenerateCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,6" />
      </WrapPanel>
-     <TextBlock Text="{Binding SweepError}" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+     <TextBlock Text="{Binding SweepError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
 
      <Separator Margin="0,12" />
      <TextBlock Text="Optimizar" Style="{StaticResource WorkspaceSectionTitle}" />
-     <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,0,0,8"
+     <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}" Margin="0,0,0,8"
                 Text="Usa los parámetros y límites del barrido. La búsqueda adaptativa pasa por alto el paso. Las restricciones se evalúan sobre la media de las réplicas." />
      <TextBlock Text="Método de búsqueda" />
      <ComboBox ItemsSource="{Binding SearchMethods}" SelectedItem="{Binding SearchMethod}" DisplayMemberPath="Label"
@@ -168,7 +168,7 @@
    </Expander>
    <Button Content="Optimizar" Command="{Binding OptimizeCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,8,0,6"
            ToolTip="Mientras optimiza, «Cancelar lote» en Ejecutar (o F6) lo detiene y conserva lo probado." />
-   <TextBlock Text="{Binding OptimizeError}" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+   <TextBlock Text="{Binding OptimizeError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
    <TextBlock Text="{Binding OptimizationSummary}" TextWrapping="Wrap" Margin="0,4,0,6" AutomationProperties.LiveSetting="Polite" />
    <DataGrid ItemsSource="{Binding OptimizationRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserReorderColumns="False"
              HeadersVisibility="Column" GridLinesVisibility="Horizontal" MaxHeight="260" RowHeight="NaN" MinRowHeight="36"
@@ -191,7 +191,7 @@
         <StackPanel Margin="4">
          <TextBlock TextWrapping="Wrap"><Run Text="{Binding Number, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
          <TextBlock Text="{Binding Verdict}" Style="{StaticResource WorkspaceHelp}" />
-         <TextBlock Text="{Binding Violations}" TextWrapping="Wrap" Foreground="{StaticResource ErrorInk}">
+         <TextBlock Text="{Binding Violations}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorInk}">
           <TextBlock.Style>
            <Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Violations}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style>
           </TextBlock.Style>

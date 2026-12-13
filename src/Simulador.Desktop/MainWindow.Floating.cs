@@ -33,8 +33,9 @@ public partial class MainWindow
             ShowInTaskbar = false, ShowActivated = !CaptureMode, WindowStyle = WindowStyle.ToolWindow,
             MinWidth = width + 20, Width = width + 54, MinHeight = 280,
             Height = Math.Clamp(host.ActualHeight + 40, 300, Math.Max(300, SystemParameters.WorkArea.Height - 60)),
-            Background = Brushes.White, WindowStartupLocation = WindowStartupLocation.Manual
+            WindowStartupLocation = WindowStartupLocation.Manual
         };
+        panel.SetResourceReference(BackgroundProperty, "Sheet");
         var position = host.PointToScreen(new Point());
         var logical = PresentationSource.FromVisual(this)!.CompositionTarget!.TransformFromDevice.Transform(position);
         panel.Left = logical.X - (host == PlantExplorer ? 0 : panel.Width - width);

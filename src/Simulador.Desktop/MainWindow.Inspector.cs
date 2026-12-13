@@ -17,7 +17,7 @@ public partial class MainWindow
         {
             Owner = Window.GetWindow(InspectorEditor) ?? this, DataContext = _viewModel, Title = $"Propiedades · {_viewModel.SelectionTitle}",
             Width = 680, Height = Math.Min(760, SystemParameters.WorkArea.Height * .9), MinWidth = 420, MinHeight = 360,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = System.Windows.Media.Brushes.White,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false
         };
         dialog.Resources.MergedDictionaries.Add(Resources);

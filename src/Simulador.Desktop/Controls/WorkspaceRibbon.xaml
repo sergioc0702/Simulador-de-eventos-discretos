@@ -12,7 +12,7 @@
   <PathGeometry x:Key="IconFlow" Figures="M1,2 H8 V8 H1 Z M12,12 H19 V18 H12 Z M4,8 V15 H12 M8,5 H16 V12" />
   <DataTemplate x:Key="ToolFace">
    <StackPanel>
-    <Path Width="19" Height="19" Stretch="Uniform" StrokeThickness="1.5" StrokeLineJoin="Round" Stroke="{StaticResource Ink}"
+    <Path Width="19" Height="19" Stretch="Uniform" StrokeThickness="1.5" StrokeLineJoin="Round" Stroke="{DynamicResource Ink}"
           Data="{Binding Tag, RelativeSource={RelativeSource AncestorType=ButtonBase}}" />
     <TextBlock Text="{Binding}" Margin="0,3,0,0" HorizontalAlignment="Center" />
    </StackPanel>
@@ -27,10 +27,10 @@
    <Setter Property="FontSize" Value="11" /><Setter Property="Padding" Value="6,1" /><Setter Property="MinHeight" Value="24" />
   </Style>
   <Style x:Key="Rule" TargetType="Border">
-   <Setter Property="Background" Value="{StaticResource Divider}" /><Setter Property="Width" Value="1" /><Setter Property="Margin" Value="5,5" />
+   <Setter Property="Background" Value="{DynamicResource Divider}" /><Setter Property="Width" Value="1" /><Setter Property="Margin" Value="5,5" />
   </Style>
  </UserControl.Resources>
- <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="6,3">
+ <Border Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="6,3">
   <StackPanel>
    <DockPanel LastChildFill="True" SizeChanged="FitTools">
     <StackPanel x:Name="FileTools" DockPanel.Dock="Left" Orientation="Horizontal">
@@ -50,12 +50,12 @@
        <MultiDataTrigger><MultiDataTrigger.Conditions>
         <Condition Binding="{Binding IsConnecting}" Value="False" />
         <Condition Binding="{Binding IsMove3D}" Value="False" />
-       </MultiDataTrigger.Conditions><Setter Property="Background" Value="{StaticResource AccentTint}" /></MultiDataTrigger>
+       </MultiDataTrigger.Conditions><Setter Property="Background" Value="{DynamicResource AccentTint}" /></MultiDataTrigger>
       </Style.Triggers></Style></Button.Style>
      </Button>
      <Button x:Name="ConnectButton" Content="Conectar" ToolTip="Elige origen y destino. Esc cancela." Command="{Binding ConnectCommand}" Tag="{StaticResource IconConnect}">
       <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Tool}"><Style.Triggers>
-       <DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{StaticResource AccentTint}" /></DataTrigger>
+       <DataTrigger Binding="{Binding IsConnecting}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentTint}" /></DataTrigger>
       </Style.Triggers></Style></Button.Style>
      </Button>
      <ToggleButton x:Name="ObjectsToggle" Content="Agregar" ContentTemplate="{StaticResource ToolFace}" Tag="{StaticResource IconAdd}"
@@ -111,13 +111,13 @@
       <ToggleButton Content="Diagnóstico" IsChecked="{Binding DiagnosticsExpanded}" Style="{StaticResource Switch}" />
      </StackPanel>
     </StackPanel>
-    <Border Background="{StaticResource ShellSurface}" CornerRadius="4" Margin="5,3" Padding="6,2">
+    <Border Background="{DynamicResource ShellSurface}" CornerRadius="4" Margin="5,3" Padding="6,2">
      <TextBlock Text="{Binding WorkspaceClockText}" ToolTip="{Binding WorkspaceClockText}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42"
-          FontFamily="Consolas" FontWeight="Bold" FontSize="12" Foreground="{StaticResource Header}" TextAlignment="Center" VerticalAlignment="Center" />
+          FontFamily="Consolas" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource Ink}" TextAlignment="Center" VerticalAlignment="Center" />
     </Border>
    </DockPanel>
    <ProgressBar Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" Value="{Binding RunProgress, Mode=OneWay}" Maximum="1" Height="3" Margin="0,3,0,0"
-         Foreground="{StaticResource Accent}" AutomationProperties.Name="Avance hasta el horizonte" />
+         Foreground="{DynamicResource Accent}" AutomationProperties.Name="Avance hasta el horizonte" />
   </StackPanel>
  </Border>
 </UserControl>

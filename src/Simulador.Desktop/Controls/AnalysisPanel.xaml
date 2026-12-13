@@ -8,7 +8,7 @@
   <Style x:Key="AnalysisNavigation" TargetType="TabControl">
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="148"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <Border Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
+     <Border Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,1,0">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
        <StackPanel IsItemsHost="True" Margin="4" KeyboardNavigation.DirectionalNavigation="Contained"/>
       </ScrollViewer>
@@ -19,15 +19,15 @@
    <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="TabItem">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
      <StackPanel>
-      <TextBlock x:Name="Group" Text="{TemplateBinding Tag}" Foreground="{StaticResource MutedInk}" Margin="8,9,0,3" FontWeight="SemiBold"/>
+      <TextBlock x:Name="Group" Text="{TemplateBinding Tag}" Foreground="{DynamicResource MutedInk}" Margin="8,9,0,3" FontWeight="SemiBold"/>
       <Border x:Name="Item" Padding="8,6" CornerRadius="3" Background="Transparent">
        <ContentPresenter x:Name="TabLabel" ContentSource="Header"/>
       </Border>
      </StackPanel>
      <ControlTemplate.Triggers>
       <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Group" Property="Visibility" Value="Collapsed"/></Trigger>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource ShellSurface}"/></Trigger>
-      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource AccentTint}"/><Setter TargetName="TabLabel" Property="TextElement.FontWeight" Value="SemiBold"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource ShellSurface}"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource AccentTint}"/><Setter TargetName="TabLabel" Property="TextElement.FontWeight" Value="SemiBold"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
    </Style></Setter.Value></Setter>
@@ -39,9 +39,9 @@
     <TextBlock Text="{Binding Delta}" FontSize="11">
      <TextBlock.Style>
       <Style TargetType="TextBlock">
-       <Setter Property="Foreground" Value="{StaticResource MutedInk}" />
+       <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
        <Style.Triggers>
-        <DataTrigger Binding="{Binding IsClear}" Value="True"><Setter Property="Foreground" Value="{StaticResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger>
+        <DataTrigger Binding="{Binding IsClear}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger>
         <DataTrigger Binding="{Binding Delta}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
        </Style.Triggers>
       </Style>
@@ -50,7 +50,7 @@
    </StackPanel>
   </DataTemplate>
  </UserControl.Resources>
- <Border Background="White" Padding="20,15,20,7" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="6"
+ <Border Background="{DynamicResource Sheet}" Padding="20,15,20,7" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="6"
            >
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
@@ -61,7 +61,7 @@
       </StackPanel>
       <StackPanel VerticalAlignment="Center">
        <TextBlock Text="Resultados de la simulación" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-       <TextBlock Text="{Binding Results.TimeText}" Foreground="{StaticResource MutedInk}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+       <TextBlock Text="{Binding Results.TimeText}" Foreground="{DynamicResource MutedInk}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
       </StackPanel>
      </DockPanel>
      <ContentControl Grid.Row="1" Margin="0,13,0,13" Content="{Binding Results}" ContentTemplate="{DynamicResource ResultIndicators}">
@@ -69,7 +69,7 @@
        <Style.Triggers><DataTrigger Binding="{Binding Results.Snapshot}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
       </Style></ContentControl.Style>
      </ContentControl>
-     <TabControl x:Name="ResultTabs" Grid.Row="2" TabStripPlacement="Left" Style="{StaticResource AnalysisNavigation}" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="0">
+     <TabControl x:Name="ResultTabs" Grid.Row="2" TabStripPlacement="Left" Style="{StaticResource AnalysisNavigation}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0">
      <TabItem Header="Por elemento" Tag="Corrida">
     <DataGrid FrozenColumnCount="1" ItemsSource="{Binding Results.Rows}" IsReadOnly="True">
      <DataGrid.Columns>
@@ -133,7 +133,7 @@
         </StackPanel>
         <StackPanel>
          <TextBlock Text="{Binding Results.SeriesTitle}" FontSize="15" FontWeight="SemiBold" />
-         <TextBlock Text="{Binding Results.SeriesNote}" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+         <TextBlock Text="{Binding Results.SeriesNote}" Foreground="{DynamicResource MutedInk}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
         </StackPanel>
        </DockPanel>
        <controls:SeriesChart x:Name="Chart" Series="{Binding Results.Series}" MeasureIndex="{Binding Results.SeriesIndex}" WarmUp="{Binding Results.SeriesWarmUp}" Margin="0,10,0,4" AutomationProperties.Name="{Binding Results.SeriesTitle}" />
@@ -160,14 +160,14 @@
          </Style></TextBlock.Style>
         </TextBlock>
 
-      <DockPanel Background="White" Margin="0,12,0,0" Visibility="{Binding Scenarios.HasScenarios, Converter={StaticResource VisibleWhenTrue}}">
+      <DockPanel Background="{DynamicResource Sheet}" Margin="0,12,0,0" Visibility="{Binding Scenarios.HasScenarios, Converter={StaticResource VisibleWhenTrue}}">
        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <TextBlock Text="Comparar con" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
         <ComboBox ItemsSource="{Binding Scenarios.BaseOptions}" SelectedIndex="{Binding Scenarios.BaseIndex}" MinWidth="150" AutomationProperties.Name="Escenario base de la comparación" />
         <TextBlock Text="Otra medida" Style="{StaticResource StatusText}" Margin="18,0,8,0" />
         <ComboBox ItemsSource="{Binding Scenarios.ElementOptions}" SelectedItem="{Binding Scenarios.ElementMeasure}" DisplayMemberPath="Label" MinWidth="200" AutomationProperties.Name="Medida propia, hito o medida de un elemento en la tabla de escenarios" />
        </WrapPanel>
-       <TextBlock DockPanel.Dock="Bottom" Text="{Binding Scenarios.Summary}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
+       <TextBlock DockPanel.Dock="Bottom" Text="{Binding Scenarios.Summary}" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" FontSize="11" Margin="0,8,0,0" />
        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <WrapPanel Margin="0,0,0,4">
          <TextBlock Text="Medida de la gráfica" Style="{StaticResource StatusText}" Margin="0,0,8,0" />
@@ -205,7 +205,7 @@
       </DockPanel>
      </TabItem>
     </TabControl>
-    <Border Grid.Row="2" Margin="156,0,0,0" Background="White">
+    <Border Grid.Row="2" Margin="156,0,0,0" Background="{DynamicResource Sheet}">
      <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
       <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
        <Condition Binding="{Binding Results.Snapshot}" Value="{x:Null}"/>

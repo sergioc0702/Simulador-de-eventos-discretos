@@ -1,4 +1,4 @@
-<Window x:Class="Simulador.Desktop.DistributionFitWindow"
+<Window Foreground="{DynamicResource Ink}" FontSize="{DynamicResource WorkspaceFont}" x:Class="Simulador.Desktop.DistributionFitWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
@@ -20,7 +20,7 @@
    <Setter Property="TextAlignment" Value="Right" /><Setter Property="Typography.NumeralAlignment" Value="Tabular" />
   </Style>
  </Window.Resources>
- <Border Padding="20,16" Background="{StaticResource ShellSurface}">
+ <Border Padding="20,16" Background="{DynamicResource ShellSurface}">
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
   <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -35,7 +35,7 @@
      ToolTip="Ajustar todas las familias (Ctrl+Intro)" />
     <TextBlock Text="Ajustando…" Style="{StaticResource StatusText}" Margin="0,8,0,0" HorizontalAlignment="Left"
      Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" AutomationProperties.LiveSetting="Polite" />
-    <TextBlock Text="{Binding Error}" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0"
+    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,8,0,0"
      Visibility="{Binding HasError, Converter={StaticResource VisibleWhenTrue}}" AutomationProperties.LiveSetting="Assertive" />
     <TextBlock Text="{Binding Summary}" Style="{StaticResource WorkspaceHelp}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
    </StackPanel>
@@ -44,7 +44,7 @@
     ToolTip="Un valor por línea, o separados por tabuladores, punto y coma o espacios; coma o punto decimal" />
   </DockPanel>
 
-  <Border Grid.Row="1" Grid.Column="2" Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4">
+  <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="4">
    <Border.Style>
     <Style TargetType="Border">
      <Setter Property="Visibility" Value="Collapsed" />
@@ -61,20 +61,20 @@
     </DataTrigger></Style.Triggers></Style>
    </Grid.Style>
    <Grid.RowDefinitions><RowDefinition Height="2*" MinHeight="140" /><RowDefinition Height="Auto" /><RowDefinition Height="3*" MinHeight="105" /></Grid.RowDefinitions>
-   <Border BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4" Background="White" Margin="0,0,0,12">
+   <Border BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource Sheet}" Margin="0,0,0,12">
     <controls:FitChart x:Name="Chart" Histogram="{Binding Histogram}" Shape="{Binding Shape}" ModelLabel="{Binding ModelLabel}"
      EmptyText="{Binding ChartHint}" AutomationProperties.Name="Histograma de los datos con la familia elegida" />
    </Border>
    <TextBlock Grid.Row="1" Style="{StaticResource WorkspaceHelp}" Margin="0,0,0,6"
     Text="Selecciona una familia para verla en el histograma. Un AIC menor indica mejor ajuste dentro de su grupo." />
-   <Border Grid.Row="2" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="4" Background="White">
+   <Border Grid.Row="2" BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource Sheet}">
     <DataGrid x:Name="Candidates" ItemsSource="{Binding Source={StaticResource GroupedRows}}" SelectedItem="{Binding Selected}" IsReadOnly="True"
      SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" CanUserSortColumns="False" CanUserReorderColumns="False"
      FrozenColumnCount="1" VirtualizingPanel.IsVirtualizingWhenGrouping="True" AutomationProperties.Name="Familias ajustadas ordenadas por AIC dentro de cada grupo">
      <DataGrid.GroupStyle>
       <GroupStyle>
        <GroupStyle.HeaderTemplate>
-        <DataTemplate><TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource MutedInk}" Margin="8,10,0,4" /></DataTemplate>
+        <DataTemplate><TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource MutedInk}" Margin="8,10,0,4" /></DataTemplate>
        </GroupStyle.HeaderTemplate>
       </GroupStyle>
      </DataGrid.GroupStyle>
@@ -83,7 +83,7 @@
        <Setter Property="BorderThickness" Value="0" /><Setter Property="FocusVisualStyle" Value="{StaticResource WorkspaceFocus}" />
        <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
-         <Setter Property="Background" Value="{StaticResource AccentTint}" /><Setter Property="Foreground" Value="{StaticResource Ink}" />
+         <Setter Property="Background" Value="{DynamicResource AccentTint}" /><Setter Property="Foreground" Value="{DynamicResource Ink}" />
         </Trigger>
        </Style.Triggers>
       </Style>
@@ -111,10 +111,10 @@
       <DataGridTextColumn Header="Veredicto" Binding="{Binding Verdict}" Width="*" MinWidth="160">
        <DataGridTextColumn.ElementStyle>
         <Style TargetType="TextBlock" BasedOn="{StaticResource Cell}">
-         <Setter Property="Foreground" Value="{StaticResource MutedInk}" />
+         <Setter Property="Foreground" Value="{DynamicResource MutedInk}" />
          <Style.Triggers>
-          <DataTrigger Binding="{Binding VerdictKind}" Value="{x:Static analysis:FitVerdict.NoEvidenceAgainst}"><Setter Property="Foreground" Value="{StaticResource Accent}" /></DataTrigger>
-          <DataTrigger Binding="{Binding VerdictKind}" Value="{x:Static analysis:FitVerdict.Rejected}"><Setter Property="Foreground" Value="{StaticResource ErrorInk}" /></DataTrigger>
+          <DataTrigger Binding="{Binding VerdictKind}" Value="{x:Static analysis:FitVerdict.NoEvidenceAgainst}"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></DataTrigger>
+          <DataTrigger Binding="{Binding VerdictKind}" Value="{x:Static analysis:FitVerdict.Rejected}"><Setter Property="Foreground" Value="{DynamicResource ErrorInk}" /></DataTrigger>
          </Style.Triggers>
         </Style>
        </DataGridTextColumn.ElementStyle>

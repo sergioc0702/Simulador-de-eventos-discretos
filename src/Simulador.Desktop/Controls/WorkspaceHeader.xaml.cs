@@ -8,6 +8,7 @@ public partial class WorkspaceHeader : UserControl
 {
     public WorkspaceHeader() => InitializeComponent();
 
+    private void Preferences(object sender, System.Windows.RoutedEventArgs e) => Workspace?.EditPreferences();
     private MainWindow? Workspace => Window.GetWindow(this) as MainWindow;
 
     private void ShowLibrary(object sender, RoutedEventArgs e) => Workspace?.SetExplorerTab(model: false);

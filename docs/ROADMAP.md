@@ -21,8 +21,8 @@
 | 0.9.6 | Implementada | Paneles flotantes y acoplables |
 | 0.9.6.1 | Implementada | Unidades de tiempo, duraciones y reloj configurable |
 | 0.9.7 | Implementada | Tableros avanzados y pestañas |
-| 0.9.8 | Siguiente | Temas y preferencias |
-| 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |
+| 0.9.8 | Implementada | Temas y preferencias |
+| 0.9.9 | Siguiente | Usabilidad, rendimiento y compatibilidad |
 | 1.0 | Prevista | Primera versión estable distribuible |
 
 La 0.9 valida recorridos, comprueba la recuperación y reproducción de las cuatro plantillas y reduce el costo de consultar indicadores en plantas grandes.

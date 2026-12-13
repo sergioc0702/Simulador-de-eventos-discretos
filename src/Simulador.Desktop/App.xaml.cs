@@ -15,7 +15,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         try
         {
-            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-inspector" or "--capture-workspace" or "--capture-workspace-compact" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-catalog" or "--capture-object-stats" or "--capture-connections-3d" or "--capture-floating-properties" or "--capture-dashboard" or "--capture-duration" or "--capture-library" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
+            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-inspector" or "--capture-preferences" or "--capture-dark" or "--capture-dark-compact" or "--capture-workspace" or "--capture-workspace-compact" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-catalog" or "--capture-object-stats" or "--capture-connections-3d" or "--capture-floating-properties" or "--capture-dashboard" or "--capture-duration" or "--capture-library" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
             var measureCharts = e.Args is ["--measure-live-charts", _, _];
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
@@ -25,7 +25,7 @@ public partial class App : System.Windows.Application
                 window.Width = Math.Max(1000, Math.Min(1360, SystemParameters.WorkArea.Width - 48));
                 window.Height = Math.Max(620, Math.Min(820, SystemParameters.WorkArea.Height - 48));
             }
-            else if (e.Args[0] is "--capture-compact" or "--capture-workspace-compact") { window.Width = 1000; window.Height = 620; }
+            else if (e.Args[0] is "--capture-compact" or "--capture-workspace-compact" or "--capture-dark-compact") { window.Width = 1000; window.Height = 620; }
             MainWindow = window;
             window.Show();
             if (measureCharts)
@@ -117,9 +117,27 @@ public partial class App : System.Windows.Application
                                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                         }
                         window.UpdateLayout();
+                        FrameworkElement? preferences = null;
+                        if (e.Args[0] is "--capture-dark" or "--capture-dark-compact" or "--capture-preferences")
+                        {
+                            var settings = new Services.PersonalSettings(e.Args[0] == "--capture-preferences" ? "Light" : "Dark");
+                            window.ApplyAppearance(settings);
+                            window.ResetWorkspace();
+                            ((ViewModels.MainViewModel)window.DataContext).SelectNode("maquina");
+                            window.UpdateLayout();
+                            window.Surface.FitToContent();
+                            if (e.Args[0] == "--capture-preferences")
+                            {
+                                var view = (ViewModels.MainViewModel)window.DataContext;
+                                var editor = new PreferencesWindow(settings, view.SpeedOptions) { Owner = window };
+                                editor.Show();
+                                preferences = (FrameworkElement)editor.Content;
+                            }
+                            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                        }
                         var visual = e.Args[0] == "--capture-floating-properties" ? (FrameworkElement)window.OwnedWindows.Cast<Window>().Single().Content
                             : e.Args[0] == "--capture-catalog" ? Controls.PlantObjectPalette.CatalogSheet()
-                            : dialog ?? (FrameworkElement)window.Content;
+                            : preferences ?? dialog ?? (FrameworkElement)window.Content;
                         var bitmap = new RenderTargetBitmap((int)visual.ActualWidth, (int)visual.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                         bitmap.Render(visual);
                         var encoder = new PngBitmapEncoder();

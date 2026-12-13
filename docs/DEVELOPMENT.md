@@ -1,5 +1,13 @@
 # Registro de desarrollo
 
+## 0.9.8 · Temas y preferencias
+
+- [x] Centralizar preferencias locales con escritura temporal y recuperación de valores iniciales. Mantener los proyectos, el motor y los archivos de distribución de paneles independientes.
+- [x] Incorporar temas, tamaño de texto, visibilidad de la cuadrícula, velocidad de inicio y fondo 3D. Comprobar las categorías y el restablecimiento en ventanas de 1000 × 620 y 1360 × 820.
+- [x] Añadir capturas reproducibles con `--capture-preferences`, `--capture-dark` y `--capture-dark-compact`.
+
+- [x] Verificación de 2025 pruebas sin advertencias ni errores. Los 24 objetos superaron el recorrido del inspector en Claro y Oscuro. La línea de referencia tuvo la misma serie de tasas por intervalo en los tres temas, con una media de 360 piezas por hora.
+
 ## 0.9.7 · Tableros y pestañas
 
 - [x] Crear, renombrar y eliminar pestañas con historial. Mantener indicadores fijados y plantillas de producción, recursos y cuellos de botella.

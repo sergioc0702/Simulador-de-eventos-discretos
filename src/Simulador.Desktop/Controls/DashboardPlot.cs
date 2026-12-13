@@ -25,6 +25,7 @@ public sealed class DashboardPlot : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         if (ActualWidth < 100 || ActualHeight < 40 || Card == null || Samples is not { Count: > 0 } series) return;
+        dc.DrawRectangle(Brushes.White, null, new Rect(RenderSize));
         var values = series.Where(double.IsFinite).ToArray();
         if (values.Length == 0) return;
         void Text(string value, double x, double y, bool right = false)

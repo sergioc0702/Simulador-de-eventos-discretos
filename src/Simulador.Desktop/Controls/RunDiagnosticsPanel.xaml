@@ -18,7 +18,7 @@
     <Button x:Name="ClosePanel" DockPanel.Dock="Right" Content="Cerrar" Style="{StaticResource CaptionButton}" Click="CloseMonitor" AutomationProperties.Name="Cerrar diagnóstico"/>
     <TextBlock Text="Diagnóstico" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,7" />
    </DockPanel>
-  <TextBlock DockPanel.Dock="Top" Text="{Binding StopText}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
+  <TextBlock DockPanel.Dock="Top" Text="{Binding StopText}" Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap">
    <TextBlock.Style>
     <Style TargetType="TextBlock">
      <Setter Property="Margin" Value="0,0,0,7" />
@@ -30,7 +30,7 @@
    <TabItem Header="Próximos eventos">
     <DockPanel Margin="0,8,0,0">
      <TextBlock DockPanel.Dock="Top" Text="{Binding AgendaText}" TextWrapping="Wrap"
-                Foreground="{StaticResource MutedInk}" Margin="0,0,0,7" />
+                Foreground="{DynamicResource MutedInk}" Margin="0,0,0,7" />
      <ContentControl Content="{Binding Upcoming}" ContentTemplate="{StaticResource EventTable}"
                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                      AutomationProperties.Name="Próximos eventos del calendario" />
@@ -39,7 +39,7 @@
    <TabItem Header="Conexiones">
     <DockPanel Margin="0,8,0,0">
      <TextBlock DockPanel.Dock="Top" Text="{Binding ConnectionSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,5" />
-     <TextBlock DockPanel.Dock="Top" Text="S = salida · E = entrada. Selecciona una ruta para verla en la planta. Entregas acumuladas desde el inicio." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,0,0,6" />
+     <TextBlock DockPanel.Dock="Top" Text="S = salida · E = entrada. Selecciona una ruta para verla en la planta. Entregas acumuladas desde el inicio." TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" Margin="0,0,0,6" />
      <ListBox ItemsSource="{Binding Connections.Rows}" SelectionChanged="InspectRoute" HorizontalContentAlignment="Stretch"
               ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Monitor de conexiones">
       <ListBox.ItemTemplate><DataTemplate>
@@ -54,22 +54,22 @@
    <TabItem Header="Recursos">
     <DockPanel Margin="0,8,0,0">
      <TextBlock DockPanel.Dock="Top" Text="{Binding ResourceSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
-     <TextBlock DockPanel.Dock="Top" Text="Operarios asignados y solicitudes pendientes. El tiempo indica cuándo se hizo la solicitud." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" Margin="0,4,0,6" />
+     <TextBlock DockPanel.Dock="Top" Text="Operarios asignados y solicitudes pendientes. El tiempo indica cuándo se hizo la solicitud." TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" Margin="0,4,0,6" />
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <ItemsControl ItemsSource="{Binding Connections.Resources}" AutomationProperties.Name="Monitor de recursos">
        <ItemsControl.ItemTemplate><DataTemplate>
         <StackPanel Margin="0,4,0,9">
          <TextBlock FontWeight="SemiBold" Text="{Binding Id}" TextWrapping="Wrap" />
-         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Accent}" Margin="0,2">
+         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Accent}" Margin="0,2">
           <Run Text="{Binding Busy, Mode=OneWay}"/><Run Text=" en uso · "/><Run Text="{Binding Available, Mode=OneWay}"/><Run Text=" libres · "/><Run Text="{Binding Waiting, Mode=OneWay}"/><Run Text=" solicitudes en espera"/>
          </TextBlock>
          <ItemsControl ItemsSource="{Binding Tasks}">
           <ItemsControl.ItemTemplate><DataTemplate>
-           <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Divider}" Padding="0,5">
+           <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Divider}" Padding="0,5">
             <StackPanel>
              <TextBlock TextWrapping="Wrap"><Run Text="{Binding Client, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" · "/><Run Text="{Binding Activity, Mode=OneWay}"/></TextBlock>
              <TextBlock TextWrapping="Wrap" Text="{Binding Status}" />
-             <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}"><Run Text="Cantidad "/><Run Text="{Binding Units, Mode=OneWay}"/><Run Text=" · Prioridad "/><Run Text="{Binding Priority, Mode=OneWay}"/><Run Text=" · t = "/><Run Text="{Binding Since, Mode=OneWay, StringFormat=G6}"/><Run Text=" s"/></TextBlock>
+             <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource MutedInk}"><Run Text="Cantidad "/><Run Text="{Binding Units, Mode=OneWay}"/><Run Text=" · Prioridad "/><Run Text="{Binding Priority, Mode=OneWay}"/><Run Text=" · t = "/><Run Text="{Binding Since, Mode=OneWay, StringFormat=G6}"/><Run Text=" s"/></TextBlock>
             </StackPanel>
            </Border>
           </DataTemplate></ItemsControl.ItemTemplate>
@@ -86,7 +86,7 @@
       <CheckBox Content="Registrar eventos" IsEnabled="{Binding CanConfigure}" IsChecked="{Binding LogEvents}" Margin="0,0,0,6" />
       <Button Content="Exportar bitácora a Excel…" Click="ExportJournalExcel" IsEnabled="{Binding HasJournal}"
               Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,0,0,6" />
-      <TextBlock Text="{Binding JournalText}" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
+      <TextBlock Text="{Binding JournalText}" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" />
      </StackPanel>
      <ContentControl Content="{Binding Journal}" ContentTemplate="{StaticResource EventTable}"
                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
@@ -101,10 +101,10 @@
                 AutomationProperties.Name="Elemento del punto de parada" />
       <TextBlock Text="Condición" Style="{StaticResource FieldLabel}" />
       <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Condición de parada" />
-      <TextBlock Text="Ejemplo: contenido(cola) >= 5" Foreground="{StaticResource MutedInk}" Margin="0,4,0,0" TextWrapping="Wrap" />
+      <TextBlock Text="Ejemplo: contenido(cola) >= 5" Foreground="{DynamicResource MutedInk}" Margin="0,4,0,0" TextWrapping="Wrap" />
       <Button Content="Agregar punto" Command="{Binding AddBreakpointCommand}" Style="{StaticResource ToolButton}"
               HorizontalAlignment="Left" Margin="0,8,0,0" />
-      <TextBlock Text="{Binding Error}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" Margin="0,4,0,0" />
+      <TextBlock Text="{Binding Error}" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" Margin="0,4,0,0" />
      </StackPanel>
      <Button DockPanel.Dock="Bottom" Content="Quitar punto" Command="{Binding RemoveBreakpointCommand}"
              Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />

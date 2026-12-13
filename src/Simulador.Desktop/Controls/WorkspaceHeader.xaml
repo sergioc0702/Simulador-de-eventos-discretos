@@ -12,14 +12,14 @@
    <TextBlock Grid.Column="1" Text="{Binding Project.Name}" TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource HeaderText}" />
    <TextBlock Grid.Column="2" Text="{Binding SaveText}" TextTrimming="CharacterEllipsis" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource HeaderMuted}" Margin="0,0,15,0" FontSize="12" />
   </Grid>
-  <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Background="White" Padding="6,0">
+  <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Background="{DynamicResource Sheet}" Padding="6,0">
    <DockPanel Height="29">
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" AutomationProperties.Name="Modo de trabajo">
      <RadioButton Content="Construir" GroupName="Mode" IsChecked="{Binding IsBuildMode}" Style="{StaticResource ModeButton}" ToolTip="Dibujar y configurar la planta" />
      <RadioButton Content="Simulación" GroupName="Mode" IsChecked="{Binding IsRunMode}" Style="{StaticResource ModeButton}" ToolTip="Correr el modelo y ver el estado de la planta" />
      <RadioButton Content="Analizar" GroupName="Mode" IsChecked="{Binding IsAnalyzeMode}" Style="{StaticResource ModeButton}" ToolTip="Consultar los resultados de la corrida" />
     </StackPanel>
-    <Menu x:Name="WorkspaceMenu" Background="Transparent" VerticalAlignment="Center" Foreground="{StaticResource Ink}">
+    <Menu x:Name="WorkspaceMenu" Background="Transparent" VerticalAlignment="Center" Foreground="{DynamicResource Ink}">
        <MenuItem Header="Archivo">
         <MenuItem Header="Nuevo" Command="{Binding NewCommand}" InputGestureText="Ctrl+N" />
         <MenuItem Header="Nuevo desde plantilla">
@@ -54,6 +54,8 @@
         </MenuItem>
         <MenuItem Header="Guardar celda…" Command="{Binding SaveCellCommand}" />
         <MenuItem Header="Insertar celda…" Command="{Binding InsertCellCommand}" />
+        <Separator />
+        <MenuItem Header="Preferencias…" Click="Preferences" />
        </MenuItem>
        <MenuItem Header="Vista" AutomationProperties.Name="Vista">
         <MenuItem.Style><Style TargetType="MenuItem"><Style.Triggers>

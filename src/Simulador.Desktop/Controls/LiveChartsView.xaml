@@ -23,7 +23,7 @@
      </DataTemplate>
     </ItemsControl.ItemTemplate>
    </ItemsControl>
-   <TextBlock Text="{Binding SelectionHint}" Foreground="{StaticResource MutedInk}" FontSize="12" />
+   <TextBlock Text="{Binding SelectionHint}" Foreground="{DynamicResource MutedInk}" FontSize="12" />
    <TextBlock Text="Estados de máquinas" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,6" />
    <controls:MachineStatesPanel Rows="{Binding StateRows}" MaxHeight="246" />
   </StackPanel>

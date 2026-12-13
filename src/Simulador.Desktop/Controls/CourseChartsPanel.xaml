@@ -21,7 +21,7 @@
   </DataTemplate>
  </UserControl.Resources>
  <TabControl ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
-             AutomationProperties.Name="Gráficas de la corrida" BorderBrush="{StaticResource Divider}">
+             AutomationProperties.Name="Gráficas de la corrida" BorderBrush="{DynamicResource Divider}">
   <TabControl.ItemTemplate>
    <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
   </TabControl.ItemTemplate>
@@ -46,10 +46,10 @@
         <CheckBox Content="Medir espera en colas" IsChecked="{Binding ShowWaitingHistogram}" VerticalAlignment="Center" Margin="12,0,4,0" />
         <Button Content="Aplicar" Command="{Binding ApplyHistogramCommand}" Style="{StaticResource ToolButton}" Margin="6,0,0,0" />
        </WrapPanel>
-       <TextBlock Text="{Binding Error}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" />
+       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap" />
       </StackPanel>
      </DockPanel>
-     <TextBlock Grid.Row="1" Text="{Binding CurrentPage.Message}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" Margin="0,0,0,8" />
+     <TextBlock Grid.Row="1" Text="{Binding CurrentPage.Message}" Foreground="{DynamicResource MutedInk}" TextWrapping="Wrap" Margin="0,0,0,8" />
      <ContentControl Grid.Row="2" Content="{Binding CurrentPage.Graph}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
       <ContentControl.Style>
        <Style TargetType="ContentControl">

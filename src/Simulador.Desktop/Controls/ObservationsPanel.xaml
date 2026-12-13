@@ -23,7 +23,7 @@
    <ItemsControl ItemsSource="{Binding Measures}" AutomationProperties.Name="Lista de medidas propias">
     <ItemsControl.ItemTemplate>
      <DataTemplate>
-      <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="0,4,0,10" Margin="0,0,0,4">
+      <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="0,4,0,10" Margin="0,0,0,4">
        <StackPanel>
         <TextBlock Text="Nombre" Style="{StaticResource FieldLabel}" Margin="0,2,0,3" />
         <DockPanel>
@@ -43,7 +43,7 @@
     <Button Content="Guardar medidas" Command="{Binding SaveMeasuresCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,4" />
     <Button Content="Descartar cambios" Command="{Binding DiscardMeasuresCommand}" Margin="0,0,0,4" />
    </WrapPanel>
-   <TextBlock Text="{Binding MeasuresError}" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+   <TextBlock Text="{Binding MeasuresError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
    <Separator Margin="0,12" />
    <DockPanel>
     <Button DockPanel.Dock="Right" Content="Agregar hito" Command="{Binding AddMilestoneCommand}" Style="{StaticResource CaptionButton}" Margin="6,0,0,0" />
@@ -61,7 +61,7 @@
    <ItemsControl ItemsSource="{Binding Milestones}" AutomationProperties.Name="Lista de hitos">
     <ItemsControl.ItemTemplate>
      <DataTemplate>
-      <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="0,4,0,10" Margin="0,0,0,4">
+      <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="0,4,0,10" Margin="0,0,0,4">
        <StackPanel>
         <TextBlock Text="Nombre" Style="{StaticResource FieldLabel}" Margin="0,2,0,3" />
         <DockPanel>
@@ -88,7 +88,7 @@
     <Button Content="Guardar hitos" Command="{Binding SaveMilestonesCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,4" />
     <Button Content="Descartar cambios" Command="{Binding DiscardMilestonesCommand}" Margin="0,0,0,4" />
    </WrapPanel>
-   <TextBlock Text="{Binding MilestonesError}" Foreground="{StaticResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+   <TextBlock Text="{Binding MilestonesError}" Foreground="{DynamicResource ErrorInk}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
   </StackPanel>
  </ScrollViewer>
 </UserControl>
