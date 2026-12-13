@@ -1,0 +1,3 @@
+object,input,output,stay,meancontent,processingSeconds
+Processor1,3.000000,3.000000,10.000000,0.333333,30.000000
+MultiProcessor1,3.000000,3.000000,20.000000,0.666667,60.000000

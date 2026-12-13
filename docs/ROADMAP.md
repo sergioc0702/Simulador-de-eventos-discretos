@@ -127,7 +127,7 @@ El programa por niveles está en
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).
 5. Módulos especiales: autonomía y recarga de AGV (hecho en el 60), robots, grúas, personas, fluidos, mapas, agentes y PLC.
 
-Consulta la [validación de los incrementos 41 a 60](VALIDATION-41-60.md) para distinguir las pruebas internas, el contraste externo y las ampliaciones pendientes.
+La [validación de los incrementos 41 a 60](VALIDATION-41-60.md) incluye la optimización de la edición 2D y 3D y tres comparaciones deterministas con FlexSim 2026. Quedan por contrastar escenarios aleatorios y de recursos compartidos.
 
 ## Próximas entregas
 

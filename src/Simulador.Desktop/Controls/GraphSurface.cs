@@ -249,6 +249,8 @@ public sealed partial class GraphSurface : FrameworkElement
                     surface.nodes[node.Id] = node;
                     surface.positions[node.Id] = project.Layout?.Positions.GetValueOrDefault(node.Id) ?? PlantGeometry.DefaultPosition(i, 5);
                 }
+            foreach (var id in surface.planDrawings.Keys)
+                if (!surface.nodes.ContainsKey(id)) surface.planDrawings.Remove(id);
             surface.ports.Clear();
             var inputs = new Dictionary<string, int>();
             if (surface.Project is { } model)
@@ -509,16 +511,21 @@ public sealed partial class GraphSurface : FrameworkElement
             if (!view.IntersectsWith(Inflated(rect, 160, 24))) continue;
             var kind = NodeKinds.Of(node);
             var selected = SelectedNodeIds?.Contains(node.Id) == true || node.Id == SelectedNodeId || node.Id == connectionOrigin;
-            DrawElement(dc, node, kind, rect, selected);
-            if (!showText) continue;
-            if (node is WaypointNodeDefinition)
+            if (Snapshot is not null || Motion is not null || selected || dragOrigins.Count != 0)
             {
-                // Only its name, while building: a waypoint has nothing to report.
-                if (Snapshot is null || selected) dc.DrawText(Text(node.Id, 10, false, Night ? NightMuted : Muted), new Point(rect.Right + 3, rect.Top - 12));
+                DrawNode(dc, node, kind, rect, selected, showText);
                 continue;
             }
-            dc.DrawText(Text(node.Id, 12, true, Night ? NightInk : Ink), new Point(rect.Left, rect.Top - 18));
-            dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Night ? NightMuted : Muted), new Point(rect.Left, rect.Bottom + 4));
+            if (!planDrawings.TryGetValue(node.Id, out var entry) || !ReferenceEquals(entry.Node, node)
+                || entry.Bounds != rect || entry.Night != Night || entry.Scale != Scale)
+            {
+                var drawing = new DrawingGroup();
+                using (var layer = drawing.Open()) DrawNode(layer, node, kind, rect, false, showText);
+                drawing.Freeze();
+                planDrawings[node.Id] = entry = new(node, rect, Night, Scale, drawing);
+                PlanDrawingCount++;
+            }
+            dc.DrawDrawing(entry.Drawing);
         }
         if (showText && (SelectedNodeId is not null || highlightedConnection.HasValue || connectionOrigin is not null))
             DrawPorts(dc, view);
@@ -664,6 +671,25 @@ public sealed partial class GraphSurface : FrameworkElement
         var fit = (int)((rect.Width - 6) / (size + 2));
         for (var i = 0; i < Math.Min(count, fit); i++)
             dc.DrawRoundedRectangle(PartBrush(types, i), null, new Rect(rect.Left + 4 + i * (size + 2), rect.Bottom - size - 4, size, size), 1, 1);
+    }
+
+    // At most one drawing per station. Selection and live state always bypass the static layer.
+    private sealed record PlanDrawing(FlowNodeDefinition Node, Rect Bounds, bool Night, double Scale, DrawingGroup Drawing);
+    private readonly Dictionary<string, PlanDrawing> planDrawings = new(StringComparer.Ordinal);
+    internal long PlanDrawingCount { get; private set; }
+
+    private void DrawNode(DrawingContext dc, FlowNodeDefinition node, FlowNodeKind kind, Rect rect, bool selected, bool showText)
+    {
+        DrawElement(dc, node, kind, rect, selected);
+        if (!showText) return;
+        if (node is WaypointNodeDefinition)
+        {
+            // Only its name, while building: a waypoint has nothing to report.
+            if (Snapshot is null || selected) dc.DrawText(Text(node.Id, 10, false, Night ? NightMuted : Muted), new Point(rect.Right + 3, rect.Top - 12));
+            return;
+        }
+        dc.DrawText(Text(node.Id, 12, true, Night ? NightInk : Ink), new Point(rect.Left, rect.Top - 18));
+        dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Night ? NightMuted : Muted), new Point(rect.Left, rect.Bottom + 4));
     }
 
     private void DrawElement(DrawingContext dc, FlowNodeDefinition node, FlowNodeKind kind, Rect rect, bool selected)

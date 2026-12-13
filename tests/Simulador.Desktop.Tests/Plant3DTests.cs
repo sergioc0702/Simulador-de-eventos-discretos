@@ -154,6 +154,22 @@ public sealed class Plant3DTests
     }
 
     [Fact]
+    public void ReuseUnchangedEquipmentWhileMovingLastMachine()
+    {
+        var builder = new SceneModelBuilder(ModelCatalog.Default);
+        var nodes = Enumerable.Range(0, 40).Select(i =>
+            (Node: (FlowNodeDefinition)new ProcessorNodeDefinition($"m{i}", new(1), Out), X: 5d * i, Y: 5d)).ToArray();
+        var original = builder.Fixtures(Project(nodes));
+        var first = Geometries(original.Model).First(g => original.Owner(g, 0) == "m0");
+        nodes[^1].X += 10;
+        var moved = builder.Fixtures(Project(nodes));
+        Assert.Contains(first, Geometries(moved.Model));
+        Assert.Equal("m0", moved.Owner(first, 0));
+        Assert.Equal(original.Model.Bounds.SizeX + 10, moved.Model.Bounds.SizeX, 6);
+        Assert.Equal(new SceneModelBuilder(ModelCatalog.Default).Fixtures(Project(nodes)).Model.Bounds, moved.Model.Bounds);
+    }
+
+    [Fact]
     public void FixedMeshesAreReusedUntilTheSceneGeometryChanges()
     {
         var builder = new SceneModelBuilder();

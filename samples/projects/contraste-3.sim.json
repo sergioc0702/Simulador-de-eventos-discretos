@@ -1,0 +1,69 @@
+{
+  "format": "simulador-project",
+  "version": 1,
+  "name": "Contraste de proceso · Cola con seis llegadas",
+  "run": {
+    "horizon": 90,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": 5,
+        "count": 6,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cola",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cola",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquina",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquina",
+      "kind": "processor",
+      "processor": {
+        "processingTime": 10
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ]
+}

@@ -1,11 +1,18 @@
 # Registro de desarrollo
 
+## Rendimiento gráfico y contraste externo · 13 de diciembre de 2026
+
+- [x] Reutilizar los dibujos de estaciones sin cambios en el editor 2D y los bloques de mallas fijas en 3D. Comprobar selección, cambios de tema y desplazamiento de equipos. Revisar capturas del ejecutable publicado.
+- [x] Reducir la mediana del armado de 120 equipos de 3044,38 a 2580,90 ms en 2D y de 5152,03 a 4044,29 ms en 3D. [Ensayos y trazas](VALIDATION-41-60.md).
+- [x] Contrastar directamente una etapa, dos etapas y congestión FIFO en FlexSim 2026. Coincidieron las salidas, la permanencia, el contenido medio y la utilización con la precisión registrada.
+- [x] Verificar 2044 pruebas con cero advertencias y errores en la ejecución final. La primera ejecución completa falló en Running_at_a_chosen_speed_draws_instants_and_keeps_the_result al observar solo un instante intermedio. La prueba pasó tres veces aislada y después en la suite completa sin modificarla. Queda como riesgo de intermitencia.
+
 ## Validación de los incrementos 41 a 60 · 13 de diciembre de 2026
 
 - [x] Ejecutar la verificación inicial de 2025 pruebas y la final de 2041 (627 de motor, 554 de aplicación, 403 de persistencia y 457 de escritorio). Cero errores y advertencias.
 - [x] Añadir pruebas de integración, 100 repeticiones pareadas por semilla y carga de 10 a 1000 objetos. Medir calendario, línea y armado en ambas vistas. Ejecutar los dos modelos de contraste con el lector de proyectos.
 - [x] Corregir pendientes históricos y documentar las [mediciones y límites](VALIDATION-41-60.md).
-- [ ] Revisar el CSV al terminar las 24 horas reales y contrastar las dos redes deterministas en FlexSim.
+- [ ] Revisar el CSV al terminar las 24 horas reales y comprobar la evolución de memoria del motor.
 
 ## 0.9.8 · Temas y preferencias
 

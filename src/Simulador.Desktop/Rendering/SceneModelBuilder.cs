@@ -11,6 +11,7 @@ namespace Simulador.Desktop.Rendering;
 public sealed class SceneModel(Model3DGroup model, IReadOnlyDictionary<GeometryModel3D, (int Stride, IReadOnlyList<string?> Owners)> owners)
 {
     public Model3DGroup Model { get; } = model;
+    internal IReadOnlyDictionary<GeometryModel3D, (int Stride, IReadOnlyList<string?> Owners)> Owners => owners;
 
     /// <summary>The element of the piece that holds <paramref name="vertex"/> of <paramref name="model"/>; null for none.</summary>
     public string? Owner(GeometryModel3D model, int vertex) =>
@@ -41,20 +42,55 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
         // Two production roles can share the same simple footprint.
         var slots = project.Network.Nodes.Select(SlotOf).ToArray();
         if (_lastFixtureModel is { } previous && fixtures.SequenceEqual(_lastFixtures) && slots.SequenceEqual(_lastSlots)) return previous;
-        ClearFixtures();
+        _lifts.Clear();
+        _fleets.Clear();
         var builder = new Builder();
         var positions = PlantGeometry.CompleteLayout(project).Positions;
-        var modelled = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var node in project.Network.Nodes)
+        var blocks = new List<FixtureBlock>();
+        if (catalog is not null)
         {
+            // Batch by material within a small range. Appending or moving a station only rebuilds its range.
+            foreach (var chunk in project.Network.Nodes.Chunk(16))
+            {
+                var inputs = chunk.Select(node => (node, positions[node.Id])).ToArray();
+                var index = blocks.Count;
+                var block = index < _blocks.Count && _blocks[index].Inputs.SequenceEqual(inputs)
+                    ? _blocks[index] : BuildBlock(inputs);
+                blocks.Add(block);
+                builder.Include(block.Geometry);
+                foreach (var pair in block.Lifts) _lifts.Add(pair.Key, pair.Value);
+            }
+        }
+        _blocks = blocks;
+        foreach (var node in project.Network.Nodes)
             if (node is TransporterPoolNodeDefinition) _fleets.Add(node.Id);
+        foreach (var item in fixtures)
+        {
+            if (catalog is not null && ReferenceEquals(catalog, ModelCatalog.Default) && item.Kind == SceneKind.Operator)
+                MobileUnit(builder, item);
+            else if (item.NodeId is null || !_lifts.ContainsKey(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
+                builder.Add(item, null);
+        }
+        _lastSlots = slots;
+        _lastFixtures = fixtures;
+        return _lastFixtureModel = builder.Build();
+    }
+
+    private sealed record FixtureBlock((FlowNodeDefinition Node, NodePosition Position)[] Inputs, SceneModel Geometry,
+        Dictionary<string, (double Top, double Lift)> Lifts);
+    private List<FixtureBlock> _blocks = [];
+
+    private FixtureBlock BuildBlock((FlowNodeDefinition Node, NodePosition Position)[] inputs)
+    {
+        var builder = new Builder();
+        var lifts = new Dictionary<string, (double Top, double Lift)>(StringComparer.Ordinal);
+        foreach (var (node, at) in inputs)
+        {
             if (catalog is null) continue;
-            var at = positions[node.Id];
             if (ReferenceEquals(catalog, ModelCatalog.Default) && AddEquipment(builder, node, at) is { } height3D)
             {
                 var original = PlantScene.Height(node);
-                _lifts[node.Id] = (original, height3D - original);
-                modelled.Add(node.Id);
+                lifts[node.Id] = (original, height3D - original);
                 continue;
             }
             if (SlotOf(node) is not { } slot) continue;
@@ -81,19 +117,9 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
                 top = placed.Height * scale;
             }
             var height = PlantScene.Height(node);
-            _lifts[node.Id] = (height, top - height);
-            modelled.Add(node.Id);
+            lifts[node.Id] = (height, top - height);
         }
-        foreach (var item in fixtures)
-        {
-            if (catalog is not null && ReferenceEquals(catalog, ModelCatalog.Default) && item.Kind == SceneKind.Operator)
-                MobileUnit(builder, item);
-            else if (item.NodeId is null || !modelled.Contains(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
-                builder.Add(item, null);
-        }
-        _lastSlots = slots;
-        _lastFixtures = fixtures;
-        return _lastFixtureModel = builder.Build();
+        return new(inputs, builder.Build(), lifts);
     }
 
     private double Station(Builder builder, string id, ModelSlot slot, PlacedModel main,
@@ -171,6 +197,8 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 
     internal void ClearFixtures()
     {
+        _blocks.Clear();
+        _lastSlots = [];
         _lastFixtures = [];
         _lastFixtureModel = null;
         _lifts.Clear();
@@ -351,6 +379,14 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
         private readonly List<GeometryModel3D> _instances = [];
         private readonly Dictionary<GeometryModel3D, (int, IReadOnlyList<string?>)> _owners = [];
 
+        private readonly List<Model3DGroup> _groups = [];
+
+        public void Include(SceneModel model)
+        {
+            _groups.Add(model.Model);
+            foreach (var pair in model.Owners) _owners.Add(pair.Key, pair.Value);
+        }
+
         public void Add(SceneObject item, IReadOnlyDictionary<int, Brush>? partBrushes)
         {
             var (x, y, z, w, d, h, angle, owner) = (item.X, item.Y, item.Z, item.Width, item.Depth, item.Height, item.Angle, item.NodeId);
@@ -460,6 +496,7 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
                 _owners[model] = (batch.Stride, batch.Owners);
             }
             foreach (var instance in _instances) group.Children.Add(instance);
+            foreach (var child in _groups) group.Children.Add(child);
             group.Freeze();
             return new SceneModel(group, _owners);
         }

@@ -25,7 +25,7 @@ recuperaron después. También están integrados el rediseño de Construir, las 
 guía de instalación del README. Como referencias del historial, `778ff14` contiene las mejoras
 de subinterfaces y `7473626` la guía de instalación.
 
-La última verificación completa aprobó **2041 pruebas**, con **0 advertencias y 0 errores**.
+La última verificación completa aprobó **2044 pruebas**, con **0 advertencias y 0 errores**.
 Es una referencia del estado revisado. Ejecuta las comprobaciones de tu cambio y comunica el
 resultado real.
 

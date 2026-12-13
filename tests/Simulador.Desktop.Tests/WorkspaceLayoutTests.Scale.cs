@@ -10,6 +10,39 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Fact]
+    public Task ReuseUnchangedPlanDrawingsUntilAppearanceChanges() => OnDesktop(() =>
+    {
+        var graph = new GraphSurface { Project = new SimulationProject("Planta", new NetworkDefinition(
+            new SourceNodeDefinition("s", new(0, 1, 1), RoutingDefinition.To("out")),
+            new SinkNodeDefinition("out")), new RunSettings()) };
+        graph.Measure(new Size(800, 400));
+        graph.Arrange(new Rect(0, 0, 800, 400));
+        graph.FitToContent();
+        int[] Render()
+        {
+            graph.InvalidateVisual();
+            graph.UpdateLayout();
+            var image = new RenderTargetBitmap(800, 400, 96, 96, PixelFormats.Pbgra32);
+            image.Render(graph);
+            var pixels = new int[800 * 400];
+            image.CopyPixels(pixels, 3200, 0);
+            return pixels;
+        }
+        var light = Render();
+        var initial = graph.PlanDrawingCount;
+        Assert.True(initial >= 2);
+        Assert.True(light.SequenceEqual(Render()));
+        Assert.Equal(initial, graph.PlanDrawingCount);
+        graph.ShowGrid = false;
+        Assert.False(light.SequenceEqual(Render()));
+        graph.ShowGrid = true;
+        Assert.True(light.SequenceEqual(Render()));
+        graph.DarkCanvas = true;
+        Assert.False(light.SequenceEqual(Render()));
+        Assert.True(graph.PlanDrawingCount > initial);
+    });
+
     [Theory]
     [InlineData(10)]
     [InlineData(100)]

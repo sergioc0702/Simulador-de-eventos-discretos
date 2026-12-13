@@ -79,9 +79,32 @@ public sealed class IncrementAcceptanceTests
             new SourceNodeDefinition("s", new(0, 30, 3), RoutingDefinition.To("m")),
             new ProcessorNodeDefinition("m", processor, RoutingDefinition.To("out")),
             new SinkNodeDefinition("out")));
+        run.StartRecording();
         run.RunUntil(90);
+        Assert.Equal(new[] { (double)duration, 30d + duration, 60d + duration },
+            run.Recording!.Completions.Select(row => row.Completed));
+        Assert.Equal(duration / 30d, run.GetStatistics().MeanWorkInProcess, 8);
+        Assert.Equal(duration / 30d, run.GetNodeSnapshot("m").Utilization, 8);
         Assert.Equal(3, run.CompletedCount);
         Assert.Equal(duration, run.GetStatistics().MeanCompletedTimeInSystem, 8);
+    }
+
+    [Fact]
+    public void Six_arrivals_build_a_queue_before_the_server_drains_it()
+    {
+        var run = new NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition("s", new(0, 5, 6), RoutingDefinition.To("q")),
+            new QueueNodeDefinition("q", new(), RoutingDefinition.To("m")),
+            new ProcessorNodeDefinition("m", new(10), RoutingDefinition.To("out")),
+            new SinkNodeDefinition("out")));
+        run.StartRecording();
+        run.RunUntil(90);
+        Assert.Equal(new double[] { 10, 20, 30, 40, 50, 60 }, run.Recording!.Completions.Select(row => row.Completed));
+        Assert.Equal(12.5, run.GetNodeSnapshot("q").MeanWaitingTime, 8);
+        Assert.Equal(75d / 90, run.GetNodeSnapshot("q").MeanContent, 8);
+        Assert.Equal(2d / 3, run.GetNodeSnapshot("m").Utilization, 8);
+        Assert.Equal(22.5, run.GetStatistics().MeanCompletedTimeInSystem, 8);
+        Assert.Equal(1.5, run.GetStatistics().MeanWorkInProcess, 8);
     }
 
     [Fact]

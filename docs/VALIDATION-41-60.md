@@ -52,20 +52,34 @@ Medianas de tres ejecuciones por escenario. Son mediciones absolutas de la revis
 
 En las ejecuciones de duración mediana, actualizar WPF consumió 2.632,91 ms en 2D y 4.957,34 ms en 3D. Conviene perfilar el refresco del editor antes de optimizar el motor. Los tiempos corresponden a la secuencia completa de construcción.
 
-## Modelos preparados para comparar
+## Comparación directa con FlexSim 2026
 
-Ejecutados desde el lector de proyectos con semilla 42, sin calentamiento, llegadas en 0, 30 y 60 s y horizonte exclusivo de 90 s. Para repetir en FlexSim usar Source → Processor o MultiProcessor → Sink, capacidad uno, preparación cero y sin transporte. Definir explícitamente la primera llegada en cero.
+El 13 de diciembre de 2026 se ejecutaron dos copias de `Auditoria-Recursos.fsm` con FlexScript externo y se leyeron los tres proyectos locales desde Simulador.Sample. Se mantuvo intacto el modelo original (SHA-256 `81BFA735DBA8034339D322D091729D846C20A010D79FAEDF67C5E3F2B87CCE67`). Se usó la [interfaz de ejecución externa de FlexSim](https://docs.flexsim.com/en/22.1/Reference/DeveloperAdvancedUser/ControllingFlexSimExternally/ControllingFlexSimExternally.html).
 
-| Modelo | Salidas esperadas en segundos | Permanencia media observada | Contenido medio observado |
+En ambas herramientas se configuraron llegadas fijas desde cero, capacidad uno, sin preparación, transporte ni calentamiento. Se observó el intervalo [0, 90) s. En FlexSim se detuvo el avance por eventos cuando una fuente auxiliar ajena a las ramas medidas alcanzó los 90 s. Las llegadas siguientes de las fuentes medidas se aplazaron fuera de la ventana. Se registraron los cambios de contador al avanzar cada evento. Varias filas del mismo instante corresponden a eventos simultáneos.
+
+| Proyecto local | Llegadas (s) | Salidas en ambos (s) | Permanencia media (s) | Contenido medio | Utilización |
+|---|---|---|---:|---:|---:|
+| [Processor](../samples/projects/contraste-1.sim.json) | 0, 30, 60 | 10, 40, 70 | 10 | 0,333333 | 33,33 % |
+| [MultiProcessor, dos etapas de 10 s](../samples/projects/contraste-2.sim.json) | 0, 30, 60 | 20, 50, 80 | 20 | 0,666667 | 66,67 % |
+| [Queue y Processor](../samples/projects/contraste-3.sim.json) | 0, 5, 10, 15, 20, 25 | 10, 20, 30, 40, 50, 60 | 22,5 | 1,5 | 66,67 % |
+
+La utilización se calculó con el tiempo de proceso acumulado en FlexSim (30, 60 y 60 s) sobre 90 s. En el tercer caso, la cola registró 12,5 s de espera y 0,833333 piezas en promedio. Se sumaron los valores de cola y máquina para comparar el sistema completo. Los tres proyectos terminaron sin pendientes. Las pruebas de motor en `IncrementAcceptanceTests` comprueban las salidas y las medias de estas configuraciones. La coincidencia a la precisión indicada solo abarca estos escenarios deterministas.
+
+Evidencia de FlexSim para las [salidas de una y dos etapas](benchmarks/flexsim-stats-events.csv), sus [estadísticas](benchmarks/flexsim-stats-metrics.csv), los [eventos con cola](benchmarks/flexsim-queue-events.csv) y las [estadísticas con cola](benchmarks/flexsim-queue-metrics.csv).
+
+## Rendimiento del editor tras la optimización
+
+Medianas de tres armados completos por vista antes y después en el mismo equipo, con la prueba de memoria independiente activa. Base `bf47756`. Se mantuvieron la resolución, 120 objetos, 100 conexiones y el refresco después de cada operación.
+
+| Vista | Antes (ms) | Después (ms) | Reducción |
 |---|---|---|---|
-| [Una etapa](../samples/projects/contraste-1.sim.json) | 10, 40, 70 | 10 s | 1/3 |
-| [Dos etapas](../samples/projects/contraste-2.sim.json) | 20, 50, 80 | 20 s | 2/3 |
+| 2D | 3104,95 / 3044,38 / 2866,63 | 2580,90 / 2517,20 / 2653,69 | 15,2 % |
+| 3D | 5152,03 / 4359,85 / 5188,36 | 3822,14 / 4044,29 / 4225,97 | 21,5 % |
 
-Ambos terminaron con tres salidas, cero pendientes y estadísticas válidas. Estos microcasos aíslan el procesamiento sin reproducir las ramas de empaque de la planta externa.
+El plano conserva un dibujo por equipo estático mientras coincidan el objeto, su rectángulo, la escala y el tema. La escena reutiliza grupos de hasta 16 equipos sin cambios y conserva la asociación de geometrías para selección. Se descartó una caché adicional de reglas y cuadrícula (mediana 2637,56 ms). Estas cifras miden edición, sin extrapolar a fotogramas por segundo o a velocidad del motor.
 
-## Límites y reproducción
-
-En el registro externo del 12 de diciembre de FlexSim Express 26.0.3 se observaron 10 s de proceso simple y 20 s con dos etapas de 10 s. Se reprodujeron ambas duraciones con tres llegadas espaciadas 30 s en el simulador local. En FlexSim las llegadas eran aleatorias y las paradas manuales. Falta ejecutar en ambos programas una misma tabla de llegadas, horizonte, calentamiento y reglas de salida para comparar producción, espera, utilización y contenido. Esta ronda no ejecutó FlexSim.
+## Duración y reproducción
 
 Para comprobar la memoria durante 24 horas reales, ejecutar el benchmark con `--soak 86400` y conservar su salida CSV. Mantiene una sola red, añade mil piezas por ciclo y duerme un segundo entre ciclos. Comprueba conservación, agenda y permanencia, y anota memoria privada, administrada y residente cada 60 ciclos. Solo la fila final OK confirma el fin de la corrida. Hay que revisar la tendencia de memoria aparte. No mide la memoria del editor WPF.
 

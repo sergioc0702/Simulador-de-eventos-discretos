@@ -208,7 +208,7 @@ public sealed partial class GraphSurface
             pan += new Vector((sizeInfo.NewSize.Width - sizeInfo.PreviousSize.Width) / 2, (sizeInfo.NewSize.Height - sizeInfo.PreviousSize.Height) / 2);
     }
 
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) { base.OnDpiChanged(oldDpi, newDpi); texts.Clear(); InvalidateVisual(); }
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) { base.OnDpiChanged(oldDpi, newDpi); texts.Clear(); planDrawings.Clear(); InvalidateVisual(); }
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
 }
