@@ -7,6 +7,12 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 0.9.9.2 · Tu primera simulación
+
+Pulsa **Empezar guía** en la franja superior. En ocho pasos construirás una línea y verás cuántas piezas salen. Si prefieres explorar el ejemplo que ya está abierto, pulsa **Cerrar**. Puedes volver desde **Ayuda → Mi primera simulación**.
+
+En **Archivo → Nuevo desde plantilla** encontrarás siete prácticas agrupadas por nivel. Consulta la [guía para estudiantes](docs/EDITOR.md#tu-primera-simulación) y las [mediciones de fluidez](docs/VALIDATION-0992.md).
+
 ## 0.9.9.1 · Validación de la planta completa
 
 Para mostrar el movimiento en clase, selecciona **1×** o **2×** antes de ejecutar. Usa **Máxima** para obtener resultados pronto. A esa velocidad la planta se actualiza cada 200 ms.

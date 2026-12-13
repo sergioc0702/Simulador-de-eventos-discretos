@@ -859,6 +859,7 @@ public partial class MainWindow : Window
             if (!CaptureMode)
             {
                 RestorePreferences();
+                _viewModel.ShowWelcome();
                 _viewModel.CheckRecovery();
                 _backupTimer.Start();
             }

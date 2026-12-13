@@ -26,6 +26,8 @@
 | 0.9.8.2 | Implementada | Personas y fluidos (64 y 65) |
 | 0.9.9 | Implementada | [Usabilidad, rendimiento y compatibilidad](VALIDATION-099.md) |
 | 0.9.9.1 | Implementada | [Fluidez educativa en 2D y 3D y auditoría de los 33 objetos](VALIDATION-0991.md) |
+| 0.9.9.2 | Implementada | [Primera simulación guiada, ejemplos por nivel y fluidez](VALIDATION-0992.md) |
+| 1.0.0-RC1 | Prevista | Validación de uso en clase y prueba de distribución en otro equipo |
 | 1.0 | Prevista | Primera versión estable distribuible |
 
 La 0.9 valida recorridos, comprueba la recuperación y reproducción de las cuatro plantillas y reduce el costo de consultar indicadores en plantas grandes.

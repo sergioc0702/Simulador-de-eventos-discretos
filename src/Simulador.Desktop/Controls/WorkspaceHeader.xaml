@@ -23,11 +23,16 @@
        <MenuItem Header="Archivo">
         <MenuItem Header="Nuevo" Command="{Binding NewCommand}" InputGestureText="Ctrl+N" />
         <MenuItem Header="Nuevo desde plantilla">
+         <MenuItem Header="Primeros pasos" IsEnabled="False" FontWeight="SemiBold" />
          <MenuItem Header="Línea de referencia" Command="{Binding LineTemplate}" />
+         <MenuItem Header="Personas en una senda" Command="{Binding PeopleTemplate}" />
+         <Separator />
+         <MenuItem Header="Nivel intermedio" IsEnabled="False" FontWeight="SemiBold" />
          <MenuItem Header="Cola sin plazo" Command="{Binding QueueTemplate}" />
          <MenuItem Header="Cola con plazo de 5 s" Command="{Binding TimeoutTemplate}" />
-         <MenuItem Header="Personas en una senda" Command="{Binding PeopleTemplate}" />
          <MenuItem Header="Tanque y válvula" Command="{Binding FluidTemplate}" />
+         <Separator />
+         <MenuItem Header="Nivel avanzado" IsEnabled="False" FontWeight="SemiBold" />
          <MenuItem Header="Robot, puente grúa y elevador" Command="{Binding HandlingTemplate}" />
          <MenuItem Header="Tres máquinas y un operario" Command="{Binding TeamTemplate}" />
         </MenuItem>
@@ -103,6 +108,7 @@
         <MenuItem Header="Exportar informe HTML…" Command="{Binding ReportCommand}" />
        </MenuItem>
        <MenuItem Header="Ayuda">
+        <MenuItem Header="Mi primera simulación" Command="{Binding WelcomeCommand}" />
         <MenuItem Header="Atajos de teclado" Click="ShowShortcuts" />
        </MenuItem>
     </Menu>

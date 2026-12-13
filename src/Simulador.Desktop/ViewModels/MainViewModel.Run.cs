@@ -88,6 +88,11 @@ internal sealed partial class MainViewModel
 
     private async Task AdvanceAsync(bool step)
     {
+        if (_learning && Project.Network.Nodes.Count == 0)
+        {
+            Inform("Agrega una entrada para crear las primeras piezas. Sigue los pasos de la guía.", true);
+            return;
+        }
         if (!Prepare()) return;
         double? stopAt;
         try { stopAt = string.IsNullOrWhiteSpace(StopAt) ? null : EditorNumber.Duration(StopAt, "Parar en"); }
@@ -104,6 +109,7 @@ internal sealed partial class MainViewModel
         var fresh = session.State == RunSessionState.Ready;
         IsBusy = true;
         IsRunning = true;
+        if (_welcome) CloseLesson(); else RefreshLesson();
         _runCancellation = new CancellationTokenSource();
         var cancellation = _runCancellation.Token;
         if (!step) Inform(fresh ? "Simulando… Pausar (F6) detiene la planta en un instante para mirarla." : "Continuando la corrida…");
@@ -169,6 +175,7 @@ internal sealed partial class MainViewModel
             _runCancellation.Dispose();
             _runCancellation = null;
             IsRunning = false;
+            RefreshLesson();
             IsBusy = false;
             RaiseRun();
         }
@@ -196,6 +203,7 @@ internal sealed partial class MainViewModel
         if (IsBusy || _session is null) return;
         ShowMode(EditorMode.Run);
         StartSession();
+        RefreshLesson();
         Inform("Corrida reiniciada: la planta está en t = 0. Ejecutar (F5) o Paso (F10).");
     }
 
@@ -209,6 +217,7 @@ internal sealed partial class MainViewModel
         Results.Clear();
         CourseCharts.Clear();
         PlantSnapshot = null;
+        RefreshLesson();
         PlantMotion = null;
         RefreshLiveCharts();
         RaiseRun();

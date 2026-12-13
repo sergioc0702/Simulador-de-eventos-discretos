@@ -109,16 +109,16 @@
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
      <Border Style="{StaticResource IndicatorCell}">
-      <StackPanel><TextBlock Text="{Binding OutputsLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel><TextBlock Text="{Binding OutputsLabel}" ToolTip="Cuántas piezas llegaron a la salida. Con varias réplicas se muestra el promedio." Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding OutputsText}" Style="{StaticResource KpiValue}" /></StackPanel>
      </Border>
      <Border Grid.Column="1" Style="{StaticResource IndicatorCell}">
-      <StackPanel><TextBlock Text="{Binding WipLabel}" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel><TextBlock Text="{Binding WipLabel}" ToolTip="Piezas que todavía están dentro de la planta. Al finalizar se puede mostrar el promedio durante la corrida." Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding WipText}" Style="{StaticResource KpiValue}" /></StackPanel>
      </Border>
      <Border Grid.Column="2" Style="{StaticResource IndicatorCell}">
-      <StackPanel><TextBlock Text="Espera media" Style="{StaticResource KpiLabel}" ToolTip="Espera media de las piezas completadas" /><TextBlock Text="{Binding WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel><TextBlock Text="Espera media" Style="{StaticResource KpiLabel}" ToolTip="Tiempo promedio que las piezas terminadas pasaron esperando en colas." /><TextBlock Text="{Binding WaitText}" Style="{StaticResource KpiValue}" /></StackPanel>
      </Border>
      <Border Grid.Column="3" Style="{StaticResource IndicatorCell}" BorderThickness="0">
-      <StackPanel><TextBlock Text="Permanencia media" Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
+      <StackPanel><TextBlock Text="Permanencia media" ToolTip="Tiempo promedio desde la entrada hasta la salida, incluidas las esperas y el procesamiento." Style="{StaticResource KpiLabel}" /><TextBlock Text="{Binding ResidenceText}" Style="{StaticResource KpiValue}" /></StackPanel>
      </Border>
     </Grid>
    </Border>
@@ -149,13 +149,27 @@
    </controls:WorkspaceHeader.Style>
   </controls:WorkspaceHeader>
 
-  <controls:WorkspaceRibbon x:Name="PlantRibbon" Grid.Row="1" IsVisibleChanged="PlantRibbonVisibilityChanged">
+  <StackPanel Grid.Row="1">
+   <Border x:Name="LessonBar" Background="{DynamicResource AccentTint}" Padding="16,8" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
+    <Border.Style><Style TargetType="Border"><Style.Triggers>
+     <DataTrigger Binding="{Binding LessonVisible}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+     <DataTrigger Binding="{Binding IsPlantFullScreen, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+    </Style.Triggers></Style></Border.Style>
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Command="{Binding DismissLesson}" Content="Cerrar" Padding="10,4" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Cerrar guía y conservar la planta" />
+     <Button DockPanel.Dock="Right" Content="{Binding LessonAction}" Command="{Binding LessonCommand}" Style="{StaticResource PrimaryButton}" Padding="14,5" VerticalAlignment="Center" />
+     <TextBlock Text="{Binding LessonTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" Foreground="{DynamicResource Ink}" />
+     <TextBlock Text="{Binding LessonText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{DynamicResource Ink}" AutomationProperties.LiveSetting="Polite" />
+    </DockPanel>
+   </Border>
+  <controls:WorkspaceRibbon x:Name="PlantRibbon" IsVisibleChanged="PlantRibbonVisibilityChanged">
    <controls:WorkspaceRibbon.Style>
     <Style TargetType="controls:WorkspaceRibbon"><Style.Triggers>
      <DataTrigger Binding="{Binding IsAnalyzeMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
     </Style.Triggers></Style>
    </controls:WorkspaceRibbon.Style>
   </controls:WorkspaceRibbon>
+  </StackPanel>
 
   <Grid x:Name="WorkspaceBody" Grid.Row="2" Margin="6,5" PreviewMouseDown="WorkspaceMouseDown">
    <Grid.ColumnDefinitions>

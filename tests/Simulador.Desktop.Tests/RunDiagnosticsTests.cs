@@ -10,6 +10,53 @@ namespace Simulador.Desktop.Tests;
 public sealed class RunDiagnosticsTests
 {
     [Fact]
+    public async Task LessonTracksManualConnectionsAndExplainsMissingRoutes()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await view.BeginLessonAsync();
+        await view.RunForCaptureAsync();
+        Assert.Contains("entrada", view.Status);
+        for (int i = 0; i < 4; i++) await view.AdvanceLessonAsync();
+        await view.RunForCaptureAsync();
+        Assert.Contains("Conectar", view.Status);
+        var nodes = view.Project.Network.Nodes;
+        view.Connect(nodes[0].Id, nodes[2].Id);
+        Assert.Equal("Seguir sin guía", view.LessonAction);
+        view.UndoCommand.Execute(null);
+        Assert.Equal("Paso 5 de 8", view.LessonTitle);
+        view.Connect(nodes[0].Id, nodes[1].Id);
+        Assert.Equal("Paso 6 de 8", view.LessonTitle);
+        view.DismissLesson.Execute(null);
+        Assert.False(view.LessonVisible);
+        Assert.Single(view.Project.Network.Nodes[0].Routing.Routes);
+    }
+
+    [Fact]
+    public async Task FirstLineUsesRealHistoryAndReportsActualOutputs()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await view.BeginLessonAsync();
+        Assert.True(view.LessonVisible);
+        Assert.Empty(view.Project.Network.Nodes);
+        await view.AdvanceLessonAsync();
+        view.UndoCommand.Execute(null);
+        Assert.Empty(view.Project.Network.Nodes);
+        view.RedoCommand.Execute(null);
+        for (int i = 0; i < 3; i++) await view.AdvanceLessonAsync();
+        Assert.Equal(4, view.Project.Network.Nodes.Count);
+        for (int i = 0; i < 3; i++) await view.AdvanceLessonAsync();
+        Assert.Empty(view.ConnectionIssues());
+        view.Speed = view.SpeedOptions.Single(s => s.Label == "Máxima");
+        await view.AdvanceLessonAsync();
+        Assert.Equal(4, view.PlantSnapshot!.CompletedCount);
+        Assert.Contains("4", view.LessonText);
+        await view.BeginLessonAsync();
+        Assert.Equal(4, view.Project.Network.Nodes.Count); // unsaved changes, dialog cancelled
+        view.AdoptForCapture(view.Project);
+        Assert.False(view.LessonVisible);
+    }
+
+    [Fact]
     public async Task ProjectMinutesKeepHourlyRatesAndElapsedClock()
     {
         var view = new MainViewModel(new Dialogs(), TestServices.Projects())

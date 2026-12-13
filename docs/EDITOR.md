@@ -1,5 +1,19 @@
 # Manual del editor 2D y 3D
 
+## Tu primera simulación
+
+**Objetivo.** Construye una línea y descubre si la máquina alcanza a atender todas las piezas.
+
+1. Pulsa **Empezar guía**. Si tienes cambios pendientes, elige si quieres guardarlos antes de iniciar un proyecto nuevo.
+2. Usa los botones de la franja para agregar **Entrada → Cola → Máquina → Salida**. También puedes agregarlos desde la biblioteca en ese orden. La entrada crea cuatro piezas, una cada 10 segundos. La máquina tarda 4 segundos por pieza.
+3. Pulsa **Conectar** en la guía para cada tramo o usa **Conectar** en la barra y selecciona primero el origen y luego el destino. Si te equivocas, pulsa **Ctrl+Z**. La guía se ajusta a la planta.
+4. Antes de ejecutar, trata de predecir cuántas piezas terminarán en 40 segundos. Pulsa **Ejecutar**. La práctica usa velocidad 5×. Puedes pausar y continuar.
+5. Comprueba que hay cuatro salidas y ninguna pieza pendiente. Cada pieza tarda 4 segundos, sin esperar en la cola. Pasa el puntero por los títulos de los indicadores para consultar su significado.
+
+**Prueba otra situación.** Termina la guía, vuelve a Construir y cambia el tiempo de la máquina a 12 segundos. Pulsa **Aplicar** y ejecuta de nuevo. Las salidas se producen en los segundos 12, 24 y 36. ¿Dónde está la cuarta pieza al terminar?
+
+**Cerrar** oculta la guía y conserva la planta. **Ayuda → Mi primera simulación** permite empezar otra práctica. **Archivo → Nuevo desde plantilla** ofrece dos ejemplos iniciales, tres intermedios y dos avanzados.
+
 ## Planta de auditoría
 
 Abre [auditoria-33.sim.json](../samples/projects/auditoria-33.sim.json) y pulsa **Ajustar**. La línea superior usa un recurso, un operario y un vehículo. La segunda hilera continúa de derecha a izquierda con procesamiento y clasificación. Debajo están las líneas de ensamble y empaque. La última hilera separa la senda del circuito de agua. Localiza `salida_6` para comprobar las cuatro personas y `salida_7` para comprobar los cuatro litros. El recuento global sirve para verificar la ejecución y combina unidades distintas.

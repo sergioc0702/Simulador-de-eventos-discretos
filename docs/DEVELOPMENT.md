@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## 0.9.9.2 · Primera simulación
+
+- [x] Incorporar una bienvenida opcional y una práctica de ocho pasos sobre la planta real. Mantener edición manual, historial y confirmación de cambios pendientes.
+- [x] Ordenar siete plantillas por nivel, explicar los cuatro indicadores y orientar al estudiante cuando falte una conexión.
+- [x] Verificar 2075 pruebas, sin errores ni advertencias. Revisar capturas de bienvenida y guía compacta y repetir la medición en cuatro tamaños de planta. [Resultados](VALIDATION-0992.md).
+- [ ] Validar el objetivo de cinco minutos con estudiantes que nunca hayan usado el simulador.
+
 ## 0.9.9.1 · Validación previa a distribución
 
 - [x] Auditar las 33 entradas del catálogo en una planta con cinco circuitos y tres semillas. Añadir el proyecto reproducible y contrastar las marcas de salida tras guardar y reabrir.

@@ -219,7 +219,13 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         if (!TryApplyInspector() || !TryApplyProjectSettings()) return false;
         var errors = _editor.Validate();
-        if (errors.Count > 0) { Inform(string.Join("\n", errors.Take(3)), true); return false; }
+        if (errors.Count > 0)
+        {
+            var hint = ElementsWithoutDestination().FirstOrDefault() is { } id
+                ? $"Usa Conectar. Selecciona «{id}» y después el destino. " : "";
+            Inform(hint + string.Join("\n", errors.Take(3)), true);
+            return false;
+        }
         return true;
     }
     private async Task<bool> SaveAsync(bool saveAs)
@@ -276,6 +282,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private void Adopt(EditorDocument editor, string? path)
     {
         IsConnecting = false;
+        CloseLesson();
         _unsavedCopy = false;
         _editor = editor; _filePath = path; UpdateSelection([]); ResetProjectFields();
         // Scenarios compare variants of one plant: another project starts without them.
@@ -295,6 +302,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _observations?.Refresh();
         _savedExperiments?.Refresh();
         Raise(nameof(Project)); Raise(nameof(ElementsText)); RefreshTitle(); DiscardRun(); RefreshPosition();
+        if (_welcome) CloseLesson();
     }
     private void ResetProjectFields()
     {

@@ -137,3 +137,7 @@ Los grupos Personas y Fluidos aparecen plegados en la biblioteca. Cada objeto re
 ## Búsqueda de equipos
 
 La biblioteca filtra por grupo, nombre y alias. El inventario conserva los identificadores visibles y muestra el tipo especializado en la ayuda de cada fila. Ambas búsquedas combinan palabras e ignoran tildes. Escape limpia el texto antes de cerrar el panel. Enter en la biblioteca requiere texto y un resultado para evitar altas accidentales.
+
+## Primera simulación
+
+Una franja en el color de acento claro separa el menú de la barra de acciones. Presenta un paso, una explicación breve, una acción principal y Cerrar. El modelo sigue visible y editable. La franja desaparece en pantalla completa. La ayuda de cada indicador está en su título. Los títulos de nivel ordenan la lista de plantillas sin añadir submenús.
