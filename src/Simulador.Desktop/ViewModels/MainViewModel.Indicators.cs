@@ -51,7 +51,7 @@ internal sealed partial class MainViewModel
     private void TogglePin()
     {
         if (_selectedId is not { } id) return;
-        CommitBoard(new(Project.Dashboard.Cards, _pins.Contains(id) ? _pins.Where(p => p != id) : _pins.Append(id)));
+        CommitBoard(new(Project.Dashboard.Cards, _pins.Contains(id) ? _pins.Where(p => p != id) : _pins.Append(id), Project.Dashboard.Tabs));
     }
 
     private void RefreshIndicators()

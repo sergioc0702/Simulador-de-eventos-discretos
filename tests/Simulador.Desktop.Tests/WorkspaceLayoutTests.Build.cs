@@ -86,6 +86,34 @@ public sealed partial class WorkspaceLayoutTests
     });
 
     [Fact]
+    public Task DashboardSwitchesTabsAndExportsStandaloneImages() => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true, Width = 1000, Height = 620,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            var view = (MainViewModel)window.DataContext;
+            view.Mode = EditorMode.Run;
+            view.DashboardExpanded = true;
+            view.CreateBoard("Uso", "Recursos");
+            view.CreateBoard("A & B", "Producción");
+            Flush();
+            Assert.Equal("A & B", window.BoardSwitcher.SelectedItem);
+            Assert.Equal(3, window.BoardItems.Items.Count);
+            var html = window.BoardReport();
+            Assert.Contains("A &amp; B", html);
+            Assert.Equal(3, html.Split("data:image/png;base64,").Length - 1);
+            window.BoardSwitcher.SelectedItem = "Uso";
+            Flush();
+            Assert.Equal("Uso", view.ActiveBoard);
+            Assert.Single(window.BoardItems.Items.Cast<object>());
+            Assert.True(window.AddDashboardCard.IsVisible);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task TimeUnitChangesConvertDraftsAndKeepExplicitDurations() => OnDesktop(() =>
     {
         var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true,

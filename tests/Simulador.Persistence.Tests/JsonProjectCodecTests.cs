@@ -34,6 +34,41 @@ public sealed class JsonProjectCodecTests
     }
 
     [Fact]
+    public async Task TabbedDashboardReadsChartsAndProtectsLegacyVersions()
+    {
+        var original = ProjectFixture.Create(RoutingRule.Fixed);
+        var id = original.Network.Nodes.OfType<SinkNodeDefinition>().First().Id;
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, original);
+        var json = JsonNode.Parse(stream.ToArray())!;
+        json["version"] = 31;
+        json["dashboard"] = JsonNode.Parse("""
+            {"tabs":["Uno","Dos"],"pins":[],"cards":[
+             {"nodeId":"sink","metric":"Count","title":"Recibidas","missing":false,"tab":"Uno","chart":"line","height":125},
+             {"nodeId":"sink","metric":"Count","title":"Salidas","missing":false,"tab":"Dos"}]}
+            """);
+        foreach (var card in json["dashboard"]!["cards"]!.AsArray()) card!["nodeId"] = id;
+        async Task<SimulationProject> Read()
+        {
+            using var input = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+            return await codec.ReadAsync(input);
+        }
+        var loaded = await Read();
+        Assert.Equal(2, loaded.Dashboard.Cards.Count);
+        using var output = new MemoryStream();
+        await codec.WriteAsync(output, loaded);
+        var saved = JsonNode.Parse(output.ToArray())!;
+        Assert.Equal("line", saved["dashboard"]!["cards"]![0]!["chart"]!.GetValue<string>());
+        Assert.Equal(125, saved["dashboard"]!["cards"]![0]!["height"]!.GetValue<int>());
+        json["version"] = 30;
+        await Assert.ThrowsAsync<ProjectFormatException>(Read);
+        json["version"] = 31;
+        json["dashboard"]!["cards"]![0]!["chart"] = "ring";
+        await Assert.ThrowsAsync<ProjectFormatException>(Read);
+    }
+
+    [Fact]
     public async Task DashboardRoundTripPreservesPinsAndDisconnectsDeletedNodes()
     {
         var editor = new Simulador.Application.Editing.EditorDocument(ProjectFixture.Create(RoutingRule.Fixed));

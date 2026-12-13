@@ -2,7 +2,13 @@
 
 ## Recuperación local de la 0.8
 
-Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 30. El historial de edición y el estado de ejecución quedan fuera del archivo.
+Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 31. El historial de edición y el estado de ejecución quedan fuera del archivo.
+
+## Versión 31 · Tableros por pestañas
+
+El tablero guarda en `tabs` los nombres únicos de hasta 40 caracteres. Cada tarjeta puede incluir `tab`, `chart` y `height`. Los valores predeterminados son `Mi tablero`, `value` y 94. La altura de la gráfica admite de 72 a 300 DIP. También se permiten `line`, `bars`, `histogram` y `ring` según el indicador. La métrica `Blocked` representa la fracción del tiempo bloqueado en una máquina. Cada combinación de objeto y métrica puede usarse una vez por pestaña.
+
+Las muestras de la corrida quedan fuera del archivo. Los tableros simples sin funciones nuevas conservan el formato anterior. Los archivos de versión 31 requieren la aplicación 0.9.7 o posterior.
 
 ## Versión 30 · Preferencias de tiempo
 

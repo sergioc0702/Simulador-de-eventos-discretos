@@ -19,6 +19,8 @@ public sealed class JsonProjectCodec
         MaxDepth = 32,
         Converters =
         {
+            new LiteralEnumConverter<DashboardChart>(("value", DashboardChart.Value), ("line", DashboardChart.Line),
+                ("bars", DashboardChart.Bars), ("ring", DashboardChart.Ring), ("histogram", DashboardChart.Histogram)),
             new LiteralEnumConverter<DurationUnit>(("s", DurationUnit.Seconds), ("min", DurationUnit.Minutes),
                 ("h", DurationUnit.Hours), ("d", DurationUnit.Days)),
             new LiteralEnumConverter<ModelParameterField>(("operatorCount", ModelParameterField.OperatorCount),

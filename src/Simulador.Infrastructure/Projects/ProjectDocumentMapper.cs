@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 30;
+    private const int CurrentVersion = 31;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -41,8 +41,13 @@ internal static partial class ProjectDocumentMapper
             Format = Format,
             Version = VersionOf(project),
             Dashboard = project.Dashboard.HasContent ? new DashboardDocument(
-                project.Dashboard.Cards.Select(c => new CardDocument(c.NodeId, c.Metric, c.Title, c.Missing)).ToArray(),
-                [.. project.Dashboard.Pins]) : null,
+                project.Dashboard.Cards.Select(c => new CardDocument(c.NodeId, c.Metric, c.Title, c.Missing)
+                {
+                    Tab = c.Tab == DashboardSettings.DefaultTab ? null : c.Tab,
+                    Chart = c.Chart == DashboardChart.Value ? null : c.Chart,
+                    Height = c.Height == 94 ? null : c.Height
+                }).ToArray(), [.. project.Dashboard.Pins])
+                { Tabs = project.Dashboard.Advanced ? [.. project.Dashboard.Tabs] : null } : null,
             Plan = WritePlan(project.Plan),
             Name = project.Name,
             Run = new RunDocument
@@ -96,6 +101,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Dashboard.Advanced) return 31;
         if (project.Run.TimeUnit != DurationUnit.Seconds || project.Run.ClockAsDuration ||
             project.Network.Nodes.Any(n => n.TimeUnit.HasValue)) return 30;
         if (project.Dashboard.HasContent) return 29;
@@ -345,6 +351,9 @@ internal static partial class ProjectDocumentMapper
             board.Pins is null || board.Cards.Any(c => c is null)))
             throw new ProjectFormatException("El tablero requiere versión 29, tarjetas e indicadores válidos.",
                 ProjectFormatError.InvalidProject, "$.dashboard");
+        if (document.Version < 31 && document.Dashboard is { } legacy && (legacy.Tabs != null ||
+            legacy.Cards.Any(c => c.Chart != null || c.Height != null || c.Tab != null || c.Metric == "Blocked")))
+            throw new ProjectFormatException("Las pestañas y gráficas requieren la versión 31.", ProjectFormatError.InvalidProject, "$.dashboard");
         if (document.Version < PlanVersion && document.Plan is not null)
             throw new ProjectFormatException("El plano calibrado requiere la versión 17.", ProjectFormatError.InvalidProject, "$.plan");
         if (document.Version < ProcessFlowVersion && document.ProcessFlows is not null)
@@ -576,7 +585,8 @@ internal static partial class ProjectDocumentMapper
         }, layout)
         {
             Dashboard = document.Dashboard is { } settings ? new DashboardSettings(
-                settings.Cards.Select(c => new DashboardCard(c.NodeId, c.Metric, c.Title, c.Missing)), settings.Pins)
+                settings.Cards.Select(c => new DashboardCard(c.NodeId, c.Metric, c.Title, c.Missing,
+                    c.Tab ?? DashboardSettings.DefaultTab, c.Chart ?? DashboardChart.Value, c.Height ?? 94)), settings.Pins, settings.Tabs)
                 : DashboardSettings.Empty,
             Plan = ReadPlan(document.Plan),
             Parameters = (document.Parameters ?? []).Select((parameter, index) => ReadParameter(parameter, index, document.Version)).ToArray(),

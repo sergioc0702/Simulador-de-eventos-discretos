@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## 0.9.7 · Tableros y pestañas
+
+- [x] Crear, renombrar y eliminar pestañas con historial. Mantener indicadores fijados y plantillas de producción, recursos y cuellos de botella.
+- [x] Medir transferencias por intervalo en la sesión interactiva y reutilizar las series de contenido y utilización. Limitar las gráficas a intervalos completos posteriores al calentamiento.
+- [x] Guardar las presentaciones en el formato 31, exportar PNG e informes HTML y comprobar la navegación en una ventana compacta. Captura con `--capture-dashboard`.
+- [x] Verificación completa con 2020 pruebas aprobadas. La línea de referencia registró 4 piezas en 40 segundos y una tasa media de 360 piezas por hora.
+
 ## 0.9.6.1 · Duraciones y reloj
 
 - [x] Conservar los segundos en el motor y convertir las duraciones del editor. Mantener los parámetros sin dimensión fuera de la conversión.

@@ -87,12 +87,28 @@ El autoguardado se activa al iniciar y se puede desactivar para la sesión desde
 
 Guardar, descartar al cambiar de proyecto o cerrar normalmente retira la copia de la sesión actual. Guarda explícitamente antes de salir si quieres conservar los cambios.
 
-## Tablero personalizable de la 0.7
+## Tableros de la 0.9.7
+
+En **Simulación → Tablero** pulsa **+**. Puedes empezar en blanco o generar tarjetas para los equipos compatibles que contiene la planta en ese momento.
+
+| Plantilla | Indicadores |
+|---|---|
+| Producción | Piezas recibidas, tasa por hora y permanencia media de cada salida. |
+| Recursos | Porcentaje de uso de máquinas, operarios, flotas y recursos. |
+| Cuellos de botella | Contenido y espera medios de las colas y porcentaje de bloqueo de las máquinas. |
+
+Pulsa una pestaña para cambiar de tablero. **⋯** junto a **+** permite cambiar su nombre, exportarla como informe HTML con imágenes incluidas o eliminarla. Siempre queda una pestaña. Los proyectos anteriores abren sus tarjetas en **Mi tablero**.
+
+El menú **⋯** de cada tarjeta permite guardar su imagen PNG y cambiar la presentación. El valor principal resume la medición indicada por el título. Las líneas y barras muestran intervalos completos de la primera réplica posteriores al calentamiento. En una tarjeta de producción, cada barra cuenta las piezas de ese intervalo y la línea acumula las piezas de los intervalos completos. En las tasas, cada punto expresa la producción del intervalo por hora. El histograma agrupa los valores de los intervalos por frecuencia. Sus barras no representan duraciones de piezas individuales. El gráfico circular compara la utilización o el bloqueo con el resto del tiempo.
+
+El simulador divide el horizonte en 200 intervalos iguales. Si el calentamiento termina en medio de un intervalo, el primer punto corresponde al siguiente intervalo completo. La cifra principal incluye el tiempo medido desde que termina el calentamiento. Las esperas y permanencias siguen la unidad del proyecto. Los puntos de paso no tienen métricas de producción.
+
+### Personalizar tarjetas
 
 1. Abre **Simulación → Tablero** en 2D o 3D. Selecciona un objeto de la planta.
-2. Pulsa **Añadir** y elige una métrica. El menú ofrece las que corresponden al objeto y omite las que ya están en el tablero.
+2. Pulsa **Añadir** y elige una métrica. El menú ofrece las que corresponden al objeto y omite las que ya están en la pestaña. Puedes repetir la métrica en otra pestaña.
 3. Para comparar la producción con la carga de la máquina, añade **Piezas recibidas** y **Tasa acumulada por hora** de la salida y **Utilización** de la máquina. En la línea de referencia a los 40 segundos verás 4 piezas, 360 por hora y 40 %.
-4. Escribe sobre el título y pulsa Intro para confirmar o Esc para cancelar. Usa las flechas para mover la tarjeta y × para quitarla. Puedes deshacer y rehacer los cambios.
+4. Escribe sobre el título y pulsa Intro para confirmar o Esc para cancelar. Arrastra el asa de la izquierda para reordenar una tarjeta y el borde inferior de su gráfica para cambiar la altura. También puedes usar **⋯ → Subir**, **Bajar** o **Quitar tarjeta**. Puedes deshacer y rehacer los cambios.
 5. Guarda el proyecto. Al abrirlo de nuevo, activa **Tablero** para recuperar las tarjetas. El panel comparte espacio con gráficos en vivo y diagnóstico. Abrir uno cierra el anterior.
 
 El tablero muestra la primera réplica. La tasa acumulada usa el tiempo medido tras el calentamiento. La tasa del último intervalo espera un intervalo completo. **Sin datos** indica que aún falta una medición válida. Reiniciar limpia los valores.

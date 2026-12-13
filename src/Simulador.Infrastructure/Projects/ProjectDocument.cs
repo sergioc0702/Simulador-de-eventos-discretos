@@ -484,5 +484,13 @@ internal sealed class RouteDocument
     public string? ConditionText { get; init; }
 }
 
-internal sealed record DashboardDocument(CardDocument[] Cards, string[] Pins);
-internal sealed record CardDocument(string NodeId, string Metric, string Title, bool Missing);
+internal sealed record DashboardDocument(CardDocument[] Cards, string[] Pins)
+{
+    public string[]? Tabs { get; init; }
+}
+internal sealed record CardDocument(string NodeId, string Metric, string Title, bool Missing)
+{
+    public string? Tab { get; init; }
+    public Simulador.Application.DashboardChart? Chart { get; init; }
+    public int? Height { get; init; }
+}

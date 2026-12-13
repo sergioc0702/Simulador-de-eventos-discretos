@@ -5,6 +5,10 @@ Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimie
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+## Novedades de la 0.9.7
+
+Abre **Simulación → Tablero** y pulsa **+** para elegir Producción, Recursos, Cuellos de botella o un tablero en blanco. Cada pestaña guarda sus tarjetas con el proyecto. Selecciona un equipo en la planta para añadir un indicador y elige una presentación compatible. El menú **⋯** de la tarjeta exporta una imagen PNG y el del tablero genera un informe HTML independiente.
+
 ## Novedades de la 0.9.6.1
 
 Abre **Configuración → Corrida** y elige segundos, minutos, horas o días. Para una máquina concreta, selecciona **Tiempo en → Minutos** y escribe `5` en **Tiempo de proceso**. El mismo campo admite `5 min` o `00:05:00`. Cambiar de unidad conserva la duración. Puedes mostrar el reloj como **HH:MM:SS**.
@@ -74,7 +78,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.7, dedicada a los tableros avanzados y las pestañas.
+La próxima entrega prevista es la 0.9.8, dedicada a temas y preferencias.
 
 ## Operarios y recursos desde la 0.5
 

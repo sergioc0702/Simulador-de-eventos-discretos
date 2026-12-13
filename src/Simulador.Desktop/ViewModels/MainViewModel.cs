@@ -27,7 +27,7 @@ internal sealed partial class MainViewModel : ObservableObject
         _projects = projects ?? throw new ArgumentNullException(nameof(projects));
         _editor = new EditorDocument(ReferenceProject());
         TogglePinCommand = new RelayCommand(TogglePin, () => CanPin);
-        ClearPinsCommand = new RelayCommand(() => CommitBoard(new(Project.Dashboard.Cards, [])), () => _pins.Count > 0);
+        ClearPinsCommand = new RelayCommand(() => CommitBoard(new(Project.Dashboard.Cards, [], Project.Dashboard.Tabs)), () => _pins.Count > 0);
         Diagnostics = new(this);
         PlantItems = new ReadOnlyObservableCollection<PlantItem>(_plantItems);
         RefreshPlantItems();

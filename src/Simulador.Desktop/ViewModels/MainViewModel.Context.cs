@@ -110,7 +110,7 @@ internal sealed partial class MainViewModel
     public IEnumerable<CardReading> MainMetrics => ObjectMetrics.Where(row => !IsExtra(row));
     public IEnumerable<CardReading> ExtraMetrics => ObjectMetrics.Where(IsExtra);
     public bool HasExtraMetrics => ExtraMetrics.Any();
-    private static bool IsExtra(CardReading row) => row.Card.Metric is "Rate" or "Interval" or "Mean";
+    private static bool IsExtra(CardReading row) => row.Card.Metric is "Rate" or "Interval" or "Mean" or "Blocked";
     public IReadOnlyList<MachineStateSlice> ObjectStates { get; private set; } = [];
     public string ObjectWindow { get; private set; } = "";
 

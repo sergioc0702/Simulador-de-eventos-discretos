@@ -182,6 +182,34 @@ public sealed class RunDiagnosticsTests
     }
 
     [Fact]
+    public async Task DashboardTemplatesUseCompleteIntervalsAndPreserveOtherTabs()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await view.RunForCaptureAsync();
+        view.DashboardExpanded = true;
+        view.CreateBoard("Producción", "Producción");
+        var count = view.CardValues.Single(r => r.Card.Metric == "Count");
+        Assert.Equal(RunSeries.Intervals, count.Samples.Length);
+        Assert.Equal(4, count.Samples[^1]);
+        Assert.True(count.Samples.SequenceEqual(count.Samples.Order()));
+        Assert.Equal(360, view.CardValues.Single(r => r.Card.Metric == "Rate").Samples.Average(), 6);
+        view.StyleCard(count.Card, DashboardChart.Histogram, 144);
+        Assert.Equal(4, view.CardValues[0].Samples.Sum());
+        view.CreateBoard("Recursos", "Recursos");
+        Assert.Equal(.4, Assert.Single(Assert.Single(view.CardValues).Samples), 8);
+        view.RenameBoard("Uso");
+        Assert.Equal("Uso", view.ActiveBoard);
+        view.CreateBoard("Colas", "Cuellos de botella");
+        Assert.Contains(view.CardValues, r => r.Card.Metric == "Blocked");
+        view.RemoveBoard();
+        view.ActiveBoard = "Producción";
+        Assert.Equal(144, view.CardValues[0].Card.Height);
+        Assert.Equal(DashboardChart.Histogram, view.CardValues[0].Card.Chart);
+        view.RestartCommand.Execute(null);
+        Assert.All(view.CardValues, row => Assert.Empty(row.Samples));
+    }
+
+    [Fact]
     public async Task DashboardTracksTheSinkAcrossEditsAndRestart()
     {
         var view = new MainViewModel(new Dialogs(), TestServices.Projects());

@@ -7,6 +7,27 @@ namespace Simulador.Desktop.ViewModels;
 internal sealed class CardReading(DashboardCard card) : ObservableObject
 {
     public DashboardCard Card { get; } = card;
+    public bool HasChart => Card.Chart != DashboardChart.Value;
+    public double[] Samples { get; private set; } = [];
+    public string ChartNote { get; private set; } = "";
+
+    internal void Plot(RunSession? session, PlantIndicator? data, DurationUnit unit)
+    {
+        if (!HasChart) return;
+        var ring = Card.Chart == DashboardChart.Ring;
+        Samples = data == null || session == null ? [] : ring
+            ? [Card.Metric == "Blocked" ? data.Window.BlockedFraction : data.Window.Utilization]
+            : session.DashboardSamples(Card.NodeId, Card.Metric);
+        var cumulative = Card.Chart == DashboardChart.Line && Card.Metric == "Count";
+        if (cumulative)
+            for (int i = 1; i < Samples.Length; i++) Samples[i] += Samples[i - 1];
+        ChartNote = Samples.Length == 0 ? "Sin mediciones completas" : ring
+            ? (Card.Metric == "Blocked" ? "Bloqueo" : "Uso") + " · resto del tiempo"
+            : (cumulative ? "Acumulado por intervalos" : Card.Chart == DashboardChart.Histogram ? "Frecuencia" : "Por intervalo") +
+              $" · {unit.Display(session!.Horizon / RunSeries.Intervals)}";
+        Raise(nameof(Samples));
+        Raise(nameof(ChartNote));
+    }
     private string _value = "Sin datos";
     public string Value { get => _value; private set => Set(ref _value, value); }
 
@@ -17,6 +38,7 @@ internal sealed class CardReading(DashboardCard card) : ObservableObject
             "Rate" => $"{data.Rate:0.##}/h",
             "Interval" when double.IsFinite(data.IntervalRate) => $"{data.IntervalRate:0.##}/h",
             "Count" => $"{data.Window.Transferred:N0}",
+            "Blocked" => $"{data.Window.BlockedFraction:P1}",
             "Use" => $"{data.Window.Utilization:P1}",
             "Content" => $"{data.Current.Content:N0}",
             "Mean" => $"{data.Window.MeanContent:0.##}",
@@ -50,19 +72,20 @@ internal sealed partial class MainViewModel
     {
         if (!CanPin) return [];
         return DashboardSettings.Options(Project.Network.Nodes.First(n => n.Id == _selectedId))
-            .Where(m => !Project.Dashboard.Cards.Any(c => !c.Missing && c.NodeId == _selectedId && c.Metric == m.Key));
+            .Where(m => !Project.Dashboard.Cards.Any(c => c.Tab == ActiveBoard && !c.Missing && c.NodeId == _selectedId && c.Metric == m.Key));
     }
 
-    public void AddCard(string key)
+    public void AddCard(string key, DashboardChart chart = DashboardChart.Value)
     {
         if (AvailableMetrics().FirstOrDefault(m => m.Key == key) is not { } metric) return;
-        CommitBoard(new(Project.Dashboard.Cards.Append(new(_selectedId!, key, metric.Label)), _pins));
+        if (!ChartOptions(_selectedId!, key).Contains(chart)) return;
+        SaveCards(Project.Dashboard.Cards.Append(new(_selectedId!, key, metric.Label, Tab: ActiveBoard, Chart: chart)));
         DashboardExpanded = true;
     }
 
     public void EditCard(DashboardCard card, int offset = 0, string? title = null)
     {
-        var cards = Project.Dashboard.Cards.ToList();
+        var cards = ActiveCards().ToList();
         int index = cards.FindIndex(c => ReferenceEquals(c, card));
         if (index < 0) return;
         if (title != null)
@@ -77,7 +100,7 @@ internal sealed partial class MainViewModel
             cards.Insert(index + offset, card);
         }
         else return;
-        CommitBoard(new(cards, _pins));
+        SaveCards(Project.Dashboard.Cards.Where(c => c.Tab != ActiveBoard).Concat(cards));
     }
 
     private void CommitBoard(DashboardSettings settings)
@@ -107,16 +130,25 @@ internal sealed partial class MainViewModel
             return;
         }
         var board = Project.Dashboard;
-        if (_displayedBoard != board)
+        if (!board.Tabs.Contains(_activeBoard)) _activeBoard = board.Tabs[0];
+        if (_displayedBoard != board || _renderedTab != _activeBoard)
         {
             _displayedBoard = board;
-            CardValues = board.Cards.Select(c => new CardReading(c)).ToArray();
+            _renderedTab = ActiveBoard;
+            Raise(nameof(BoardTabs));
+            Raise(nameof(ActiveBoard));
+            CardValues = ActiveCards().Select(c => new CardReading(c)).ToArray();
             Raise(nameof(CardValues));
         }
         Raise(nameof(BoardCaption));
         Raise(nameof(BoardButton));
-        var ids = board.Cards.Where(c => !c.Missing).Select(c => c.NodeId).Distinct().ToArray();
+        var ids = ActiveCards().Where(c => !c.Missing).Select(c => c.NodeId).Distinct().ToArray();
         var data = _session?.Indicators(ids).ToDictionary(c => c.Window.Id);
-        foreach (var reading in CardValues) reading.Update(data?.GetValueOrDefault(reading.Card.NodeId), ProjectUnit);
+        foreach (var reading in CardValues)
+        {
+            var indicator = reading.Card.Missing ? null : data?.GetValueOrDefault(reading.Card.NodeId);
+            reading.Update(indicator, ProjectUnit);
+            reading.Plot(_session, indicator, ProjectUnit);
+        }
     }
 }

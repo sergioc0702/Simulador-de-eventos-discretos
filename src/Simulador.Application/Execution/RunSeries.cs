@@ -68,11 +68,13 @@ internal sealed class SeriesRecorder
     private readonly (int Node, SeriesKind Kind)[] _sources;
     private readonly double[][] _values;
     private readonly object _lock = new();
+    private readonly Dictionary<(string Id, string Metric), double[]> _dashboard = [];
+    private readonly List<(int Index, double[] Transfers)> _transfers = [];
     internal WindowStatistics? LastWindow { get; private set; }
     private NetworkSnapshot _previous;
     private int _count;
 
-    public SeriesRecorder(NetworkRun run, double horizon, MeasureSet? measures = null)
+    public SeriesRecorder(NetworkRun run, double horizon, MeasureSet? measures = null, bool dashboard = false)
     {
         _run = run;
         _horizon = horizon;
@@ -92,6 +94,21 @@ internal sealed class SeriesRecorder
             ? new SeriesMeasure(SeriesKind.Measure, measures!.Measures[source.Node].Name)
             : new SeriesMeasure(source.Kind, source.Node < 0 ? null : _previous.Nodes[source.Node].Id)).ToArray());
         _values = _sources.Select(_ => new double[RunSeries.Intervals]).ToArray();
+        if (!dashboard) return;
+        for (int i = 0; i < Measures.Count; i++)
+        {
+            var measure = Measures[i];
+            if (measure.Kind is SeriesKind.Content or SeriesKind.Utilization)
+                _dashboard[(measure.NodeId!, measure.Kind == SeriesKind.Content ? "Mean" : "Use")] = _values[i];
+        }
+        for (int i = 0; i < _previous.Nodes.Count; i++)
+        {
+            var node = _previous.Nodes[i];
+            if (!NodeKinds.PassesParts(node.Kind)) continue;
+            var transfers = new double[RunSeries.Intervals];
+            _transfers.Add((i, transfers));
+            _dashboard[(node.Id, "Count")] = transfers;
+        }
     }
 
     public IReadOnlyList<SeriesMeasure> Measures { get; }
@@ -125,6 +142,23 @@ internal sealed class SeriesRecorder
     /// <summary>The values of the finished run (all intervals).</summary>
     public double[][] Values => _values;
 
+    // Copy only the selected series, excluding partial intervals and unpublished activity.
+    internal double[] ReadDashboard(string id, string metric, double warmUp, double now)
+    {
+        var rate = metric is "Rate" or "Interval";
+        if (!_dashboard.TryGetValue((id, rate ? "Count" : metric), out var row) || _horizon <= 0) return [];
+        lock (_lock)
+        {
+            int start = 0, end = _count;
+            while (start < end && RunSeries.Boundary(start, _horizon) < warmUp) start++;
+            while (end > start && RunSeries.Boundary(end, _horizon) > now) end--;
+            var copy = row[start..end];
+            if (rate)
+                for (int i = 0; i < copy.Length; i++) copy[i] = copy[i] / (_horizon / RunSeries.Intervals) * 3600;
+            return copy;
+        }
+    }
+
     private void Record()
     {
         var snapshot = _run.GetSnapshot();
@@ -144,6 +178,7 @@ internal sealed class SeriesRecorder
                     _ => window.Nodes[node].Utilization
                 };
             }
+            foreach (var (index, transfers) in _transfers) transfers[_count] = window.Nodes[index].Transferred;
             _count++;
         }
         _previous = snapshot;

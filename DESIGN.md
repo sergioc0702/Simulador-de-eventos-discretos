@@ -1,5 +1,9 @@
 # Diseño del espacio de trabajo
 
+## Tableros
+
+El panel de simulación conserva la planta visible. Una fila de pestañas agrupa los tableros. El botón + ofrece plantillas y el menú de cada tarjeta reúne las acciones secundarias. Los gráficos usan el mismo turquesa que la selección. El tamaño se ajusta en vertical para conservar la lectura en ventanas estrechas.
+
 ## Unidades de tiempo
 
 El inspector comparte un selector **Tiempo en** entre los campos del mismo objeto. La vista básica lo muestra en entradas, máquinas y flotas. El resto lo ofrece al ampliar las opciones. La configuración de corrida reúne la unidad global y el formato del reloj.

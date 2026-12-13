@@ -49,7 +49,7 @@ public sealed partial class RunSession
         _run = ProjectRunFactory.Create(project, project.Run.Seed, inspectEvents: true);
         _run.StartRecording();
         _measures = MeasureSet.For(project);
-        _series = new SeriesRecorder(_run, project.Run.Horizon, _measures);
+        _series = new SeriesRecorder(_run, project.Run.Horizon, _measures, dashboard: true);
         if (project.Run.WarmUp == 0) TakeStart();
         _picture = new Published(_run.GetSnapshot(), _run.GetMotion(), _start, _series.LastWindow);
         PublishDiagnostics();
@@ -79,6 +79,9 @@ public sealed partial class RunSession
         }
     }
     /// <summary>The intervals of this replication that ended so far (all of them at the horizon).</summary>
+    public double[] DashboardSamples(string id, string metric) =>
+        _series.ReadDashboard(id, metric, Project.Run.WarmUp, Now);
+
     public RunSeries Series => _series.Snapshot();
 
     /// <summary>Read-only observation copied by the run thread when paused or done.</summary>

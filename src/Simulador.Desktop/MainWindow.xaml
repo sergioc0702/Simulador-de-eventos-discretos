@@ -227,12 +227,32 @@
       </StackPanel>
      </ScrollViewer>
     </Border>
-    <Border Grid.Row="1" Grid.Column="1" Width="304" Margin="8,0,0,0" Padding="10" CornerRadius="6"
+    <Border Grid.Row="1" Grid.Column="1" Width="356" Margin="8,0,0,0" Padding="10" CornerRadius="6"
             Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1"
             Visibility="{Binding ShowDashboard, Converter={StaticResource VisibleWhenTrue}}">
      <DockPanel>
       <StackPanel DockPanel.Dock="Top">
-       <TextBlock Text="Mi tablero" FontSize="17" FontWeight="SemiBold" />
+       <DockPanel Margin="0,0,0,4">
+        <Button DockPanel.Dock="Right" Content="⋯" ToolTip="Opciones del tablero" AutomationProperties.Name="Opciones del tablero" Click="BoardTools" Style="{StaticResource CaptionButton}" />
+        <Button DockPanel.Dock="Right" Content="＋" Margin="4,0" ToolTip="Crear tablero o usar plantilla" AutomationProperties.Name="Crear tablero" Click="NewBoardMenu" Style="{StaticResource CaptionButton}" />
+        <ListBox x:Name="BoardSwitcher" ItemsSource="{Binding BoardTabs}" SelectedItem="{Binding ActiveBoard, Mode=TwoWay}"
+                 AutomationProperties.Name="Tableros" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                 BorderThickness="0" Background="Transparent" SelectionChanged="ScrollBoardTab">
+         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+          <Setter Property="Padding" Value="9,5" /><Setter Property="Foreground" Value="{StaticResource MutedInk}" />
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+           <Border x:Name="Tab" Padding="{TemplateBinding Padding}" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+            <ContentPresenter />
+           </Border>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource ShellSurface}" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="Foreground" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate></Setter.Value></Setter>
+         </Style></ListBox.ItemContainerStyle>
+        </ListBox>
+       </DockPanel>
        <TextBlock Text="{Binding BoardCaption}" Foreground="{StaticResource MutedInk}" Margin="0,2,0,8" />
        <Button x:Name="AddDashboardCard" Click="ChooseMetric" Style="{StaticResource CaptionButton}" Margin="0,0,0,8">
         <TextBlock Text="{Binding BoardButton}" TextTrimming="CharacterEllipsis" MaxWidth="245" />
@@ -240,27 +260,33 @@
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <Grid>
-        <TextBlock Text="Elige un equipo y añade una métrica. Las tarjetas se guardan con el proyecto." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}">
+        <TextBlock Text="Pulsa + para elegir una plantilla o selecciona un equipo en la planta para añadir tu primer indicador." TextWrapping="Wrap" Foreground="{StaticResource MutedInk}">
          <TextBlock.Style><Style TargetType="TextBlock">
           <Setter Property="Visibility" Value="Collapsed" />
           <Style.Triggers><DataTrigger Binding="{Binding CardValues.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
          </Style></TextBlock.Style>
         </TextBlock>
-        <ItemsControl ItemsSource="{Binding CardValues}">
+        <ItemsControl x:Name="BoardItems" ItemsSource="{Binding CardValues}">
          <ItemsControl.ItemTemplate><DataTemplate>
           <Border Background="White" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="5" Padding="9" Margin="0,0,0,7">
            <StackPanel>
             <DockPanel>
-             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <Button Content="↑" ToolTip="Subir" Tag="-1" Click="ChangeCard" Padding="5,0" />
-              <Button Content="↓" ToolTip="Bajar" Tag="1" Click="ChangeCard" Padding="5,0" />
-              <Button Content="×" ToolTip="Quitar del tablero" Tag="0" Click="ChangeCard" Padding="5,0" />
-             </StackPanel>
+             <Button DockPanel.Dock="Right" Content="⋯" Click="CardTools" Style="{StaticResource CaptionButton}" ToolTip="Presentación y opciones" AutomationProperties.Name="Opciones del indicador"/>
+             <Thumb DockPanel.Dock="Left" Cursor="SizeAll" DragCompleted="MoveTile" ToolTip="Arrastra para mover" Width="22">
+              <Thumb.Template><ControlTemplate TargetType="Thumb"><TextBlock Text="⠿" VerticalAlignment="Center" Foreground="{StaticResource MutedInk}" Background="Transparent" FontSize="16"/></ControlTemplate></Thumb.Template>
+             </Thumb>
              <TextBlock Text="{Binding Card.NodeId}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedInk}" VerticalAlignment="Center" />
             </DockPanel>
             <TextBox Text="{Binding Card.Title, Mode=OneWay}" MaxLength="80" Padding="0,3" BorderThickness="0" FontWeight="SemiBold"
                      ToolTip="Editar título y pulsar Intro" KeyDown="TitleKey" LostKeyboardFocus="RenameCard" />
             <TextBlock Text="{Binding Value}" FontSize="21" Foreground="#006862" TextWrapping="Wrap" />
+            <StackPanel Visibility="{Binding HasChart, Converter={StaticResource VisibleWhenTrue}}">
+             <controls:DashboardPlot Card="{Binding Card}" Samples="{Binding Samples}" Height="{Binding Card.Height}" />
+             <TextBlock Text="{Binding ChartNote}" Style="{StaticResource StatusText}" HorizontalAlignment="Center" />
+             <Thumb Cursor="SizeNS" Height="12" ToolTip="Arrastra para cambiar la altura" DragDelta="SizeTile" DragCompleted="FinishSizing">
+              <Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Border Background="{StaticResource StrongDivider}" HorizontalAlignment="Center" Width="35" Height="3" CornerRadius="1" /></Grid></ControlTemplate></Thumb.Template>
+             </Thumb>
+            </StackPanel>
            </StackPanel>
           </Border>
          </DataTemplate></ItemsControl.ItemTemplate>
