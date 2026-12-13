@@ -39,8 +39,10 @@ public sealed partial class PlantView3D : Grid
     private readonly SceneModelBuilder _builder = new(ModelCatalog.Default);
     private readonly SceneHeadings _headings = new();
     private SceneModel? _fixtureModel, _contentModel;
-    private SceneModel? _idleFixtures;
-    private IReadOnlyList<SceneObject>? _idleObjects;
+    private SceneModel? _contentFixtures;
+    private bool _drawnDuringRun;
+    private WorkMotion[] _drawnHandlers = [];
+    private IReadOnlyList<SceneObject>? _drawnObjects;
     private IReadOnlyDictionary<int, Brush> _partBrushes = new Dictionary<int, Brush>();
     private Rect _floorArea = Rect.Empty;
     private Point3D _target = new(10, 0.5, 6);
@@ -214,8 +216,9 @@ public sealed partial class PlantView3D : Grid
         {
             _contents.Content = null;
             _contentModel = null;
-            _idleFixtures = null;
-            _idleObjects = null;
+            _contentFixtures = null;
+            _drawnObjects = null;
+            _drawnHandlers = [];
             UpdateSelection();
             return;
         }
@@ -225,14 +228,19 @@ public sealed partial class PlantView3D : Grid
         _lastTime = time;
         var clock = Stopwatch.StartNew();
         var things = PlantScene.Contents(project, Snapshot, Snapshot is null ? null : Motion, _headings);
-        // Idle lights and parked vehicles often survive a connection or timing edit unchanged.
-        if (Snapshot != null || _idleObjects == null || !ReferenceEquals(_idleFixtures, _fixtureModel)
-            || !things.SequenceEqual(_idleObjects))
+        // Ordinary processor progress affects the card, not its mesh. Handling arms also move.
+        var running = Snapshot != null;
+        var handlers = _builder.HandlerMotion(running ? Motion?.Work : null);
+        if (_drawnObjects == null || running != _drawnDuringRun || (running && fixturesChanged)
+            || !ReferenceEquals(_contentFixtures, _fixtureModel)
+            || !handlers.AsSpan().SequenceEqual(_drawnHandlers) || !things.SequenceEqual(_drawnObjects))
         {
-            _contentModel = _builder.Contents(things, _partBrushes, Snapshot is null ? null : Motion?.Work);
+            _contentModel = _builder.Contents(things, _partBrushes, handlers);
             _contents.Content = _contentModel.Model;
-            _idleObjects = Snapshot == null ? things : null;
-            _idleFixtures = Snapshot == null ? _fixtureModel : null;
+            _drawnObjects = things;
+            _contentFixtures = _fixtureModel;
+            _drawnDuringRun = running;
+            _drawnHandlers = handlers;
         }
         LastBuild = (LastBuild.Fixtures, clock.Elapsed, things.Count);
         if (fixturesChanged) UpdateSelection();

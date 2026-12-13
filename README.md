@@ -7,6 +7,10 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 0.9.9.1 · Validación de la planta completa
+
+En **Archivo → Abrir**, selecciona [Auditoría de los 33 objetos](samples/projects/auditoria-33.sim.json). Usa **Ajustar** y ejecuta a velocidad máxima. A los 5000 segundos se esperan **22 salidas**, cuatro viajes de transporte y cero entidades pendientes. El modelo reúne cinco circuitos independientes con unidades distintas. Consulta la [guía de validación](docs/VALIDATION-0991.md) para interpretar cada salida y repetir los ensayos.
+
 ## 0.9.9 · Búsqueda, rendimiento y compatibilidad
 
 En **Construir**, busca por palabras en la biblioteca. Prueba `fluido tuberia`, `valve` o `robot`. **Enter** agrega el primer resultado y **Esc** borra el filtro. El inventario permite combinar el nombre del equipo con su identificador para localizarlo en la planta.

@@ -54,6 +54,17 @@ public sealed partial class WorkspaceLayoutTests(DesktopDispatcher desktop) : IC
             Flush();
             var running = layer.Content;
             Assert.NotSame(idle, running);
+            run.RunUntil(2);
+            view.Snapshot = run.GetSnapshot();
+            view.Motion = run.GetMotion();
+            Flush();
+            Assert.Same(running, layer.Content);
+            run.RunUntil(11);
+            view.Snapshot = run.GetSnapshot();
+            view.Motion = run.GetMotion();
+            Flush();
+            Assert.NotSame(running, layer.Content);
+            running = layer.Content;
             view.Snapshot = null;
             Flush();
             Assert.NotSame(running, layer.Content);

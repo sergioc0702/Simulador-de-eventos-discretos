@@ -7,6 +7,10 @@ public sealed partial class SceneModelBuilder
 {
     private readonly Dictionary<string, (MachinePreset Kind, NodePosition At)> _handlers = new(StringComparer.Ordinal);
 
+    internal WorkMotion[] HandlerMotion(IReadOnlyList<WorkMotion>? work) =>
+        _handlers.Count == 0 || work == null ? [] :
+        work.Where(m => !m.SettingUp && _handlers.ContainsKey(m.NodeId)).ToArray();
+
     private Dictionary<string, (double X, double Y, double Z)> DrawHandlers(Builder builder,
         IReadOnlyList<SceneObject> objects, IReadOnlyList<WorkMotion>? work)
     {

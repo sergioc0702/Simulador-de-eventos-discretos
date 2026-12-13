@@ -1,0 +1,1064 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Auditoría · 33 objetos",
+  "run": {
+    "horizon": 5000,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "recurso_1",
+      "kind": "resource",
+      "resource": {
+        "count": 1
+      }
+    },
+    {
+      "id": "operarios_1",
+      "kind": "operators",
+      "operators": {
+        "count": 1
+      }
+    },
+    {
+      "id": "transporte_1",
+      "kind": "transporters",
+      "transporters": {
+        "count": 1,
+        "speed": 1,
+        "loadTime": 0,
+        "unloadTime": 0
+      }
+    },
+    {
+      "id": "paso_1",
+      "kind": "waypoint",
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "paso_2",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "paso_2",
+      "kind": "waypoint",
+      "routing": {
+        "rule": "fixed",
+        "routes": []
+      }
+    },
+    {
+      "id": "maquina_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "operators": {
+          "poolId": "operarios_1",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "soltar_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "esperar_1",
+      "kind": "wait",
+      "wait": {
+        "rule": "batch",
+        "count": 2
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "tomar_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "asignar_1",
+      "kind": "assign",
+      "assign": {
+        "newType": 1
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "esperar_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "calidad_1",
+      "kind": "processor",
+      "processor": {
+        "role": "inspection",
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        }
+      },
+      "routing": {
+        "rule": "weighted",
+        "routes": [
+          {
+            "targetId": "clasificador_1",
+            "weight": 90
+          },
+          {
+            "targetId": "salida_2",
+            "weight": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "clasificador_1",
+      "kind": "processor",
+      "processor": {
+        "role": "sorting",
+        "processingTime": {
+          "type": "constant",
+          "value": 0
+        }
+      },
+      "routing": {
+        "rule": "byType",
+        "routes": [
+          {
+            "targetId": "salida_1",
+            "weight": 1,
+            "type": 1
+          },
+          {
+            "targetId": "salida_3",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida_1",
+      "kind": "sink"
+    },
+    {
+      "id": "salida_2",
+      "kind": "sink"
+    },
+    {
+      "id": "salida_3",
+      "kind": "sink"
+    },
+    {
+      "id": "cinta_1",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 10,
+        "speed": 1,
+        "spacing": 1
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "almacen_1",
+            "weight": 1
+          }
+        ],
+        "transporter": "transporte_1"
+      }
+    },
+    {
+      "id": "entrada_1",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 4,
+        "priority": 0,
+        "types": [
+          {
+            "type": 2,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cola_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cola_1",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "asignar_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tomar_1",
+      "kind": "acquire",
+      "acquire": {
+        "resource": "recurso_1",
+        "units": 1
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquina_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "soltar_1",
+      "kind": "release",
+      "release": {
+        "resource": "recurso_1"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cinta_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "almacen_1",
+      "kind": "storage",
+      "storage": {
+        "bays": 4,
+        "levels": 3
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "paralela_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "paralela_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "capacity": 2
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "lote_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "lote_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "batch": {
+          "size": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "multietapa_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "multietapa_1",
+      "kind": "processor",
+      "processor": {
+        "stages": [
+          {
+            "name": "Acabado",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          }
+        ],
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "robot_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "robot_1",
+      "kind": "processor",
+      "processor": {
+        "role": "robot",
+        "stages": [
+          {
+            "name": "Giro",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          },
+          {
+            "name": "Depósito",
+            "time": {
+              "type": "constant",
+              "value": 1
+            }
+          }
+        ],
+        "processingTime": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "grua_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "grua_1",
+      "kind": "processor",
+      "processor": {
+        "role": "crane",
+        "stages": [
+          {
+            "name": "Traslado",
+            "time": {
+              "type": "constant",
+              "value": 6
+            }
+          },
+          {
+            "name": "Descenso",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          }
+        ],
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "elevador_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "elevador_1",
+      "kind": "processor",
+      "processor": {
+        "role": "elevator",
+        "stages": [
+          {
+            "name": "Elevación",
+            "time": {
+              "type": "constant",
+              "value": 4
+            }
+          },
+          {
+            "name": "Descarga",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          }
+        ],
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "calidad_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "ensamble_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "assembly": {
+          "outputType": 3,
+          "parts": [
+            {
+              "type": 1,
+              "count": 1
+            },
+            {
+              "type": 2,
+              "count": 1
+            }
+          ]
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "separacion_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "sincronizar_1",
+      "kind": "synchronize",
+      "synchronize": {},
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "ensamble_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida_4",
+      "kind": "sink"
+    },
+    {
+      "id": "entrada_2",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 2,
+        "priority": 0,
+        "types": [
+          {
+            "type": 1,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "sincronizar_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "separacion_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "split": {
+          "count": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida_4",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrada_3",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 2,
+        "priority": 0,
+        "types": [
+          {
+            "type": 2,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "sincronizar_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "empaque_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "assembly": {
+          "packIntoContainer": true,
+          "outputType": 2,
+          "parts": [
+            {
+              "type": 2,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "count": 2
+            }
+          ]
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "desempaque_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida_5",
+      "kind": "sink"
+    },
+    {
+      "id": "entrada_4",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 4,
+        "priority": 0,
+        "types": [
+          {
+            "type": 1,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "empaque_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "desempaque_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 4
+        },
+        "split": {
+          "unpackContainer": true,
+          "count": 1
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida_5",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrada_5",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 2,
+        "priority": 0,
+        "types": [
+          {
+            "type": 2,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "empaque_1",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida_6",
+      "kind": "sink"
+    },
+    {
+      "id": "salida_7",
+      "kind": "sink"
+    },
+    {
+      "id": "personas_1",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 4,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "senda_1",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "people"
+    },
+    {
+      "id": "senda_1",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 10,
+        "speed": 1.25,
+        "spacing": 0.8
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida_6",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "walkway"
+    },
+    {
+      "id": "agua_1",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 4,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "tanque_1",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "water"
+    },
+    {
+      "id": "tanque_1",
+      "kind": "queue",
+      "queue": {
+        "capacity": 10,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "valvula_1",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "tank"
+    },
+    {
+      "id": "valvula_1",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "tuberia_1",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "valve"
+    },
+    {
+      "id": "tuberia_1",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 6,
+        "speed": 1,
+        "spacing": 1
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida_7",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "pipe"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "recurso_1",
+      "x": 23,
+      "y": 3
+    },
+    {
+      "nodeId": "operarios_1",
+      "x": 28,
+      "y": 3
+    },
+    {
+      "nodeId": "transporte_1",
+      "x": 37,
+      "y": 3
+    },
+    {
+      "nodeId": "paso_1",
+      "x": 40,
+      "y": 5
+    },
+    {
+      "nodeId": "paso_2",
+      "x": 49,
+      "y": 5
+    },
+    {
+      "nodeId": "maquina_1",
+      "x": 28,
+      "y": 9
+    },
+    {
+      "nodeId": "esperar_1",
+      "x": 18,
+      "y": 9
+    },
+    {
+      "nodeId": "asignar_1",
+      "x": 13,
+      "y": 9
+    },
+    {
+      "nodeId": "calidad_1",
+      "x": 13,
+      "y": 16
+    },
+    {
+      "nodeId": "clasificador_1",
+      "x": 8,
+      "y": 16
+    },
+    {
+      "nodeId": "salida_1",
+      "x": 3,
+      "y": 16
+    },
+    {
+      "nodeId": "salida_2",
+      "x": 13,
+      "y": 21
+    },
+    {
+      "nodeId": "salida_3",
+      "x": 8,
+      "y": 21
+    },
+    {
+      "nodeId": "cinta_1",
+      "x": 41,
+      "y": 9
+    },
+    {
+      "nodeId": "entrada_1",
+      "x": 3,
+      "y": 9
+    },
+    {
+      "nodeId": "cola_1",
+      "x": 8,
+      "y": 9
+    },
+    {
+      "nodeId": "tomar_1",
+      "x": 23,
+      "y": 9
+    },
+    {
+      "nodeId": "soltar_1",
+      "x": 33,
+      "y": 9
+    },
+    {
+      "nodeId": "almacen_1",
+      "x": 50,
+      "y": 9
+    },
+    {
+      "nodeId": "paralela_1",
+      "x": 45,
+      "y": 16
+    },
+    {
+      "nodeId": "lote_1",
+      "x": 40,
+      "y": 16
+    },
+    {
+      "nodeId": "multietapa_1",
+      "x": 35,
+      "y": 16
+    },
+    {
+      "nodeId": "robot_1",
+      "x": 30,
+      "y": 16
+    },
+    {
+      "nodeId": "grua_1",
+      "x": 25,
+      "y": 16
+    },
+    {
+      "nodeId": "elevador_1",
+      "x": 20,
+      "y": 16
+    },
+    {
+      "nodeId": "ensamble_1",
+      "x": 14,
+      "y": 29
+    },
+    {
+      "nodeId": "sincronizar_1",
+      "x": 9,
+      "y": 29
+    },
+    {
+      "nodeId": "salida_4",
+      "x": 24,
+      "y": 29
+    },
+    {
+      "nodeId": "entrada_2",
+      "x": 3,
+      "y": 26
+    },
+    {
+      "nodeId": "separacion_1",
+      "x": 19,
+      "y": 29
+    },
+    {
+      "nodeId": "entrada_3",
+      "x": 3,
+      "y": 32
+    },
+    {
+      "nodeId": "empaque_1",
+      "x": 39,
+      "y": 29
+    },
+    {
+      "nodeId": "salida_5",
+      "x": 49,
+      "y": 29
+    },
+    {
+      "nodeId": "entrada_4",
+      "x": 33,
+      "y": 26
+    },
+    {
+      "nodeId": "desempaque_1",
+      "x": 44,
+      "y": 29
+    },
+    {
+      "nodeId": "entrada_5",
+      "x": 33,
+      "y": 32
+    },
+    {
+      "nodeId": "salida_6",
+      "x": 20,
+      "y": 39
+    },
+    {
+      "nodeId": "salida_7",
+      "x": 49,
+      "y": 39
+    },
+    {
+      "nodeId": "personas_1",
+      "x": 3,
+      "y": 39
+    },
+    {
+      "nodeId": "senda_1",
+      "x": 11,
+      "y": 39
+    },
+    {
+      "nodeId": "agua_1",
+      "x": 27,
+      "y": 39
+    },
+    {
+      "nodeId": "tanque_1",
+      "x": 32,
+      "y": 39
+    },
+    {
+      "nodeId": "valvula_1",
+      "x": 37,
+      "y": 39
+    },
+    {
+      "nodeId": "tuberia_1",
+      "x": 43,
+      "y": 39
+    }
+  ]
+}

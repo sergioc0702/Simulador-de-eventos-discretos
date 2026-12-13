@@ -1,5 +1,9 @@
 # Manual del editor 2D y 3D
 
+## Planta de auditoría
+
+Abre [auditoria-33.sim.json](../samples/projects/auditoria-33.sim.json) y pulsa **Ajustar**. La línea superior usa un recurso, un operario y un vehículo. La segunda hilera continúa de derecha a izquierda con procesamiento y clasificación. Debajo están las líneas de ensamble y empaque. La última hilera separa la senda del circuito de agua. Localiza `salida_6` para comprobar las cuatro personas y `salida_7` para comprobar los cuatro litros. El recuento global sirve para verificar la ejecución y combina unidades distintas.
+
 ## Buscar y localizar equipos
 
 1. Abre la biblioteca en **Construir** y escribe parte del nombre o del grupo. Puedes combinar palabras en cualquier orden, omitir tildes y usar mayúsculas. Por ejemplo, `tuberia fluido` encuentra **Tubería**.

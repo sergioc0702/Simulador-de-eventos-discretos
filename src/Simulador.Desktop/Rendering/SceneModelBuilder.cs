@@ -565,10 +565,11 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 
     private sealed class Batch(int stride)
     {
-        private readonly Point3DCollection _positions = [];
-        private readonly Vector3DCollection _normals = [];
-        private readonly PointCollection _textures = [];
-        private readonly Int32Collection _indices = [];
+        // Accumulate in plain buffers. WPF collection mutations trigger Freezable notifications.
+        private readonly List<Point3D> _positions = [];
+        private readonly List<Vector3D> _normals = [];
+        private readonly List<Point> _textures = [];
+        private readonly List<int> _indices = [];
         public int Stride { get; } = stride;
         public List<string?> Owners { get; } = [];
 
@@ -593,8 +594,13 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 
         public MeshGeometry3D Mesh()
         {
-            var mesh = new MeshGeometry3D { Positions = _positions, Normals = _normals, TriangleIndices = _indices };
-            if (_textures.Count > 0) mesh.TextureCoordinates = _textures;
+            var mesh = new MeshGeometry3D
+            {
+                Positions = new Point3DCollection(_positions),
+                Normals = new Vector3DCollection(_normals),
+                TriangleIndices = new Int32Collection(_indices)
+            };
+            if (_textures.Count > 0) mesh.TextureCoordinates = new PointCollection(_textures);
             mesh.Freeze();
             return mesh;
         }
