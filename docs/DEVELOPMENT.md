@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 1.0.0-RC1.3 · Fluidez en el aula
+
+- [x] Reutilizar dibujos en desplazamientos y arrastres del plano y evitar preparar capas reutilizables para cada paso de zoom.
+- [x] Ajustar el detalle durante el movimiento en 3D con recursos gráficos limitados y recuperar la resolución completa en reposo o al acercarse. [Mediciones, límites y reproducción](VALIDATION-RC1.3.md). Con 100 objetos, 3D por software pasó de 22,1 a 48,0 cambios/s. El primer recorrido con 10 objetos aún presenta pausas.
+- [x] Verify en Release con 2093 pruebas correctas, 0 advertencias y 0 errores en la segunda ejecución. En la primera, Changing_the_speed_while_running_continues_without_jumping observó 179,5164 → 292,2364 al pasar de 2000× a 100×. Pasó en tres repeticiones independientes y en la segunda suite sin cambiar el motor ni el criterio. Causa sin confirmar.
+
 ## 1.0.0-RC1.2 · Validación matemática
 
 - [x] Incorporar cuatro proyectos de clase y [resultados reproducibles](VALIDATION-RC1.2.md). Ejecutar tres comparaciones en FlexSim 2026 y reproducir el autolavado publicado por SimPy. Extender la captura hasta 1211 s para observar el inicio 101 simultáneo con la salida 100.

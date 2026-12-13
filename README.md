@@ -7,6 +7,10 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 1.0.0-RC1.3 · Fluidez en 2D y 3D
+
+El plano reutiliza dibujos durante la edición. En equipos con capacidad gráfica limitada, la vista 3D ajusta automáticamente el detalle durante el movimiento. Consulta las [mediciones y sus límites](docs/VALIDATION-RC1.3.md).
+
 ## 1.0.0-RC1.2 · Casos para el aula
 
 Abre los [cuatro ejercicios con resultados de referencia](docs/VALIDATION-RC1.2.md) desde Archivo → Abrir. Incluyen un autolavado, una ventanilla y dos configuraciones de personal. La guía explica cómo contrastar los resultados con SimPy, FlexSim y teoría de colas.

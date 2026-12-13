@@ -1,5 +1,9 @@
 # Manual del editor 2D y 3D
 
+## Fluidez de la vista 3D
+
+En equipos con capacidad gráfica limitada, al ver la planta completa puedes notar que la imagen se suaviza durante el movimiento a partir de 20 objetos. Con 50 o más, también aparecen figuras más sencillas. Acércate a una estación para verla en detalle. También puedes pausar y dejar quieta la cámara un instante. Los indicadores y los resultados siguen usando los mismos datos.
+
 ## Tu primera simulación
 
 **Objetivo.** Construye una línea y descubre si la máquina alcanza a atender todas las piezas.

@@ -11,6 +11,52 @@ namespace Simulador.Desktop.Tests;
 public sealed partial class WorkspaceLayoutTests
 {
     [Fact]
+    public Task ViewportOnlyPicksGeometryOnExplicitRequest() => OnDesktop(() =>
+    {
+        var view = new PlantView3D();
+        var viewport = Assert.Single(view.Children.OfType<System.Windows.Controls.Viewport3D>());
+        Assert.False(viewport.IsHitTestVisible);
+        Assert.NotNull(view.Background);
+        var host = new Window { Content = view, ShowActivated = false, Left = -10000, Width = 800, Height = 480 };
+        try
+        {
+            host.Show();
+            ((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(host)).CompositionTarget.RenderMode =
+                System.Windows.Interop.RenderMode.SoftwareOnly;
+            view.Visibility = Visibility.Collapsed;
+            view.Visibility = Visibility.Visible;
+            view.Project = TeachingPlant(10);
+            view.FitToContent();
+            Assert.Null(viewport.CacheMode);
+            view.Project = TeachingPlant(25);
+            view.FitToContent();
+            Assert.False(view.UsingOverview);
+            Assert.NotNull(viewport.CacheMode);
+            view.Project = TeachingPlant(100);
+            view.FitToContent();
+            view.Orbit(5, 0);
+            Assert.True(view.UsingOverview);
+            view.FitTo(new(1, 1, 5, 5));
+            Assert.False(view.UsingOverview);
+            Assert.Null(viewport.CacheMode);
+            view.FitToContent();
+            Assert.InRange(Assert.IsType<BitmapCache>(viewport.CacheMode).RenderAtScale, .5, .9);
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            Assert.False(view.UsingOverview);
+            Assert.Null(viewport.CacheMode);
+            view.Orbit(5, 0);
+            Assert.True(view.UsingOverview);
+            view.Visibility = Visibility.Collapsed;
+            Assert.Null(viewport.CacheMode);
+        }
+        finally { host.Close(); }
+    });
+
+    [Fact]
     public Task ReuseUnchangedPlanDrawingsUntilAppearanceChanges() => OnDesktop(() =>
     {
         var graph = new GraphSurface { Project = new SimulationProject("Planta", new NetworkDefinition(
@@ -34,6 +80,12 @@ public sealed partial class WorkspaceLayoutTests
         Assert.True(initial >= 2);
         Assert.True(light.SequenceEqual(Render()));
         Assert.Equal(initial, graph.PlanDrawingCount);
+        var saved = graph.CapturePlanView("Vista");
+        graph.RestorePlanView(saved with { Center = new(saved.Center.X + 1, saved.Center.Y) });
+        Assert.False(light.SequenceEqual(Render()));
+        Assert.Equal(initial, graph.PlanDrawingCount);
+        graph.RestorePlanView(saved);
+        Assert.True(light.SequenceEqual(Render()));
         graph.ShowGrid = false;
         Assert.False(light.SequenceEqual(Render()));
         graph.ShowGrid = true;

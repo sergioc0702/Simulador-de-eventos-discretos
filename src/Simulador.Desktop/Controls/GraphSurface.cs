@@ -382,8 +382,15 @@ public sealed partial class GraphSurface : FrameworkElement
     private void PrepareFrame(double minor, double major)
     {
         var key = (RenderSize, pan, Scale, Night, ShowGrid, VisualTreeHelper.GetDpi(this).PixelsPerDip, CultureInfo.CurrentCulture);
-        if (_rulerDrawing != null && key == _frameKey) return;
-        _frameKey = key;
+        // When the camera moves the next frame will need different ticks.
+        // Only build reusable layers after two renders at the same scale and origin.
+        if (key != _frameKey)
+        {
+            _frameKey = key;
+            _gridDrawing = _rulerDrawing = _scaleDrawing = null;
+            return;
+        }
+        if (_rulerDrawing != null) return;
         _gridDrawing = ShowGrid ? FreezeLayer(dc => DrawGrid(dc, minor, major)) : null;
         _rulerDrawing = FreezeLayer(dc => DrawRulers(dc, minor, major));
         _scaleDrawing = FreezeLayer(DrawScaleBar);
@@ -407,6 +414,7 @@ public sealed partial class GraphSurface : FrameworkElement
         DrawPlanBackground(dc);
         PrepareFrame(minor, major);
         if (_gridDrawing != null) dc.DrawDrawing(_gridDrawing);
+        else if (ShowGrid) DrawGrid(dc, minor, major);
         DrawPlanAnnotations(dc);
         if (Project is null || Project.Network.Nodes.Count == 0 && Project.Plan is null)
             dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Night ? NightMuted : Muted), new Point(RulerSize + 24, RulerSize + 24));
@@ -414,9 +422,11 @@ public sealed partial class GraphSurface : FrameworkElement
         DrawPlanMeasurement(dc);
         DrawIndicators(dc);
         if (selectingArea) dc.DrawRectangle(SelectionFill, FocusBorder, new Rect(pressed, pointer));
-        dc.DrawDrawing(_scaleDrawing);
+        if (_scaleDrawing != null) dc.DrawDrawing(_scaleDrawing);
+        else DrawScaleBar(dc);
         dc.Pop();
-        dc.DrawDrawing(_rulerDrawing);
+        if (_rulerDrawing != null) dc.DrawDrawing(_rulerDrawing);
+        else DrawRulers(dc, minor, major);
         if (IsKeyboardFocused) dc.DrawRectangle(null, FocusBorder, new Rect(.5, .5, Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
     }
 
@@ -533,13 +543,13 @@ public sealed partial class GraphSurface : FrameworkElement
             if (!view.IntersectsWith(Inflated(rect, 160, 24))) continue;
             var kind = NodeKinds.Of(node);
             var selected = SelectedNodeIds?.Contains(node.Id) == true || node.Id == SelectedNodeId || node.Id == connectionOrigin;
-            if (Snapshot is not null || Motion is not null || selected || dragOrigins.Count != 0)
+            if (Snapshot is not null || Motion is not null || selected || dragOrigins.ContainsKey(node.Id))
             {
                 DrawNode(dc, node, kind, rect, selected, showText);
                 continue;
             }
             if (!planDrawings.TryGetValue(node.Id, out var entry) || !ReferenceEquals(entry.Node, node)
-                || entry.Bounds != rect || entry.Night != Night || entry.Scale != Scale)
+                || entry.Night != Night || entry.Scale != Scale)
             {
                 var drawing = new DrawingGroup();
                 using (var layer = drawing.Open()) DrawNode(layer, node, kind, rect, false, showText);
@@ -547,7 +557,11 @@ public sealed partial class GraphSurface : FrameworkElement
                 planDrawings[node.Id] = entry = new(node, rect, Night, Scale, drawing);
                 PlanDrawingCount++;
             }
+            // The drawing is in screen coordinates. Panning changes only its origin.
+            var delta = rect.TopLeft - entry.Bounds.TopLeft;
+            if (delta != default) dc.PushTransform(new TranslateTransform(delta.X, delta.Y));
             dc.DrawDrawing(entry.Drawing);
+            if (delta != default) dc.Pop();
         }
         if (showText && (SelectedNodeId is not null || highlightedConnection.HasValue || connectionOrigin is not null))
             DrawPorts(dc, view);

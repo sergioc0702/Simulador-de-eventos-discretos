@@ -30,13 +30,15 @@ public sealed partial class PlantView3D : Grid
     public Func<string?, bool, bool, bool>? SelectionRequest { get; set; }
 
     private const double DefaultYaw = -20, DefaultPitch = 42;
-    private readonly Viewport3D _viewport = new() { ClipToBounds = true };
+    private readonly Viewport3D _viewport = new() { ClipToBounds = true, IsHitTestVisible = false };
     private readonly PerspectiveCamera _camera = new() { FieldOfView = 45, UpDirection = new Vector3D(0, 1, 0) };
     private readonly ModelVisual3D _floor = new(), _fixtures = new(), _contents = new(), _selection = new(), _route = new();
     private readonly Border _card;
     private readonly TextBlock _cardName = new() { FontWeight = FontWeights.SemiBold, FontSize = 13, Foreground = Ink() };
     private readonly TextBlock _cardStatus = new() { FontSize = 11, Foreground = Muted(), TextWrapping = TextWrapping.Wrap, MaxWidth = 300 };
-    private readonly SceneModelBuilder _builder = new(ModelCatalog.Default);
+    private readonly SceneModelBuilder _detailed = new(ModelCatalog.Default), _overview = new();
+    internal bool UsingOverview { get; private set; }
+    private SceneModelBuilder _builder => UsingOverview ? _overview : _detailed;
     private readonly SceneHeadings _headings = new();
     private SceneModel? _fixtureModel, _contentModel;
     private SceneModel? _contentFixtures;
@@ -60,7 +62,9 @@ public sealed partial class PlantView3D : Grid
         Focusable = true;
         FocusVisualStyle = null;
         ClipToBounds = true;
+        // The grid handles input and HitElement performs explicit mesh picking.
         _viewport.Camera = _camera;
+        Loaded += (_, _) => UpdateQuality();
         var lights = EquipmentPreview.Lights();
         _viewport.Children.Add(new ModelVisual3D { Content = lights });
         foreach (var layer in new[] { _floor, _fixtures, _contents, _selection, _route, _connections }) _viewport.Children.Add(layer);
@@ -82,7 +86,12 @@ public sealed partial class PlantView3D : Grid
         Children.Add(_indicatorLayer);
         System.Windows.Automation.AutomationProperties.SetName(this, "Vista 3D de la planta");
         _selection.Transform = _previewOffset;
-        IsVisibleChanged += (_, _) => { if (IsVisible) Refresh(); else CancelObjectMove(); };
+        _restoreDetail.Tick += (_, _) => RestoreDetail();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) Refresh();
+            else { RestoreDetail(); CancelObjectMove(); }
+        };
         UpdateCamera();
     }
 
@@ -147,13 +156,24 @@ public sealed partial class PlantView3D : Grid
     {
         var view = (PlantView3D)d;
         view.CancelObjectMove();
+        view.RestoreDetail();
+        view._overview.ClearFixtures();
         view._fixturesDirty = true;
         view._indicatorLayer.InvalidateVisual();
         // An add and its property edit can publish two projects before WPF draws the next frame.
         view.ScheduleContents();
     }
 
-    private static void StateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PlantView3D)d).ScheduleContents();
+    private static void StateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var view = (PlantView3D)d;
+        if (e.Property == MotionProperty)
+        {
+            if (e.NewValue != null) view.Moving();
+            else view.RestoreDetail();
+        }
+        view.ScheduleContents();
+    }
 
     private static void SelectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -162,8 +182,52 @@ public sealed partial class PlantView3D : Grid
         if (view.IsVisible) view.UpdateSelection();
     }
 
+    private readonly DispatcherTimer _restoreDetail = new() { Interval = TimeSpan.FromMilliseconds(220) };
+    private readonly BitmapCache _draft = new(.6);
+    private bool _limitedGraphics;
+
+    private void RestoreDetail()
+    {
+        _restoreDetail.Stop();
+        _viewport.CacheMode = null;
+        SetOverview(false);
+    }
+
+    private void SetOverview(bool enabled)
+    {
+        if (UsingOverview == enabled) return;
+        UsingOverview = enabled;
+        _fixturesDirty = true;
+        ScheduleContents();
+    }
+
+    private void Moving()
+    {
+        if (!_limitedGraphics || !IsVisible || _objectMove != null) return;
+        // Preserve full equipment detail when inspecting a station up close.
+        if (Project is not { } project || project.Network.Nodes.Count < 20 || _distance < 35)
+        {
+            if (_viewport.CacheMode != null) RestoreDetail();
+            return;
+        }
+        _viewport.CacheMode ??= _draft;
+        SetOverview(project.Network.Nodes.Count >= 50);
+        _restoreDetail.Stop();
+        _restoreDetail.Start();
+    }
+
+    private void UpdateQuality()
+    {
+        _limitedGraphics = (RenderCapability.Tier >> 16) <= 1 ||
+            RenderOptions.ProcessRenderMode == System.Windows.Interop.RenderMode.SoftwareOnly ||
+            (PresentationSource.FromVisual(this) as System.Windows.Interop.HwndSource)?.CompositionTarget?.RenderMode
+                == System.Windows.Interop.RenderMode.SoftwareOnly;
+        if (!_limitedGraphics) RestoreDetail();
+    }
+
     private void Refresh()
     {
+        UpdateQuality();
         if (_fixturesDirty) RebuildFixtures();
         ScheduleContents();
         UpdateSelection();
@@ -288,6 +352,7 @@ public sealed partial class PlantView3D : Grid
         var offset = new Vector3D(Math.Cos(pitch) * Math.Sin(yaw), Math.Sin(pitch), Math.Cos(pitch) * Math.Cos(yaw)) * _distance;
         _indicatorLayer.InvalidateVisual();
         _guide.Visibility = Visibility.Collapsed;
+        Moving();
         _camera.Position = _target + offset;
         _camera.LookDirection = -offset;
         _camera.NearPlaneDistance = Math.Max(0.05, _distance * 0.01);
