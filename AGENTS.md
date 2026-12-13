@@ -25,7 +25,7 @@ recuperaron después. También están integrados el rediseño de Construir, las 
 guía de instalación del README. Como referencias del historial, `778ff14` contiene las mejoras
 de subinterfaces y `7473626` la guía de instalación.
 
-La última verificación completa aprobó **2006 pruebas**, con **0 advertencias y 0 errores**.
+La última verificación completa aprobó **2017 pruebas**, con **0 advertencias y 0 errores**.
 Es una referencia del estado revisado. Ejecuta las comprobaciones de tu cambio y comunica el
 resultado real.
 
@@ -104,7 +104,7 @@ FlexSim sirve como referencia funcional. El producto mantiene su identidad, text
    y comentarios siguen el inglés empleado en el proyecto. Los errores explican cómo corregirlos.
 3. Instalar paquetes, añadir dependencias NuGet o descargar herramientas requiere autorización.
 4. El escritor JSON usa la versión mínima que conserva el contenido. Mantén la lectura de las
-   versiones anteriores admitidas. La versión más alta documentada actualmente es la 29.
+   versiones anteriores admitidas. La versión más alta documentada actualmente es la 30.
    Consulta `docs/PERSISTENCE.md` y el mapeo antes de cambiarla. Cada versión nueva requiere
    documentación y pruebas de ida y vuelta.
 5. Cada incremento de producto actualiza `docs/DEVELOPMENT.md`, con la entrada más reciente arriba,

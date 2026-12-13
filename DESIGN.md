@@ -1,5 +1,9 @@
 # Diseño del espacio de trabajo
 
+## Unidades de tiempo
+
+El inspector comparte un selector **Tiempo en** entre los campos del mismo objeto. La vista básica lo muestra en entradas, máquinas y flotas. El resto lo ofrece al ampliar las opciones. La configuración de corrida reúne la unidad global y el formato del reloj.
+
 ## Paneles flotantes
 
 La flecha de la cabecera separa el panel y cambia de dirección para acoplarlo. La chincheta solo aparece en los laterales acoplados. Cada ventana conserva los controles del panel original y usa los bordes del sistema para moverse y cambiar de tamaño.
@@ -10,7 +14,7 @@ La biblioteca usa la misma miniatura durante el arrastre. Las flechas turquesa e
 
 ## Inspector contextual
 
-La cabecera combina la miniatura del catálogo con la selección. La vista inicial muestra los campos de uso frecuente. **Más opciones** revela hasta seis pestañas en tres columnas. Los tiempos constantes se editan directamente en segundos. La ficha separa las tasas y los promedios secundarios bajo **Más indicadores**. El pie mantiene **Aplicar** y **Revertir** visibles al desplazar los campos. La ventana ampliada reutiliza el editor lateral. Las lecturas de la ficha y de Estadísticas comparten la misma presentación.
+La cabecera combina la miniatura del catálogo con la selección. La vista inicial muestra los campos de uso frecuente. **Más opciones** revela hasta seis pestañas en tres columnas. Los tiempos constantes se editan directamente en la unidad seleccionada. La ficha separa las tasas y los promedios secundarios bajo **Más indicadores**. El pie mantiene **Aplicar** y **Revertir** visibles al desplazar los campos. La ventana ampliada reutiliza el editor lateral. Las lecturas de la ficha y de Estadísticas comparten la misma presentación.
 
 ## Distribución
 

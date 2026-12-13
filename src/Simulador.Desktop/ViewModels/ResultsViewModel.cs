@@ -14,6 +14,7 @@ namespace Simulador.Desktop.ViewModels;
 /// </summary>
 internal sealed class ResultsViewModel : ObservableObject
 {
+    internal DurationUnit Unit { get; set; }
     private NetworkSnapshot? _snapshot;
     private ExperimentResult? _experiment;
     private RunSeries? _series;
@@ -50,7 +51,7 @@ internal sealed class ResultsViewModel : ObservableObject
         else ShowRun(snapshot);
         var culture = CultureInfo.CurrentCulture;
         Rows = ResultPresentation.Elements(snapshot, _experiment, culture);
-        var indicators = ResultPresentation.Indicators(snapshot, _experiment, culture);
+        var indicators = ResultPresentation.Indicators(snapshot, _experiment, culture, Unit);
         (OutputsText, WipText, WaitText, ResidenceText) = (indicators.Outputs, indicators.WorkInProcess, indicators.Waiting, indicators.Residence);
         StateRows = states ?? (_experiment is { Replications.Count: > 0 } ? MachineStates.From(_experiment) : []);
         MeasureRows = Measures(snapshot, _experiment);
@@ -94,9 +95,9 @@ internal sealed class ResultsViewModel : ObservableObject
         get
         {
             if (_series is not { Count: > 0 } series) return "Cada corrida se mide en 200 intervalos iguales, calentamiento incluido.";
-            var interval = $"intervalos de {Number(series.Interval)} s";
+            var interval = $"intervalos de {Duration(series.Interval)}";
             var note = series.Replications > 1 ? $"Media de {series.Replications:N0} réplicas en cada uno de los {interval}"
-                : series.Count < RunSeries.Intervals ? $"Réplica 1 hasta t = {Number(series.End(series.Count - 1))} s · {interval}"
+                : series.Count < RunSeries.Intervals ? $"Réplica 1 hasta t = {Duration(series.End(series.Count - 1))} · {interval}"
                 : $"Una réplica · {interval}";
             return note + (_seriesWarmUp > 0 ? " · el calentamiento está sombreado" : "") + " · flechas o ratón para leer cada intervalo";
         }
@@ -119,9 +120,9 @@ internal sealed class ResultsViewModel : ObservableObject
     private void ShowRun(NetworkSnapshot? snapshot)
     {
         TypeRows = snapshot?.Types.Select(type => new TypeResultRow(TypeLabel(type.Type), Count(type.CreatedCount), Count(type.CompletedCount),
-            Count(type.ConsumedCount), Count(type.WorkInProcess), Number(type.MeanTimeInSystem) + " s", Number(type.MeanWaitingTime) + " s")).ToArray() ?? [];
+            Count(type.ConsumedCount), Count(type.WorkInProcess), Duration(type.MeanTimeInSystem), Duration(type.MeanWaitingTime))).ToArray() ?? [];
         ReplicationRows = [];
-        TimeText = snapshot is null ? "Sin ejecutar" : $"Tiempo simulado: {Number(snapshot.Time)} s";
+        TimeText = snapshot is null ? "Sin ejecutar" : $"Tiempo simulado: {Duration(snapshot.Time)}";
     }
 
     private void ShowExperiment(NetworkSnapshot snapshot, ExperimentResult experiment)
@@ -134,11 +135,11 @@ internal sealed class ResultsViewModel : ObservableObject
             replication.Window.Completed.ToString("N0"), Number(replication.Window.MeanWorkInProcess),
             Optional(replication.Window.MeanWaitingTime), Optional(replication.Window.MeanTimeInSystem))).ToArray();
         var count = experiment.Replications.Count;
-        TimeText = $"{count:N0} {(count == 1 ? "réplica" : "réplicas")} · medido de {Number(experiment.WarmUp)} a {Number(experiment.Horizon)} s"
+        TimeText = $"{count:N0} {(count == 1 ? "réplica" : "réplicas")} · medido de {Number(experiment.WarmUp / Unit.Scale())} a {Duration(experiment.Horizon)}"
             + (count > 1 ? " · media ± IC 95 %" : "");
     }
 
-    private static IReadOnlyList<MeasureResultRow> Measures(NetworkSnapshot? snapshot, ExperimentResult? experiment)
+    private IReadOnlyList<MeasureResultRow> Measures(NetworkSnapshot? snapshot, ExperimentResult? experiment)
     {
         if (experiment is { Replications.Count: > 0 })
         {
@@ -167,11 +168,12 @@ internal sealed class ResultsViewModel : ObservableObject
 
     private static string Count(long value) => value.ToString("N0");
 
-    private static string Optional(double value) => double.IsNaN(value) ? "—" : Number(value) + " s";
+    private string Duration(double value) => Number(value / Unit.Scale()) + " " + Unit.Symbol();
+    private string Optional(double value) => double.IsNaN(value) ? "—" : Duration(value);
 
     // "mean ± half-width"; a single replication has no interval and a measure that never existed shows "—".
     private static string Plain(Estimate estimate) => Format(estimate, percent: false, "");
-    private static string Seconds(Estimate estimate) => Format(estimate, percent: false, " s");
+    private string Seconds(Estimate estimate) => ResultPresentation.Duration(estimate, Unit, CultureInfo.CurrentCulture);
     internal static string Format(Estimate estimate, bool percent, string unit) =>
         ResultPresentation.Format(estimate, percent, unit, CultureInfo.CurrentCulture);
 

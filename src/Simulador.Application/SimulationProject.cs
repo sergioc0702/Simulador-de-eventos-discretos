@@ -10,12 +10,15 @@ public sealed record RunSettings(double Horizon = 3600, int Seed = 42,
     int MaxEventsAtSameTime = 1_000_000, int MaxTransfersAtSameTime = 1_000_000)
 {
     public const int MaxReplications = 1000;
+    public DurationUnit TimeUnit { get; init; }
+    public bool ClockAsDuration { get; init; }
     public double WarmUp { get; init; }
     public ProjectCalendar? Calendar { get; init; }
     public int Replications { get; init; } = 1;
 
     public void Validate()
     {
+        if (!Enum.IsDefined(TimeUnit)) throw new ArgumentOutOfRangeException(nameof(TimeUnit));
         if (!double.IsFinite(Horizon) || Horizon < 0) throw new ArgumentOutOfRangeException(nameof(Horizon));
         if (!double.IsFinite(WarmUp) || WarmUp < 0 || (WarmUp > 0 && WarmUp >= Horizon))
             throw new ArgumentOutOfRangeException(nameof(WarmUp), WarmUp, "The warm-up must be finite, nonnegative and shorter than the horizon.");

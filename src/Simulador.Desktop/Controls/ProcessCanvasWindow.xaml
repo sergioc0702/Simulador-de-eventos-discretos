@@ -1,5 +1,6 @@
 <Window x:Class="Simulador.Desktop.Controls.ProcessCanvasWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Lienzo de fichas" Width="870" Height="620" MinWidth="720" MinHeight="450"
  WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{StaticResource PanelSurface}">
@@ -44,7 +45,7 @@
     <Grid DockPanel.Dock="Top">
      <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
      <StackPanel Margin="0,0,12,0"><TextBlock Text="Nombre del flujo" Margin="0,0,0,4"/><TextBox x:Name="FlowName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del flujo"/></StackPanel>
-     <StackPanel Grid.Column="1"><TextBlock Text="Inicio (s)" Margin="0,0,0,4"/><TextBox Text="{Binding StartAt, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Inicio en segundos" AutomationProperties.HelpText="Deja el inicio vacío si otro flujo lo llamará."/><TextBlock Text="Deja el inicio vacío si otro flujo lo llamará." Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,0"/></StackPanel>
+     <StackPanel Grid.Column="1"><TextBlock x:Name="StartLabel" Text="Inicio" Margin="0,0,0,4"/><controls:DurationBox Raw="{Binding StartAt, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Inicio" AutomationProperties.HelpText="Deja el inicio vacío si otro flujo lo llamará."/><TextBlock Text="Deja el inicio vacío si otro flujo lo llamará." Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,0"/></StackPanel>
     </Grid>
     <TextBlock DockPanel.Dock="Top" Text="Secuencia de actividades" Style="{StaticResource WorkspaceSectionTitle}" Margin="0,16,0,6"/>
     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
@@ -80,7 +81,7 @@
           </Style></ContentControl.Style>
          </ContentControl>
          <StackPanel Style="{StaticResource CardField}" Visibility="{Binding HasValue, Converter={StaticResource Visible}}">
-          <TextBlock Text="{Binding ValueLabel}"/><TextBox Width="95" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ValueLabel}"/>
+          <TextBlock Text="{Binding ValueLabel}"/><controls:DurationBox Width="95" IsDuration="{Binding IsDelay}" Raw="{Binding Value, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ValueLabel}"/>
          </StackPanel>
         </WrapPanel>
        </StackPanel>

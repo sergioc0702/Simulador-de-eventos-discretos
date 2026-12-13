@@ -74,7 +74,7 @@ public sealed class DistributionEditorViewModel : ObservableObject
             var previous = _type.Value;
             if (!Set(ref _type, value)) return;
             if (!_loading) SuggestParameters(previous);
-            foreach (var name in new[] { nameof(FirstLabel), nameof(SecondLabel), nameof(ThirdLabel), nameof(FourthLabel),
+            foreach (var name in new[] { nameof(FirstIsTime), nameof(FirstCaption), nameof(SecondIsTime), nameof(SecondCaption), nameof(ThirdIsTime), nameof(ThirdCaption), nameof(FourthIsTime), nameof(FourthCaption), nameof(FirstLabel), nameof(SecondLabel), nameof(ThirdLabel), nameof(FourthLabel),
                          nameof(ShowFirst), nameof(ShowSecond), nameof(ShowThird), nameof(ShowFourth), nameof(ShowPoints),
                          nameof(Hint), nameof(ExpressionError), nameof(Summary), nameof(HasSummary) })
                 Raise(name);
@@ -118,6 +118,18 @@ public sealed class DistributionEditorViewModel : ObservableObject
     public bool ShowFourth => FamilyCount >= 4;
     public bool ShowPoints => IsTable;
 
+    private bool IsTime(int index) => _durations && (Family is { } family
+        ? index < family.Parameters.Length && family.Parameters[index].IsDuration
+        : _type.Value != DistributionType.Expression && !IsTable);
+    private static string Caption(string label) => label.Replace(" (s)", "", StringComparison.Ordinal);
+    public bool FirstIsTime => IsTime(0);
+    public string FirstCaption => FirstIsTime ? Caption(FirstLabel) : FirstLabel;
+    public bool SecondIsTime => IsTime(1);
+    public string SecondCaption => SecondIsTime ? Caption(SecondLabel) : SecondLabel;
+    public bool ThirdIsTime => IsTime(2);
+    public string ThirdCaption => ThirdIsTime ? Caption(ThirdLabel) : ThirdLabel;
+    public bool FourthIsTime => IsTime(3);
+    public string FourthCaption => FourthIsTime ? Caption(FourthLabel) : FourthLabel;
     public string FirstLabel => Family is { } info ? ParameterLabel(info, 0) : _type.Value switch
     {
         DistributionType.Constant => "Valor (s)",

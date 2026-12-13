@@ -22,7 +22,7 @@ public enum ParameterKind { Real, Positive, Count, CountOrZero, Integer, Percent
 /// <param name="Label">Field label in the editor.</param>
 /// <param name="Noun">The parameter inside a sentence, with its article («la escala»).</param>
 /// <param name="TimeFloor">In a time it cannot be negative: a location, a lower bound or a returned value.</param>
-public sealed record FamilyParameter(string Name, string Label, string Noun, ParameterKind Kind, bool TimeFloor = false);
+public sealed record FamilyParameter(string Name, string Label, string Noun, ParameterKind Kind, bool TimeFloor = false, bool IsDuration = false);
 
 /// <param name="Literal">Type name in project files.</param>
 /// <param name="Function">Function name in expressions.</param>
@@ -54,16 +54,16 @@ public static class DistributionFamilies
     private const double LogLogTwo = -0.36651292058166435;
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
 
-    private static readonly FamilyParameter Location = new FamilyParameter("location", "Ubicación (s)", "la ubicación", ParameterKind.Real, true);
-    private static readonly FamilyParameter Center = new FamilyParameter("location", "Ubicación (s)", "la ubicación", ParameterKind.Real);
-    private static readonly FamilyParameter Scale = new FamilyParameter("scale", "Escala (s)", "la escala", ParameterKind.Positive);
+    private static readonly FamilyParameter Location = new FamilyParameter("location", "Ubicación (s)", "la ubicación", ParameterKind.Real, true, IsDuration: true);
+    private static readonly FamilyParameter Center = new FamilyParameter("location", "Ubicación (s)", "la ubicación", ParameterKind.Real, IsDuration: true);
+    private static readonly FamilyParameter Scale = new FamilyParameter("scale", "Escala (s)", "la escala", ParameterKind.Positive, IsDuration: true);
     private static readonly FamilyParameter Shape = new FamilyParameter("shape", "Forma", "la forma", ParameterKind.Positive);
     private static readonly FamilyParameter WholeShape = new FamilyParameter("shape", "Forma (entero)", "la forma", ParameterKind.Count);
     private static readonly FamilyParameter Shape1 = new FamilyParameter("shape1", "Forma 1", "la forma 1", ParameterKind.Positive);
     private static readonly FamilyParameter Shape2 = new FamilyParameter("shape2", "Forma 2", "la forma 2", ParameterKind.Positive);
     private static readonly FamilyParameter FreeShape1 = new FamilyParameter("shape1", "Forma 1", "la forma 1", ParameterKind.Real);
-    private static readonly FamilyParameter Minimum = new FamilyParameter("min", "Mínimo (s)", "el mínimo", ParameterKind.Real, true);
-    private static readonly FamilyParameter Maximum = new FamilyParameter("max", "Máximo (s)", "el máximo", ParameterKind.Real);
+    private static readonly FamilyParameter Minimum = new FamilyParameter("min", "Mínimo (s)", "el mínimo", ParameterKind.Real, true, IsDuration: true);
+    private static readonly FamilyParameter Maximum = new FamilyParameter("max", "Máximo (s)", "el máximo", ParameterKind.Real, IsDuration: true);
     private static readonly FamilyParameter Probability =
         new FamilyParameter("probability", "Probabilidad de éxito (%)", "la probabilidad de éxito", ParameterKind.Percent);
     private static readonly FamilyParameter SomeProbability =
@@ -87,8 +87,8 @@ public static class DistributionFamilies
             false, false, Location, Scale, Shape),
         Family(DistributionFamily.LognormalMeanStdDev, "lognormalMeanStdDev", "lognormalmd", "Lognormal (media y desviación)",
             "Sin datos: da exactamente esa media y desviación, con forma 0,75 y cola a la derecha.", false, false,
-            new FamilyParameter("mean", "Media (s)", "la media", ParameterKind.Positive),
-            new FamilyParameter("stdDev", "Desviación estándar (s)", "la desviación", ParameterKind.Positive)),
+            new FamilyParameter("mean", "Media (s)", "la media", ParameterKind.Positive, IsDuration: true),
+            new FamilyParameter("stdDev", "Desviación estándar (s)", "la desviación", ParameterKind.Positive, IsDuration: true)),
         Family(DistributionFamily.LogLogistic, "logLogistic", "loglogistica", "Log-logística",
             "Tiempos de tareas. Con forma 1 o menor la media es infinita.", false, false, Location, Scale, Shape),
         Family(DistributionFamily.LogLaplace, "logLaplace", "loglaplace", "Log-Laplace",
@@ -104,7 +104,7 @@ public static class DistributionFamilies
             "La inversa de una Weibull: cola larga a la derecha.", false, false, Location, Scale, Shape),
         Family(DistributionFamily.Pareto, "pareto", "pareto", "Pareto",
             "Desde el mínimo, con cola muy larga. Con forma 1 o menor la media es infinita.", false, false,
-            new FamilyParameter("min", "Mínimo (s)", "el mínimo", ParameterKind.Positive), Shape),
+            new FamilyParameter("min", "Mínimo (s)", "el mínimo", ParameterKind.Positive, IsDuration: true), Shape),
         Family(DistributionFamily.JohnsonBounded, "johnsonBounded", "johnsonsb", "Johnson SB (acotada)",
             "Entre el mínimo y el máximo, con formas muy variadas.", false, false, Minimum, Maximum, FreeShape1, Shape2),
         Family(DistributionFamily.JohnsonUnbounded, "johnsonUnbounded", "johnsonsu", "Johnson SU (sin límites)",
@@ -133,8 +133,8 @@ public static class DistributionFamilies
             new FamilyParameter("trials", "Ensayos", "el número de ensayos", ParameterKind.Count), Probability),
         Family(DistributionFamily.Bernoulli, "bernoulli", "bernoulli", "Bernoulli (dos valores)",
             "El valor de éxito con esa probabilidad (%) y, si no, el otro.", false, true, Probability,
-            new FamilyParameter("success", "Valor si hay éxito (s)", "el valor si hay éxito", ParameterKind.Real, true),
-            new FamilyParameter("failure", "Valor si no hay éxito (s)", "el valor si no hay éxito", ParameterKind.Real, true)),
+            new FamilyParameter("success", "Valor si hay éxito (s)", "el valor si hay éxito", ParameterKind.Real, true, IsDuration: true),
+            new FamilyParameter("failure", "Valor si no hay éxito (s)", "el valor si no hay éxito", ParameterKind.Real, true, IsDuration: true)),
         Family(DistributionFamily.Geometric, "geometric", "geometrica", "Geométrica",
             "Fracasos antes del primer éxito; la probabilidad va en %.", false, true, SomeProbability),
         Family(DistributionFamily.NegativeBinomial, "negativeBinomial", "binomialneg", "Binomial negativa",

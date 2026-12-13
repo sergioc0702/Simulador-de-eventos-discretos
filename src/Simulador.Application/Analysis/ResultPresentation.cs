@@ -11,19 +11,19 @@ public sealed record ResultRow(string Element, string State, int Content, string
 
 public static class ResultPresentation
 {
-    public static ResultIndicators Indicators(NetworkSnapshot? snapshot, ExperimentResult? experiment, CultureInfo culture)
+    public static ResultIndicators Indicators(NetworkSnapshot? snapshot, ExperimentResult? experiment, CultureInfo culture, DurationUnit unit = DurationUnit.Seconds)
     {
         if (experiment is { IsReplicated: true, Replications.Count: > 0 })
         {
             var summary = experiment.Summary;
             return new(Format(summary.Completed, false, "", culture), Format(summary.MeanWorkInProcess, false, "", culture),
-                Format(summary.MeanWaitingTime, false, " s", culture), Format(summary.MeanTimeInSystem, false, " s", culture));
+                Duration(summary.MeanWaitingTime, unit, culture), Duration(summary.MeanTimeInSystem, unit, culture));
         }
         if (snapshot is null) return new("—", "—", "—", "—");
         var statistics = snapshot.Statistics;
         return new(snapshot.CompletedCount.ToString("N0", culture), statistics.WorkInProcess.ToString("N0", culture),
-            statistics.IsValid ? Number(statistics.MeanCompletedWaitingTime, culture) + " s" : "—",
-            statistics.IsValid ? Number(statistics.MeanCompletedTimeInSystem, culture) + " s" : "—");
+            statistics.IsValid ? Number(statistics.MeanCompletedWaitingTime / unit.Scale(), culture) + " " + unit.Symbol() : "—",
+            statistics.IsValid ? Number(statistics.MeanCompletedTimeInSystem / unit.Scale(), culture) + " " + unit.Symbol() : "—");
     }
 
     public static IReadOnlyList<ResultRow> Elements(NetworkSnapshot? snapshot, ExperimentResult? experiment, CultureInfo culture)
@@ -99,6 +99,10 @@ public static class ResultPresentation
             : node.Trips.ToString("N0", culture);
 
     /// <summary>The half-width with two significant digits and the mean rounded to the same decimal place.</summary>
+    public static string Duration(Estimate estimate, DurationUnit unit, CultureInfo culture) =>
+        Format(new Estimate(estimate.Mean / unit.Scale(), estimate.HalfWidth / unit.Scale(), estimate.Samples),
+            false, " " + unit.Symbol(), culture);
+
     public static string Format(Estimate estimate, bool percent, string unit, CultureInfo culture)
     {
         if (estimate.Samples == 0) return "—";

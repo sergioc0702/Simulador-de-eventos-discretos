@@ -11,6 +11,29 @@ namespace Simulador.Persistence.Tests;
 public sealed class JsonProjectCodecTests
 {
     [Fact]
+    public async Task ProjectAndNodeUnitsRoundTripWithoutChangingSeconds()
+    {
+        var source = ProjectFixture.Create(RoutingRule.Fixed);
+        var project = source with
+        {
+            Run = source.Run with { TimeUnit = DurationUnit.Hours, ClockAsDuration = true },
+            Network = new NetworkDefinition(source.Network.Nodes.Select(n => n with { TimeUnit = DurationUnit.Minutes }).ToArray())
+        };
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, project);
+        stream.Position = 0;
+        var loaded = await codec.ReadAsync(stream);
+        Assert.Equal(project.Run, loaded.Run);
+        Assert.All(loaded.Network.Nodes, n => Assert.Equal(DurationUnit.Minutes, n.TimeUnit));
+        var json = JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(30, json["version"]!.GetValue<int>());
+        json["version"] = 29;
+        using var invalid = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        await Assert.ThrowsAsync<ProjectFormatException>(async () => await codec.ReadAsync(invalid));
+    }
+
+    [Fact]
     public async Task DashboardRoundTripPreservesPinsAndDisconnectsDeletedNodes()
     {
         var editor = new Simulador.Application.Editing.EditorDocument(ProjectFixture.Create(RoutingRule.Fixed));

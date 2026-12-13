@@ -11,9 +11,28 @@ public static class EditorNumber
         return value;
     }
 
+    public static double DurationIn(string text, string label, Simulador.Model.DurationUnit unit)
+    {
+        var input = text.Trim();
+        if (input.Length > 0 && !input.Contains(':') && !char.IsLetter(input[^1])) input += unit.Symbol();
+        return Duration(input, label);
+    }
+
     public static double Duration(string text, string label)
     {
         var input = text?.Trim() ?? "";
+        if (input.Contains(':'))
+        {
+            var parts = input.Split(':');
+            if (parts.Length == 3 && uint.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var hours)
+                && parts[1].Length == 2 && uint.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)
+                && minutes < 60 && parts[2].Length >= 2 && char.IsAsciiDigit(parts[2][0]) && char.IsAsciiDigit(parts[2][1])
+                && (parts[2].Length == 2 || (parts[2].Length > 3 && parts[2][2] is '.' or ','))
+                && double.TryParse(parts[2].Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds)
+                && seconds < 60)
+                return hours * 3600d + minutes * 60 + seconds;
+            throw new ArgumentException($"{label}: usa HH:MM:SS, por ejemplo 01:30:00.");
+        }
         var suffix = input.EndsWith("min", StringComparison.OrdinalIgnoreCase) ? "min"
             : input.Length > 0 && char.IsLetter(input[^1]) ? input[^1..].ToLowerInvariant() : "";
         var multiplier = suffix switch { "min" => 60, "h" => 3600, "d" => 86400, "" or "s" => 1, _ => 0 };

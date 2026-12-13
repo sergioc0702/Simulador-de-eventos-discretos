@@ -5,6 +5,12 @@ Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimie
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+## Novedades de la 0.9.6.1
+
+Abre **Configuración → Corrida** y elige segundos, minutos, horas o días. Para una máquina concreta, selecciona **Tiempo en → Minutos** y escribe `5` en **Tiempo de proceso**. El mismo campo admite `5 min` o `00:05:00`. Cambiar de unidad conserva la duración. Puedes mostrar el reloj como **HH:MM:SS**.
+
+Consulta el [manual del editor](docs/EDITOR.md) para conocer los formatos y las excepciones.
+
 ## Novedades de la 0.9.6
 
 Pulsa **↗** en la cabecera de **Biblioteca y Modelo**, **Propiedades** o **Configuración** para mover ese panel a una ventana independiente. **↙** o cerrar la ventana lo devuelve a su lugar. La distribución inicial se mantiene y **Vista → Restablecer distribución** reúne todos los paneles.

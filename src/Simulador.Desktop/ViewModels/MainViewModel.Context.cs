@@ -33,6 +33,9 @@ internal sealed partial class MainViewModel
         _ => "Proceso"
     };
 
+    public bool ShowTimeUnit => _inspected != null && (AdvancedInspector ||
+        _inspected is ProcessorNodeDefinition or SourceNodeDefinition or TransporterPoolNodeDefinition);
+
     private bool _advancedInspector;
     public bool AdvancedInspector
     {
@@ -40,6 +43,7 @@ internal sealed partial class MainViewModel
         set
         {
             if (!Set(ref _advancedInspector, value)) return;
+            Raise(nameof(ShowTimeUnit));
             if (!value) InspectorPage = PrimaryPage(_inspected);
         }
     }
@@ -75,6 +79,7 @@ internal sealed partial class MainViewModel
         if (!same || !pages.Contains(_inspectorPage))
             _inspectorPage = PrimaryPage(node);
         if (!same) AdvancedInspector = false;
+        Raise(nameof(ShowTimeUnit));
         Raise(nameof(NoPlantSelection));
         Raise(nameof(InspectorPages)); Raise(nameof(InspectorPage));
         Raise(nameof(InspectorPreview)); Raise(nameof(FootprintText));
@@ -118,11 +123,11 @@ internal sealed partial class MainViewModel
         ObjectWindow = node is null ? "Selecciona un objeto en la planta."
             : node is WaypointNodeDefinition ? "Punto de paso sin mediciones de producción."
             : data == null ? "Sin datos. Avanza la corrida más allá del calentamiento."
-            : $"Réplica 1 · {data.Seconds:G6} s medidos";
+            : $"Réplica 1 · {ProjectUnit.Display(data.Seconds)} medidos";
         ObjectMetrics = node == null ? [] : DashboardSettings.Options(node).Select(m =>
         {
             var reading = new CardReading(new(node.Id, m.Key, m.Label));
-            reading.Update(data);
+            reading.Update(data, node.TimeUnit ?? ProjectUnit);
             return reading;
         }).ToArray();
         ObjectStates = data?.States ?? [];

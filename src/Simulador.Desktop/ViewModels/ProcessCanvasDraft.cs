@@ -47,7 +47,8 @@ internal sealed class ProcessCardDraft(ProcessActivity activity)
     public bool UsesResource => activity is TakeResource or ReturnResource;
     public bool IsCall => activity is CallProcess;
     public bool HasValue => activity is TakeResource or ProcessDelay;
-    public string ValueLabel => activity is TakeResource ? "Unidades" : "Duración (s)";
+    public bool IsDelay => activity is ProcessDelay;
+    public string ValueLabel => activity is TakeResource ? "Unidades" : "Duración";
     public string Target { get; set; } = activity switch
     {
         TakeResource take => take.ResourceId, ReturnResource give => give.ResourceId, CallProcess call => call.FlowName, _ => ""

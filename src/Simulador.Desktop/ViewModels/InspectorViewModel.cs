@@ -555,6 +555,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         try
         {
             _node = node;
+            UnitIndex = node?.TimeUnit is { } unit ? (int)unit + 1 : 0;
             PreviewText = "";
             var processing = (node as ProcessorNodeDefinition)?.Processor;
             var minimumStay = (node as StorageNodeDefinition)?.Storage.MinimumStay;
@@ -738,7 +739,28 @@ public sealed partial class InspectorViewModel : ObservableObject
         finally { _loading = false; IsDirty = false; }
     }
 
-    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node with { Cost = BuildCosts() }) : null;
+    private int _unitIndex;
+    private DurationUnit _projectUnit;
+    public int UnitIndex
+    {
+        get => _unitIndex;
+        set
+        {
+            if (value is < 0 or > 4 || value == _unitIndex) return;
+            Edit(ref _unitIndex, value);
+            Raise(nameof(EffectiveUnit));
+        }
+    }
+    public DurationUnit EffectiveUnit => UnitIndex == 0 ? _projectUnit : (DurationUnit)(UnitIndex - 1);
+    public string InheritedUnit => $"Proyecto ({_projectUnit.Symbol()})";
+    internal void UseProjectUnit(DurationUnit unit)
+    {
+        _projectUnit = unit;
+        Raise(nameof(EffectiveUnit));
+        Raise(nameof(InheritedUnit));
+    }
+
+    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node with { Cost = BuildCosts(), TimeUnit = UnitIndex == 0 ? null : EffectiveUnit }) : null;
 
     private FlowNodeDefinition? BuildSettings()
     {

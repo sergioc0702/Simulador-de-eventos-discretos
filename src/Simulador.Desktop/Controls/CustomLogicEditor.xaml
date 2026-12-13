@@ -1,5 +1,6 @@
 <UserControl x:Class="Simulador.Desktop.Controls.CustomLogicEditor"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhenTrue" /></UserControl.Resources>
  <StackPanel Visibility="{Binding HasElement, Converter={StaticResource VisibleWhenTrue}}">
@@ -46,9 +47,9 @@
     <TextBlock Text="Etiqueta que recibe el valor (opcional)" Margin="0,6,0,2" />
     <TextBox Text="{Binding ReceiveInto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Etiqueta receptora del mensaje" />
     <TextBlock Text="Primer vencimiento del temporizador (opcional)" Margin="0,6,0,2" />
-    <TextBox Text="{Binding TimerFirst, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primer vencimiento" />
+    <controls:DurationBox Raw="{Binding TimerFirst, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primer vencimiento" />
     <TextBlock Text="Intervalo para repetir (opcional)" Margin="0,6,0,2" />
-    <TextBox Text="{Binding TimerRepeat, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Intervalo del temporizador" />
+    <controls:DurationBox Raw="{Binding TimerRepeat, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Intervalo del temporizador" />
     <ItemsControl ItemsSource="{Binding LifecycleRules}" Margin="0,8,0,0">
      <ItemsControl.ItemTemplate>
       <DataTemplate>

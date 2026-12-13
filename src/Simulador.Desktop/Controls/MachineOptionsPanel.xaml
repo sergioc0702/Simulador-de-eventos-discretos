@@ -47,7 +47,7 @@
     <CheckBox Content="Procesa por lotes" IsChecked="{Binding Inspector.HasBatch}" Margin="0,14,0,0" FontWeight="SemiBold" />
     <StackPanel Visibility="{Binding Inspector.HasBatch, Converter={StaticResource VisibleWhenTrue}}">
      <TextBlock Text="Piezas por lote" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BatchSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas por lote" />
-     <TextBlock Text="Espera máxima (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.BatchMaxWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Espera máxima del lote" />
+     <TextBlock Text="Espera máxima" Style="{StaticResource FieldLabel}" /><controls:DurationBox Raw="{Binding Inspector.BatchMaxWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Espera máxima del lote" />
      <TextBlock Text="Vacío: espera a completar el lote. Con valor, arranca incompleto ese tiempo después de la primera pieza. Cada lote recorre las etapas completo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
     </StackPanel>
     <CheckBox Content="Ensambla piezas" IsChecked="{Binding Inspector.HasAssembly}" Margin="0,14,0,0" FontWeight="SemiBold" />

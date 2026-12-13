@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using Simulador.Application;
 using Simulador.Application.Editing;
 using Simulador.Model;
 
@@ -12,14 +13,17 @@ public partial class StorageOrdersWindow : Window
     private readonly ObservableCollection<OrderDraft> drafts;
     internal StoragePickPlan Plan { get; private set; }
 
-    internal StorageOrdersWindow(StoragePickPlan plan)
+    private readonly DurationUnit _unit;
+    internal StorageOrdersWindow(StoragePickPlan plan, DurationUnit unit = DurationUnit.Seconds)
     {
         InitializeComponent();
+        _unit = unit;
+        Orders.Columns[1].Header = $"Tiempo ({unit.Symbol()})";
         Plan = plan;
         drafts = new(plan.Orders.Select(order => new OrderDraft
         {
             Name = order.Name,
-            Time = order.Time.ToString("R", CultureInfo.CurrentCulture),
+            Time = (order.Time / unit.Scale()).ToString("R", CultureInfo.CurrentCulture),
             Type = order.Type?.ToString(CultureInfo.InvariantCulture) ?? "",
             Quantity = order.Quantity.ToString(CultureInfo.InvariantCulture)
         }));
@@ -55,7 +59,7 @@ public partial class StorageOrdersWindow : Window
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Plan = new(drafts.Select(order => new StorageOrderDefinition(DraftTable.ReadName(Orders, order, order.Name, names),
-                DraftTable.ReadCell(Orders, order, 1, () => EditorNumber.Duration(order.Time, "Tiempo del pedido")),
+                DraftTable.ReadCell(Orders, order, 1, () => EditorNumber.DurationIn(order.Time, "Tiempo del pedido", _unit)),
                 string.IsNullOrWhiteSpace(order.Type) ? null :
                     DraftTable.ReadCell(Orders, order, 2, () => ReadType(order.Type)),
                 DraftTable.ReadCell(Orders, order, 3, () => ReadQuantity(order.Quantity)))));

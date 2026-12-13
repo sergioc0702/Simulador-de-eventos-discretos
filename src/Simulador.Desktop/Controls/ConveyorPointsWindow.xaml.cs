@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using Simulador.Application;
 using Simulador.Application.Editing;
 using Simulador.Model;
 
@@ -12,16 +13,19 @@ public partial class ConveyorPointsWindow : Window
     private readonly ObservableCollection<PointDraft> drafts;
     private readonly double length;
 
-    internal ConveyorPointsWindow(double length, IReadOnlyList<ConveyorCheckpoint> points)
+    private readonly DurationUnit _unit;
+    internal ConveyorPointsWindow(double length, IReadOnlyList<ConveyorCheckpoint> points, DurationUnit unit = DurationUnit.Seconds)
     {
         InitializeComponent();
+        _unit = unit;
+        Points.Columns[2].Header = $"Espera ({unit.Symbol()})";
         this.length = length;
         LengthHint.Text = $"Mide desde la entrada y usa una distancia mayor que 0 y menor que {length:G} m. Con espera cero, el punto solo detecta el paso.";
         drafts = new(points.Select(point => new PointDraft
         {
             Name = point.Name,
             Position = point.Position.ToString("R", CultureInfo.CurrentCulture),
-            Dwell = point.Dwell.ToString("R", CultureInfo.CurrentCulture)
+            Dwell = (point.Dwell / unit.Scale()).ToString("R", CultureInfo.CurrentCulture)
         }));
         Points.ItemsSource = drafts;
     }
@@ -63,7 +67,7 @@ public partial class ConveyorPointsWindow : Window
             {
                 Checkpoints = [.. drafts.Select(row => new ConveyorCheckpoint(DraftTable.ReadName(Points, row, row.Name, names),
                     DraftTable.ReadCell(Points, row, 1, () => ReadPosition(row.Position, positions)),
-                    DraftTable.ReadCell(Points, row, 2, () => EditorNumber.Duration(row.Dwell, "Espera"))))]
+                    DraftTable.ReadCell(Points, row, 2, () => EditorNumber.DurationIn(row.Dwell, "Espera", _unit))))]
             };
             belt.ValidateCheckpoints();
             Checkpoints = belt.Checkpoints;

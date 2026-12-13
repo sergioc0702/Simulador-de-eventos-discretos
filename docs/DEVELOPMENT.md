@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.6.1 · Duraciones y reloj
+
+- [x] Conservar los segundos en el motor y convertir las duraciones del editor. Mantener los parámetros sin dimensión fuera de la conversión.
+- [x] Recorrer los 24 objetos y comprobar la herencia de unidades. Verificar cambios de unidad sin redondear el borrador, reloj, estadísticas y persistencia en formato 30.
+- [x] Aislar las pruebas WPF que comparten los recursos de la aplicación y añadir la captura `--capture-duration`. Verify aprobó 2.017 pruebas sin advertencias ni errores.
+
 ## 0.9.6 · Paneles flotantes y acoplables
 
 - [x] Separar y acoplar Biblioteca y Modelo, Propiedades y Configuración con una sola acción. Mantener los controles originales y liberar el ancho del lateral.

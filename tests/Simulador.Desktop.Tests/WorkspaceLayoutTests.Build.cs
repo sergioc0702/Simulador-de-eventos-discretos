@@ -86,6 +86,50 @@ public sealed partial class WorkspaceLayoutTests
     });
 
     [Fact]
+    public Task TimeUnitChangesConvertDraftsAndKeepExplicitDurations() => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            window.ShowInspector = true;
+            var view = (MainViewModel)window.DataContext;
+            view.SelectNode("maquina");
+            Flush();
+            var time = Descendants<DurationBox>(window.InspectorScroll).Single(box => box.IsVisible &&
+                box.GetBindingExpression(DurationBox.RawProperty)?.ParentBinding.Path.Path == "Inspector.Service.First");
+            Assert.Equal("4", time.Text);
+            view.ProjectUnit = DurationUnit.Minutes;
+            Flush();
+            Assert.Equal(DurationUnit.Minutes, DurationBox.GetUnit(time));
+            Assert.Equal("4", view.Inspector.Service.First);
+            time.Text = "5";
+            Assert.Equal("300", view.Inspector.Service.First);
+            window.ObjectUnit.SelectedIndex = 3;
+            Flush();
+            Assert.Equal(DurationUnit.Hours, DurationBox.GetUnit(time));
+            Assert.Equal("300", view.Inspector.Service.First);
+            time.Text = "01:30:00";
+            Assert.Equal("5400", view.Inspector.Service.First);
+            view.ApplyCommand.Execute(null);
+            Assert.Equal(DurationUnit.Hours, view.Project.Network.Nodes.Single(n => n.Id == "maquina").TimeUnit);
+            view.SelectNode("entrada");
+            Assert.Equal(DurationUnit.Minutes, view.Inspector.EffectiveUnit);
+            view.SelectNode("maquina");
+            Flush();
+            Assert.Equal(DurationUnit.Hours, view.Inspector.EffectiveUnit);
+            Assert.Equal("5400", view.Inspector.Service.First);
+            view.ClockAsDuration = true;
+            view.ApplyProjectCommand.Execute(null);
+            Assert.Equal(DurationUnit.Minutes, view.Project.Run.TimeUnit);
+            Assert.Equal("t = 00:00:00", view.WorkspaceClockText);
+            Assert.Equal("27:00:01", Simulador.Application.DurationDisplay.Clock(97201));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task ContextInspectorAdvancedEditorSharesTheDraft() => OnDesktop(() =>
     {
         var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true,
@@ -139,6 +183,10 @@ public sealed partial class WorkspaceLayoutTests
                 Assert.Equal(kind, Simulador.Application.NodeKinds.Of(selected));
                 if (selected is ProcessorNodeDefinition machine)
                     Assert.Equal(preset, Simulador.Application.MachineCatalog.Of(machine));
+                Assert.Equal(DurationUnit.Seconds, view.Inspector.EffectiveUnit);
+                view.ProjectUnit = DurationUnit.Days;
+                Assert.Equal(DurationUnit.Days, view.Inspector.EffectiveUnit);
+                view.ProjectUnit = DurationUnit.Seconds;
                 Assert.NotNull(view.InspectorPreview);
                 Assert.Contains("General", view.InspectorPages);
                 Assert.Equal(kind != FlowNodeKind.Waypoint, view.InspectorPages.Contains("Estadísticas"));
@@ -425,8 +473,8 @@ public sealed partial class WorkspaceLayoutTests
         Assert.Equal(0, inspectorFields.VerticalOffset);
         Assert.True(plant.SelectionRequest(nodes[2], false, false));
         Flush();
-        var duration = Descendants<TextBox>(inspectorFields).Single(box =>
-            box.IsVisible && box.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "Inspector.Service.First");
+        var duration = Descendants<DurationBox>(inspectorFields).Single(box =>
+            box.IsVisible && box.GetBindingExpression(DurationBox.RawProperty)?.ParentBinding.Path.Path == "Inspector.Service.First");
         duration.Text = "6";
         var ribbon = Control<UserControl>(window, "PlantRibbon");
         var run = Control<Button>(ribbon, "WorkspaceRunButton");

@@ -1,4 +1,5 @@
 using Simulador.Application;
+using Simulador.Model;
 using Simulador.Application.Execution;
 
 namespace Simulador.Desktop.ViewModels;
@@ -9,7 +10,7 @@ internal sealed class CardReading(DashboardCard card) : ObservableObject
     private string _value = "Sin datos";
     public string Value { get => _value; private set => Set(ref _value, value); }
 
-    internal void Update(PlantIndicator? data)
+    internal void Update(PlantIndicator? data, DurationUnit unit = DurationUnit.Seconds)
     {
         Value = Card.Missing ? "Objeto eliminado" : data is null ? "Sin datos" : Card.Metric switch
         {
@@ -20,7 +21,7 @@ internal sealed class CardReading(DashboardCard card) : ObservableObject
             "Content" => $"{data.Current.Content:N0}",
             "Mean" => $"{data.Window.MeanContent:0.##}",
             "Requests" => $"{data.Current.WaitingRequests:N0}",
-            "Time" when double.IsFinite(data.MeanTime) => $"{data.MeanTime:0.##} s",
+            "Time" when double.IsFinite(data.MeanTime) => unit.Display(data.MeanTime, "0.##"),
             _ => "Sin datos"
         };
     }
@@ -43,7 +44,7 @@ internal sealed partial class MainViewModel
     }
     public bool ShowDashboard => IsRunMode && DashboardExpanded;
     public IReadOnlyList<CardReading> CardValues { get; private set; } = [];
-    public string BoardCaption => $"Réplica 1 · Medidos {Math.Max(0, (_session?.Now ?? 0) - Project.Run.WarmUp):G6} s";
+    public string BoardCaption => $"Réplica 1 · Medidos {ProjectUnit.Display(Math.Max(0, (_session?.Now ?? 0) - Project.Run.WarmUp))}";
     public string BoardButton => CanPin ? $"+ Añadir de {_selectedId}" : "Selecciona un equipo en la planta";
     public IEnumerable<DashboardMetric> AvailableMetrics()
     {
@@ -116,6 +117,6 @@ internal sealed partial class MainViewModel
         Raise(nameof(BoardButton));
         var ids = board.Cards.Where(c => !c.Missing).Select(c => c.NodeId).Distinct().ToArray();
         var data = _session?.Indicators(ids).ToDictionary(c => c.Window.Id);
-        foreach (var reading in CardValues) reading.Update(data?.GetValueOrDefault(reading.Card.NodeId));
+        foreach (var reading in CardValues) reading.Update(data?.GetValueOrDefault(reading.Card.NodeId), ProjectUnit);
     }
 }

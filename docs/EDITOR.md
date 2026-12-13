@@ -1,5 +1,17 @@
 # Manual del editor 2D y 3D
 
+## Unidades de tiempo de la 0.9.6.1
+
+1. En **Construir → Configuración → Corrida**, elige la unidad del proyecto. El horizonte, el calentamiento y la parada usan esa unidad. Activa **Mostrar reloj como HH:MM:SS** si prefieres tiempo transcurrido. Si hay calendario, prevalece su fecha y hora.
+2. Selecciona un objeto. **Tiempo en** muestra la unidad heredada del proyecto. Puedes elegir otra solo para ese objeto. Si no aparece en la vista básica, abre **Más opciones**. Para volver a heredar la unidad, selecciona **Proyecto**.
+3. Escribe la duración y pulsa **Aplicar**. Si el campo está en minutos, `5`, `300 s` y `00:05:00` representan lo mismo. Al cambiar a segundos se muestra `300`. Un sufijo explícito tiene prioridad sobre la unidad seleccionada.
+
+El formato **HH:MM:SS** acepta más de 24 horas y fracciones de segundo con coma o punto. Por ejemplo, `27:00:00,5` significa 27 horas y medio segundo. Escribe los tres componentes para evitar ambigüedades. Se trata de una duración, sin fecha de calendario.
+
+La selección de unidad se aplica a los campos de duración disponibles en cada objeto, incluidos llegadas, proceso, etapas, preparación, averías, reparación, espera de lotes y colas, estancia, pedidos, puntos de cinta, carga, descarga, recarga y temporizadores. Los intervalos horarios y ciclos conservan sus formatos propios. Las expresiones, las tablas empíricas de valores y pesos y los campos marcados explícitamente en segundos mantienen esa referencia. Velocidades, tarifas, probabilidades y cantidades conservan sus unidades.
+
+Los resultados de espera y permanencia, los indicadores y el tablero usan la unidad del proyecto. La ficha individual usa la unidad del objeto para sus tiempos medios. Las tasas siguen expresadas por hora. El motor y los archivos conservan las duraciones en segundos.
+
 ## Paneles flotantes de la 0.9.6
 
 Puedes seguir usando los laterales como antes. Si necesitas más espacio para la planta, pulsa **↗ Separar panel** en la cabecera y arrastra la ventana por la barra de título. Ajusta su tamaño desde los bordes. **Biblioteca** y **Modelo** comparten una ventana. **Propiedades** y **Configuración** se alternan como en la vista acoplada.
@@ -10,7 +22,7 @@ Pulsa **↙ Acoplar panel** o cierra la ventana para devolverla a su sitio. La c
 
 ## Inspector contextual de la 0.9.4
 
-En **Construir**, selecciona uno de los 24 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe los segundos de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
+En **Construir**, selecciona uno de los 24 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe el tiempo de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
 
 Pulsa **Más opciones** para ver las pestañas que corresponden al objeto. Allí puedes cambiar de distribución, editar recetas, configurar turnos o conectar recursos. **Volver a lo básico** conserva los valores pendientes. Al elegir otro objeto, vuelves a la vista sencilla. Usa **Ampliar** o haz doble clic sobre el equipo en 2D o 3D para trabajar en una ventana redimensionable. Al cerrarla, el borrador vuelve al panel lateral.
 

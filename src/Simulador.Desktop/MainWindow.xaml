@@ -67,24 +67,24 @@
     <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding Type}" DisplayMemberPath="Label" MaxDropDownHeight="420" AutomationProperties.Name="Tipo de distribución" />
     <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
     <StackPanel Visibility="{Binding ShowFirst, Converter={StaticResource VisibleWhenTrue}}">
-     <TextBlock Text="{Binding FirstLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FirstLabel}" />
+     <TextBlock Text="{Binding FirstCaption}" Style="{StaticResource FieldLabel}" /><controls:DurationBox IsDuration="{Binding FirstIsTime}" Raw="{Binding First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FirstCaption}" />
      <TextBlock Text="{Binding ExpressionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowSecond, Converter={StaticResource VisibleWhenTrue}}">
-     <TextBlock Text="{Binding SecondLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Second, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SecondLabel}" />
+     <TextBlock Text="{Binding SecondCaption}" Style="{StaticResource FieldLabel}" /><controls:DurationBox IsDuration="{Binding SecondIsTime}" Raw="{Binding Second, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SecondCaption}" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowThird, Converter={StaticResource VisibleWhenTrue}}">
-     <TextBlock Text="{Binding ThirdLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Third, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ThirdLabel}" />
+     <TextBlock Text="{Binding ThirdCaption}" Style="{StaticResource FieldLabel}" /><controls:DurationBox IsDuration="{Binding ThirdIsTime}" Raw="{Binding Third, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding ThirdCaption}" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowFourth, Converter={StaticResource VisibleWhenTrue}}">
-     <TextBlock Text="{Binding FourthLabel}" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Fourth, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FourthLabel}" />
+     <TextBlock Text="{Binding FourthCaption}" Style="{StaticResource FieldLabel}" /><controls:DurationBox IsDuration="{Binding FourthIsTime}" Raw="{Binding Fourth, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding FourthCaption}" />
     </StackPanel>
     <StackPanel Visibility="{Binding ShowPoints, Converter={StaticResource VisibleWhenTrue}}">
      <WrapPanel Margin="0,5,0,0">
       <Button Content="Importar Excel…" Style="{StaticResource ToolButton}" Click="ImportEmpiricalExcel" Margin="0,0,4,3" />
       <Button Content="Exportar Excel…" Style="{StaticResource ToolButton}" Click="ExportEmpiricalExcel" Margin="0,0,0,3" />
      </WrapPanel>
-     <TextBlock Text="Valores y pesos" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
+     <TextBlock Text="Valores y pesos (tiempos en s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valores y pesos" />
     </StackPanel>
     <TextBlock Text="{Binding Summary}" Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite" />
     <Button Content="Ajustar a datos…" Click="FitToData" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
@@ -453,7 +453,7 @@
        </DockPanel>
       </Border>
       <DockPanel Margin="10,5,10,3">
-       <Image Source="{Binding InspectorPreview}" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" Width="68" Height="48" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+       <Image Source="{Binding InspectorPreview}" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" Width="60" Height="38" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
        <StackPanel VerticalAlignment="Center">
        <TextBlock FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap">
         <TextBlock.Style><Style TargetType="TextBlock">
@@ -479,7 +479,16 @@
         <Style.Triggers><DataTrigger Binding="{Binding AdvancedInspector}" Value="True"><Setter Property="Text" Value="‹  Volver a lo básico" /></DataTrigger></Style.Triggers>
        </Style></TextBlock.Style></TextBlock>
       </ToggleButton>
-     <DockPanel x:Name="InspectorEditor">
+     <DockPanel x:Name="InspectorEditor" controls:DurationBox.Unit="{Binding Inspector.EffectiveUnit}">
+      <DockPanel Margin="10,1,10,2" DockPanel.Dock="Top" Visibility="{Binding ShowTimeUnit, Converter={StaticResource VisibleWhenTrue}}">
+       <TextBlock Text="Tiempo en" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedInk}" />
+       <ComboBox x:Name="ObjectUnit" SelectedIndex="{Binding Inspector.UnitIndex, Mode=TwoWay}" AutomationProperties.Name="Unidad de tiempo del objeto"
+                 ToolTip="Convierte los tiempos de este objeto sin cambiar su duración." MinHeight="26">
+        <ComboBoxItem Content="{Binding Inspector.InheritedUnit}" />
+        <ComboBoxItem Content="Segundos" /><ComboBoxItem Content="Minutos" />
+        <ComboBoxItem Content="Horas" /><ComboBoxItem Content="Días" />
+       </ComboBox>
+      </DockPanel>
       <ListBox x:Name="InspectorTabs" DockPanel.Dock="Top" ItemsSource="{Binding InspectorPages}" SelectedItem="{Binding InspectorPage, Mode=TwoWay}"
           Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}" BorderThickness="0" Margin="7,0" Padding="0" Background="{StaticResource PanelSurface}"
           ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Secciones de propiedades">
@@ -555,7 +564,7 @@
          <TextBlock Text="Llegadas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.ArrivalModeOptions}" SelectedItem="{Binding Inspector.ArrivalModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Cómo llegan las piezas" />
          <StackPanel Visibility="{Binding Inspector.IsIntervalArrival, Converter={StaticResource VisibleWhenTrue}}">
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
-          <TextBlock Text="Primera llegada (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
+          <TextBlock Text="Primera llegada" Style="{StaticResource FieldLabel}" /><controls:DurationBox Raw="{Binding Inspector.FirstArrival, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Primera llegada" />
         </StackPanel>
          <StackPanel>
           <StackPanel.Resources>
@@ -579,8 +588,8 @@
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers><DataTrigger Binding="{Binding Visibility, ElementName=ArrivalDetails}" Value="Collapsed"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
            </Style></StackPanel.Style>
-           <TextBlock Text="Tiempo entre llegadas (s)" Style="{StaticResource FieldLabel}" />
-           <TextBox Text="{Binding Inspector.Arrival.First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo entre llegadas (s)" />
+           <TextBlock Text="Tiempo entre llegadas" Style="{StaticResource FieldLabel}" />
+           <controls:DurationBox Raw="{Binding Inspector.Arrival.First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo entre llegadas" />
           </StackPanel>
          </StackPanel>
           <TextBlock Text="Piezas por llegada" Style="{StaticResource FieldLabel}" />
@@ -657,8 +666,8 @@
          <TextBlock Text="Liberar cada N piezas" Style="{StaticResource FieldLabel}" />
          <TextBox Text="{Binding Inspector.ReleaseSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tamaño de grupo" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.ReleaseSize, Converter={StaticResource PositiveIntegerHint}}" />
-         <TextBlock Text="Plazo para liberar grupo parcial (s)" Style="{StaticResource FieldLabel}" />
-         <TextBox Text="{Binding Inspector.ReleaseWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Plazo de salida" />
+         <TextBlock Text="Plazo para liberar grupo parcial" Style="{StaticResource FieldLabel}" />
+         <controls:DurationBox Raw="{Binding Inspector.ReleaseWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Plazo de salida" />
          <TextBlock Text="Usa 1 para salida inmediata. Deja el plazo vacío para esperar al grupo completo." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
          <CheckBox Content="Apilar piezas en 3D" Margin="0,6" IsChecked="{Binding Inspector.StackItems}" />
         </StackPanel>
@@ -714,8 +723,8 @@
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers><DataTrigger Binding="{Binding Visibility, ElementName=ServiceDetails}" Value="Collapsed"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
            </Style></StackPanel.Style>
-           <TextBlock Text="Tiempo de proceso (s)" Style="{StaticResource FieldLabel}" />
-           <TextBox Text="{Binding Inspector.Service.First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de proceso (s)" />
+           <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" />
+           <controls:DurationBox Raw="{Binding Inspector.Service.First, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de proceso" />
           </StackPanel>
          </StackPanel>
          <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
@@ -839,8 +848,8 @@
          <TextBlock Text="Cantidad de vehículos" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.FleetCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de vehículos" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.FleetCount, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="Velocidad (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad de los vehículos en metros por segundo" />
-         <TextBlock Text="Tiempo de carga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetLoad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de carga en segundos" />
-         <TextBlock Text="Tiempo de descarga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetUnload, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de descarga en segundos" />
+         <TextBlock Text="Tiempo de carga" Style="{StaticResource FieldLabel}" /><controls:DurationBox Raw="{Binding Inspector.FleetLoad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de carga" />
+         <TextBlock Text="Tiempo de descarga" Style="{StaticResource FieldLabel}" /><controls:DurationBox Raw="{Binding Inspector.FleetUnload, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de descarga" />
          <TextBlock Text="{Binding Inspector.FleetSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
         <StackPanel Visibility="{Binding AdvancedInspector, Converter={StaticResource VisibleWhenTrue}}">
          <CheckBox Content="Batería y recarga automática (AGV)" IsChecked="{Binding Inspector.UseAgvBattery}" Margin="0,12,0,0" />
@@ -856,7 +865,7 @@
           <TextBlock Text="Cada AGV lleva una pieza y regresa a esta base antes de tomar otra solicitud." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
           <TextBlock Text="Autonomía (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvRange, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Autonomía del AGV en metros" />
           <TextBlock Text="Reserva al regresar (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvReserve, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reserva al regresar en metros" />
-          <TextBlock Text="Recarga completa (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvChargeTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración de recarga completa en segundos" />
+          <TextBlock Text="Recarga completa" Style="{StaticResource FieldLabel}" /><controls:DurationBox Raw="{Binding Inspector.AgvChargeTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración de recarga completa" />
           <TextBlock Text="Puestos de carga" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvChargingSlots, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Puestos simultáneos de recarga en la base" />
          <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.AgvChargingSlots, Converter={StaticResource PositiveIntegerHint}}" />
          </StackPanel>

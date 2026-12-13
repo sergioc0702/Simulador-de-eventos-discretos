@@ -13,6 +13,11 @@ using Xunit;
 
 namespace Simulador.Desktop.Tests;
 
+// Application resources belong to this dispatcher. Other STA tests create their own visual trees.
+[CollectionDefinition("WPF workspace", DisableParallelization = true)]
+public sealed class WorkspaceCollection { }
+
+[Collection("WPF workspace")]
 public sealed partial class WorkspaceLayoutTests(DesktopDispatcher desktop) : IClassFixture<DesktopDispatcher>
 {
     private Task OnDesktop(Action check) => desktop.InvokeAsync(check);

@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  AutomationProperties.Name="Configuración del proyecto">
- <DockPanel Background="White">
+ <DockPanel Background="White" controls:DurationBox.Unit="{Binding ProjectUnit}">
   <Border DockPanel.Dock="Top" Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="14,10">
    <StackPanel>
     <TextBlock Text="Configuración del proyecto" Style="{StaticResource WorkspaceSectionTitle}" />
@@ -29,20 +29,24 @@
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="14,12">
       <StackPanel>
        <TextBlock Text="Configuración de la corrida" Style="{StaticResource WorkspaceSectionTitle}" />
+       <TextBlock Text="Unidad de tiempo" Style="{StaticResource FieldLabel}" />
+       <ComboBox x:Name="ProjectTimeUnit" ItemsSource="{Binding ProjectUnits}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                 SelectedValue="{Binding ProjectUnit, Mode=TwoWay}" AutomationProperties.Name="Unidad de tiempo del proyecto" />
+       <CheckBox Content="Mostrar reloj como HH:MM:SS" IsChecked="{Binding ClockAsDuration}" Margin="0,7,0,4" ToolTip="El calendario con fecha tiene prioridad." />
        <TextBlock Text="Nombre del proyecto" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
        <TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre del proyecto" />
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
         <StackPanel Margin="0,0,6,0">
          <TextBlock Text="Horizonte" Style="{StaticResource FieldLabel}" />
-         <TextBox Text="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
+         <controls:DurationBox Raw="{Binding Horizon, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizonte de simulación" />
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="6,0,0,0">
          <TextBlock Text="Calentamiento" Style="{StaticResource FieldLabel}" />
-         <TextBox Text="{Binding WarmUp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calentamiento" />
+         <controls:DurationBox Raw="{Binding WarmUp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calentamiento" />
         </StackPanel>
        </Grid>
-       <TextBlock Text="Duración en segundos, min, h o d. Las mediciones comienzan después del calentamiento." Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,0" />
+       <TextBlock Text="Puedes escribir 5 min, 2 h o 01:30:00. Se conserva la duración al cambiar de unidad." Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,0" />
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
         <StackPanel Margin="0,0,6,0">

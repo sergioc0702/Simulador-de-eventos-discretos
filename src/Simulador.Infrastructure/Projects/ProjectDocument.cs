@@ -130,6 +130,8 @@ internal sealed class FailureProfileDocument
 
 internal sealed class RunDocument
 {
+    public DurationUnit? TimeUnit { get; init; }
+    public bool? ClockAsDuration { get; init; }
     public CalendarDocument? Calendar { get; init; }
     public required double Horizon { get; init; }
     public required int Seed { get; init; }
@@ -164,6 +166,7 @@ internal sealed class NodeDocument
     public RoutingDocument? Routing { get; init; }
     public PullDocument? Pull { get; init; }
     public CostDocument? Cost { get; init; }
+    public DurationUnit? TimeUnit { get; init; }
     public LabelDocument[]? Labels { get; init; }
     public TriggerDocument? Triggers { get; init; }
 }

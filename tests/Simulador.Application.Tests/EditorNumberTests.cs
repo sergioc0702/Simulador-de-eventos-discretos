@@ -6,6 +6,22 @@ namespace Simulador.Application.Tests;
 public sealed class EditorNumberTests
 {
     [Theory]
+    [InlineData("01:30:00", 5400)]
+    [InlineData("27:04:01,25", 97441.25)]
+    [InlineData("00:00:00.125", .125)]
+    public void DurationClockAcceptsElapsedTime(string text, double seconds)
+        => Assert.Equal(seconds, EditorNumber.Duration(text, "Proceso"));
+
+    [Theory]
+    [InlineData("1:30")]
+    [InlineData("00:60:00")]
+    [InlineData("01:00:60")]
+    [InlineData("-01:00:00")]
+    [InlineData("00:00:1e1")]
+    public void DurationClockRejectsAmbiguousInput(string text)
+        => Assert.Throws<ArgumentException>(() => EditorNumber.Duration(text, "Proceso"));
+
+    [Theory]
     [InlineData("1.25", 1.25)]
     [InlineData("1,25", 1.25)]
     [InlineData(" 0 ", 0)]

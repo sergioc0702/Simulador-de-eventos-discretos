@@ -1,4 +1,6 @@
 using System.Globalization;
+using Simulador.Application;
+using Simulador.Model;
 using Simulador.Application.Analysis;
 using Simulador.Application.Editing;
 using Simulador.Application.Execution;
@@ -66,10 +68,14 @@ internal sealed partial class MainViewModel
     }
     /// <summary>Simulated time against the horizon and events executed, or the last result's time.</summary>
     public string ClockText => _session is { } session
-        ? $"{session.Project.Run.Calendar?.FormatRange(session.Horizon, session.Now) ?? $"t = {Seconds(session.Now)} de {Seconds(session.Horizon)} s"} · " +
+        ? $"{session.Project.Run.Calendar?.FormatRange(session.Horizon, session.Now) ?? ClockRange(session.Now, session.Horizon)} · " +
             $"{session.EventCount:N0} {(session.EventCount == 1 ? "evento" : "eventos")}"
         : Project.Run.Calendar is not null ? CalendarRange : Results.TimeText;
-    public string WorkspaceClockText => _session is not null || Project.Run.Calendar is not null ? ClockText : "t = 0 s";
+    public string WorkspaceClockText => _session is not null || Project.Run.Calendar is not null ? ClockText : $"t = {ClockValue(0)}";
+    private string ClockValue(double time) => ClockAsDuration ? DurationDisplay.Clock(time)
+        : ProjectUnit == DurationUnit.Seconds ? Seconds(time) + " s" : ProjectUnit.Display(time);
+    private string ClockRange(double time, double end) => !ClockAsDuration && ProjectUnit == DurationUnit.Seconds
+        ? $"t = {Seconds(time)} de {Seconds(end)} s" : $"t = {ClockValue(time)} de {ClockValue(end)}";
     public bool ShowStorageRunButton => IsRunMode && Inspector.IsStorage;
     public double RunProgress => _session?.Progress ?? 0;
 
@@ -120,10 +126,10 @@ internal sealed partial class MainViewModel
                 if (session.Diagnostics is { Breakpoint: not null } diagnostic)
                     Inform(RunDiagnosticsViewModel.Describe(diagnostic) + " Continúa (F5) o avanza un evento (F10).", diagnostic.EvaluationErrors.Count > 0);
                 else Inform(step
-                    ? $"Evento {session.EventCount:N0} ejecutado en t = {Seconds(session.Now)} s."
+                    ? $"Evento {session.EventCount:N0} ejecutado en t = {ClockValue(session.Now)}."
                     : cancellation.IsCancellationRequested
-                        ? $"En pausa en t = {Seconds(session.Now)} s. Continuar (F5), Paso (F10) o Reiniciar."
-                        : $"Parada en t = {Seconds(session.Now)} s, como pediste. Continuar (F5) sigue hasta el horizonte o la próxima parada.");
+                        ? $"En pausa en t = {ClockValue(session.Now)}. Continuar (F5), Paso (F10) o Reiniciar."
+                        : $"Parada en t = {ClockValue(session.Now)}, como pediste. Continuar (F5) sigue hasta el horizonte o la próxima parada.");
                 return;
             }
             if (stop == RunStop.Finished && Project.Run.Replications > 1)

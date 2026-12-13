@@ -9,7 +9,7 @@ public partial class MainWindow
     {
         var inspector = _viewModel.Inspector;
         if (!_viewModel.CanEditPlant || !inspector.IsStorage || !inspector.StorageByOrder) return;
-        var dialog = new StorageOrdersWindow(inspector.StoragePickPlan) { Owner = this };
+        var dialog = new StorageOrdersWindow(inspector.StoragePickPlan, inspector.EffectiveUnit) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         inspector.SetStoragePickPlan(dialog.Plan);
         _viewModel.Inform("Pulsa Aplicar para guardar los pedidos del almacén.");

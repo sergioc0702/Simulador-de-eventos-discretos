@@ -19,6 +19,7 @@
 | 0.9.4 | Implementada | Inspector contextual |
 | 0.9.5 | Implementada | Construcción interactiva en 3D |
 | 0.9.6 | Implementada | Paneles flotantes y acoplables |
+| 0.9.6.1 | Implementada | Unidades de tiempo, duraciones y reloj configurable |
 | 0.9.7 | Siguiente | Tableros avanzados y pestañas |
 | 0.9.8 | Prevista | Temas y preferencias |
 | 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |

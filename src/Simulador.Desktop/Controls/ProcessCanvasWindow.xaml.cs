@@ -1,6 +1,7 @@
 using System.Windows;
 using Simulador.Desktop.ViewModels;
 using Simulador.Model;
+using Simulador.Application;
 
 namespace Simulador.Desktop.Controls;
 
@@ -14,6 +15,9 @@ public partial class ProcessCanvasWindow : Window
     {
         InitializeComponent();
         _owner = owner;
+        DurationBox.SetUnit(this, owner.ProjectUnit);
+        StartLabel.Text = $"Inicio ({owner.ProjectUnit.Symbol()})";
+        Title += $" · Tiempos en {owner.ProjectUnit.Symbol()}";
         DataContext = _draft = new ProcessCanvasDraft(owner.Project);
         Flows.SelectionChanged += (_, _) => UpdateActions();
         Cards.SelectionChanged += (_, _) => UpdateActions();

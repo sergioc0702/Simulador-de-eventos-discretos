@@ -34,7 +34,7 @@ public sealed partial class InspectorViewModel
         var settings = new AgvBatteryDefinition(
             PositiveNumber(AgvRange, "Autonomía (m)"),
             EditorNumber.Time(AgvReserve, "Reserva para el regreso"),
-            PositiveNumber(AgvChargeTime, "Recarga completa (s)"),
+            EditorNumber.Duration(AgvChargeTime, "Recarga completa"),
             EditorNumber.Int(AgvChargingSlots, "Puestos de carga"));
         settings.Validate();
         return settings;

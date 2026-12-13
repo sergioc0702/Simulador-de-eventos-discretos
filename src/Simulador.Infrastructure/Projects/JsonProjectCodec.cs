@@ -19,6 +19,8 @@ public sealed class JsonProjectCodec
         MaxDepth = 32,
         Converters =
         {
+            new LiteralEnumConverter<DurationUnit>(("s", DurationUnit.Seconds), ("min", DurationUnit.Minutes),
+                ("h", DurationUnit.Hours), ("d", DurationUnit.Days)),
             new LiteralEnumConverter<ModelParameterField>(("operatorCount", ModelParameterField.OperatorCount),
                 ("conveyorSpeed", ModelParameterField.ConveyorSpeed), ("processingTime", ModelParameterField.ProcessingTime),
                 ("queueCapacity", ModelParameterField.QueueCapacity), ("machineCapacity", ModelParameterField.MachineCapacity),

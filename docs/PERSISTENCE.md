@@ -2,7 +2,13 @@
 
 ## Recuperación local de la 0.8
 
-Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 29. El historial de edición y el estado de ejecución quedan fuera del archivo.
+Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 30. El historial de edición y el estado de ejecución quedan fuera del archivo.
+
+## Versión 30 · Preferencias de tiempo
+
+El formato 30 agrega `run.timeUnit`, `run.clockAsDuration` y `nodes[].timeUnit`. Las unidades válidas son `s`, `min`, `h` y `d`. Omitir la unidad del proyecto equivale a segundos. Omitir la del objeto significa que hereda la del proyecto. El reloj de duración está desactivado por defecto. Estos campos afectan a la presentación y las entradas del editor. Las duraciones numéricas se guardan en segundos.
+
+Los archivos anteriores se abren con sus valores originales. Los proyectos sin preferencias especiales conservan la versión mínima que requieran sus demás funciones. Los lectores anteriores a la 0.9.6.1 no abren archivos de versión 30.
 
 ## Versión 29 · Tablero e indicadores de planta
 

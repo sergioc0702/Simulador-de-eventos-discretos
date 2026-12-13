@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Simulador.Application;
 using Simulador.Application.Execution;
 using Simulador.Desktop.Commands;
 using Simulador.Model;
@@ -7,13 +8,13 @@ namespace Simulador.Desktop.ViewModels;
 
 public sealed record IndicatorCard(string Id, PlantIndicator? Data, bool Pinned, string Primary, string Secondary)
 {
-    internal static IndicatorCard Create(string id, PlantIndicator? data, bool pinned)
+    internal static IndicatorCard Create(string id, PlantIndicator? data, bool pinned, DurationUnit unit = DurationUnit.Seconds)
     {
         if (data is null) return new(id, null, pinned, "Sin datos", "Sin tiempo medido");
         var window = data.Window;
         var state = data.Current;
         var rate = $"{window.Transferred:N0} · {data.Rate:0.##}/h";
-        var time = double.IsFinite(data.MeanTime) ? $"{data.MeanTime:0.##} s" : "sin datos";
+        var time = double.IsFinite(data.MeanTime) ? unit.Display(data.MeanTime, "0.##") : "sin datos";
         var (primary, secondary) = window.Kind switch
         {
             FlowNodeKind.Sink => ($"Recibidas {rate}", $"Permanencia {time}"),
@@ -68,11 +69,11 @@ internal sealed partial class MainViewModel
             ids.AddRange(_pins.Where(id => id != primary));
         }
         var data = _session?.Indicators(ids).ToDictionary(c => c.Window.Id);
-        IndicatorCards = ids.Select(id => IndicatorCard.Create(id, data?.GetValueOrDefault(id), _pins.Contains(id))).ToArray();
+        IndicatorCards = ids.Select(id => IndicatorCard.Create(id, data?.GetValueOrDefault(id), _pins.Contains(id), ProjectUnit)).ToArray();
         var selected = IndicatorCards.FirstOrDefault(c => c.Id == _selectedId)?.Data;
         var measured = IndicatorCards.FirstOrDefault()?.Data?.Seconds ?? Math.Max(0, (_session?.Now ?? 0) - Project.Run.WarmUp);
         var warmUp = Project.Run.WarmUp;
-        IndicatorWindow = $"Réplica 1 · Calentamiento {warmUp:G5} s · Medidos {measured:G6} s";
+        IndicatorWindow = $"Réplica 1 · Calentamiento {ProjectUnit.Display(warmUp, "G5")} · Medidos {ProjectUnit.Display(measured)}";
         IndicatorDetail = !CanPin ? "Selecciona un equipo para ver sus indicadores."
             : selected is null ? "Sin datos. Avanza la corrida más allá del calentamiento."
             : Detail(selected);
@@ -85,7 +86,7 @@ internal sealed partial class MainViewModel
         var node = data.Window;
         if (node.Kind is FlowNodeKind.Resource or FlowNodeKind.Transporters or FlowNodeKind.Operators)
             return $"{node.Id} · Ocupación media {node.MeanContent:0.##} · Uso {node.Utilization:P1} · {data.Current.WaitingRequests} solicitudes pendientes";
-        var interval = double.IsFinite(data.IntervalRate) ? $"{data.IntervalRate:0.##}/h en {data.IntervalSeconds:G4} s" : "sin datos";
+        var interval = double.IsFinite(data.IntervalRate) ? $"{data.IntervalRate:0.##}/h en {ProjectUnit.Display(data.IntervalSeconds, "G4")}" : "sin datos";
         var detail = $"{node.Id} · {node.Transferred:N0} {(node.Kind == FlowNodeKind.Sink ? "recibidas" : "enviadas")} · Acumulada {data.Rate:0.##}/h · Último intervalo completo {interval}";
         if (node.Kind == FlowNodeKind.Queue)
             detail += $" · Máximo desde el inicio {data.Current.MaxContent}";
@@ -98,7 +99,7 @@ internal sealed partial class MainViewModel
         if (_session?.Connections is { } report && data.Current.IsBlocked && report.Time == Project.Run.WarmUp + data.Seconds)
         {
             var blocked = report.Rows.Where(r => r.From == node.Id && r.Since.HasValue);
-            foreach (var row in blocked.Take(3)) detail += $" · {row.To} ({row.Status}, desde {row.Since:G5} s)";
+            foreach (var row in blocked.Take(3)) detail += $" · {row.To} ({row.Status}, desde {ProjectUnit.Display(row.Since!.Value, "G5")})";
         }
         return detail;
     }

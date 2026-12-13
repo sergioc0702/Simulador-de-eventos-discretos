@@ -10,6 +10,22 @@ namespace Simulador.Desktop.Tests;
 public sealed class RunDiagnosticsTests
 {
     [Fact]
+    public async Task ProjectMinutesKeepHourlyRatesAndElapsedClock()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects())
+        {
+            ProjectUnit = DurationUnit.Minutes, ClockAsDuration = true
+        };
+        await view.RunForCaptureAsync();
+        Assert.Contains("00:00:40", view.WorkspaceClockText);
+        Assert.EndsWith(" min", view.Results.ResidenceText);
+        view.SelectNode("salida");
+        view.LiveInspector = true;
+        Assert.EndsWith(" min", view.ObjectMetrics.Single(row => row.Card.Metric == "Time").Value);
+        Assert.Equal("360/h", view.ObjectMetrics.Single(row => row.Card.Metric == "Rate").Value);
+    }
+
+    [Fact]
     public async Task ContextInspectorFollowsSelectionAndClearsMeasurementsOnRestart()
     {
         var view = new MainViewModel(new Dialogs(), TestServices.Projects());

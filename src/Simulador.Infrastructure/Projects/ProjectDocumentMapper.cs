@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 29;
+    private const int CurrentVersion = 30;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -47,6 +47,8 @@ internal static partial class ProjectDocumentMapper
             Name = project.Name,
             Run = new RunDocument
             {
+                TimeUnit = project.Run.TimeUnit == DurationUnit.Seconds ? null : project.Run.TimeUnit,
+                ClockAsDuration = project.Run.ClockAsDuration ? true : null,
                 Horizon = project.Run.Horizon,
                 Calendar = WriteCalendar(project.Run.Calendar),
                 Seed = project.Run.Seed,
@@ -94,6 +96,8 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Run.TimeUnit != DurationUnit.Seconds || project.Run.ClockAsDuration ||
+            project.Network.Nodes.Any(n => n.TimeUnit.HasValue)) return 30;
         if (project.Dashboard.HasContent) return 29;
         if (project.Network.Nodes.Any(node => node is ResourceNodeDefinition { Resource.Dispatch: not ResourceDispatch.Fifo }
             or ProcessorNodeDefinition { Processor.Operators.Priority: not 0 }
@@ -151,6 +155,7 @@ internal static partial class ProjectDocumentMapper
     private static NodeDocument ToNode(FlowNodeDefinition node) => new()
     {
         Id = node.Id,
+        TimeUnit = node.TimeUnit,
         Labels = node.Labels.IsDefaultOrEmpty ? null
             : node.Labels.Select(label => new LabelDocument { Name = label.Name, Value = label.InitialValue }).ToArray(),
         Triggers = WriteTriggers(node.Triggers),
@@ -333,6 +338,9 @@ internal static partial class ProjectDocumentMapper
         if (document.Version is < 1 or > CurrentVersion)
             throw new ProjectFormatException($"Versión de proyecto no compatible: {document.Version}. Se admiten de la 1 a la {CurrentVersion}.",
                 ProjectFormatError.UnsupportedVersion, "$.version");
+        if (document.Version < 30 && (document.Run.TimeUnit != null || document.Run.ClockAsDuration != null ||
+            document.Nodes.Any(n => n?.TimeUnit != null)))
+            throw new ProjectFormatException("Las unidades de tiempo requieren la versión 30.", ProjectFormatError.InvalidProject, "$.version");
         if (document.Dashboard is { } board && (document.Version < 29 || board.Cards is null ||
             board.Pins is null || board.Cards.Any(c => c is null)))
             throw new ProjectFormatException("El tablero requiere versión 29, tarjetas e indicadores válidos.",
@@ -514,6 +522,7 @@ internal static partial class ProjectDocumentMapper
                     new SynchronizeNodeDefinition(node.Id, new SynchronizeDefinition(y.MatchAttribute), routing),
                 _ => throw InvalidNode(i)
             };
+            if (node.TimeUnit is { } unit) nodes[i] = nodes[i] with { TimeUnit = unit };
             if (node.Labels is not null || node.Triggers is not null)
                 nodes[i] = ReadCustomLogic(nodes[i], node, i, document.Version);
             if (node.Cost is { } cost)
@@ -559,6 +568,8 @@ internal static partial class ProjectDocumentMapper
             new RunSettings(document.Run.Horizon,
             document.Run.Seed, document.Run.MaxEventsAtSameTime, document.Run.MaxTransfersAtSameTime)
         {
+            TimeUnit = document.Run.TimeUnit ?? DurationUnit.Seconds,
+            ClockAsDuration = document.Run.ClockAsDuration ?? false,
             WarmUp = document.Run.WarmUp ?? 0,
             Calendar = ReadCalendar(document.Run.Calendar),
             Replications = document.Run.Replications ?? 1

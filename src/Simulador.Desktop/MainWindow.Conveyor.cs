@@ -14,7 +14,7 @@ public partial class MainWindow
             var inspector = _viewModel.Inspector;
             var length = EditorNumber.Real(inspector.BeltLength, "Largo de la cinta");
             if (length <= 0) throw new ArgumentException("Escribe un largo de cinta mayor que cero.");
-            var window = new ConveyorPointsWindow(length, inspector.BeltCheckpoints) { Owner = this };
+            var window = new ConveyorPointsWindow(length, inspector.BeltCheckpoints, inspector.EffectiveUnit) { Owner = this };
             if (window.ShowDialog() == true)
             {
                 inspector.SetBeltCheckpoints(window.Checkpoints);

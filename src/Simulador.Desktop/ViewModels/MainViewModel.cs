@@ -69,7 +69,39 @@ internal sealed partial class MainViewModel : ObservableObject
     public SimulationProject Project => _editor.Current;
     public string Title => $"{Project.Name}{(HasUnsavedChanges ? " *" : "")} — Simulador";
     public bool HasUnsavedChanges => _unsavedCopy || _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
-    private bool SettingsChanged => ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture)
+    private DurationUnit _projectUnit;
+    private bool _clockAsDuration;
+    public IReadOnlyList<Choice<DurationUnit>> ProjectUnits { get; } =
+        [new(DurationUnit.Seconds, "Segundos"), new(DurationUnit.Minutes, "Minutos"),
+         new(DurationUnit.Hours, "Horas"), new(DurationUnit.Days, "Días")];
+    public string StopAtLabel => $"Parar en ({ProjectUnit.Symbol()})";
+    public DurationUnit ProjectUnit
+    {
+        get => _projectUnit;
+        set
+        {
+            if (!Enum.IsDefined(value) || !Set(ref _projectUnit, value)) return;
+            Inspector.UseProjectUnit(value);
+            Raise(nameof(StopAtLabel));
+            Results.Unit = value;
+            RefreshTitle();
+            RefreshTimeDisplay();
+        }
+    }
+    public bool ClockAsDuration
+    {
+        get => _clockAsDuration;
+        set { if (Set(ref _clockAsDuration, value)) { RefreshTitle(); RefreshTimeDisplay(); } }
+    }
+
+    private void RefreshTimeDisplay()
+    {
+        Raise(nameof(ClockText));
+        Raise(nameof(WorkspaceClockText));
+        RefreshIndicators();
+    }
+
+    private bool SettingsChanged => ProjectUnit != Project.Run.TimeUnit || ClockAsDuration != Project.Run.ClockAsDuration || ProjectName != Project.Name || Horizon != Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture) || Seed != Project.Run.Seed.ToString(CultureInfo.InvariantCulture)
         || WarmUp != Project.Run.WarmUp.ToString("G", CultureInfo.InvariantCulture) || Replications != Project.Run.Replications.ToString(CultureInfo.InvariantCulture)
         || ProductTypes != TypeCatalogText.Format(Project.Network.Types) || CalendarChanged;
     public string ProjectName { get => _projectName; set { if (Set(ref _projectName, value)) RefreshTitle(); } }
@@ -178,7 +210,7 @@ internal sealed partial class MainViewModel : ObservableObject
         var settings = Project.Run with
         {
             Horizon = horizon, Seed = EditorNumber.Int(Seed, "Semilla"), WarmUp = warmUp, Replications = replications,
-            Calendar = ReadCalendar()
+            TimeUnit = ProjectUnit, ClockAsDuration = ClockAsDuration, Calendar = ReadCalendar()
         };
         settings.Validate();
         return settings;
@@ -266,6 +298,8 @@ internal sealed partial class MainViewModel : ObservableObject
     }
     private void ResetProjectFields()
     {
+        ProjectUnit = Project.Run.TimeUnit;
+        ClockAsDuration = Project.Run.ClockAsDuration;
         ProjectName = Project.Name;
         Horizon = Project.Run.Horizon.ToString("G", CultureInfo.InvariantCulture);
         Seed = Project.Run.Seed.ToString(CultureInfo.InvariantCulture);
