@@ -1,5 +1,9 @@
 # Diseño del espacio de trabajo
 
+## Paneles flotantes
+
+La flecha de la cabecera separa el panel y cambia de dirección para acoplarlo. La chincheta solo aparece en los laterales acoplados. Cada ventana conserva los controles del panel original y usa los bordes del sistema para moverse y cambiar de tamaño.
+
 ## Construcción 3D
 
 La biblioteca usa la misma miniatura durante el arrastre. Las flechas turquesa en el suelo aparecen con **Conectar** y la línea discontinua marca la conexión pendiente. Seleccionar, mover y conectar son herramientas excluyentes.

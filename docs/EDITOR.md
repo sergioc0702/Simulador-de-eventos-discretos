@@ -1,5 +1,13 @@
 # Manual del editor 2D y 3D
 
+## Paneles flotantes de la 0.9.6
+
+Puedes seguir usando los laterales como antes. Si necesitas más espacio para la planta, pulsa **↗ Separar panel** en la cabecera y arrastra la ventana por la barra de título. Ajusta su tamaño desde los bordes. **Biblioteca** y **Modelo** comparten una ventana. **Propiedades** y **Configuración** se alternan como en la vista acoplada.
+
+Pulsa **↙ Acoplar panel** o cierra la ventana para devolverla a su sitio. La chincheta vuelve a estar disponible. Separar o acoplar conserva los campos pendientes. Cambiar de Construir a Simulación aplica las propiedades como de costumbre.
+
+**F11** oculta los paneles y los recupera al salir de pantalla completa. **Vista → Restablecer distribución** vuelve a acoplarlos todos. La posición de las ventanas flotantes solo se conserva durante la sesión. Al volver a abrir el programa, los laterales recuperan sus preferencias de visibilidad y fijación.
+
 ## Inspector contextual de la 0.9.4
 
 En **Construir**, selecciona uno de los 24 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe los segundos de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.

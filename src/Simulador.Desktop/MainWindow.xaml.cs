@@ -826,6 +826,7 @@ public partial class MainWindow : Window
 
     internal MainWindow(Simulador.Application.ProjectService projects, IWindowDialogs? dialogs)
     {
+        Tag = this;
         InitializeComponent();
         _viewModel = new MainViewModel(dialogs ?? new WindowDialogs(this), projects);
         DataContext = _viewModel;

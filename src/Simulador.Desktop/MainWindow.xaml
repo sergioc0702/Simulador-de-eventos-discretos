@@ -7,6 +7,24 @@
  Title="{Binding Title}" Width="1360" Height="820" MinWidth="1000" MinHeight="620" WindowStartupLocation="CenterScreen"
  PreviewKeyDown="WindowKeyDown" KeyDown="WorkspaceKeyDown" Closing="WindowClosing">
  <Window.Resources>
+  <Style x:Key="DetachPanel" TargetType="Button">
+   <Setter Property="Content" Value="↗" />
+   <Setter Property="Foreground" Value="{StaticResource HeaderText}" />
+   <Setter Property="FontSize" Value="16" />
+   <Setter Property="Width" Value="24" />
+   <Setter Property="Height" Value="25" />
+   <Setter Property="DockPanel.Dock" Value="Right" />
+   <Setter Property="ToolTip" Value="Separar panel" />
+   <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="Surface" Background="Transparent" CornerRadius="3">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#40859EA5" /></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <controls:PositiveIntegerHint x:Key="PositiveIntegerHint" />
   <Style x:Key="InputHint" TargetType="TextBlock">
    <Setter Property="Foreground" Value="{StaticResource ErrorInk}" />
@@ -350,21 +368,22 @@
      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
      <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="4,3" Background="{StaticResource DockHeader}">
       <DockPanel>
+       <Button x:Name="FloatExplorer" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" />
        <ToggleButton x:Name="ExplorerPin" DockPanel.Dock="Right" Style="{StaticResource DockPin}"
-                     IsChecked="{Binding ExplorerPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                     IsChecked="{Binding Tag.ExplorerPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                      ToolTip="Fijar o superponer el explorador" AutomationProperties.Name="Fijar el explorador" />
        <WrapPanel>
         <ToggleButton Content="Biblioteca" Style="{StaticResource DockTab}" Click="ShowLibraryTab"
-                      IsEnabled="{Binding CanEditPlant}" IsChecked="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
+                      IsEnabled="{Binding CanEditPlant}" IsChecked="{Binding Tag.ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
         <ToggleButton x:Name="ModelTab" Content="Modelo" Style="{StaticResource DockTab}" Click="ShowModelTab"
-                      IsChecked="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
+                      IsChecked="{Binding Tag.ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
        </WrapPanel>
       </DockPanel>
      </Border>
      <controls:PlantObjectPalette x:Name="ElementLibrary" Grid.Row="1" IsVisibleChanged="ObjectsVisibilityChanged" IsEnabled="{Binding IsEditable}"
-              Visibility="{Binding ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}" />
+              Visibility="{Binding Tag.ShowObjects, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}" />
     <DockPanel x:Name="InventoryPane" Grid.Row="1" Margin="8,8,8,6" IsVisibleChanged="InventoryVisibilityChanged"
-               Visibility="{Binding ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}">
+               Visibility="{Binding Tag.ShowInventory, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}">
      <StackPanel DockPanel.Dock="Top" Margin="4,0,4,6">
       <Label Content="Buscar en el modelo" Target="{Binding ElementName=InventorySearch}" FontSize="12" Padding="0,4,0,3" />
       <TextBox x:Name="InventorySearch" TextChanged="InventorySearchChanged" KeyDown="InventorySearchKeyDown" AutomationProperties.Name="Buscar en la planta" />
@@ -416,7 +435,7 @@
       </Style.Triggers>
      </Style>
     </Border.Style>
-    <DockPanel>
+    <DockPanel Background="White">
      <DockPanel.Style>
       <Style TargetType="DockPanel"><Style.Triggers>
        <Trigger Property="IsVisible" Value="False"><Setter Property="DataContext" Value="{x:Null}" /></Trigger>
@@ -425,10 +444,11 @@
      <StackPanel DockPanel.Dock="Top">
       <Border Background="{StaticResource DockHeader}" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="9,3">
        <DockPanel>
-        <ToggleButton DockPanel.Dock="Right" Style="{StaticResource DockPin}"
-                      IsChecked="{Binding InspectorPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+        <Button x:Name="FloatProperties" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" />
+       <ToggleButton x:Name="InspectorPin" DockPanel.Dock="Right" Style="{StaticResource DockPin}"
+                      IsChecked="{Binding Tag.InspectorPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                       ToolTip="Fijar o superponer Propiedades" AutomationProperties.Name="Fijar Propiedades" />
-        <Button DockPanel.Dock="Right" Click="OpenAdvanced" Content="Ampliar ↗" ToolTip="Abrir el editor avanzado" Style="{StaticResource CaptionButton}" FontSize="11" Margin="0,0,5,0" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" />
+        <Button DockPanel.Dock="Right" Click="OpenAdvanced" Content="Ampliar" ToolTip="Abrir el editor avanzado" Style="{StaticResource CaptionButton}" FontSize="11" Margin="0,0,5,0" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" />
         <TextBlock Text="Propiedades" Foreground="{StaticResource HeaderText}" FontWeight="SemiBold" VerticalAlignment="Center" />
        </DockPanel>
       </Border>
@@ -438,14 +458,14 @@
        <TextBlock FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap">
         <TextBlock.Style><Style TargetType="TextBlock">
          <Setter Property="Text" Value="{Binding SelectionTitle}" />
-         <Style.Triggers><DataTrigger Binding="{Binding ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+         <Style.Triggers><DataTrigger Binding="{Binding Tag.ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
           <Setter Property="Text" Value="Vista de planta" />
          </DataTrigger></Style.Triggers>
         </Style></TextBlock.Style>
        </TextBlock>
        <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap">
         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
-         <DataTrigger Binding="{Binding ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+         <DataTrigger Binding="{Binding Tag.ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
         </Style.Triggers></Style></TextBlock.Style>
        </TextBlock>
       </StackPanel>
@@ -967,7 +987,7 @@
      </DockPanel>
     </DockPanel>
    </Border>
-   <Border Grid.Column="1" Panel.ZIndex="2" Background="White" HorizontalAlignment="Right" Width="540"
+   <Border x:Name="SettingsHost" Grid.Column="1" Panel.ZIndex="2" Background="White" HorizontalAlignment="Right" Width="540"
            MaxWidth="{Binding ActualWidth, ElementName=WorkspaceBody, Converter={StaticResource InspectorWidthLimit}}"
            IsEnabled="{Binding IsEditable}">
     <Border.Style>
@@ -978,6 +998,7 @@
       </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible" /></MultiDataTrigger></Style.Triggers>
      </Style>
     </Border.Style>
+    <Grid>
     <controls:ProjectSettingsPanel x:Name="ProjectSettings">
      <controls:ProjectSettingsPanel.Style>
       <Style TargetType="controls:ProjectSettingsPanel"><Style.Triggers>
@@ -985,6 +1006,8 @@
       </Style.Triggers></Style>
      </controls:ProjectSettingsPanel.Style>
     </controls:ProjectSettingsPanel>
+    <Button x:Name="FloatSettings" Style="{StaticResource DetachPanel}" Click="ToggleFloatingPanel" Foreground="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0" />
+    </Grid>
    </Border>
   </Grid>
 

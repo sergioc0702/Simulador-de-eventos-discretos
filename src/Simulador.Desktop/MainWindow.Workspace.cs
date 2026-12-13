@@ -87,6 +87,7 @@ public partial class MainWindow
 
     internal void ResetWorkspace()
     {
+        foreach (var panel in _floating.Values.ToArray()) panel.Close();
         var dock = !IsPlantFullScreen && ActualWidth >= 1200;
         SetCurrentValue(ExplorerPinnedProperty, dock);
         SetCurrentValue(InspectorPinnedProperty, dock);
@@ -168,7 +169,7 @@ public partial class MainWindow
             _viewModel.Inform("Herramienta de plano cancelada.");
             return true;
         }
-        if (ElementLibrary.IsVisible && !ExplorerPinned)
+        if (ElementLibrary.IsVisible && !ExplorerPinned && !_floating.ContainsKey(PlantExplorer))
         {
             ShowObjects = false;
             FocusPlant();
@@ -207,7 +208,7 @@ public partial class MainWindow
 
     private void WorkspaceMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (ElementLibrary.IsVisible && !ExplorerPinned && !PlantExplorer.IsMouseOver) ShowObjects = false;
+        if (ElementLibrary.IsVisible && !ExplorerPinned && !_floating.ContainsKey(PlantExplorer) && !PlantExplorer.IsMouseOver) ShowObjects = false;
     }
 
     private string? _inspectedNodeId;
@@ -241,7 +242,7 @@ public partial class MainWindow
     {
         var previous = _viewModel.Project;
         _viewModel.AddNode(kind, position, preset);
-        if (ElementLibrary.IsVisible && !ExplorerPinned && !ReferenceEquals(previous, _viewModel.Project) && !_viewModel.IsError)
+        if (ElementLibrary.IsVisible && !ExplorerPinned && !_floating.ContainsKey(PlantExplorer) && !ReferenceEquals(previous, _viewModel.Project) && !_viewModel.IsError)
         {
             ShowObjects = false;
             FocusPlant();

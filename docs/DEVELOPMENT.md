@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.6 · Paneles flotantes y acoplables
+
+- [x] Separar y acoplar Biblioteca y Modelo, Propiedades y Configuración con una sola acción. Mantener los controles originales y liberar el ancho del lateral.
+- [x] Comprobar la distribución en 1000 × 620 y 1360 × 820, la alternancia entre pestañas, F11, los cambios de modo, los borradores y el restablecimiento de la distribución.
+- [x] Añadir la captura del contenido de Propiedades con `--capture-floating-properties`.
+
 ## 0.9.5 · Construcción interactiva en 3D
 
 - [x] Proyectar las 24 entradas de la biblioteca sobre el suelo con la cámara activa. Comprobar vista previa sin cambios, inserción, variante, coordenadas y deshacer.

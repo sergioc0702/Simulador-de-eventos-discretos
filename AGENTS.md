@@ -25,7 +25,7 @@ recuperaron después. También están integrados el rediseño de Construir, las 
 guía de instalación del README. Como referencias del historial, `778ff14` contiene las mejoras
 de subinterfaces y `7473626` la guía de instalación.
 
-La última verificación completa aprobó **2004 pruebas**, con **0 advertencias y 0 errores**.
+La última verificación completa aprobó **2006 pruebas**, con **0 advertencias y 0 errores**.
 Es una referencia del estado revisado. Ejecuta las comprobaciones de tu cambio y comunica el
 resultado real.
 
@@ -55,7 +55,7 @@ Para la próxima entrega, sigue la petición del usuario y el diseño correspond
 La aplicación organiza el trabajo en **Construir**, **Simulación** y **Analizar**.
 
 - Construir prioriza el plano. Biblioteca y Modelo comparten el lateral izquierdo. Propiedades
-  ocupa el derecho. Los laterales se fijan o se superponen y F11 recupera la distribución al salir
+  ocupa el derecho. Los laterales se fijan, se superponen o se separan en ventanas y F11 recupera la distribución al salir
   de pantalla completa. Las preferencias se guardan en
   `%LocalAppData%/Simulador/workspace.json`.
 - El plano guía la elección de origen y destino al conectar. El diagnóstico de Construir localiza

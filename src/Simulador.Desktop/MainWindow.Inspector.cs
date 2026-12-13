@@ -15,7 +15,7 @@ public partial class MainWindow
         if (!_viewModel.CanEditPlant || !_viewModel.Inspector.HasNode || InspectorEditor.Parent is not DockPanel parent) return;
         var dialog = new Window
         {
-            Owner = this, DataContext = _viewModel, Title = $"Propiedades · {_viewModel.SelectionTitle}",
+            Owner = Window.GetWindow(InspectorEditor) ?? this, DataContext = _viewModel, Title = $"Propiedades · {_viewModel.SelectionTitle}",
             Width = 680, Height = Math.Min(760, SystemParameters.WorkArea.Height * .9), MinWidth = 420, MinHeight = 360,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = System.Windows.Media.Brushes.White,
             ShowInTaskbar = false

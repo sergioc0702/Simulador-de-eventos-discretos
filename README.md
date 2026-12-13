@@ -5,6 +5,10 @@ Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimie
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+## Novedades de la 0.9.6
+
+Pulsa **↗** en la cabecera de **Biblioteca y Modelo**, **Propiedades** o **Configuración** para mover ese panel a una ventana independiente. **↙** o cerrar la ventana lo devuelve a su lugar. La distribución inicial se mantiene y **Vista → Restablecer distribución** reúne todos los paneles.
+
 ## Novedades de la 0.9.5
 
 En **Construir → 3D**, arrastra cualquiera de los 24 objetos desde la biblioteca hasta el suelo. La miniatura anticipa dónde se colocará. Usa **Mover 3D** para corregir su posición y **Conectar** para ver las flechas de las rutas y elegir origen y destino. Pulsa **Esc** para salir de Conectar. Los cambios y el historial se comparten con el plano 2D.
@@ -64,7 +68,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.6, dedicada a los paneles flotantes y acoplables.
+La próxima entrega prevista es la 0.9.7, dedicada a los tableros avanzados y las pestañas.
 
 ## Operarios y recursos desde la 0.5
 

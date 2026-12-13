@@ -13,6 +13,78 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Theory]
+    [InlineData(1000, 620)]
+    [InlineData(1360, 820)]
+    public Task FloatingPanelsKeepDraftsTabsAndDockOnClose(int width, int height) => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true,
+            Width = width, Height = height, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            window.ShowObjects = window.ShowInspector = true;
+            var view = (MainViewModel)window.DataContext;
+            view.SelectNode("maquina");
+            Flush();
+            void Click(string name)
+            {
+                Control<Button>(window, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Flush();
+            }
+            Click("FloatExplorer");
+            Click("FloatProperties");
+            Assert.False(view.Inspector.IsDirty);
+            view.Inspector.MachineCapacity = "7";
+            var explorer = Window.GetWindow(window.ElementLibrary)!;
+            var properties = Window.GetWindow(window.InspectorScroll)!;
+            Assert.NotSame(window, explorer);
+            Assert.NotSame(window, properties);
+            Assert.True(explorer.IsVisible && properties.IsVisible);
+            Assert.Equal(0, window.PlantExplorer.ActualWidth);
+            window.SetExplorerTab(true);
+            Flush();
+            Assert.True(window.InventoryPane.IsVisible);
+            Assert.True(explorer.IsVisible);
+            window.IsPlantFullScreen = true;
+            Flush();
+            Assert.False(explorer.IsVisible || properties.IsVisible);
+            window.IsPlantFullScreen = false;
+            Flush();
+            Assert.True(explorer.IsVisible && properties.IsVisible);
+            view.Mode = EditorMode.Run;
+            Flush();
+            Assert.False(properties.IsVisible);
+            view.Mode = EditorMode.Build;
+            Flush();
+            Assert.True(properties.IsVisible);
+            Assert.Equal("7", view.Inspector.MachineCapacity);
+            Assert.False(view.Inspector.IsDirty);
+            view.Inspector.MachineCapacity = "8";
+            properties.Close();
+            Flush();
+            Assert.Same(window, Window.GetWindow(window.InspectorScroll));
+            Assert.Equal("8", view.Inspector.MachineCapacity);
+            Assert.True(view.Inspector.IsDirty);
+            window.ShowSettings = true;
+            Flush();
+            Click("FloatSettings");
+            Assert.NotSame(window, Window.GetWindow(window.ProjectSettings));
+            window.ResetWorkspace();
+            Flush();
+            Assert.Empty(window.OwnedWindows.Cast<Window>());
+            Assert.Same(window, Window.GetWindow(window.ElementLibrary));
+            Assert.Same(window, Window.GetWindow(window.ProjectSettings));
+            window.ShowObjects = true;
+            Flush();
+            Click("FloatExplorer");
+            Click("FloatExplorer");
+            Assert.Same(window, Window.GetWindow(window.ElementLibrary));
+            Click("FloatExplorer");
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public Task ContextInspectorAdvancedEditorSharesTheDraft() => OnDesktop(() =>
     {
