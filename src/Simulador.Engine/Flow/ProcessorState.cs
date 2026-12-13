@@ -160,6 +160,7 @@ internal sealed partial class ProcessorState : NodeState
             buffer = split.Count;
         }
         var places = definition.Processor.Capacity;
+        _closedValve = definition.ValveClosed;
         _stations = places == 1 ? [new Station(this, buffer)] : Enumerable.Range(0, places).Select(_ => new Station(this, 1)).ToArray();
         _free = places;
         ChoosesRouteOnRelease = _missing is not null || _splitType != 0 || _unpack;
@@ -190,7 +191,8 @@ internal sealed partial class ProcessorState : NodeState
     /// <summary>Work under way is frozen: in repair, or off shift when the shift pauses.</summary>
     private bool Stopped => IsDown || _paused;
     /// <summary>Takes entities and starts work.</summary>
-    private bool Open => !IsDown && !OffShift;
+    private readonly bool _closedValve;
+    private bool Open => !_closedValve && !IsDown && !OffShift;
     private Station Single => _stations[0];
     private bool IsCollecting => _stations.Length == 1 && Single.Count > 0 && !Single.Working && !Single.Releasing;
     internal override int Content => _content;

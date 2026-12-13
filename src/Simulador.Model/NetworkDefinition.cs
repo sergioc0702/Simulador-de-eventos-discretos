@@ -91,6 +91,16 @@ public sealed class NetworkDefinition
             if (string.IsNullOrWhiteSpace(node.Id) || !byId.TryAdd(node.Id, node))
                 throw new ArgumentException("Node IDs must be nonempty and unique.");
             ArgumentNullException.ThrowIfNull(node.Routing);
+            if (node.ValveClosed && node.Profile != FlowProfile.Valve || !(node.Profile switch
+            {
+                null => true,
+                FlowProfile.People or FlowProfile.Water => node is SourceNodeDefinition,
+                FlowProfile.Walkway or FlowProfile.Pipe => node is ConveyorNodeDefinition,
+                FlowProfile.Tank => node is QueueNodeDefinition { Queue.Capacity: > 0 },
+                FlowProfile.Valve => node is ProcessorNodeDefinition
+                    { Role: null, Processor: { Capacity: 1, Assembly: null, Split: null, Batch: null, Stages.Count: 0 } },
+                _ => false
+            })) throw new ArgumentException($"Revisa el perfil de «{node.Id}». El tanque necesita capacidad y la válvula un solo puesto sin transformaciones.");
             ExpressionValidation.ValidateLabels(node);
             node.Cost?.Validate(node);
             switch (node)

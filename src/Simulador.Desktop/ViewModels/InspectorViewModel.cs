@@ -365,7 +365,8 @@ public sealed partial class InspectorViewModel : ObservableObject
             {
                 var belt = BuildBelt();
                 var duration = belt.TravelTime + belt.Checkpoints.Sum(point => point.Dwell);
-                return $"Recorrido {duration.ToString("0.##", CultureInfo.CurrentCulture)} s · caben {belt.Capacity:N0} piezas";
+                var unit = _node?.Profile switch { FlowProfile.Walkway => "personas", FlowProfile.Pipe => "L", _ => "piezas" };
+                return $"Recorrido {duration.ToString("0.##", CultureInfo.CurrentCulture)} s · caben {belt.Capacity:N0} {unit}";
             }
             catch (ArgumentException) { return ""; }
         }
@@ -430,8 +431,15 @@ public sealed partial class InspectorViewModel : ObservableObject
     public string UnpackLimit { get => _unpackLimit; set => Edit(ref _unpackLimit, value); }
     public bool Reverse { get => _reverse; set => Edit(ref _reverse, value); }
     public bool IsHandling => _node is ProcessorNodeDefinition { IsHandlingStation: true };
-    public bool CanChangeCycleShape => !IsHandling;
-    public string ServiceLabel => MachineCatalog.FirstPhase((_node as ProcessorNodeDefinition)?.Role);
+    private bool _valveClosed;
+    public bool ValveClosed { get => _valveClosed; set => Edit(ref _valveClosed, value); }
+    public bool IsValve => _node?.Profile == FlowProfile.Valve;
+    public bool CanBeUnlimited => _node?.Profile != FlowProfile.Tank;
+    public string CapacityCaption => CanBeUnlimited ? "Capacidad" : "Capacidad (L)";
+    public bool ShowFlowHelp => _node?.Profile != null && !IsValve;
+    public string FlowHelp => _node?.Profile != null ? MachineCatalog.Describe(MachineCatalog.Of(_node)).Help : "";
+    public bool CanChangeCycleShape => !IsHandling && !IsValve;
+    public string ServiceLabel => IsValve ? "Tiempo por litro" : MachineCatalog.FirstPhase((_node as ProcessorNodeDefinition)?.Role);
     public string MachineHelp => _node is ProcessorNodeDefinition p ? MachineCatalog.Describe(MachineCatalog.Of(p)).Help : "";
     public bool ShowAssembly => HasBatch || HasAssembly || HasSplit;
     public bool ShowStages => Stages.Count > 0;
@@ -558,6 +566,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         try
         {
             _node = node;
+            ValveClosed = node?.ValveClosed ?? false;
             UnitIndex = node?.TimeUnit is { } unit ? (int)unit + 1 : 0;
             PreviewText = "";
             var processing = (node as ProcessorNodeDefinition)?.Processor;
@@ -737,7 +746,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                     { OneWay = route.OneWay, Exclusive = route.Exclusive });
             LoadLogic(node);
             CustomLogic.Load(node);
-            foreach (var name in new[] { nameof(RoutingOptions), nameof(RoutingChoice), nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(IsHandling), nameof(CanChangeCycleShape), nameof(ServiceLabel), nameof(MachineHelp) }) Raise(name);
+            foreach (var name in new[] { nameof(RoutingOptions), nameof(RoutingChoice), nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(IsHandling), nameof(CanChangeCycleShape), nameof(ServiceLabel), nameof(MachineHelp), nameof(IsValve), nameof(ValveClosed), nameof(CanBeUnlimited), nameof(CapacityCaption), nameof(ShowFlowHelp), nameof(FlowHelp) }) Raise(name);
         }
         finally { _loading = false; IsDirty = false; }
     }
@@ -763,7 +772,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         Raise(nameof(InheritedUnit));
     }
 
-    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node with { Cost = BuildCosts(), TimeUnit = UnitIndex == 0 ? null : EffectiveUnit }) : null;
+    public FlowNodeDefinition? Build() => BuildSettings() is { } node ? CustomLogic.Build(node with { Profile = _node?.Profile, ValveClosed = IsValve && ValveClosed, Cost = BuildCosts(), TimeUnit = UnitIndex == 0 ? null : EffectiveUnit }) : null;
 
     private FlowNodeDefinition? BuildSettings()
     {

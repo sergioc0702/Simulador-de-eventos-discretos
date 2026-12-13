@@ -205,8 +205,7 @@ public sealed partial class WorkspaceLayoutTests
             window.ApplyAppearance(new(theme));
             int count = 0;
             foreach (var kind in Enum.GetValues<FlowNodeKind>())
-            foreach (var preset in kind == FlowNodeKind.Processor ? Enum.GetValues<Simulador.Application.MachinePreset>()
-                : new[] { Simulador.Application.MachinePreset.Simple })
+            foreach (var preset in Simulador.Application.MachineCatalog.Presets(kind))
             {
                 view.AddNode(kind, new Simulador.Application.NodePosition(10, 10), preset);
                 Flush();
@@ -236,7 +235,7 @@ public sealed partial class WorkspaceLayoutTests
                 }
                 count++;
             }
-            Assert.Equal(27, count);
+            Assert.Equal(33, count);
             view.SelectNode("maquina");
             view.Inspector.MachineCapacity = "0";
             Flush();
@@ -274,7 +273,7 @@ public sealed partial class WorkspaceLayoutTests
             Assert.True(Rendering.EquipmentPreview.Get(kind, Simulador.Application.MachinePreset.Simple).IsFrozen);
         foreach (var preset in Enum.GetValues<Simulador.Application.MachinePreset>().Skip(1))
         {
-            var preview = Rendering.EquipmentPreview.Get(FlowNodeKind.Processor, preset);
+            var preview = Rendering.EquipmentPreview.Get(Simulador.Application.MachineCatalog.Kind(preset), preset);
             var bytes = new byte[preview.PixelWidth * preview.PixelHeight * 4];
             preview.CopyPixels(bytes, preview.PixelWidth * 4, 0);
             Assert.True(images.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))), preset.ToString());

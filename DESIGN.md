@@ -129,3 +129,7 @@ Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo
   cerrar paneles el centro de la vista sigue en el mismo punto de la planta.
 - Ejecutar usa un worker; la interfaz recibe instantáneas como mucho cada 200 ms. En pausa la
   planta y los resultados muestran ese instante y el botón principal dice Continuar. Edición bloqueada durante ejecución/E/S y errores en la franja de mensajes.
+
+## Personas y fluidos
+
+Los grupos Personas y Fluidos aparecen plegados en la biblioteca. Cada objeto reutiliza los campos de su tipo y añade una ayuda breve en el inspector. El tanque indica litros y capacidad, la válvula usa una casilla de cierre y la senda indica personas. En 3D, las franjas verdes delimitan la senda, el nivel azul representa el volumen almacenado y el volante de la válvula cambia de verde a rojo al cerrarla. La ficha también describe el cierre con texto.

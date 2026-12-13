@@ -37,7 +37,9 @@ public sealed partial class EditorDocument
     public string AddNode(FlowNodeKind kind, NodePosition position, MachinePreset preset = MachinePreset.Simple)
     {
         position.Validate();
-        var prefix = kind switch
+        if (preset != MachinePreset.Simple && MachineCatalog.Kind(preset) != kind)
+            throw new ArgumentException("El perfil no corresponde al objeto.", nameof(preset));
+        var prefix = preset != MachinePreset.Simple ? MachineCatalog.Describe(preset).Prefix : kind switch
         {
             FlowNodeKind.Source => "entrada", FlowNodeKind.Queue => "cola", FlowNodeKind.Processor => MachineCatalog.Describe(preset).Prefix,
             FlowNodeKind.Sink => "salida", FlowNodeKind.Operators => "operarios",
@@ -51,24 +53,34 @@ public sealed partial class EditorDocument
         var number = 1;
         while (ids.Contains($"{prefix}_{number}")) number++;
         var id = $"{prefix}_{number}";
-        FlowNodeDefinition node = kind switch
+        FlowNodeDefinition node = preset switch
         {
-            FlowNodeKind.Source => new SourceNodeDefinition(id, new SourceDefinition(0, 10, 4), RoutingDefinition.None),
-            FlowNodeKind.Queue => new QueueNodeDefinition(id, new QueueDefinition(), RoutingDefinition.None),
-            FlowNodeKind.Processor => MachineCatalog.Create(id, preset),
-            FlowNodeKind.Operators => new OperatorPoolNodeDefinition(id, new OperatorPoolDefinition(1)),
-            FlowNodeKind.Conveyor => new ConveyorNodeDefinition(id, new ConveyorDefinition(10, 1, 1), RoutingDefinition.None),
-            FlowNodeKind.Transporters => new TransporterPoolNodeDefinition(id, new TransporterPoolDefinition(1, 1)),
-            FlowNodeKind.Waypoint => new WaypointNodeDefinition(id, RoutingDefinition.None),
-            FlowNodeKind.Storage => new StorageNodeDefinition(id, new StorageDefinition(4, 3), RoutingDefinition.None),
-            FlowNodeKind.Assign => new AssignNodeDefinition(id, new AssignDefinition(), RoutingDefinition.None),
-            FlowNodeKind.Wait => new WaitNodeDefinition(id, new WaitDefinition(WaitRule.UntilBelow, 5), RoutingDefinition.None),
-            FlowNodeKind.Acquire => new AcquireNodeDefinition(id, new AcquireDefinition(resource), RoutingDefinition.None),
-            FlowNodeKind.Release => new ReleaseNodeDefinition(id, new ReleaseDefinition(resource), RoutingDefinition.None),
-            FlowNodeKind.Synchronize => new SynchronizeNodeDefinition(id, new SynchronizeDefinition(), RoutingDefinition.None),
-            FlowNodeKind.Resource => new ResourceNodeDefinition(id, new ResourceDefinition(1)),
-            _ => new SinkNodeDefinition(id)
+            MachinePreset.People or MachinePreset.Water => new SourceNodeDefinition(id, new(0, 1, 4), RoutingDefinition.None),
+            MachinePreset.Walkway => new ConveyorNodeDefinition(id, new(10, 1.25, 0.8), RoutingDefinition.None),
+            MachinePreset.Pipe => new ConveyorNodeDefinition(id, new(6, 1, 1), RoutingDefinition.None),
+            MachinePreset.Tank => new QueueNodeDefinition(id, new(10), RoutingDefinition.None),
+            MachinePreset.Valve => new ProcessorNodeDefinition(id, new(2), RoutingDefinition.None),
+            _ => kind switch
+            {
+                FlowNodeKind.Source => new SourceNodeDefinition(id, new SourceDefinition(0, 10, 4), RoutingDefinition.None),
+                FlowNodeKind.Queue => new QueueNodeDefinition(id, new QueueDefinition(), RoutingDefinition.None),
+                FlowNodeKind.Processor => MachineCatalog.Create(id, preset),
+                FlowNodeKind.Operators => new OperatorPoolNodeDefinition(id, new OperatorPoolDefinition(1)),
+                FlowNodeKind.Conveyor => new ConveyorNodeDefinition(id, new ConveyorDefinition(10, 1, 1), RoutingDefinition.None),
+                FlowNodeKind.Transporters => new TransporterPoolNodeDefinition(id, new TransporterPoolDefinition(1, 1)),
+                FlowNodeKind.Waypoint => new WaypointNodeDefinition(id, RoutingDefinition.None),
+                FlowNodeKind.Storage => new StorageNodeDefinition(id, new StorageDefinition(4, 3), RoutingDefinition.None),
+                FlowNodeKind.Assign => new AssignNodeDefinition(id, new AssignDefinition(), RoutingDefinition.None),
+                FlowNodeKind.Wait => new WaitNodeDefinition(id, new WaitDefinition(WaitRule.UntilBelow, 5), RoutingDefinition.None),
+                FlowNodeKind.Acquire => new AcquireNodeDefinition(id, new AcquireDefinition(resource), RoutingDefinition.None),
+                FlowNodeKind.Release => new ReleaseNodeDefinition(id, new ReleaseDefinition(resource), RoutingDefinition.None),
+                FlowNodeKind.Synchronize => new SynchronizeNodeDefinition(id, new SynchronizeDefinition(), RoutingDefinition.None),
+                FlowNodeKind.Resource => new ResourceNodeDefinition(id, new ResourceDefinition(1)),
+                _ => new SinkNodeDefinition(id)
+            }
         };
+        if (Enum.TryParse<FlowProfile>(preset.ToString(), out var profile))
+            node = node with { Profile = profile };
         Current = _history.Execute(Current, new NodeChange([new(null, node, Current.Network.Nodes.Count, AfterPosition: position)]));
         return id;
     }
@@ -273,6 +285,7 @@ public sealed partial class EditorDocument
     private FlowNodeDefinition GetNode(string id) => Current.Network.Nodes.FirstOrDefault(node => node.Id == id)
         ?? throw new ArgumentException("No se encontró el elemento.", nameof(id));
     private static bool SameConfiguration(FlowNodeDefinition left, FlowNodeDefinition right) =>
+        left.Profile == right.Profile && left.ValveClosed == right.ValveClosed && left.TimeUnit == right.TimeUnit &&
         left.Routing.Rule == right.Routing.Rule && left.Routing.Routes.SequenceEqual(right.Routing.Routes) &&
         left.Routing.TransporterId == right.Routing.TransporterId && left.Routing.Expression == right.Routing.Expression &&
         left.Pull == right.Pull && left.Cost == right.Cost && left.Labels.SequenceEqual(right.Labels) &&

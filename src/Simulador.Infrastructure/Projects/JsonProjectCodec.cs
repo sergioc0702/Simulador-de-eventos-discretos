@@ -21,6 +21,8 @@ public sealed class JsonProjectCodec
         {
             new LiteralEnumConverter<DashboardChart>(("value", DashboardChart.Value), ("line", DashboardChart.Line),
                 ("bars", DashboardChart.Bars), ("ring", DashboardChart.Ring), ("histogram", DashboardChart.Histogram)),
+            new LiteralEnumConverter<FlowProfile>(("people", FlowProfile.People), ("walkway", FlowProfile.Walkway),
+                ("water", FlowProfile.Water), ("tank", FlowProfile.Tank), ("pipe", FlowProfile.Pipe), ("valve", FlowProfile.Valve)),
             new LiteralEnumConverter<DurationUnit>(("s", DurationUnit.Seconds), ("min", DurationUnit.Minutes),
                 ("h", DurationUnit.Hours), ("d", DurationUnit.Days)),
             new LiteralEnumConverter<ModelParameterField>(("operatorCount", ModelParameterField.OperatorCount),

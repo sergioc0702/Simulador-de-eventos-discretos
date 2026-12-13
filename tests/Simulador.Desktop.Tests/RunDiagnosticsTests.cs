@@ -68,6 +68,8 @@ public sealed class RunDiagnosticsTests
     [InlineData("ejemplo-cola-5")]
     [InlineData("prioridad-operarios")]
     [InlineData("manipulacion")]
+    [InlineData("personas")]
+    [InlineData("fluidos")]
     public async Task Validation09TemplatesMatchAfterRecoveryAndStep(string template)
     {
         var root = System.IO.Directory.CreateTempSubdirectory();
@@ -85,6 +87,7 @@ public sealed class RunDiagnosticsTests
             await restored.RunAsync();
             Assert.Equal(RunSessionState.Finished, restored.State);
             Assert.True(original.Latest.CompletedCount > 0);
+            if (template is "personas" or "fluidos") Assert.Equal(16, original.Latest.CompletedCount);
             Assert.Equal(original.Latest.CompletedCount, restored.Latest.CompletedCount);
             var ids = view.Project.Network.Nodes.Select(n => n.Id).ToArray();
             Assert.Equal(original.Indicators(ids).Select(c => c.Window), restored.Indicators(ids).Select(c => c.Window));
@@ -101,6 +104,8 @@ public sealed class RunDiagnosticsTests
     [InlineData("ejemplo-cola-5")]
     [InlineData("prioridad-operarios")]
     [InlineData("manipulacion")]
+    [InlineData("personas")]
+    [InlineData("fluidos")]
     public async Task RecoveryCopiesTemplatesWithoutOverwritingTheSource(string template)
     {
         var root = System.IO.Directory.CreateTempSubdirectory();

@@ -15,7 +15,7 @@ internal sealed partial class MainViewModel
     public string InspectorError { get => _inspectorError; private set => Set(ref _inspectorError, value); }
     public IReadOnlyList<string> InspectorPages { get; private set; } = [];
     public BitmapSource? InspectorPreview => _inspected is null ? null : EquipmentPreview.Get(NodeKinds.Of(_inspected),
-        _inspected is ProcessorNodeDefinition machine ? MachineCatalog.Of(machine) : MachinePreset.Simple);
+        _inspected is null ? MachinePreset.Simple : MachineCatalog.Of(_inspected));
     public bool NoPlantSelection => _selectedIds.Count == 0;
     public string FootprintText => _inspected is null ? "" : Dimensions(_inspected);
     private static string Dimensions(FlowNodeDefinition node)

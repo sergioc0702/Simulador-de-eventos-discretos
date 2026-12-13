@@ -1,5 +1,15 @@
 # Manual del editor 2D y 3D
 
+## Personas y fluidos
+
+En **Construir → Biblioteca**, despliega **Personas** o **Fluidos**. Arrastra cada objeto, conecta los elementos en orden y termina con una **Salida** de Básicos.
+
+- **Llegada de personas → Senda peatonal → Salida**. Define el intervalo de llegadas y la cantidad. En la senda configura longitud en metros, velocidad en m/s y separación en metros. El tiempo mínimo entre entradas es separación dividida por velocidad. Cada senda funciona como un carril en un sentido. No hay adelantamientos ni detección de colisiones entre sendas.
+- **Entrada de líquido → Tanque → Válvula → Tubería → Salida**. Cada llegada aporta 1 L. El tanque empieza vacío y bloquea el ingreso al llenarse. Para un caudal máximo de 30 L/min, elige segundos e introduce 2 en **Tiempo por litro**. El paso real también depende del suministro y de la capacidad aguas abajo. Marca **Válvula cerrada** y pulsa **Aplicar** antes de iniciar otra corrida para impedir el paso.
+- La tubería limita la entrada a velocidad dividida por separación en L/s. Modela paquetes de un litro sin presión, mezcla ni fracciones de litro. La vista 3D muestra el volumen del tanque en proporción a su capacidad.
+
+El motor comparte las rutas de la planta. Mantén las personas y los líquidos en circuitos separados y usa una salida por circuito para interpretar los recuentos. Los informes generales conservan las etiquetas de piezas y suman entidades sin distinguir unidades.
+
 ## Manipulación de piezas
 
 En **Construir → Biblioteca → Manipulación**, arrastra un equipo al plano o a la vista 3D. Conecta una entrada, el equipo y una salida. Selecciona el equipo, elige la unidad de tiempo y ajusta los tres tiempos antes de pulsar **Aplicar**.
@@ -49,7 +59,7 @@ Pulsa **↙ Acoplar panel** o cierra la ventana para devolverla a su sitio. La c
 
 ## Inspector contextual de la 0.9.4
 
-En **Construir**, selecciona uno de los 27 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe el tiempo de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
+En **Construir**, selecciona uno de los 33 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe el tiempo de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
 
 Pulsa **Más opciones** para ver las pestañas que corresponden al objeto. Allí puedes cambiar de distribución, editar recetas, configurar turnos o conectar recursos. **Volver a lo básico** conserva los valores pendientes. Al elegir otro objeto, vuelves a la vista sencilla. Usa **Ampliar** o haz doble clic sobre el equipo en 2D o 3D para trabajar en una ventana redimensionable. Al cerrarla, el borrador vuelve al panel lateral.
 

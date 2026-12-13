@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## 0.9.8.2 · Personas y fluidos (64 y 65)
+
+- [x] Incorporar seis perfiles a la biblioteca y dos plantillas integradas. Representar personas en la senda, el nivel en el tanque y el cierre de la válvula. El caudal se modela en paquetes de 1 L.
+- [x] Comprobar que 10 m a 1,25 m/s dan una primera salida a los 8 s. En la línea de cuatro litros con válvula de 2 s y tubería de 6 m a 1 m/s se registran salidas a los 8, 10, 12 y 14 s. Con la válvula cerrada quedan 4 L en el tanque.
+- [x] Guardar en versión 33 y validar perfiles incompatibles. Corregir la comparación de cambios del editor para incluir perfil, cierre y unidad. Probar deshacer y rehacer el cierre, recuperar las plantillas y completar 16 salidas en cada una.
+- [x] Revisar las capturas `--capture-people`, `--capture-fluid`, `--capture-flow-compact` y `--capture-catalog`. La biblioteca tiene 33 objetos. La verificación completa suma 2059 pruebas. El ensayo de memoria de 24 horas queda pendiente.
+
 ## 0.9.8.1 · Manipulación fija (61 a 63)
 
 - [x] Incorporar robot industrial, puente grúa y elevador como estaciones de un puesto con tres fases. Reutilizar el motor multietapa y publicar el índice de fase para representar el movimiento local en la vista 3D.

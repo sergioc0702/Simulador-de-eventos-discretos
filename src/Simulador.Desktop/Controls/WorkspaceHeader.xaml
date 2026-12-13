@@ -26,6 +26,8 @@
          <MenuItem Header="Línea de referencia" Command="{Binding LineTemplate}" />
          <MenuItem Header="Cola sin plazo" Command="{Binding QueueTemplate}" />
          <MenuItem Header="Cola con plazo de 5 s" Command="{Binding TimeoutTemplate}" />
+         <MenuItem Header="Personas en una senda" Command="{Binding PeopleTemplate}" />
+         <MenuItem Header="Tanque y válvula" Command="{Binding FluidTemplate}" />
          <MenuItem Header="Robot, puente grúa y elevador" Command="{Binding HandlingTemplate}" />
          <MenuItem Header="Tres máquinas y un operario" Command="{Binding TeamTemplate}" />
         </MenuItem>

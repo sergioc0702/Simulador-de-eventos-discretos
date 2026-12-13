@@ -7,6 +7,15 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 0.9.8.2 · Personas y fluidos
+
+Abre **Archivo → Nuevo desde plantilla** y elige **Personas en una senda** o **Tanque y válvula**. Ejecuta a velocidad **1×** y selecciona la senda o el tanque para ver su ocupación.
+
+- [Personas en una senda](samples/projects/personas.sim.json) muestra 16 personas que recorren 10 m a 1,25 m/s. El trayecto sin bloqueos dura 8 s.
+- [Tanque y válvula](samples/projects/fluidos.sim.json) recibe 16 L. El tanque admite 6 L, la válvula tarda 2 s por litro y la tubería añade 6 s de recorrido. Marca **Válvula cerrada** antes de ejecutar para observar cómo se llena el tanque.
+
+Cada entidad representa una persona o un litro. Consulta los [supuestos y límites del modelo](docs/EDITOR.md#personas-y-fluidos).
+
 ## 0.9.8.1 · Robot industrial, puente grúa y elevador
 
 Abre **Archivo → Nuevo desde plantilla → Robot, puente grúa y elevador**. En **3D**, elige velocidad **1×** y pulsa **Ejecutar** para ver los tres mecanismos. La [línea de ejemplo](samples/projects/manipulacion.sim.json) entrega las piezas a los 22, 34 y 46 segundos. Para construir otra línea, busca **Manipulación** en la biblioteca.
@@ -33,17 +42,17 @@ Pulsa **↗** en la cabecera de **Biblioteca y Modelo**, **Propiedades** o **Con
 
 ## Novedades de la 0.9.5
 
-En **Construir → 3D**, arrastra cualquiera de los 27 objetos desde la biblioteca hasta el suelo. La miniatura anticipa dónde se colocará. Usa **Mover 3D** para corregir su posición y **Conectar** para ver las flechas de las rutas y elegir origen y destino. Pulsa **Esc** para salir de Conectar. Los cambios y el historial se comparten con el plano 2D.
+En **Construir → 3D**, arrastra cualquiera de los 33 objetos desde la biblioteca hasta el suelo. La miniatura anticipa dónde se colocará. Usa **Mover 3D** para corregir su posición y **Conectar** para ver las flechas de las rutas y elegir origen y destino. Pulsa **Esc** para salir de Conectar. Los cambios y el historial se comparten con el plano 2D.
 
 ## Novedades de la 0.9.4
 
-El inspector se adapta a los 27 objetos de la biblioteca. En **Construir**, selecciona un objeto para editar los ajustes básicos. **Más opciones** muestra las pestañas completas y **Volver a lo básico** recupera la vista sencilla. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
+El inspector se adapta a los 33 objetos de la biblioteca. En **Construir**, selecciona un objeto para editar los ajustes básicos. **Más opciones** muestra las pestañas completas y **Volver a lo básico** recupera la vista sencilla. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
 
 En **Simulación**, activa **Ficha** y selecciona un objeto para consultar las mediciones de la primera réplica. Despliega **Más indicadores** para consultar las tasas y los promedios adicionales. El [manual del editor](docs/EDITOR.md) explica qué muestra cada pestaña.
 
 ## Novedades de la 0.9.3
 
-**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. Los 27 objetos tienen una representación propia. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
+**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. Los 33 objetos tienen una representación propia. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
 
 ## Ventana principal de la 0.9.2
 
@@ -412,7 +421,7 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.9.8.1 admite hasta la **versión 32 del JSON** para estaciones de manipulación. Los tableros avanzados requieren la 31, las unidades la 30 y el tablero básico la 29. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
+La numeración de las entregas y la del formato de archivo son independientes. La 0.9.8.2 admite hasta la **versión 33 del JSON** para personas y fluidos. Las estaciones de manipulación requieren la 32. Los tableros avanzados requieren la 31, las unidades la 30 y el tablero básico la 29. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 
 Se escriben proyectos JSON con la versión mínima que conserva sus funciones y se leen las versiones

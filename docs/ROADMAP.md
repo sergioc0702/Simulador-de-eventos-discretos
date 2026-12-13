@@ -23,7 +23,7 @@
 | 0.9.7 | Implementada | Tableros avanzados y pestañas |
 | 0.9.8 | Implementada | Temas y preferencias |
 | 0.9.8.1 | Implementada | Robot industrial, puente grúa y elevador fijos (61 a 63) |
-| 0.9.8.2 | Propuesta | Personas y fluidos (64 y 65) |
+| 0.9.8.2 | Implementada | Personas y fluidos (64 y 65) |
 | 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |
 | 1.0 | Prevista | Primera versión estable distribuible |
 

@@ -10,6 +10,11 @@ public sealed partial class SceneModelBuilder
     private static double? AddEquipment(Builder builder, FlowNodeDefinition node, NodePosition at)
     {
         var kit = new Equipment(builder, node.Id, at);
+        if (node.Profile is { } profile)
+        {
+            kit.Flow(profile, node is ConveyorNodeDefinition c ? c.Conveyor.Length : 2, node.ValveClosed);
+            return kit.Top;
+        }
         switch (node)
         {
             case ProcessorNodeDefinition machine when MachineCatalog.Of(machine) is not MachinePreset.Simple:
@@ -46,6 +51,68 @@ public sealed partial class SceneModelBuilder
         {
             builder.Box(Paint(c), id, at.X + x, at.Y + y, z, w, d, h, angle);
             Top = Math.Max(Top, z + h);
+        }
+
+        public void Flow(FlowProfile profile, double length, bool closed)
+        {
+            var aqua = Color.FromRgb(24, 171, 218);
+            switch (profile)
+            {
+                case FlowProfile.People:
+                    B(Frame, 0, 0, 0, 1.55, 1.65, .08);
+                    Portal(0, 1.6, .08, 2.05, Green);
+                    B(Green, 0, 0, 2.12, .32, 1.65, .25);
+                    B(Silver, .17, 0, 2.2, .04, .6, .08);
+                    break;
+                case FlowProfile.Walkway:
+                    B(Frame, 0, 0, 0, length, 1.45, .08);
+                    foreach (int side in new[] { -1, 1 })
+                        B(Green, 0, side * .68, .08, length, .08, .025);
+                    int marks = (int)Math.Clamp(length, 2, 80);
+                    for (int i = 0; i < marks; i++)
+                        B(Silver, length * ((i + .5) / marks - .5), 0, .08, length / marks * .32, .09, .01);
+                    break;
+                case FlowProfile.Tank:
+                    B(Frame, 0, 0, 0, 1.9, 1.4, .15);
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        B(Silver, side * .89, 0, .15, .12, 1.4, 1.72);
+                        B(Blue, 0, side * .65, 1.8, 1.9, .1, .12);
+                        for (int i = 1; i < 5; i++)
+                            B(Frame, -.72, side * .63, .15 + i * .33, .24, .08, .04);
+                    }
+                    break;
+                case FlowProfile.Water:
+                    Bench(1.4, 1.25, .45);
+                    B(Blue, -.38, 0, .45, .42, .48, 1.35);
+                    B(Silver, .02, 0, 1.55, 1.2, .44, .35);
+                    B(Blue, .48, 0, 1.33, .34, .38, .32);
+                    B(aqua, .48, 0, .45, .16, .19, .88);
+                    B(Blue, .36, 0, .45, .72, 1, .14);
+                    break;
+                case FlowProfile.Pipe:
+                    B(Blue, 0, 0, .45, length, .52, .35);
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        B(Silver, 0, side * .26, .8, length, .07, .18);
+                        B(Frame, side * length * .38, 0, 0, .16, .68, .55);
+                        B(Silver, side * length * .38, 0, .36, .14, .66, .65);
+                    }
+                    break;
+                case FlowProfile.Valve:
+                    Bench(1.6, .9, .46);
+                    B(Blue, 0, 0, .46, 1.85, .45, .42);
+                    B(Silver, 0, 0, .4, .65, .72, .58);
+                    B(Frame, 0, 0, .95, .13, .13, .54);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        double angle = i * Math.PI / 4;
+                        B(closed ? Red : Green, .45 * Math.Cos(angle), .45 * Math.Sin(angle), 1.45,
+                            .12, .42, .12, i * 45);
+                    }
+                    B(Frame, 0, 0, 1.45, .93, .09, .09);
+                    break;
+            }
         }
 
         private void Bench(double width, double depth, double height)

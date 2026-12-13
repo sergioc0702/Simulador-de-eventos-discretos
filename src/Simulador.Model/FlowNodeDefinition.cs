@@ -3,10 +3,13 @@ using Simulador.Model.Expressions;
 
 namespace Simulador.Model;
 
+public enum FlowProfile { People, Walkway, Water, Tank, Pipe, Valve }
 public enum DurationUnit { Seconds, Minutes, Hours, Days }
 public enum FlowNodeKind { Source, Queue, Processor, Sink, Operators, Conveyor, Transporters, Waypoint, Storage, Assign, Wait, Acquire, Release, Synchronize, Resource }
 public abstract record FlowNodeDefinition(string Id, RoutingDefinition Routing)
 {
+    public FlowProfile? Profile { get; init; }
+    public bool ValveClosed { get; init; }
     public DurationUnit? TimeUnit { get; init; }
     public ImmutableArray<ElementLabel> Labels { get; init; } = [];
     public TriggerDefinition? Triggers { get; init; }

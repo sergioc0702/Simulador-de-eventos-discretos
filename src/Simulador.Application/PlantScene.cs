@@ -176,6 +176,10 @@ public static class PlantScene
                     for (var i = 0; i < working; i++)
                         scene.Add(Part(node.Id, at.X + (i - (working - 1) / 2.0) * (PartSize + 0.15), at.Y + 0.2, top, null));
                     break;
+                case QueueNodeDefinition { Profile: FlowProfile.Tank, Queue.Capacity: int litres }:
+                    if (state is { Content: > 0 } liquid)
+                        scene.Add(new SceneObject(SceneKind.Part, node.Id, at.X, at.Y, .15, 1.66, 1.16, 1.65 * liquid.Content / litres));
+                    break;
                 case QueueNodeDefinition:
                     if (state is { Content: > 0 } line)
                         Stack(scene, node.Id, at, node is QueueNodeDefinition { Queue.StackItems: true } ? Pitch : width, depth, PlatformHeight, Math.Min(line.Content, WaitingMotion.MaxShown), waiting.GetValueOrDefault(node.Id));

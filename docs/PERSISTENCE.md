@@ -2,7 +2,11 @@
 
 ## Recuperación local de la 0.8
 
-Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 32. El historial de edición y el estado de ejecución quedan fuera del archivo.
+Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 33. El historial de edición y el estado de ejecución quedan fuera del archivo.
+
+## Versión 33 · Personas y fluidos
+
+El campo opcional `nodes[].profile` admite `people` y `water` en entradas, `walkway` y `pipe` en cintas, `tank` en colas con capacidad finita y `valve` en procesadores de un puesto sin etapas ni transformaciones. Solo la válvula admite `valveClosed`, omitido si está abierta. La configuración usa los campos existentes de cada objeto y los tiempos internos siguen en segundos. Los perfiles requieren la versión 33. Los proyectos sin perfiles mantienen la versión mínima aplicable.
 
 ## Versión 32 · Estaciones de manipulación
 

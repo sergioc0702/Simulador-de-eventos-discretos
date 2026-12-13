@@ -15,7 +15,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         try
         {
-            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-inspector" or "--capture-preferences" or "--capture-dark" or "--capture-dark-compact" or "--capture-workspace" or "--capture-workspace-compact" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-catalog" or "--capture-object-stats" or "--capture-connections-3d" or "--capture-floating-properties" or "--capture-dashboard" or "--capture-duration" or "--capture-handling" or "--capture-handling-compact" or "--capture-library" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
+            var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-inspector" or "--capture-preferences" or "--capture-dark" or "--capture-dark-compact" or "--capture-workspace" or "--capture-workspace-compact" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-catalog" or "--capture-object-stats" or "--capture-connections-3d" or "--capture-floating-properties" or "--capture-dashboard" or "--capture-duration" or "--capture-flow-compact" or "--capture-people" or "--capture-fluid" or "--capture-handling" or "--capture-handling-compact" or "--capture-library" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
             var measureCharts = e.Args is ["--measure-live-charts", _, _];
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
@@ -25,7 +25,7 @@ public partial class App : System.Windows.Application
                 window.Width = Math.Max(1000, Math.Min(1360, SystemParameters.WorkArea.Width - 48));
                 window.Height = Math.Max(620, Math.Min(820, SystemParameters.WorkArea.Height - 48));
             }
-            else if (e.Args[0] is "--capture-compact" or "--capture-workspace-compact" or "--capture-dark-compact" or "--capture-handling-compact") { window.Width = 1000; window.Height = 620; }
+            else if (e.Args[0] is "--capture-compact" or "--capture-workspace-compact" or "--capture-dark-compact" or "--capture-handling-compact" or "--capture-flow-compact") { window.Width = 1000; window.Height = 620; }
             MainWindow = window;
             window.Show();
             if (measureCharts)
@@ -82,6 +82,28 @@ public partial class App : System.Windows.Application
                             ((ViewModels.MainViewModel)window.DataContext).LiveInspector = true;
                         }
                         if (e.Args[0] is "--capture-library" or "--capture-connections-3d") window.PrepareLibraryCapture(e.Args[0] == "--capture-connections-3d");
+                        if (e.Args[0] is "--capture-people" or "--capture-fluid" or "--capture-flow-compact")
+                        {
+                            var model = (ViewModels.MainViewModel)window.DataContext;
+                            bool people = e.Args[0] == "--capture-people";
+                            await model.LoadTemplateAsync(people ? "personas" : "fluidos");
+                            model.Is3D = true;
+                            window.ShowObjects = false;
+                            if (e.Args[0] == "--capture-flow-compact")
+                            {
+                                window.ShowInspector = window.InspectorPinned = true;
+                                model.SelectNode("valvula");
+                            }
+                            else
+                            {
+                                model.StopAt = "12";
+                                await model.RunForCaptureAsync();
+                                model.SelectNode(people ? "senda" : "tanque");
+                            }
+                            window.UpdateLayout();
+                            window.View3D.RebuildNow();
+                            window.View3D.FitToContent();
+                        }
                         if (e.Args[0] is "--capture-handling" or "--capture-handling-compact")
                         {
                             var model = (ViewModels.MainViewModel)window.DataContext;

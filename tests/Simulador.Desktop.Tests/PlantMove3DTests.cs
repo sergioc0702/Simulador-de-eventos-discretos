@@ -119,7 +119,7 @@ public sealed class PlantMove3DTests
         var initial = vm.Project.Network.Nodes.Count;
         var count = 0;
         foreach (var kind in Enum.GetValues<FlowNodeKind>())
-        foreach (var preset in kind == FlowNodeKind.Processor ? Enum.GetValues<MachinePreset>() : new[] { MachinePreset.Simple })
+        foreach (var preset in Simulador.Application.MachineCatalog.Presets(kind))
         {
             var data = new DataObject(GraphSurface.NodeDragFormat, (kind, preset));
             Assert.True(view.PlaceItem(data, center, false));
@@ -133,7 +133,7 @@ public sealed class PlantMove3DTests
             Assert.Equal(initial, vm.Project.Network.Nodes.Count);
             count++;
         }
-        Assert.Equal(27, count);
+        Assert.Equal(33, count);
         var graph = new GraphSurface { Project = vm.Project, AllowEditing = true, IsConnecting = true };
         graph.ConnectionRequested += vm.Connect;
         graph.ConnectionOriginChanged += view.SetRouteOrigin;

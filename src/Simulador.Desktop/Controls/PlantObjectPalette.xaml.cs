@@ -17,7 +17,7 @@ public partial class PlantObjectPalette : UserControl
         ]),
         new("Especializados", true,
         [
-            .. Enum.GetValues<MachinePreset>().Skip(1).Where(p => p is not (MachinePreset.Robot or MachinePreset.Crane or MachinePreset.Elevator)).Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
+            .. MachineCatalog.Presets(FlowNodeKind.Processor).Skip(1).Where(p => p is not (MachinePreset.Valve or MachinePreset.Robot or MachinePreset.Crane or MachinePreset.Elevator)).Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
         ]),
         new("Manipulación", true,
         [
@@ -27,6 +27,16 @@ public partial class PlantObjectPalette : UserControl
         new("Transporte", true,
         [
             new(FlowNodeKind.Conveyor), new(FlowNodeKind.Storage, "Estantería con bahías y niveles")
+        ]),
+        new("Personas", false,
+        [
+            .. new[] { MachinePreset.People, MachinePreset.Walkway }
+                .Select(p => new PaletteEntry(MachineCatalog.Kind(p), MachineCatalog.Describe(p).Help, p))
+        ]),
+        new("Fluidos", false,
+        [
+            .. new[] { MachinePreset.Water, MachinePreset.Tank, MachinePreset.Valve, MachinePreset.Pipe }
+                .Select(p => new PaletteEntry(MachineCatalog.Kind(p), MachineCatalog.Describe(p).Help, p))
         ]),
         new("Recursos y pasillos", false,
         [

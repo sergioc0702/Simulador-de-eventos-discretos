@@ -581,6 +581,8 @@
          <Setter Property="Visibility" Value="Collapsed" />
          <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="Proceso"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
         </Style></StackPanel.Style>
+        <TextBlock Visibility="{Binding Inspector.ShowFlowHelp, Converter={StaticResource VisibleWhenTrue}}" Text="{Binding Inspector.FlowHelp}" TextWrapping="Wrap" Margin="0,4,0,8" Foreground="{DynamicResource MutedInk}" />
+        <CheckBox Visibility="{Binding Inspector.IsValve, Converter={StaticResource VisibleWhenTrue}}" Content="Válvula cerrada" IsChecked="{Binding Inspector.ValveClosed}" Margin="0,0,0,8" />
         <StackPanel Visibility="{Binding Inspector.IsSource, Converter={StaticResource VisibleWhenTrue}}">
          <StackPanel Visibility="{Binding Inspector.IsSharedArrival, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Tabla global de llegadas" />
@@ -680,8 +682,8 @@
         </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsQueue, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
-         <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
+         <TextBlock Text="{Binding Inspector.CapacityCaption}" Style="{StaticResource FieldLabel}" />
+         <CheckBox Visibility="{Binding Inspector.CanBeUnlimited, Converter={StaticResource VisibleWhenTrue}}" Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
          <TextBox Text="{Binding Inspector.Capacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capacidad de cola">
           <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Style.Triggers><DataTrigger Binding="{Binding Inspector.Unlimited}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers></Style></TextBox.Style>
          </TextBox>

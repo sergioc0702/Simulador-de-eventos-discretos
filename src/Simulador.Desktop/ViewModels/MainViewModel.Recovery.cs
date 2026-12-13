@@ -22,6 +22,8 @@ internal sealed partial class MainViewModel
     public ICommand LineTemplate => Template("reference");
     public ICommand QueueTemplate => Template("ejemplo-cola-0");
     public ICommand TimeoutTemplate => Template("ejemplo-cola-5");
+    public ICommand PeopleTemplate => Template("personas");
+    public ICommand FluidTemplate => Template("fluidos");
     public ICommand HandlingTemplate => Template("manipulacion");
     public ICommand TeamTemplate => Template("prioridad-operarios");
     private ICommand Template(string id) => new AsyncCommand(() => LoadTemplateAsync(id), () => CanEditPlant, ShowError);

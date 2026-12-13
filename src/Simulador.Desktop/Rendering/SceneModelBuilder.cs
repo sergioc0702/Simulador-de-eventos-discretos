@@ -34,20 +34,25 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
     private readonly HashSet<string> _fleets = new(StringComparer.Ordinal);
     private IReadOnlyList<SceneObject> _lastFixtures = [];
     private SceneModel? _lastFixtureModel;
-    private ModelSlot?[] _lastSlots = [];
+    private (ModelSlot?, FlowProfile?, bool)[] _lastSlots = [];
+    private readonly Dictionary<string, FlowProfile> _profiles = new(StringComparer.Ordinal);
 
     /// <summary>What the project alone decides. Reuses the meshes when the fixed geometry is identical.</summary>
     public SceneModel Fixtures(SimulationProject project)
     {
         var fixtures = PlantScene.Fixtures(project);
         // Two production roles can share the same simple footprint.
-        var slots = project.Network.Nodes.Select(SlotOf).ToArray();
+        var slots = project.Network.Nodes.Select(n => (SlotOf(n), n.Profile, n.ValveClosed)).ToArray();
         if (_lastFixtureModel is { } previous && fixtures.SequenceEqual(_lastFixtures) && slots.SequenceEqual(_lastSlots)) return previous;
         _lifts.Clear();
         _fleets.Clear();
         var builder = new Builder();
         var positions = PlantGeometry.CompleteLayout(project).Positions;
         _handlers.Clear();
+        _profiles.Clear();
+        if (ReferenceEquals(catalog, ModelCatalog.Default))
+            foreach (var node in project.Network.Nodes)
+                if (node.Profile is { } profile) _profiles[node.Id] = profile;
         if (ReferenceEquals(catalog, ModelCatalog.Default))
             foreach (var node in project.Network.Nodes.OfType<ProcessorNodeDefinition>())
                 if (node.IsHandlingStation) _handlers.Add(node.Id, (MachineCatalog.Of(node), positions[node.Id]));
@@ -220,6 +225,15 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
         foreach (var source in objects)
         {
             var item = source;
+            if (item.Kind == SceneKind.Part && item.NodeId is { } owner && _profiles.TryGetValue(owner, out var profile))
+            {
+                if (profile is FlowProfile.Walkway or FlowProfile.People)
+                    MobileUnit(builder, item with { Kind = SceneKind.Operator, Z = .08 });
+                else
+                    builder.Box(Paint(Color.FromRgb(24, 171, 218)), owner, item.X, item.Y,
+                        profile == FlowProfile.Valve ? .95 : item.Z, item.Width, item.Depth, item.Height, item.Angle);
+                continue;
+            }
             if (item.NodeId is { } id && item.Kind is SceneKind.Part or SceneKind.Light && _lifts.TryGetValue(id, out var lift) && item.Z >= lift.Top - 1e-6)
                 item = item with { Z = item.Z + lift.Lift };
             if (item is { Kind: SceneKind.Part, NodeId: { } station } && loads != null && loads.TryGetValue(station, out var load))

@@ -73,7 +73,7 @@ public sealed class Plant3DTests
             Assert.True(signatures.Add(string.Join(";", vertices)), $"{kind} {preset}");
             Assert.True(vertices.Length >= 120, $"{kind} {preset}");
         }
-        foreach (var preset in Enum.GetValues<MachinePreset>()) Check(FlowNodeKind.Processor, preset);
+        foreach (var preset in Enum.GetValues<MachinePreset>()) Check(MachineCatalog.Kind(preset), preset);
         foreach (var kind in new[] { FlowNodeKind.Assign, FlowNodeKind.Acquire, FlowNodeKind.Release,
             FlowNodeKind.Synchronize, FlowNodeKind.Resource, FlowNodeKind.Wait, FlowNodeKind.Waypoint,
             FlowNodeKind.Storage, FlowNodeKind.Conveyor }) Check(kind);

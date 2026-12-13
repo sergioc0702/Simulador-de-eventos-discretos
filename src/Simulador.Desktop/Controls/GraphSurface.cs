@@ -756,7 +756,7 @@ public sealed partial class GraphSurface : FrameworkElement
             // Over the row of waiting parts, so a small block keeps its symbol clear of them.
             var room = waiting > 0 ? rect.Height - WaitingSize - 6 : rect.Height;
             var size = Math.Min(22, Math.Min(rect.Width * .45, room * (waiting > 0 ? .7 : .45)));
-            if (node is ProcessorNodeDefinition machine && MachineCatalog.Of(machine) is var preset && preset != MachinePreset.Simple)
+            if (MachineCatalog.Of(node) is var preset && preset != MachinePreset.Simple)
             {
                 var icon = Text(MachineCatalog.Describe(preset).Icon, Math.Max(8, size), true, Ink);
                 dc.DrawText(icon, new Point(rect.Left + (rect.Width - icon.Width) / 2, rect.Top + (room - icon.Height) / 2 + 1));
@@ -870,6 +870,8 @@ public sealed partial class GraphSurface : FrameworkElement
         if (found is not { } state)
             return node switch
             {
+                { ValveClosed: true } => "Válvula cerrada",
+                QueueNodeDefinition { Profile: FlowProfile.Tank } tank => $"Capacidad {tank.Queue.Capacity:N0} L",
                 { Pull: { } pull } => $"Jala: {NodeKinds.PullName(pull.Rule).ToLower(CultureInfo.CurrentCulture)}",
                 OperatorPoolNodeDefinition group => $"{group.Pool.Count:N0} {(group.Pool.Count == 1 ? "operario" : "operarios")}"
                     + (group.Pool.WalkSpeed is { } walk ? $" · caminan a {Metres(walk)} m/s" : ""),
@@ -897,6 +899,15 @@ public sealed partial class GraphSurface : FrameworkElement
             return $"{task.Stage ?? MachineCatalog.FirstPhase(station.Role)} · {task.Progress:P0}";
         return kind switch
         {
+            FlowNodeKind.Queue when node is QueueNodeDefinition { Profile: FlowProfile.Tank } tank =>
+                $"{state.Content:N0} de {tank.Queue.Capacity:N0} L" + (state.IsFull ? " · lleno" : state.IsBlocked ? " · salida bloqueada" : ""),
+            FlowNodeKind.Processor when node.ValveClosed => "Válvula cerrada",
+            FlowNodeKind.Processor when node.Profile == FlowProfile.Valve =>
+                $"{state.Content:N0} L · " + (state.IsBlocked ? "salida bloqueada" : state.IsProcessing ? "regulando" : "abierta"),
+            FlowNodeKind.Conveyor when node.Profile is FlowProfile.Walkway or FlowProfile.Pipe =>
+                $"{state.Content:N0} de {((ConveyorNodeDefinition)node).Conveyor.Capacity:N0} {(node.Profile == FlowProfile.Pipe ? "L" : "personas")}" + (state.IsBlocked ? " · salida bloqueada" : ""),
+            FlowNodeKind.Source when node.Profile is FlowProfile.People or FlowProfile.Water =>
+                $"{state.ReceivedCount:N0} {(node.Profile == FlowProfile.People ? "personas" : "L")}" + (state.IsBlocked ? " · salida bloqueada" : ""),
             FlowNodeKind.Sink => $"{state.ReceivedCount:N0} recibidas",
             FlowNodeKind.Operators => $"ocupados {state.Content:N0} de {((OperatorPoolNodeDefinition)node).Pool.Count:N0}"
                 + (((OperatorPoolNodeDefinition)node).Pool.WalkSpeed is not null ? $" · {state.Distance:N0} m caminados" : ""),

@@ -9,6 +9,74 @@ namespace Simulador.Persistence.Tests;
 public class ProductionCatalogTests
 {
     [Theory]
+    [InlineData(false, 4)]
+    [InlineData(true, 0)]
+    public async Task ValveControlsLitresWithoutLoss(bool closed, int expected)
+    {
+        var editor = EditorDocument.New();
+        string Add(MachinePreset preset, int x) => editor.AddNode(MachineCatalog.Kind(preset), new(x, 1), preset);
+        var source = Add(MachinePreset.Water, 1);
+        var tank = Add(MachinePreset.Tank, 5);
+        var valve = Add(MachinePreset.Valve, 9);
+        var pipe = Add(MachinePreset.Pipe, 13);
+        var sink = editor.AddNode(FlowNodeKind.Sink, new(17, 1));
+        editor.Connect(source, tank);
+        editor.Connect(tank, valve);
+        editor.Connect(valve, pipe);
+        editor.Connect(pipe, sink);
+        editor.ReplaceNode(editor.Current.Network.Nodes.Single(n => n.Id == valve) with { ValveClosed = closed });
+        if (closed)
+        {
+            Assert.True(editor.Undo());
+            Assert.False(editor.Current.Network.Nodes.Single(n => n.Id == valve).ValveClosed);
+            Assert.True(editor.Redo());
+        }
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, editor.Current);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(33, (int)json["version"]!);
+        Assert.Equal(closed, (bool?)json["nodes"]![2]!["valveClosed"] ?? false);
+        async Task<SimulationProject> Read()
+        {
+            using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json.ToJsonString()));
+            return await codec.ReadAsync(input);
+        }
+        var project = await Read();
+        var run = new Simulador.Engine.NetworkRun(project.Network);
+        run.StartRecording();
+        run.RunUntil(7);
+        Assert.Equal(0, run.CompletedCount);
+        run.RunUntil(100);
+        Assert.Equal(expected, run.CompletedCount);
+        if (closed) Assert.Equal(4, run.GetNodeSnapshot(tank).Content);
+        else Assert.Equal(new double[] { 8, 10, 12, 14 }, run.Recording!.Completions.Select(c => c.Completed));
+        Assert.Equal(4, run.WorkInProcess + run.CompletedCount);
+        json["nodes"]![1]!["profile"] = "walkway";
+        await Assert.ThrowsAsync<ProjectFormatException>(Read);
+        json["nodes"]![1]!["profile"] = "tank";
+        json["version"] = 32;
+        await Assert.ThrowsAsync<ProjectFormatException>(Read);
+    }
+
+    [Fact]
+    public void PedestrianWalkTakesLengthOverSpeed()
+    {
+        var editor = EditorDocument.New();
+        var source = editor.AddNode(FlowNodeKind.Source, new(1, 1), MachinePreset.People);
+        var path = editor.AddNode(FlowNodeKind.Conveyor, new(6, 1), MachinePreset.Walkway);
+        var sink = editor.AddNode(FlowNodeKind.Sink, new(12, 1));
+        editor.Connect(source, path);
+        editor.Connect(path, sink);
+        var run = new Simulador.Engine.NetworkRun(editor.Current.Network);
+        run.StartRecording();
+        run.RunUntil(8);
+        Assert.Equal(0, run.CompletedCount);
+        run.RunUntil(8.01);
+        Assert.Equal(8, Assert.Single(run.Recording!.Completions).Completed);
+    }
+
+    [Theory]
     [InlineData(MachinePreset.Robot, 4)]
     [InlineData(MachinePreset.Crane, 10)]
     [InlineData(MachinePreset.Elevator, 8)]
@@ -128,7 +196,7 @@ public class ProductionCatalogTests
     [Fact]
     public async Task Presets_survive_history_and_project_storage()
     {
-        foreach (var preset in Enum.GetValues<MachinePreset>())
+        foreach (var preset in MachineCatalog.Presets(FlowNodeKind.Processor))
         {
             var editor = EditorDocument.New();
             var id = editor.AddNode(FlowNodeKind.Processor, new NodePosition(0, 0), preset);

@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../../samples/projects/reference.sim.json;../../samples/projects/ejemplo-cola-0.sim.json;../../samples/projects/ejemplo-cola-5.sim.json;../../samples/projects/prioridad-operarios.sim.json;../../samples/projects/manipulacion.sim.json"
+    <EmbeddedResource Include="../../samples/projects/reference.sim.json;../../samples/projects/ejemplo-cola-0.sim.json;../../samples/projects/ejemplo-cola-5.sim.json;../../samples/projects/prioridad-operarios.sim.json;../../samples/projects/manipulacion.sim.json;../../samples/projects/personas.sim.json;../../samples/projects/fluidos.sim.json"
                       LogicalName="Templates.%(Filename)%(Extension)" />
     <!-- 3D models (Kenney Factory Kit, CC0): copied beside the application; see Models/CREDITOS.txt. -->
     <None Include="Models\**\*" CopyToOutputDirectory="PreserveNewest" />

@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 32;
+    private const int CurrentVersion = 33;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -101,6 +101,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(n => n.Profile.HasValue)) return 33;
         if (project.Network.Nodes.Any(n => n is ProcessorNodeDefinition { IsHandlingStation: true })) return 32;
         if (project.Dashboard.Advanced) return 31;
         if (project.Run.TimeUnit != DurationUnit.Seconds || project.Run.ClockAsDuration ||
@@ -162,6 +163,8 @@ internal static partial class ProjectDocumentMapper
     private static NodeDocument ToNode(FlowNodeDefinition node) => new()
     {
         Id = node.Id,
+        Profile = node.Profile,
+        ValveClosed = node.ValveClosed ? true : null,
         TimeUnit = node.TimeUnit,
         Labels = node.Labels.IsDefaultOrEmpty ? null
             : node.Labels.Select(label => new LabelDocument { Name = label.Name, Value = label.InitialValue }).ToArray(),
@@ -418,6 +421,9 @@ internal static partial class ProjectDocumentMapper
                 (line.Discipline > QueueDiscipline.Priority || line.ReleaseSize is not null || line.ReleaseWait is not null ||
                     line.SortAttribute is not null || line.StackItems is not null)))
                 throw new ProjectFormatException("Las opciones avanzadas de producción requieren la versión 26.", ProjectFormatError.InvalidProject, $"$.nodes[{i}]");
+            if ((document.Version < 33 && (node.Profile != null || node.ValveClosed != null)) ||
+                (node.ValveClosed != null && node.Profile != FlowProfile.Valve))
+                throw new ProjectFormatException("Revisa el perfil y la versión de personas y fluidos (33).", ProjectFormatError.InvalidProject, $"$.nodes[{i}].profile");
             if (document.Version < 32 && node.Processor?.Role is StationRole.Robot or StationRole.Crane or StationRole.Elevator)
                 throw new ProjectFormatException("Las estaciones de manipulación requieren la versión 32.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].processor.role");
             if (document.Version < CalendarVersion && node.Processor?.Shifts?.Repeats is not null)
@@ -534,6 +540,7 @@ internal static partial class ProjectDocumentMapper
                     new SynchronizeNodeDefinition(node.Id, new SynchronizeDefinition(y.MatchAttribute), routing),
                 _ => throw InvalidNode(i)
             };
+            if (node.Profile is { } profile) nodes[i] = nodes[i] with { Profile = profile, ValveClosed = node.ValveClosed ?? false };
             if (node.TimeUnit is { } unit) nodes[i] = nodes[i] with { TimeUnit = unit };
             if (node.Labels is not null || node.Triggers is not null)
                 nodes[i] = ReadCustomLogic(nodes[i], node, i, document.Version);

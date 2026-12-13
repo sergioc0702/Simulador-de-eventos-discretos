@@ -1,0 +1,124 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Tanque y válvula",
+  "run": {
+    "horizon": 50,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 16,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "tanque",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "water"
+    },
+    {
+      "id": "tanque",
+      "profile": "tank",
+      "kind": "queue",
+      "queue": {
+        "capacity": 6,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "valvula",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "valvula",
+      "profile": "valve",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "tuberia",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tuberia",
+      "profile": "pipe",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 6,
+        "speed": 1,
+        "spacing": 1
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada",
+      "x": 3,
+      "y": 5
+    },
+    {
+      "nodeId": "tanque",
+      "x": 7,
+      "y": 5
+    },
+    {
+      "nodeId": "valvula",
+      "x": 11,
+      "y": 5
+    },
+    {
+      "nodeId": "tuberia",
+      "x": 17,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 23,
+      "y": 5
+    }
+  ]
+}
