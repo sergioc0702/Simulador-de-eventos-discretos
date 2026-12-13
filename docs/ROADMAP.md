@@ -24,7 +24,7 @@
 | 0.9.8 | Implementada | Temas y preferencias |
 | 0.9.8.1 | Implementada | Robot industrial, puente grúa y elevador fijos (61 a 63) |
 | 0.9.8.2 | Implementada | Personas y fluidos (64 y 65) |
-| 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |
+| 0.9.9 | Implementada | [Usabilidad, rendimiento y compatibilidad](VALIDATION-099.md) |
 | 1.0 | Prevista | Primera versión estable distribuible |
 
 La 0.9 valida recorridos, comprueba la recuperación y reproducción de las cuatro plantillas y reduce el costo de consultar indicadores en plantas grandes.

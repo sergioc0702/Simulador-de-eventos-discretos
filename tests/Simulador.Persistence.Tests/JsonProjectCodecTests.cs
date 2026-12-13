@@ -11,6 +11,40 @@ namespace Simulador.Persistence.Tests;
 public sealed class JsonProjectCodecTests
 {
     [Fact]
+    public async Task MinimalLineKeepsItsResultsAcrossSupportedVersions()
+    {
+        var codec = new JsonProjectCodec();
+        var line = JsonNode.Parse("""
+        {"format":"simulador-project","version":1,"name":"Línea mínima",
+         "run":{"horizon":20,"seed":42,"maxEventsAtSameTime":1000000,"maxTransfersAtSameTime":1000000},
+         "nodes":[{"id":"a","kind":"source","source":{"firstArrivalTime":0,"arrivalInterval":2,"count":4,"priority":0},
+         "routing":{"rule":"fixed","routes":[{"targetId":"b","weight":1}]}},{"id":"b","kind":"sink"}]}
+        """)!;
+        for (int version = 1; version <= 34; version++)
+        {
+            line["version"] = version;
+            if (version == 3) line["nodes"]![0]!["source"]!["arrivalInterval"] = JsonNode.Parse("""{"type":"constant","value":2}""");
+            if (version == 2) line["layout"] = JsonNode.Parse("""[{"nodeId":"a","x":1,"y":1},{"nodeId":"b","x":6,"y":1}]""");
+            using var input = new MemoryStream(Encoding.UTF8.GetBytes(line.ToJsonString()));
+            if (version == 34)
+            {
+                await Assert.ThrowsAsync<ProjectFormatException>(() => codec.ReadAsync(input));
+                continue;
+            }
+            var project = await codec.ReadAsync(input);
+            using var output = new MemoryStream();
+            await codec.WriteAsync(output, project);
+            output.Position = 0;
+            var restored = await codec.ReadAsync(output);
+            Assert.Equal(project.Run, restored.Run);
+            var run = new Simulador.Engine.NetworkRun(restored.Network);
+            run.StartRecording();
+            run.RunUntil(20);
+            Assert.Equal(new double[] { 0, 2, 4, 6 }, run.Recording!.Completions.Select(x => x.Completed));
+        }
+    }
+
+    [Fact]
     public async Task ProjectAndNodeUnitsRoundTripWithoutChangingSeconds()
     {
         var source = ProjectFixture.Create(RoutingRule.Fixed);

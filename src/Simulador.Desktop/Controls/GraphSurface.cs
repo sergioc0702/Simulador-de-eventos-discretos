@@ -376,6 +376,27 @@ public sealed partial class GraphSurface : FrameworkElement
     private bool Night => DarkCanvas && Project?.Plan is null;
     internal bool ShowGrid { get; set; } = true;
 
+    private (Size Size, Vector Pan, double Scale, bool Night, bool Grid, double Dpi, CultureInfo Culture) _frameKey;
+    private DrawingGroup? _gridDrawing, _rulerDrawing, _scaleDrawing;
+
+    private void PrepareFrame(double minor, double major)
+    {
+        var key = (RenderSize, pan, Scale, Night, ShowGrid, VisualTreeHelper.GetDpi(this).PixelsPerDip, CultureInfo.CurrentCulture);
+        if (_rulerDrawing != null && key == _frameKey) return;
+        _frameKey = key;
+        _gridDrawing = ShowGrid ? FreezeLayer(dc => DrawGrid(dc, minor, major)) : null;
+        _rulerDrawing = FreezeLayer(dc => DrawRulers(dc, minor, major));
+        _scaleDrawing = FreezeLayer(DrawScaleBar);
+
+        static DrawingGroup FreezeLayer(Action<DrawingContext> draw)
+        {
+            var layer = new DrawingGroup();
+            using (var context = layer.Open()) draw(context);
+            layer.Freeze();
+            return layer;
+        }
+    }
+
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
@@ -384,7 +405,8 @@ public sealed partial class GraphSurface : FrameworkElement
         dc.PushClip(new RectangleGeometry(new Rect(RulerSize, RulerSize, Math.Max(0, ActualWidth - RulerSize), Math.Max(0, ActualHeight - RulerSize))));
         var (minor, major) = GridSteps();
         DrawPlanBackground(dc);
-        if (ShowGrid) DrawGrid(dc, minor, major);
+        PrepareFrame(minor, major);
+        if (_gridDrawing != null) dc.DrawDrawing(_gridDrawing);
         DrawPlanAnnotations(dc);
         if (Project is null || Project.Network.Nodes.Count == 0 && Project.Plan is null)
             dc.DrawText(Text("Usa «+ Objeto» en Construir para agregar elementos.", 14, false, Night ? NightMuted : Muted), new Point(RulerSize + 24, RulerSize + 24));
@@ -392,9 +414,9 @@ public sealed partial class GraphSurface : FrameworkElement
         DrawPlanMeasurement(dc);
         DrawIndicators(dc);
         if (selectingArea) dc.DrawRectangle(SelectionFill, FocusBorder, new Rect(pressed, pointer));
-        DrawScaleBar(dc);
+        dc.DrawDrawing(_scaleDrawing);
         dc.Pop();
-        DrawRulers(dc, minor, major);
+        dc.DrawDrawing(_rulerDrawing);
         if (IsKeyboardFocused) dc.DrawRectangle(null, FocusBorder, new Rect(.5, .5, Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
     }
 

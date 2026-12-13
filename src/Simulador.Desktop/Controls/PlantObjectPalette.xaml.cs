@@ -100,18 +100,26 @@ public partial class PlantObjectPalette : UserControl
 
     private void SearchChanged(object sender, TextChangedEventArgs e)
     {
-        var query = ObjectsSearch.Text.Trim();
+        var query = PlantSearch.Terms(ObjectsSearch.Text);
         _groups = query.Length == 0 ? Catalog : Catalog
-            .Select(group => group with { Expanded = true, Entries = group.Entries.Where(item => PlantSearch.Matches(item.Label, query) || PlantSearch.Matches(item.Alias, query)).ToArray() })
+            .Select(group => group with { Expanded = true, Entries = group.Entries.Where(item => query.All(term => PlantSearch.Matches(item.Label, term) || PlantSearch.Matches(item.Alias, term) || PlantSearch.Matches(group.Title, term))).ToArray() })
             .Where(group => group.Entries.Length != 0)
             .ToArray();
         ObjectGroups.ItemsSource = _groups;
         EmptyObjects.Visibility = _groups.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    internal bool ClearSearch()
+    {
+        if (ObjectsSearch.Text.Length == 0) return false;
+        ObjectsSearch.Clear();
+        return true;
+    }
+
     private void SearchKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || _groups.Length == 0) return;
+        if (e.Key == Key.Escape && ClearSearch()) { e.Handled = true; return; }
+        if (e.Key != Key.Enter || _groups.Length == 0 || string.IsNullOrWhiteSpace(ObjectsSearch.Text)) return;
         var entry = _groups[0].Entries[0];
         AddRequested?.Invoke(entry.Kind, entry.Preset);
         e.Handled = true;
@@ -145,6 +153,12 @@ public partial class PlantObjectPalette : UserControl
             ? Label.Replace(" ", "\n", StringComparison.Ordinal) : Label;
         public string Alias => Kind switch
         {
+            _ when Preset == MachinePreset.Water => "Agua Water Liquid Fluid Source",
+            _ when Preset == MachinePreset.Tank => "Depósito Tank",
+            _ when Preset == MachinePreset.Pipe => "Conducto Pipe",
+            _ when Preset == MachinePreset.Valve => "Valve",
+            _ when Preset == MachinePreset.People => "People Person Pedestrian Source",
+            _ when Preset == MachinePreset.Walkway => "Walkway Pasillo",
             FlowNodeKind.Source => "Fuente Source", FlowNodeKind.Queue => "Queue", FlowNodeKind.Sink => "Sink",
             FlowNodeKind.Processor => Preset switch
             {

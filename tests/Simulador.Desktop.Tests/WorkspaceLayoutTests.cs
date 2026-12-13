@@ -23,6 +23,70 @@ public sealed partial class WorkspaceLayoutTests(DesktopDispatcher desktop) : IC
     private Task OnDesktop(Action check) => desktop.InvokeAsync(check);
 
     [Fact]
+    public Task IdleLayerSurvivesTimingEditsButNotMovementOrSimulation() => OnDesktop(() =>
+    {
+        var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
+        var view = new PlantView3D { Project = vm.Project };
+        var host = new Window { Content = view, Width = 640, Height = 480, ShowInTaskbar = false, Left = -10000 };
+        host.Show();
+        try
+        {
+            Flush();
+            var viewport = Assert.Single(Descendants<Viewport3D>(view));
+            var layer = Assert.IsType<System.Windows.Media.Media3D.ModelVisual3D>(viewport.Children[3]);
+            var original = layer.Content;
+            Assert.NotNull(original);
+            vm.SelectNode("maquina");
+            vm.Inspector.ProcessingTime = "12";
+            vm.ApplyCommand.Execute(null);
+            Assert.False(vm.IsError, vm.Status);
+            view.Project = vm.Project;
+            Flush();
+            Assert.Same(original, layer.Content);
+            vm.MoveNode("maquina", new(45, 5));
+            view.Project = vm.Project;
+            Flush();
+            Assert.NotSame(original, layer.Content);
+            var idle = layer.Content;
+            var run = new Simulador.Engine.NetworkRun(vm.Project.Network);
+            run.RunUntil(1);
+            view.Snapshot = run.GetSnapshot();
+            Flush();
+            var running = layer.Content;
+            Assert.NotSame(idle, running);
+            view.Snapshot = null;
+            Flush();
+            Assert.NotSame(running, layer.Content);
+        }
+        finally { host.Close(); }
+    });
+
+    [Theory]
+    [InlineData("valve", "Válvula")]
+    [InlineData("peaton", "Senda peatonal")]
+    [InlineData("tank", "Tanque")]
+    [InlineData("fluido tuberia", "Tubería")]
+    [InlineData("robot", "Robot industrial")]
+    public Task FindSpecializedEquipmentFromKeyboard(string query, string expected) => OnDesktop(() =>
+    {
+        var palette = new PlantObjectPalette();
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        palette.AddRequested += (kind, preset) => view.AddNode(kind, new(50, 50), preset);
+        var host = new Window { Content = palette, Width = 230, Height = 480, ShowInTaskbar = false, Left = -10000 };
+        host.Show();
+        try
+        {
+            var search = Assert.IsType<TextBox>(palette.FindName("ObjectsSearch"));
+            search.Text = query;
+            RaiseKey(search, Key.Enter);
+            Assert.Equal(expected, view.PlantItems[^1].Role);
+            RaiseKey(search, Key.Escape);
+            Assert.Empty(search.Text);
+        }
+        finally { host.Close(); }
+    });
+
+    [Fact]
     public Task CompactWindowKeepsThePlantAndItsToolsReachable() => OnDesktop(CheckCompactWindow);
 
     private static void CheckCompactWindow()

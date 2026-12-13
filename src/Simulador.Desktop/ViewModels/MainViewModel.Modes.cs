@@ -156,13 +156,13 @@ internal sealed partial class MainViewModel
                 else
                 {
                     var kind = NodeKinds.Of(node);
-                    _plantItems.Insert(i, new PlantItem(node.Id, kind, NodeKinds.Name(kind)));
+                    _plantItems.Insert(i, new PlantItem(node.Id, kind, MachineCatalog.Name(node)));
                 }
             }
         }
         finally { _updatingPlantItems = false; }
 
-        static bool Matches(PlantItem row, FlowNodeDefinition node) => row.Id == node.Id && row.Kind == NodeKinds.Of(node);
+        static bool Matches(PlantItem row, FlowNodeDefinition node) => row.Id == node.Id && row.Kind == NodeKinds.Of(node) && row.Role == MachineCatalog.Name(node);
     }
 
     /// <summary>The list's selection follows the plant's primary selection; choosing a row selects that element.</summary>

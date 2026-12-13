@@ -7,6 +7,12 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 0.9.9 · Búsqueda, rendimiento y compatibilidad
+
+En **Construir**, busca por palabras en la biblioteca. Prueba `fluido tuberia`, `valve` o `robot`. **Enter** agrega el primer resultado y **Esc** borra el filtro. El inventario permite combinar el nombre del equipo con su identificador para localizarlo en la planta.
+
+Esta entrega conserva el formato de proyecto hasta la versión 33. Consulta la [validación de la 0.9.9](docs/VALIDATION-099.md) para ver las mediciones por vista y el alcance de las pruebas.
+
 ## 0.9.8.2 · Personas y fluidos
 
 Abre **Archivo → Nuevo desde plantilla** y elige **Personas en una senda** o **Tanque y válvula**. Ejecuta a velocidad **1×** y selecciona la senda o el tanque para ver su ocupación.

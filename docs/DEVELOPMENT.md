@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## 0.9.9 · Usabilidad, rendimiento y compatibilidad
+
+- [x] Buscar equipos por palabras y grupo, reconocer alias de personas y fluidos, conservar el nombre especializado en el inventario y limpiar con Esc. Evitar agregar objetos al pulsar Enter con la biblioteca sin filtro.
+- [x] Reutilizar cuadrícula, escala y reglas en 2D. Simplificar la geometría del suelo en 3D, reutilizar selección, elementos en reposo y bloques sin cambios geométricos. Comprobar movimientos, reconexión, cambio de perfil y transición a simulación.
+- [x] Verificar una línea mínima en las versiones 1 a 33 y rechazar la 34. Aprobar 2069 pruebas, sin errores ni advertencias de compilación. Revisar capturas del ejecutable publicado en 2D y 3D, con ventanas amplias y compactas.
+- [x] Medir tres armados por vista. La mediana bajó 8,6 % en 2D y subió 2,7 % en 3D. Quedan pendientes el rendimiento de armado 3D y el ensayo de 24 horas antes de declarar estable la 1.0. [Resultados y reproducción](VALIDATION-099.md).
+
 ## 0.9.8.2 · Personas y fluidos (64 y 65)
 
 - [x] Incorporar seis perfiles a la biblioteca y dos plantillas integradas. Representar personas en la senda, el nivel en el tanque y el cierre de la válvula. El caudal se modela en paquetes de 1 L.

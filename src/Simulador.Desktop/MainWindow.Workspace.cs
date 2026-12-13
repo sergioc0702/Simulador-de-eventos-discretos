@@ -153,6 +153,12 @@ public partial class MainWindow
             return true;
         }
         if (e.Key != Key.Escape) return false;
+        if (ElementLibrary.IsKeyboardFocusWithin && ElementLibrary.ClearSearch()) return true;
+        if (InventorySearch.IsKeyboardFocused && InventorySearch.Text.Length > 0)
+        {
+            InventorySearch.Clear();
+            return true;
+        }
         if (_viewModel.IsConnecting)
         {
             _viewModel.IsConnecting = false;
@@ -251,9 +257,9 @@ public partial class MainWindow
 
     private void InventorySearchChanged(object sender, TextChangedEventArgs e)
     {
-        var query = InventorySearch.Text.Trim();
+        var query = PlantSearch.Terms(InventorySearch.Text);
         PlantInventory.Items.Filter = query.Length == 0 ? null : value => value is PlantItem item
-            && (PlantSearch.Matches(item.Id, query) || PlantSearch.Matches(item.Role, query));
+            && query.All(term => PlantSearch.Matches(item.Id, term) || PlantSearch.Matches(item.Role, term));
     }
 
     private void InventorySearchKeyDown(object sender, KeyEventArgs e)

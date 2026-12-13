@@ -39,6 +39,8 @@ public sealed partial class PlantView3D : Grid
     private readonly SceneModelBuilder _builder = new(ModelCatalog.Default);
     private readonly SceneHeadings _headings = new();
     private SceneModel? _fixtureModel, _contentModel;
+    private SceneModel? _idleFixtures;
+    private IReadOnlyList<SceneObject>? _idleObjects;
     private IReadOnlyDictionary<int, Brush> _partBrushes = new Dictionary<int, Brush>();
     private Rect _floorArea = Rect.Empty;
     private Point3D _target = new(10, 0.5, 6);
@@ -212,6 +214,8 @@ public sealed partial class PlantView3D : Grid
         {
             _contents.Content = null;
             _contentModel = null;
+            _idleFixtures = null;
+            _idleObjects = null;
             UpdateSelection();
             return;
         }
@@ -221,8 +225,15 @@ public sealed partial class PlantView3D : Grid
         _lastTime = time;
         var clock = Stopwatch.StartNew();
         var things = PlantScene.Contents(project, Snapshot, Snapshot is null ? null : Motion, _headings);
-        _contentModel = _builder.Contents(things, _partBrushes, Snapshot is null ? null : Motion?.Work);
-        _contents.Content = _contentModel.Model;
+        // Idle lights and parked vehicles often survive a connection or timing edit unchanged.
+        if (Snapshot != null || _idleObjects == null || !ReferenceEquals(_idleFixtures, _fixtureModel)
+            || !things.SequenceEqual(_idleObjects))
+        {
+            _contentModel = _builder.Contents(things, _partBrushes, Snapshot is null ? null : Motion?.Work);
+            _contents.Content = _contentModel.Model;
+            _idleObjects = Snapshot == null ? things : null;
+            _idleFixtures = Snapshot == null ? _fixtureModel : null;
+        }
         LastBuild = (LastBuild.Fixtures, clock.Elapsed, things.Count);
         if (fixturesChanged) UpdateSelection();
         else UpdateCard();
@@ -234,10 +245,16 @@ public sealed partial class PlantView3D : Grid
             ? SceneModelBuilder.Route(project, link.From, link.To) : null;
     }
 
+    private SceneObject? _selectionVolume;
+
     private void UpdateSelection()
     {
         var volume = Project is { } project && SelectedNodeId is { } id ? PlantScene.Volume(project, id) : null;
-        _selection.Content = volume is { } box ? SceneModelBuilder.Selection(box) : null;
+        if (_selectionVolume != volume)
+        {
+            _selectionVolume = volume;
+            _selection.Content = volume is { } box ? SceneModelBuilder.Selection(box) : null;
+        }
         UpdateCard();
     }
 

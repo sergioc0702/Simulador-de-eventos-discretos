@@ -169,6 +169,35 @@ public sealed class Plant3DTests
         Assert.All(Geometries(end.Model), mesh => Assert.Equal(id, end.Owner(mesh, 0)));
     }
 
+    [Theory]
+    [InlineData(10, 11)]
+    [InlineData(500, 101)]
+    public void FloorUsesOnlyVisibleFaces(int length, int lines)
+    {
+        var meshes = Geometries(SceneModelBuilder.Floor(0, 0, length, length))
+            .Select(part => Assert.IsType<MeshGeometry3D>(part.Geometry)).ToArray();
+        Assert.Equal(4 * (1 + 2 * lines), meshes.Sum(m => m.Positions.Count));
+        Assert.All(meshes.SelectMany(m => m.Normals), n => Assert.Equal(new Vector3D(0, 1, 0), n));
+    }
+
+    [Fact]
+    public void ReconnectingAnEarlierBlockDoesNotRebuildItsMeshesOnTheNextMove()
+    {
+        var builder = new SceneModelBuilder(ModelCatalog.Default);
+        var nodes = Enumerable.Range(0, 24).Select(i =>
+            (Node: (FlowNodeDefinition)new ProcessorNodeDefinition($"m{i}", new(1), RoutingDefinition.None), X: 5d * i, Y: 5d)).ToArray();
+        var original = builder.Fixtures(Project(nodes));
+        var first = Geometries(original.Model).First(g => original.Owner(g, 0) == "m0");
+        nodes[0].Node = nodes[0].Node with { Routing = RoutingDefinition.To("m1") };
+        nodes[^1].X += 2;
+        var edited = builder.Fixtures(Project(nodes));
+        Assert.Contains(first, Geometries(edited.Model));
+        nodes[0].Node = nodes[0].Node with { Profile = FlowProfile.Valve };
+        var valve = builder.Fixtures(Project(nodes));
+        Assert.DoesNotContain(first, Geometries(valve.Model));
+        Assert.Equal(new SceneModelBuilder(ModelCatalog.Default).Fixtures(Project(nodes)).Model.Bounds, valve.Model.Bounds);
+    }
+
     [Fact]
     public void ReuseUnchangedEquipmentWhileMovingLastMachine()
     {

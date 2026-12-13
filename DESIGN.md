@@ -133,3 +133,7 @@ Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo
 ## Personas y fluidos
 
 Los grupos Personas y Fluidos aparecen plegados en la biblioteca. Cada objeto reutiliza los campos de su tipo y añade una ayuda breve en el inspector. El tanque indica litros y capacidad, la válvula usa una casilla de cierre y la senda indica personas. En 3D, las franjas verdes delimitan la senda, el nivel azul representa el volumen almacenado y el volante de la válvula cambia de verde a rojo al cerrarla. La ficha también describe el cierre con texto.
+
+## Búsqueda de equipos
+
+La biblioteca filtra por grupo, nombre y alias. El inventario conserva los identificadores visibles y muestra el tipo especializado en la ayuda de cada fila. Ambas búsquedas combinan palabras e ignoran tildes. Escape limpia el texto antes de cerrar el panel. Enter en la biblioteca requiere texto y un resultado para evitar altas accidentales.

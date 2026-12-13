@@ -27,7 +27,8 @@ public sealed class SceneModel(Model3DGroup model, IReadOnlyDictionary<GeometryM
 public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 {
     private const int BoxVertices = 24, QuadVertices = 4;
-    private static readonly Dictionary<string, Material> Materials = [];
+    private static readonly Dictionary<(Color, bool), Material> Paints = [];
+    private static readonly Dictionary<FlowNodeKind, Material> Glyphs = [];
     private static readonly object MaterialsLock = new();
     // Per modelled element: the height of the simple shape and how much higher the model's top is.
     private readonly Dictionary<string, (double Top, double Lift)> _lifts = new(StringComparer.Ordinal);
@@ -64,7 +65,7 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             {
                 var inputs = chunk.Select(node => (node, positions[node.Id])).ToArray();
                 var index = blocks.Count;
-                var block = index < _blocks.Count && _blocks[index].Inputs.SequenceEqual(inputs)
+                var block = index < _blocks.Count && _blocks[index].Matches(inputs)
                     ? _blocks[index] : BuildBlock(inputs);
                 blocks.Add(block);
                 builder.Include(block.Geometry);
@@ -87,7 +88,27 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
     }
 
     private sealed record FixtureBlock((FlowNodeDefinition Node, NodePosition Position)[] Inputs, SceneModel Geometry,
-        Dictionary<string, (double Top, double Lift)> Lifts);
+        Dictionary<string, (double Top, double Lift)> Lifts)
+    {
+        // A new route replaces a node record but leaves the equipment mesh unchanged.
+        public bool Matches((FlowNodeDefinition Node, NodePosition Position)[] inputs)
+        {
+            if (inputs.Length != Inputs.Length) return false;
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                var (a, at) = Inputs[i];
+                var (b, next) = inputs[i];
+                if (at != next) return false;
+                if (ReferenceEquals(a, b)) continue;
+                if (a.Id != b.Id || a.GetType() != b.GetType() || MachineCatalog.Of(a) != MachineCatalog.Of(b)
+                    || a.ValveClosed != b.ValveClosed || PlantGeometry.Footprint(a) != PlantGeometry.Footprint(b)
+                    || PlantScene.Height(a) != PlantScene.Height(b)) return false;
+                if (a is StorageNodeDefinition rack && b is StorageNodeDefinition other &&
+                    (rack.Storage.Bays != other.Storage.Bays || rack.Storage.Levels != other.Storage.Levels)) return false;
+            }
+            return true;
+        }
+    }
     private List<FixtureBlock> _blocks = [];
 
     private FixtureBlock BuildBlock((FlowNodeDefinition Node, NodePosition Position)[] inputs)
@@ -208,6 +229,7 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
     internal void ClearFixtures()
     {
         _handlers.Clear();
+        _profiles.Clear();
         _blocks.Clear();
         _lastSlots = [];
         _lastFixtures = [];
@@ -318,15 +340,20 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
     {
         var builder = new Builder();
         var (width, depth, centreX, centreY) = (maxX - minX, maxY - minY, (minX + maxX) / 2, (minY + maxY) / 2);
-        builder.Box(Paint(ScenePalette.Paper), null, centreX, centreY, -0.012, width, depth, 0.008, 0);
-        // Very large plants keep only the 5 m lines.
-        var minor = width <= 400 && depth <= 400;
-        for (var x = Math.Ceiling(minX); x <= maxX + 1e-9; x++)
-            if (Math.Abs(x % 5) < 1e-9) builder.Box(Paint(ScenePalette.MajorGrid), null, x, centreY, -0.0035, 0.08, depth, 0.002, 0);
-            else if (minor) builder.Box(Paint(ScenePalette.MinorGrid), null, x, centreY, -0.004, 0.04, depth, 0.002, 0);
-        for (var y = Math.Ceiling(minY); y <= maxY + 1e-9; y++)
-            if (Math.Abs(y % 5) < 1e-9) builder.Box(Paint(ScenePalette.MajorGrid), null, centreX, y, -0.0035, width, 0.08, 0.002, 0);
-            else if (minor) builder.Box(Paint(ScenePalette.MinorGrid), null, centreX, y, -0.004, width, 0.04, 0.002, 0);
+        builder.Ground(Paint(ScenePalette.Paper), centreX, centreY, -.004, width, depth);
+        var major = Paint(ScenePalette.MajorGrid);
+        var minor = Paint(ScenePalette.MinorGrid);
+        int step = width <= 400 && depth <= 400 ? 1 : 5;
+        for (var x = Math.Ceiling(minX / step) * step; x <= maxX + 1e-9; x += step)
+        {
+            bool bold = x % 5 == 0;
+            builder.Ground(bold ? major : minor, x, centreY, bold ? -.0015 : -.002, bold ? .08 : .04, depth);
+        }
+        for (var y = Math.Ceiling(minY / step) * step; y <= maxY + 1e-9; y += step)
+        {
+            bool bold = y % 5 == 0;
+            builder.Ground(bold ? major : minor, centreX, y, bold ? -.0015 : -.002, width, bold ? .08 : .04);
+        }
         return builder.Build().Model;
     }
 
@@ -368,25 +395,24 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 
     private static Material Paint(Color colour, bool glowing = false)
     {
-        var key = $"{colour}{(glowing ? "*" : "")}";
+        var key = (colour, glowing);
         lock (MaterialsLock)
         {
-            if (Materials.TryGetValue(key, out var known)) return known;
+            if (Paints.TryGetValue(key, out var known)) return known;
             Material material = new DiffuseMaterial(new SolidColorBrush(colour));
             if (glowing)
                 material = new MaterialGroup { Children = { material, new EmissiveMaterial(new SolidColorBrush(ScenePalette.Mix(Colors.Black, colour, 0.55))) } };
             material.Freeze();
-            return Materials[key] = material;
+            return Paints[key] = material;
         }
     }
 
     /// <summary>The top of a logic block or resource: a white card with the element's symbol, as on the plan.</summary>
     private static Material Glyph(FlowNodeKind kind)
     {
-        var key = $"glyph:{kind}";
         lock (MaterialsLock)
         {
-            if (Materials.TryGetValue(key, out var known)) return known;
+            if (Glyphs.TryGetValue(kind, out var known)) return known;
             var drawing = new DrawingGroup();
             using (var dc = drawing.Open())
             {
@@ -395,7 +421,7 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             }
             var material = new DiffuseMaterial(new DrawingBrush(drawing) { Stretch = Stretch.Fill });
             material.Freeze();
-            return Materials[key] = material;
+            return Glyphs[kind] = material;
         }
     }
 
@@ -493,6 +519,15 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             batch.Quad(Corner(-a, c, 0), Corner(a, c, 0), Corner(a, c, top), Corner(-a, c, top), az);
             batch.Quad(Corner(-a, -c, 0), Corner(a, -c, 0), Corner(a, -c, top), Corner(-a, -c, top), -az);
             batch.Owners.Add(owner);
+        }
+
+        // The floor is seen only from above. One quad per line avoids five hidden faces.
+        public void Ground(Material material, double x, double y, double z, double width, double depth)
+        {
+            var batch = BatchOf(material, QuadVertices);
+            var (a, b) = (width / 2, depth / 2);
+            batch.Quad(new(x - a, z, y - b), new(x + a, z, y - b), new(x + a, z, y + b), new(x - a, z, y + b), new(0, 1, 0));
+            batch.Owners.Add(null);
         }
 
         /// <summary>A square facing up, with the whole image of its material on it.</summary>

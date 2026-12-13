@@ -1,5 +1,12 @@
 # Manual del editor 2D y 3D
 
+## Buscar y localizar equipos
+
+1. Abre la biblioteca en **Construir** y escribe parte del nombre o del grupo. Puedes combinar palabras en cualquier orden, omitir tildes y usar mayúsculas. Por ejemplo, `tuberia fluido` encuentra **Tubería**.
+2. Pulsa **Enter** para agregar la primera coincidencia. Con la búsqueda vacía o sin coincidencias, Enter deja la planta intacta. Algunos objetos también reconocen nombres en inglés como `tank`, `valve`, `pipe` y `walkway`.
+3. Para localizar algo que ya existe, abre el inventario. Combina el tipo y parte del identificador, por ejemplo `valvula 2`. Pulsa **Enter** para centrar el primer equipo sin cambiar el zoom. Pasa el puntero sobre una fila para ver su tipo especializado.
+4. Con el foco en una búsqueda, pulsa **Esc** para limpiar el filtro.
+
 ## Personas y fluidos
 
 En **Construir → Biblioteca**, despliega **Personas** o **Fluidos**. Arrastra cada objeto, conecta los elementos en orden y termina con una **Salida** de Básicos.
