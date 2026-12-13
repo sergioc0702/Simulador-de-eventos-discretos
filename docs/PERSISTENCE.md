@@ -2,7 +2,11 @@
 
 ## Recuperación local de la 0.8
 
-Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 31. El historial de edición y el estado de ejecución quedan fuera del archivo.
+Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 32. El historial de edición y el estado de ejecución quedan fuera del archivo.
+
+## Versión 32 · Estaciones de manipulación
+
+Los valores de `processor.role` son `robot`, `crane` y `elevator`. La primera fase se guarda en `processingTime` y las dos siguientes en `stages`, en orden. El lector exige un puesto, dos etapas adicionales y ninguna opción de lote, ensamblaje o separación. El proyecto se escribe en versión 32 cuando usa estos roles. Los archivos anteriores conservan sus versiones mínimas y los nuevos roles requieren la aplicación 0.9.8.1 o posterior.
 
 ## Versión 31 · Tableros por pestañas
 

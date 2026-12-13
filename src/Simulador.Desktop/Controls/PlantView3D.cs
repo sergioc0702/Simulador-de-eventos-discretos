@@ -114,11 +114,12 @@ public sealed partial class PlantView3D : Grid
         var aspect = ActualWidth > 0 && ActualHeight > 0 ? ActualWidth / ActualHeight : 1.6;
         var across = Math.Tan(_camera.FieldOfView * Math.PI / 360) / 1.06;
         var high = across / aspect;
-        // Each corner of the plant (up to 2 m tall) must be inside the view: far enough along the line of sight.
+        // Include the overhead beam and the lift roof when fitting tall stations.
+        var top = Project?.Network.Nodes.Any(n => n is ProcessorNodeDefinition { IsHandlingStation: true }) == true ? 3.3 : 2;
         _distance = 4;
         foreach (var x in new[] { bounds.MinX, bounds.MaxX })
             foreach (var z in new[] { bounds.MinY, bounds.MaxY })
-                foreach (var height in new[] { 0d, 2d })
+                foreach (var height in new[] { 0d, top })
                 {
                     var corner = new Point3D(x, height, z) - _target;
                     var depth = Vector3D.DotProduct(corner, towards);
@@ -220,7 +221,7 @@ public sealed partial class PlantView3D : Grid
         _lastTime = time;
         var clock = Stopwatch.StartNew();
         var things = PlantScene.Contents(project, Snapshot, Snapshot is null ? null : Motion, _headings);
-        _contentModel = _builder.Contents(things, _partBrushes);
+        _contentModel = _builder.Contents(things, _partBrushes, Snapshot is null ? null : Motion?.Work);
         _contents.Content = _contentModel.Model;
         LastBuild = (LastBuild.Fixtures, clock.Elapsed, things.Count);
         if (fixturesChanged) UpdateSelection();
@@ -247,10 +248,12 @@ public sealed partial class PlantView3D : Grid
         if (node is null) { _card.Visibility = Visibility.Collapsed; return; }
         var kind = NodeKinds.Of(node);
         var state = Snapshot?.Nodes.FirstOrDefault(item => item.Id == node.Id);
+        var work = node is ProcessorNodeDefinition { IsHandlingStation: true }
+            ? Motion?.Work.FirstOrDefault(item => item.NodeId == node.Id) : null;
         _cardName.Text = node.Id;
         _cardStatus.Text = _objectMove?.Destination is { } at
             ? $"Destino · X {at.X:0.##} m · Y {at.Y:0.##} m"
-            : $"{NodeKinds.Name(kind)} · {GraphSurface.Status(node, kind, state is { Id: not null } found ? found : null)}";
+            : $"{MachineCatalog.Name(node)} · {GraphSurface.Status(node, kind, state is { Id: not null } found ? found : null, work)}";
         _card.Visibility = Visibility.Visible;
     }
 

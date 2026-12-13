@@ -1,5 +1,21 @@
 # Manual del editor 2D y 3D
 
+## Manipulación de piezas
+
+En **Construir → Biblioteca → Manipulación**, arrastra un equipo al plano o a la vista 3D. Conecta una entrada, el equipo y una salida. Selecciona el equipo, elige la unidad de tiempo y ajusta los tres tiempos antes de pulsar **Aplicar**.
+
+| Equipo | Primera fase | Traslado | Entrega | Ciclo inicial |
+|---|---|---|---|---|
+| Robot industrial | Recogida 1 s | Giro 2 s | Depósito 1 s | 4 s |
+| Puente grúa | Izado 2 s | Traslado 6 s | Descenso 2 s | 10 s |
+| Elevador | Carga 2 s | Elevación 4 s | Descarga 2 s | 8 s |
+
+Los valores iniciales son ejemplos. Incluye en la primera fase el tiempo necesario para posicionar el equipo vacío. El retorno visual se realiza al liberar la pieza. Cada estación conserva una sola pieza durante el ciclo y espera si el destino está bloqueado. Para acumular piezas antes de la estación, añade una cola. En **Más opciones** puedes configurar distribuciones, turnos, operarios y averías. La fase activa y su progreso se muestran en el plano y al seleccionar la estación en 3D.
+
+Estos equipos siguen una trayectoria local con duración indicada por el usuario. No calculan distancias de viaje entre objetos, colisiones, alcance de la pinza ni despacho entre varias plantas. Para recorridos entre puntos del plano utiliza transportadores.
+
+En **Archivo → Nuevo desde plantilla → Robot, puente grúa y elevador**, cada 12 segundos entra una pieza hasta completar tres. Ejecuta 50 segundos. La permanencia media esperada es 22 s y el contenido medio es 1,32 piezas. Cambia la velocidad a **1×** para observar los movimientos.
+
 ## Preferencias personales
 
 En **Construir → Editar → Preferencias** elige una categoría. Pulsa **Aplicar** para guardar o **Cancelar** para descartar. **Restablecer valores** prepara los valores iniciales de todas las categorías y requiere **Aplicar**. Para volver a acoplar los paneles utiliza **Vista → Restablecer distribución**.
@@ -33,7 +49,7 @@ Pulsa **↙ Acoplar panel** o cierra la ventana para devolverla a su sitio. La c
 
 ## Inspector contextual de la 0.9.4
 
-En **Construir**, selecciona uno de los 24 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe el tiempo de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
+En **Construir**, selecciona uno de los 27 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe el tiempo de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
 
 Pulsa **Más opciones** para ver las pestañas que corresponden al objeto. Allí puedes cambiar de distribución, editar recetas, configurar turnos o conectar recursos. **Volver a lo básico** conserva los valores pendientes. Al elegir otro objeto, vuelves a la vista sencilla. Usa **Ampliar** o haz doble clic sobre el equipo en 2D o 3D para trabajar en una ventana redimensionable. Al cerrarla, el borrador vuelve al panel lateral.
 

@@ -17,11 +17,12 @@ public sealed record SourceNodeDefinition(string Id, SourceDefinition Source, Ro
     : FlowNodeDefinition(Id, Routing);
 public sealed record QueueNodeDefinition(string Id, QueueDefinition Queue, RoutingDefinition Routing)
     : FlowNodeDefinition(Id, Routing);
-public enum StationRole { Inspection, Sorting }
+public enum StationRole { Inspection, Sorting, Robot, Crane, Elevator }
 public sealed record ProcessorNodeDefinition(string Id, ProcessorDefinition Processor, RoutingDefinition Routing)
     : FlowNodeDefinition(Id, Routing)
 {
     public StationRole? Role { get; init; }
+    public bool IsHandlingStation => Role is StationRole.Robot or StationRole.Crane or StationRole.Elevator;
 }
 /// <summary>A belt of fixed length that moves entities at constant speed and lets them accumulate at its end.</summary>
 public sealed record ConveyorNodeDefinition(string Id, ConveyorDefinition Conveyor, RoutingDefinition Routing)

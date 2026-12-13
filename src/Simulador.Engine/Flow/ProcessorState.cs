@@ -460,6 +460,7 @@ internal sealed partial class ProcessorState : NodeState
             var remaining = stopped ? place.RemainingWork : place.CompletionAt - Run.Now;
             yield return new WorkMotion(Id, Math.Clamp(1 - remaining / place.WorkDuration, 0, 1), place.SettingUp, i)
             {
+                StageIndex = place.StageIndex,
                 Stage = place.StageIndex > 0 ? _stages[place.StageIndex - 1].Name : null
             };
         }

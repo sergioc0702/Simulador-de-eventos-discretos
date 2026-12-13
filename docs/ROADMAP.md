@@ -22,7 +22,9 @@
 | 0.9.6.1 | Implementada | Unidades de tiempo, duraciones y reloj configurable |
 | 0.9.7 | Implementada | Tableros avanzados y pestañas |
 | 0.9.8 | Implementada | Temas y preferencias |
-| 0.9.9 | Siguiente | Usabilidad, rendimiento y compatibilidad |
+| 0.9.8.1 | Implementada | Robot industrial, puente grúa y elevador fijos (61 a 63) |
+| 0.9.8.2 | Propuesta | Personas y fluidos (64 y 65) |
+| 0.9.9 | Prevista | Usabilidad, rendimiento y compatibilidad |
 | 1.0 | Prevista | Primera versión estable distribuible |
 
 La 0.9 valida recorridos, comprueba la recuperación y reproducción de las cuatro plantillas y reduce el costo de consultar indicadores en plantas grandes.
@@ -125,7 +127,7 @@ El programa por niveles está en
 2. Entender y analizar (48 a 50): diagnóstico (hecho en el 48), gráficas de curso (hecho en el 49) y experimentos guardados (hecho en el 50).
 3. Datos y lógica (51 a 54): tablas globales (hecho en el 51), Excel (hecho en el 52), lienzo de fichas (hecho en el 53) y bibliotecas de objetos (hecho en el 54).
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).
-5. Módulos especiales: autonomía y recarga de AGV (hecho en el 60), robots, grúas, personas, fluidos, mapas, agentes y PLC.
+5. Módulos especiales: autonomía y recarga de AGV (60), robot industrial (61), puente grúa (62) y elevador (63) ya disponibles. Los tres últimos son estaciones fijas con ciclo de tres fases. Pendientes personas, fluidos, mapas, agentes y PLC.
 
 La [validación de los incrementos 41 a 60](VALIDATION-41-60.md) incluye la optimización de la edición 2D y 3D y tres comparaciones deterministas con FlexSim 2026. Quedan por contrastar escenarios aleatorios y de recursos compartidos.
 

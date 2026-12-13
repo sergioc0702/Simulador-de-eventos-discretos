@@ -49,5 +49,6 @@ public readonly record struct OperatorMotion(string PoolId, int Operator, PlantP
 /// </summary>
 public readonly record struct WorkMotion(string NodeId, double Progress, bool SettingUp, int Place = 0)
 {
+    public int StageIndex { get; init; }
     public string? Stage { get; init; }
 }

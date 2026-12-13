@@ -73,10 +73,79 @@ public sealed partial class SceneModelBuilder
             B(Enamel, x, y + .224, z + .1, .19, .015, .12);
         }
 
+        public (double X, double Y, double Z) Move(MachinePreset kind, double travel, double lift)
+        {
+            if (kind == MachinePreset.Elevator)
+            {
+                var floor = .15 + 1.74 * travel;
+                B(Safety, 0, 0, floor, 1.34, 1.22, .14);
+                B(Steel, 0, -.55, floor + .14, 1.34, .09, .52);
+                foreach (int side in new[] { -1, 1 })
+                    B(Safety, side * .61, 0, floor + .14, .09, 1.15, .34);
+                return (at.X, at.Y, floor + .14);
+            }
+            double x, y, z;
+            if (kind == MachinePreset.Crane)
+            {
+                x = 1.48 * travel - .74;
+                y = 0;
+                z = .13 + .96 * lift;
+                B(Safety, x, 0, 2.42, .36, 1.7, .18);
+                B(Blue, x, 0, 2.14, .44, .48, .28);
+                foreach (int side in new[] { -1, 1 })
+                    B(Frame, x, side * .1, z + .54, .035, .035, 1.60 - z);
+            }
+            else
+            {
+                var angle = 160 - 140 * travel;
+                var rad = angle * Math.PI / 180;
+                x = .87 * Math.Cos(rad);
+                y = -.19 + .87 * Math.Sin(rad);
+                z = .3 + .36 * lift;
+                B(Steel, 0, -.19, 1.16, .45, .45, .19, angle);
+                B(Orange, x / 2, (y - .19) / 2, 1.35, 1.1, .25, .22, angle);
+                B(Frame, x, y, 1.29, .25, .25, .36, angle);
+                B(Silver, x, y, z + .54, .09, .09, .75 - z);
+            }
+            B(Safety, x, y, z + .4, .54, .3, .14);
+            foreach (int side in new[] { -1, 1 })
+                B(Frame, x + side * .235, y, z + .18, .06, .24, .24);
+            return (at.X + x, at.Y + y, z);
+        }
+
         public void Station(MachinePreset preset)
         {
             switch (preset)
             {
+                case MachinePreset.Robot:
+                    B(Frame, 0, 0, 0, 2.36, 1.76, .1);
+                    B(Steel, 0, -.19, .1, .68, .67, .2);
+                    B(Orange, 0, -.19, .3, .38, .38, .86);
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        B(Silver, .82 * side, .1, .1, .63, .66, .2);
+                        B(Safety, .82 * side, .42, .29, .63, .045, .04);
+                    }
+                    break;
+                case MachinePreset.Crane:
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        Portal(1.09 * side, 1.68, 0, 2.12, Safety);
+                        B(Frame, 0, side * .72, 2.27, 2.42, .11, .1);
+                        B(Steel, 0, side * .72, 2.37, 2.42, .06, .05);
+                    }
+                    B(Silver, 0, 0, 0, 2.38, 1.15, .13);
+                    break;
+                case MachinePreset.Elevator:
+                    B(Frame, 0, 0, 0, 1.88, 1.72, .12);
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        Portal(side * .8, 1.55, .12, 2.58, Blue);
+                        B(Silver, side * .68, -.68, .12, .07, .08, 2.58);
+                    }
+                    B(Frame, 0, 0, 2.85, 1.88, 1.7, .14);
+                    B(Turquoise, 0, .86, 2.87, 1.4, .04, .09);
+                    break;
                 case MachinePreset.Assembly:
                     Bench(2.32, 1.5, .54);
                     B(Silver, 0, 0, .54, .7, .68, .22);

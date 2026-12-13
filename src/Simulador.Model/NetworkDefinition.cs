@@ -107,6 +107,9 @@ public sealed class NetworkDefinition
                 case ProcessorNodeDefinition processor:
                     ArgumentNullException.ThrowIfNull(processor.Processor);
                     processor.Processor.Validate();
+                    if (processor.IsHandlingStation && (processor.Processor.Capacity != 1 || processor.Processor.Stages.Count != 2
+                        || processor.Processor.Batch != null || processor.Processor.Assembly != null || processor.Processor.Split != null))
+                        throw new ArgumentException($"«{processor.Id}» requiere un puesto, dos etapas adicionales y una pieza por ciclo.");
                     break;
                 case StorageNodeDefinition storage:
                     ArgumentNullException.ThrowIfNull(storage.Storage);

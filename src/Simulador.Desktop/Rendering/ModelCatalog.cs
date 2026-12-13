@@ -6,7 +6,7 @@ using System.Windows.Media.Media3D;
 namespace Simulador.Desktop.Rendering;
 
 /// <summary>What a model can stand for in the 3D view.</summary>
-public enum ModelSlot { Source, Queue, Machine, Sink, Conveyor, Vehicle, Assembly, Split, Pack, Unpack, Parallel, Batch, Inspection, Sorting, Stages, Crane, Press, Parcel }
+public enum ModelSlot { Source, Queue, Machine, Sink, Conveyor, Vehicle, Assembly, Split, Pack, Unpack, Parallel, Batch, Inspection, Sorting, Stages, Crane, Press, Parcel, Robot, Elevator }
 
 /// <summary>
 /// A model file for a slot. <paramref name="Turn"/>: degrees it is turned (anticlockwise seen from above) so

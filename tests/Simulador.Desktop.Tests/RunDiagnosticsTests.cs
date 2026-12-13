@@ -67,6 +67,7 @@ public sealed class RunDiagnosticsTests
     [InlineData("ejemplo-cola-0")]
     [InlineData("ejemplo-cola-5")]
     [InlineData("prioridad-operarios")]
+    [InlineData("manipulacion")]
     public async Task Validation09TemplatesMatchAfterRecoveryAndStep(string template)
     {
         var root = System.IO.Directory.CreateTempSubdirectory();
@@ -99,6 +100,7 @@ public sealed class RunDiagnosticsTests
     [InlineData("ejemplo-cola-0")]
     [InlineData("ejemplo-cola-5")]
     [InlineData("prioridad-operarios")]
+    [InlineData("manipulacion")]
     public async Task RecoveryCopiesTemplatesWithoutOverwritingTheSource(string template)
     {
         var root = System.IO.Directory.CreateTempSubdirectory();

@@ -7,6 +7,12 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 0.9.8.1 · Robot industrial, puente grúa y elevador
+
+Abre **Archivo → Nuevo desde plantilla → Robot, puente grúa y elevador**. En **3D**, elige velocidad **1×** y pulsa **Ejecutar** para ver los tres mecanismos. La [línea de ejemplo](samples/projects/manipulacion.sim.json) entrega las piezas a los 22, 34 y 46 segundos. Para construir otra línea, busca **Manipulación** en la biblioteca.
+
+Las tres estaciones trabajan en una posición fija con una pieza por ciclo. El recorrido local se representa en la vista 3D. El tiempo de traslado se configura en el inspector y se mantiene al mover un equipo en el plano.
+
 ## Novedades de la 0.9.8
 
 Desde **Construir → Editar → Preferencias** elige el tema claro, oscuro o del sistema, el tamaño del texto, la cuadrícula 2D y el fondo 3D. Puedes recordar los paneles y elegir la velocidad inicial. Los ajustes son locales y se guardan al pulsar **Aplicar**. Consulta el [manual](docs/EDITOR.md).
@@ -27,17 +33,17 @@ Pulsa **↗** en la cabecera de **Biblioteca y Modelo**, **Propiedades** o **Con
 
 ## Novedades de la 0.9.5
 
-En **Construir → 3D**, arrastra cualquiera de los 24 objetos desde la biblioteca hasta el suelo. La miniatura anticipa dónde se colocará. Usa **Mover 3D** para corregir su posición y **Conectar** para ver las flechas de las rutas y elegir origen y destino. Pulsa **Esc** para salir de Conectar. Los cambios y el historial se comparten con el plano 2D.
+En **Construir → 3D**, arrastra cualquiera de los 27 objetos desde la biblioteca hasta el suelo. La miniatura anticipa dónde se colocará. Usa **Mover 3D** para corregir su posición y **Conectar** para ver las flechas de las rutas y elegir origen y destino. Pulsa **Esc** para salir de Conectar. Los cambios y el historial se comparten con el plano 2D.
 
 ## Novedades de la 0.9.4
 
-El inspector se adapta a los 24 objetos de la biblioteca. En **Construir**, selecciona un objeto para editar los ajustes básicos. **Más opciones** muestra las pestañas completas y **Volver a lo básico** recupera la vista sencilla. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
+El inspector se adapta a los 27 objetos de la biblioteca. En **Construir**, selecciona un objeto para editar los ajustes básicos. **Más opciones** muestra las pestañas completas y **Volver a lo básico** recupera la vista sencilla. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
 
 En **Simulación**, activa **Ficha** y selecciona un objeto para consultar las mediciones de la primera réplica. Despliega **Más indicadores** para consultar las tasas y los promedios adicionales. El [manual del editor](docs/EDITOR.md) explica qué muestra cada pestaña.
 
 ## Novedades de la 0.9.3
 
-**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. Los 24 objetos tienen una representación propia. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
+**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. Los 27 objetos tienen una representación propia. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
 
 ## Ventana principal de la 0.9.2
 
@@ -84,7 +90,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.9, dedicada a usabilidad, rendimiento y compatibilidad.
+La siguiente entrega propuesta es la 0.9.8.2, dedicada a personas y fluidos.
 
 ## Operarios y recursos desde la 0.5
 
@@ -406,8 +412,7 @@ suficientes. Consulta [Estadísticas](docs/STATISTICS.md).
 
 ## Proyectos disponibles
 
-La numeración de las entregas y la del formato de archivo son independientes. La 0.9 admite
-hasta la **versión 29 del JSON** para el tablero y los indicadores fijados. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
+La numeración de las entregas y la del formato de archivo son independientes. La 0.9.8.1 admite hasta la **versión 32 del JSON** para estaciones de manipulación. Los tableros avanzados requieren la 31, las unidades la 30 y el tablero básico la 29. Las reglas de asignación requieren la 28. Separar destinos requiere la 27. Las opciones avanzadas de producción
 de la 0.2 requieren la versión 26 cuando se usan. Consulta [Persistencia](docs/PERSISTENCE.md).
 
 Se escriben proyectos JSON con la versión mínima que conserva sus funciones y se leen las versiones

@@ -8,6 +8,43 @@ namespace Simulador.Persistence.Tests;
 
 public class ProductionCatalogTests
 {
+    [Theory]
+    [InlineData(MachinePreset.Robot, 4)]
+    [InlineData(MachinePreset.Crane, 10)]
+    [InlineData(MachinePreset.Elevator, 8)]
+    public async Task HandlingStationsKeepTheirCycleAfterReload(MachinePreset preset, int cycle)
+    {
+        var editor = EditorDocument.New();
+        var source = editor.AddNode(FlowNodeKind.Source, new(1, 1));
+        var id = editor.AddNode(FlowNodeKind.Processor, new(6, 1), preset);
+        var sink = editor.AddNode(FlowNodeKind.Sink, new(12, 1));
+        editor.Connect(source, id);
+        editor.Connect(id, sink);
+        var codec = new JsonProjectCodec();
+        using var stream = new MemoryStream();
+        await codec.WriteAsync(stream, editor.Current);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
+        Assert.Equal(32, (int)json["version"]!);
+        stream.Position = 0;
+        var project = await codec.ReadAsync(stream);
+        var machine = Assert.Single(project.Network.Nodes.OfType<ProcessorNodeDefinition>());
+        Assert.Equal(preset, MachineCatalog.Of(machine));
+        var run = new Simulador.Engine.NetworkRun(new NetworkDefinition(
+            new SourceNodeDefinition(source, new(0, 0, 2), RoutingDefinition.To(id)), machine, new SinkNodeDefinition(sink)));
+        run.StartRecording();
+        run.RunUntil(cycle / 2d);
+        Assert.Equal(1, Assert.Single(run.GetMotion().Work).StageIndex);
+        run.RunUntil(cycle);
+        Assert.Equal(0, run.CompletedCount);
+        Assert.True(run.GetNodeSnapshot(source).IsBlocked);
+        run.RunUntil(2 * cycle + 1);
+        Assert.Equal(new[] { (double)cycle, 2d * cycle }, run.Recording!.Completions.Select(c => c.Completed));
+        Assert.Equal(0, run.WorkInProcess);
+        json["version"] = 31;
+        using var old = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json.ToJsonString()));
+        await Assert.ThrowsAsync<ProjectFormatException>(() => codec.ReadAsync(old));
+    }
+
     [Fact]
     public async Task Resource_policies_and_base_request_priority_use_version_28()
     {

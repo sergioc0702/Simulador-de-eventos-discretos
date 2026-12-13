@@ -1,0 +1,174 @@
+{
+  "format": "simulador-project",
+  "version": 32,
+  "name": "Manipulación · Robot, puente grúa y elevador",
+  "run": {
+    "horizon": 50,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 12
+        },
+        "count": 3,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "robot",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "robot",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 1
+        },
+        "stages": [
+          {
+            "name": "Giro",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          },
+          {
+            "name": "Depósito",
+            "time": {
+              "type": "constant",
+              "value": 1
+            }
+          }
+        ],
+        "role": "robot"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "grua",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "grua",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        },
+        "stages": [
+          {
+            "name": "Traslado",
+            "time": {
+              "type": "constant",
+              "value": 6
+            }
+          },
+          {
+            "name": "Descenso",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          }
+        ],
+        "role": "crane"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "elevador",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "elevador",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        },
+        "stages": [
+          {
+            "name": "Elevación",
+            "time": {
+              "type": "constant",
+              "value": 4
+            }
+          },
+          {
+            "name": "Descarga",
+            "time": {
+              "type": "constant",
+              "value": 2
+            }
+          }
+        ],
+        "role": "elevator"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada",
+      "x": 3,
+      "y": 5
+    },
+    {
+      "nodeId": "robot",
+      "x": 7,
+      "y": 5
+    },
+    {
+      "nodeId": "grua",
+      "x": 11,
+      "y": 5
+    },
+    {
+      "nodeId": "elevador",
+      "x": 15,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 19,
+      "y": 5
+    }
+  ]
+}

@@ -429,6 +429,9 @@ public sealed partial class InspectorViewModel : ObservableObject
     public bool Independent { get => _independent; set => Edit(ref _independent, value); }
     public string UnpackLimit { get => _unpackLimit; set => Edit(ref _unpackLimit, value); }
     public bool Reverse { get => _reverse; set => Edit(ref _reverse, value); }
+    public bool IsHandling => _node is ProcessorNodeDefinition { IsHandlingStation: true };
+    public bool CanChangeCycleShape => !IsHandling;
+    public string ServiceLabel => MachineCatalog.FirstPhase((_node as ProcessorNodeDefinition)?.Role);
     public string MachineHelp => _node is ProcessorNodeDefinition p ? MachineCatalog.Describe(MachineCatalog.Of(p)).Help : "";
     public bool ShowAssembly => HasBatch || HasAssembly || HasSplit;
     public bool ShowStages => Stages.Count > 0;
@@ -734,7 +737,7 @@ public sealed partial class InspectorViewModel : ObservableObject
                     { OneWay = route.OneWay, Exclusive = route.Exclusive });
             LoadLogic(node);
             CustomLogic.Load(node);
-            foreach (var name in new[] { nameof(RoutingOptions), nameof(RoutingChoice), nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(MachineHelp) }) Raise(name);
+            foreach (var name in new[] { nameof(RoutingOptions), nameof(RoutingChoice), nameof(HasNode), nameof(HasRouting), nameof(IsSource), nameof(IsQueue), nameof(IsProcessor), nameof(IsOperators), nameof(IsConveyor), nameof(BeltSummary), nameof(IsTransporters), nameof(FleetSummary), nameof(IsWaypoint), nameof(IsStorage), nameof(StorageSummary), nameof(ShiftSummary), nameof(ArrivalScheduleSummary), nameof(ArrivalTableSummary), nameof(IsIntervalArrival), nameof(IsTableArrival), nameof(IsByAttribute), nameof(Title), nameof(Role), nameof(ShowAssembly), nameof(ShowStages), nameof(IsHandling), nameof(CanChangeCycleShape), nameof(ServiceLabel), nameof(MachineHelp) }) Raise(name);
         }
         finally { _loading = false; IsDirty = false; }
     }
@@ -802,7 +805,7 @@ public sealed partial class InspectorViewModel : ObservableObject
             QueueNodeDefinition queue => queue with { Queue = BuildQueue(), Routing = routing, Pull = pull },
             ConveyorNodeDefinition conveyor => conveyor with { Conveyor = BuildBelt(), Routing = routing, Pull = pull },
             StorageNodeDefinition storage => storage with { Storage = BuildStorage(stay: true), Routing = routing, Pull = pull },
-            ProcessorNodeDefinition processor => processor with { Processor = new ProcessorDefinition(Service.Build("Tiempo de proceso"))
+            ProcessorNodeDefinition processor => processor with { Processor = new ProcessorDefinition(Service.Build(ServiceLabel))
             {
                 TimesByType = TypeTimes.Select(time => new TypeTime(time.Type, time.Editor.Build($"Tiempo del tipo {time.Type}"))).ToArray(),
                 Breakdowns = BuildBreakdowns(),

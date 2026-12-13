@@ -153,6 +153,22 @@ public sealed class Plant3DTests
         Assert.All(parts, part => Assert.Equal("maquina", scene.Owner(part, 0)));
     }
 
+    [Theory]
+    [InlineData(MachinePreset.Robot)]
+    [InlineData(MachinePreset.Crane)]
+    [InlineData(MachinePreset.Elevator)]
+    public void HandlingMechanismMovesWithSecondStageAndKeepsOwner(MachinePreset preset)
+    {
+        var editor = Simulador.Application.Editing.EditorDocument.New();
+        var id = editor.AddNode(FlowNodeKind.Processor, new(10, 10), preset);
+        var builder = new SceneModelBuilder(ModelCatalog.Default);
+        builder.Fixtures(editor.Current);
+        var start = builder.Contents([], work: [new Simulador.Engine.WorkMotion(id, 0, false) { StageIndex = 1 }]);
+        var end = builder.Contents([], work: [new Simulador.Engine.WorkMotion(id, 1, false) { StageIndex = 1 }]);
+        Assert.NotEqual(start.Model.Bounds, end.Model.Bounds);
+        Assert.All(Geometries(end.Model), mesh => Assert.Equal(id, end.Owner(mesh, 0)));
+    }
+
     [Fact]
     public void ReuseUnchangedEquipmentWhileMovingLastMachine()
     {

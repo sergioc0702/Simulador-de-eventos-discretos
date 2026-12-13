@@ -4,6 +4,7 @@ using System.Windows.Media.Media3D;
 using Simulador.Application;
 using Simulador.Desktop.Controls;
 using Simulador.Model;
+using Simulador.Engine;
 
 namespace Simulador.Desktop.Rendering;
 
@@ -46,6 +47,10 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
         _fleets.Clear();
         var builder = new Builder();
         var positions = PlantGeometry.CompleteLayout(project).Positions;
+        _handlers.Clear();
+        if (ReferenceEquals(catalog, ModelCatalog.Default))
+            foreach (var node in project.Network.Nodes.OfType<ProcessorNodeDefinition>())
+                if (node.IsHandlingStation) _handlers.Add(node.Id, (MachineCatalog.Of(node), positions[node.Id]));
         var blocks = new List<FixtureBlock>();
         if (catalog is not null)
         {
@@ -197,6 +202,7 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 
     internal void ClearFixtures()
     {
+        _handlers.Clear();
         _blocks.Clear();
         _lastSlots = [];
         _lastFixtures = [];
@@ -206,15 +212,18 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
     }
 
     /// <summary>What the run changes: parts, lights, vehicles and operators. Uses the models of the last <see cref="Fixtures"/>.</summary>
-    public SceneModel Contents(IReadOnlyList<SceneObject> objects, IReadOnlyDictionary<int, Brush>? partBrushes = null)
+    public SceneModel Contents(IReadOnlyList<SceneObject> objects, IReadOnlyDictionary<int, Brush>? partBrushes = null, IReadOnlyList<WorkMotion>? work = null)
     {
         var builder = new Builder();
         var vehicle = catalog?.For(ModelSlot.Vehicle);
+        var loads = _handlers.Count == 0 ? null : DrawHandlers(builder, objects, work);
         foreach (var source in objects)
         {
             var item = source;
             if (item.NodeId is { } id && item.Kind is SceneKind.Part or SceneKind.Light && _lifts.TryGetValue(id, out var lift) && item.Z >= lift.Top - 1e-6)
                 item = item with { Z = item.Z + lift.Lift };
+            if (item is { Kind: SceneKind.Part, NodeId: { } station } && loads != null && loads.TryGetValue(station, out var load))
+                item = item with { X = load.X, Y = load.Y, Z = load.Z };
             if (item.Kind == SceneKind.Light && catalog is not null && ReferenceEquals(catalog, ModelCatalog.Default))
                 item = item with { Width = .16, Depth = .16, Height = .23 };
             if (vehicle is not null && item.Kind == SceneKind.Vehicle)
@@ -322,6 +331,9 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             MachinePreset.Inspection => ModelSlot.Inspection,
             MachinePreset.Sorting => ModelSlot.Sorting,
             MachinePreset.Stages => ModelSlot.Stages,
+            MachinePreset.Robot => ModelSlot.Robot,
+            MachinePreset.Crane => ModelSlot.Crane,
+            MachinePreset.Elevator => ModelSlot.Elevator,
             _ => ModelSlot.Machine
         },
         SinkNodeDefinition => ModelSlot.Sink,

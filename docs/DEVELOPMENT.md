@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## 0.9.8.1 · Manipulación fija (61 a 63)
+
+- [x] Incorporar robot industrial, puente grúa y elevador como estaciones de un puesto con tres fases. Reutilizar el motor multietapa y publicar el índice de fase para representar el movimiento local en la vista 3D.
+- [x] Mostrar los tres tiempos en el inspector básico, la fase activa en 2D y 3D y una plantilla integrada en Archivo. Comprobar la recuperación, el historial, el bloqueo de entrada, los tiempos y el formato 32.
+- [x] Ejecutar la plantilla de cinco elementos durante 50 s. Se obtuvieron tres salidas, cero pendientes, 22 s de permanencia media y 1,32 piezas de contenido medio. Revisar las capturas `--capture-handling` y `--capture-handling-compact`.
+- [x] Aprobar 2052 pruebas sin advertencias ni errores de compilación. El inspector y la colocación 3D recorren los 27 objetos. La prueba de memoria anterior quedó interrumpida tras 4747 s, con estado RUN y sin fila final OK. El ensayo de 24 horas sigue pendiente.
+
 ## Rendimiento gráfico y contraste externo · 13 de diciembre de 2026
 
 - [x] Reutilizar los dibujos de estaciones sin cambios en el editor 2D y los bloques de mallas fijas en 3D. Comprobar selección, cambios de tema y desplazamiento de equipos. Revisar capturas del ejecutable publicado.

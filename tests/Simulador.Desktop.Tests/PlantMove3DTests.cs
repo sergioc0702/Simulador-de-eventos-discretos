@@ -133,7 +133,7 @@ public sealed class PlantMove3DTests
             Assert.Equal(initial, vm.Project.Network.Nodes.Count);
             count++;
         }
-        Assert.Equal(24, count);
+        Assert.Equal(27, count);
         var graph = new GraphSurface { Project = vm.Project, AllowEditing = true, IsConnecting = true };
         graph.ConnectionRequested += vm.Connect;
         graph.ConnectionOriginChanged += view.SetRouteOrigin;

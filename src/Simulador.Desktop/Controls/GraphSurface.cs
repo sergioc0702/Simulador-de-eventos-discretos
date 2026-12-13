@@ -689,7 +689,9 @@ public sealed partial class GraphSurface : FrameworkElement
             return;
         }
         dc.DrawText(Text(node.Id, 12, true, Night ? NightInk : Ink), new Point(rect.Left, rect.Top - 18));
-        dc.DrawText(Text($"{MachineCatalog.Name(node)} · {Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null)}", 11, false, Night ? NightMuted : Muted), new Point(rect.Left, rect.Bottom + 4));
+        var status = Status(node, kind, states.TryGetValue(node.Id, out var state) ? state : null,
+            work.TryGetValue(node.Id, out var active) && active.Count != 0 ? active[0] : null);
+        dc.DrawText(Text($"{MachineCatalog.Name(node)} · {status}", 11, false, Night ? NightMuted : Muted), new Point(rect.Left, rect.Bottom + 4));
     }
 
     private void DrawElement(DrawingContext dc, FlowNodeDefinition node, FlowNodeKind kind, Rect rect, bool selected)
@@ -863,7 +865,7 @@ public sealed partial class GraphSurface : FrameworkElement
     }
 
     /// <summary>What an element is doing, or how it is set up before a run; the 3D view's card says the same.</summary>
-    internal static string Status(FlowNodeDefinition node, FlowNodeKind kind, NodeSnapshot? found)
+    internal static string Status(FlowNodeDefinition node, FlowNodeKind kind, NodeSnapshot? found, WorkMotion? motion = null)
     {
         if (found is not { } state)
             return node switch
@@ -890,6 +892,9 @@ public sealed partial class GraphSurface : FrameworkElement
                 ResourceNodeDefinition { Resource.Count: var units } => $"{units:N0} {(units == 1 ? "unidad" : "unidades")}",
                 _ => "sin ejecutar"
             };
+        if (node is ProcessorNodeDefinition { IsHandlingStation: true } station && !state.IsDown && !state.IsOffShift
+            && motion is { SettingUp: false } task && task.NodeId == node.Id)
+            return $"{task.Stage ?? MachineCatalog.FirstPhase(station.Role)} · {task.Progress:P0}";
         return kind switch
         {
             FlowNodeKind.Sink => $"{state.ReceivedCount:N0} recibidas",

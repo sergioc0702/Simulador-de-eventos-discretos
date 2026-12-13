@@ -26,7 +26,7 @@ internal static partial class ProjectDocumentMapper
     private const int ProcessingStagesVersion = 23;
     private const int CalendarVersion = 24;
     private const int LifecycleVersion = 25;
-    private const int CurrentVersion = 31;
+    private const int CurrentVersion = 32;
 
     internal static ProjectDocument ToDocument(SimulationProject project, CancellationToken cancellationToken)
     {
@@ -101,6 +101,7 @@ internal static partial class ProjectDocumentMapper
 
     private static int VersionOf(SimulationProject project)
     {
+        if (project.Network.Nodes.Any(n => n is ProcessorNodeDefinition { IsHandlingStation: true })) return 32;
         if (project.Dashboard.Advanced) return 31;
         if (project.Run.TimeUnit != DurationUnit.Seconds || project.Run.ClockAsDuration ||
             project.Network.Nodes.Any(n => n.TimeUnit.HasValue)) return 30;
@@ -417,6 +418,8 @@ internal static partial class ProjectDocumentMapper
                 (line.Discipline > QueueDiscipline.Priority || line.ReleaseSize is not null || line.ReleaseWait is not null ||
                     line.SortAttribute is not null || line.StackItems is not null)))
                 throw new ProjectFormatException("Las opciones avanzadas de producción requieren la versión 26.", ProjectFormatError.InvalidProject, $"$.nodes[{i}]");
+            if (document.Version < 32 && node.Processor?.Role is StationRole.Robot or StationRole.Crane or StationRole.Elevator)
+                throw new ProjectFormatException("Las estaciones de manipulación requieren la versión 32.", ProjectFormatError.InvalidProject, $"$.nodes[{i}].processor.role");
             if (document.Version < CalendarVersion && node.Processor?.Shifts?.Repeats is not null)
                 throw new ProjectFormatException("Un horario sin repetición requiere la versión 24.", ProjectFormatError.InvalidProject,
                     $"$.nodes[{i}].processor.shifts.repeats");

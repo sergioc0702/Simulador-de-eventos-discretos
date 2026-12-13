@@ -30,6 +30,10 @@ La cabecera del plano alterna 2D, 3D y pantalla completa. Los dos pasos de **Con
 
 En Analizar, las vistas de resultados se eligen desde un lateral. Las acciones de guardar y comparar escenarios pertenecen a su propia vista. Los monitores de gráficas y diagnóstico se cierran también desde su cabecera.
 
+## Estaciones de manipulación
+
+El grupo Manipulación de la biblioteca reúne un brazo naranja con pinza, un puente amarillo con carro y un elevador azul con plataforma. Las miniaturas usan la geometría de la vista 3D. Los tres tiempos aparecen en el inspector básico con una unidad común. La ficha avanzada mantiene fija la secuencia y permite editar los parámetros de cada fase.
+
 ## Preferencias y contraste
 
 El tema claro es el inicial. El oscuro combina superficies azul petróleo con texto claro y selecciones turquesa. La cuadrícula y las cotas se adaptan al tema en plantas sin plano importado. Los planos de fondo conservan su paleta original para mantener el contraste de las anotaciones. Las gráficas exportables, los objetos, las reglas y algunos controles de Windows conservan superficies claras. El selector de tema muestra la selección antes de aplicarla.

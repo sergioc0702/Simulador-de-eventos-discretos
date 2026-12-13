@@ -17,7 +17,12 @@ public partial class PlantObjectPalette : UserControl
         ]),
         new("Especializados", true,
         [
-            .. Enum.GetValues<MachinePreset>().Skip(1).Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
+            .. Enum.GetValues<MachinePreset>().Skip(1).Where(p => p is not (MachinePreset.Robot or MachinePreset.Crane or MachinePreset.Elevator)).Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
+        ]),
+        new("Manipulación", true,
+        [
+            .. new[] { MachinePreset.Robot, MachinePreset.Crane, MachinePreset.Elevator }
+                .Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
         ]),
         new("Transporte", true,
         [
@@ -133,6 +138,9 @@ public partial class PlantObjectPalette : UserControl
             FlowNodeKind.Source => "Fuente Source", FlowNodeKind.Queue => "Queue", FlowNodeKind.Sink => "Sink",
             FlowNodeKind.Processor => Preset switch
             {
+                MachinePreset.Robot => "Brazo robótico Robot pick and place",
+                MachinePreset.Crane => "Grúa pórtico Crane",
+                MachinePreset.Elevator => "Ascensor Elevador Elevator Lift",
                 MachinePreset.Simple => "Procesador Processor", MachinePreset.Assembly => "Combiner",
                 MachinePreset.Split => "Separator", MachinePreset.Stages => "MultiProcessor multietapa",
                 _ => Preset.ToString()

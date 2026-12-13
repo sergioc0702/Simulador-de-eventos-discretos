@@ -236,7 +236,7 @@ public sealed partial class WorkspaceLayoutTests
                 }
                 count++;
             }
-            Assert.Equal(24, count);
+            Assert.Equal(27, count);
             view.SelectNode("maquina");
             view.Inspector.MachineCapacity = "0";
             Flush();
