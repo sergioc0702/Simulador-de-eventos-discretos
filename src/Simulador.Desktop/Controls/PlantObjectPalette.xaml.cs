@@ -10,13 +10,16 @@ public partial class PlantObjectPalette : UserControl
 {
     private static readonly PaletteGroup[] Catalog =
     [
-        new("Producción", true,
+        new("Básicos", true,
         [
             new(FlowNodeKind.Source), new(FlowNodeKind.Queue), new(FlowNodeKind.Processor),
-            new(FlowNodeKind.Sink),
+            new(FlowNodeKind.Sink)
+        ]),
+        new("Especializados", true,
+        [
             .. Enum.GetValues<MachinePreset>().Skip(1).Select(p => new PaletteEntry(FlowNodeKind.Processor, MachineCatalog.Describe(p).Help, p))
         ]),
-        new("Transporte y almacenamiento", false,
+        new("Transporte", true,
         [
             new(FlowNodeKind.Conveyor), new(FlowNodeKind.Storage, "Estantería con bahías y niveles")
         ]),
@@ -103,6 +106,8 @@ public partial class PlantObjectPalette : UserControl
     private sealed record PaletteEntry(FlowNodeKind Kind, string? Hint = null, MachinePreset Preset = MachinePreset.Simple)
     {
         public string Label => Preset == MachinePreset.Simple ? NodeKinds.Name(Kind) : MachineCatalog.Describe(Preset).Name;
+        public string DisplayName => Label.Length > 14 && Label.Contains(' ')
+            ? Label.Replace(" ", "\n", StringComparison.Ordinal) : Label;
         public string Alias => Kind switch
         {
             FlowNodeKind.Source => "Fuente Source", FlowNodeKind.Queue => "Queue", FlowNodeKind.Sink => "Sink",
@@ -114,8 +119,7 @@ public partial class PlantObjectPalette : UserControl
             },
             _ => ""
         };
-        public string Icon => MachineCatalog.Describe(Preset).Icon;
-        public Visibility Symbol => Preset == MachinePreset.Simple ? Visibility.Collapsed : Visibility.Visible;
-        public Visibility Glyph => Preset == MachinePreset.Simple ? Visibility.Visible : Visibility.Collapsed;
+        public System.Windows.Media.Imaging.BitmapSource Preview => Rendering.EquipmentPreview.Get(Kind, Preset);
+        public string Description => string.IsNullOrEmpty(Hint) ? Label : $"{Label} · {Hint}";
     }
 }

@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.3 · Biblioteca y estaciones industriales
+
+- [x] Generar miniaturas de 240 × 168 con el mismo constructor de escena y las mismas luces que la planta. Se conserva un mapa de bits por tipo y variante durante la sesión.
+- [x] Diferenciar tolva, mesa de rodillos, cabina, palé, carro automático y operario con geometría propia. Conservar los OBJ CC0 especializados, el tamaño del plano y la lógica de la simulación.
+- [x] Verificar imágenes distintas, reutilización, selección por componente y altura de carga. Verify aprobó 1.999 pruebas sin advertencias ni errores. Se revisó la captura del ejecutable con --capture-library.
+
 ## 0.9.2 · Ventana principal, menús y herramientas
 
 - [x] Separar marca, nombre y estado de guardado de la navegación. Mantener los siete menús en los tres modos y la barra de corrida en pantalla completa.

@@ -49,11 +49,9 @@ Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo
 
 - «Ver en 3D» / «Ver en 2D» en la barra de la planta, junto a «Ajustar», en Construir y en
   Ejecutar. El texto de ayuda de la barra cambia a «Arrastrar: girar · Botón derecho: mover · Rueda: zoom».
-- Fondo #E7EDF3; suelo #F5F8FA con líneas cada metro (#E4EBE5, 4 cm) y cada 5 m (#C7D4DF, 8 cm), 10 m
+- Fondo #E7EDF3; suelo #F5F8FA con líneas cada metro (#E1E9EF, 4 cm) y cada 5 m (#C7D4DF, 8 cm), 10 m
   más allá de la planta. Luz ambiente gris y dos luces direccionales, sin sombras.
-- Cuerpos altos (entrada 1 m, salida 0,6 m, máquina 1,2 m) en #F1F4F6 con una franja de 10 cm de su color
-  de rol arriba. Cola: plataforma de 0,15 m en su color de rol aclarado al 55 %, como las bases de
-  operarios y transportadores pintadas en el suelo. Bloques de lógica y recurso: fichas de 0,1 m en su
+- La biblioteca muestra dos columnas con miniaturas ortográficas. Los básicos ocupan su huella original con una tolva de 1,49 m, cabina de 2 m, mesa de rodillos de 0,81 m y palé de 0,772 m. Bloques de lógica y recurso: fichas de 0,1 m en su
   color con una tarjeta blanca y su símbolo encima. Puntos de paso: placa de 0,5 m en #5B6F7E; pasillos,
   bandas #DDE4E9 de 1 m.
 - Cinta: banda #5B6670 a 0,8 m sobre patas #8A96A0 en pares, a 2 m como mucho. Almacén: montantes en
@@ -64,14 +62,9 @@ Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo
 - Baliza de 0,3 × 0,35 m en la esquina trasera derecha de la máquina, con brillo propio: verde #2E8540
   trabajando, ámbar #B7791F preparando, naranja #C05621 bloqueada o esperando transporte, rojo #A32932
   en avería, gris #8FA3B1 libre, gris claro #CBD7DF fuera de turno.
-- Carros de 1,2 × 0,8 × 0,45 m en #8C3B6E; operarios de 1,7 m en #9A4A2F con casco blanco. Ambos
-  miran hacia donde se movieron por última vez.
-- Modelos del Factory Kit de Kenney (CC0), con su paleta propia (azul violáceo con detalles naranjas):
-  tolva para la entrada, máquina con ventana (de frente al observador) para la máquina, caja de cartón
-  para la salida y tramo de cinta con laterales repetido a lo largo. Escalados sin deformar a la huella;
-  la baliza y las piezas suben o bajan a su parte de arriba. Colas, almacenes, bloques, grupos, carros
-  y operarios siguen con las formas simples de arriba.
-- Selección: volumen turquesa translúcido (#00C5B5 al 35 %) 10 cm más grande que el elemento, y una
+- Carros automáticos amarillos con plataforma de carga y operarios con chaleco y casco. Ambos conservan la orientación de su último movimiento.
+- El Factory Kit de Kenney (CC0) aporta componentes de las estaciones especializadas y la cinta. La baliza y las piezas se ajustan a la altura del modelo.
+- Selección con contorno turquesa #00B6A7 a 10 cm de la huella y una
   tarjeta blanca arriba a la izquierda con el nombre (13 px seminegrita) y «Tipo · estado» (11 px
   #526575), las mismas palabras que el plano.
 - Cámara: vista desde delante y arriba (42°), girada 20° a la izquierda, ajustada para que entren todas

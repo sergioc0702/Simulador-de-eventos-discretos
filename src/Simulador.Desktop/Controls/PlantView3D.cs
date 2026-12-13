@@ -57,11 +57,7 @@ public sealed partial class PlantView3D : Grid
         FocusVisualStyle = null;
         ClipToBounds = true;
         _viewport.Camera = _camera;
-        var lights = new Model3DGroup();
-        lights.Children.Add(new AmbientLight(Color.FromRgb(0x8C, 0x8C, 0x8C)));
-        lights.Children.Add(new DirectionalLight(Color.FromRgb(0x9E, 0x9E, 0x9E), new Vector3D(-0.45, -1, -0.6)));
-        lights.Children.Add(new DirectionalLight(Color.FromRgb(0x3C, 0x3C, 0x3C), new Vector3D(0.6, -0.5, 0.8)));
-        lights.Freeze();
+        var lights = EquipmentPreview.Lights();
         _viewport.Children.Add(new ModelVisual3D { Content = lights });
         foreach (var layer in new[] { _floor, _fixtures, _contents, _selection, _route }) _viewport.Children.Add(layer);
         Children.Add(_viewport);
@@ -90,6 +86,7 @@ public sealed partial class PlantView3D : Grid
     {
         if (Project is not { } project || PlantScene.Volume(project, id) is not { } volume) return;
         CancelObjectMove();
+        volume = _builder.AdjustVolume(volume);
         _target = new Point3D(volume.X, volume.Z + volume.Height / 2, volume.Y);
         if (!keepZoom)
         {

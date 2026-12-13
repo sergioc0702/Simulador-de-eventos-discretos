@@ -5,7 +5,11 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
-## Novedades de la 0.9.2
+## Novedades de la 0.9.3
+
+**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
+
+## Ventana principal de la 0.9.2
 
 La barra superior muestra el nombre del proyecto y el estado de guardado. Los siete menús siguen disponibles al cambiar de modo. Abre **Datos → Tablas** para editar datos, **Análisis → Tablero de indicadores** para ver las tarjetas o **Ayuda → Atajos de teclado** para consultar los controles. En ventanas estrechas, Archivo y Editar conservan las acciones que se ocultan en la barra.
 
@@ -50,7 +54,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.3, dedicada a la biblioteca, modelos y miniaturas 3D.
+La próxima entrega prevista es la 0.9.4, dedicada al inspector contextual.
 
 ## Operarios y recursos desde la 0.5
 
@@ -85,7 +89,7 @@ La 0.3 incorporó **colas por grupos, separación de piezas, procesamiento por l
 ### Qué objeto elegir
 
 En **Construir → Biblioteca** puedes buscar y colocar 13 opciones de producción. La vista 3D
-combina modelos de [Kenney Factory Kit](src/Simulador.Desktop/Models/CREDITOS.txt) con licencia
+combina geometría propia con modelos de [Kenney Factory Kit](src/Simulador.Desktop/Models/CREDITOS.txt) con licencia
 CC0. Las siluetas y bases de colores ayudan a distinguir las funciones.
 
 | Necesidad | Objeto | Qué configurar |

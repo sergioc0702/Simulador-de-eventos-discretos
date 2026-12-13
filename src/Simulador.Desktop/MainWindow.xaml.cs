@@ -717,7 +717,18 @@ public partial class MainWindow : Window
         UpdateLayout();
         Surface.FitToContent();
     }
-    /// <summary>The rack line of the storage capture seen in 3D, paused with carts carrying parts and the machine selected.</summary>
+    /// <summary>The reference line beside the equipment gallery and properties.</summary>
+    internal void PrepareLibraryCapture()
+    {
+        _viewModel.Is3D = true;
+        ShowObjects = ShowInspector = true;
+        ExplorerPinned = InspectorPinned = true;
+        _viewModel.SelectNode("maquina");
+        UpdateLayout();
+        View3D.RebuildNow();
+        View3D.FitToContent();
+    }
+
     internal async Task Prepare3DCaptureAsync()
     {
         await PrepareStorageCaptureAsync();

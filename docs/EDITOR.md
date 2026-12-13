@@ -1,5 +1,9 @@
 # Manual del editor 2D y 3D
 
+## Biblioteca visual de la 0.9.3
+
+Abre **Construir → Agregar** y elige una miniatura. Las categorías separan básicos, especializados, transporte, recursos y pasillos y lógica. Busca por nombre o por alias como Processor, Combiner y Separator. Intro inserta el primer resultado y el arrastre permite colocarlo en el plano 2D. Cambia a 3D para ver la estación y usa **Mover 3D** para reposicionarla.
+
 ## Menús y barra de herramientas de la 0.9.2
 
 El nombre del proyecto aparece en el centro de la cabecera y el estado de guardado a la derecha. La fila blanca reúne los menús y las tres pestañas de modo.
@@ -18,7 +22,7 @@ Usa **Organizar** para alinear dos objetos o distribuir tres o más. En ventanas
 
 ## Referencias visuales de la 0.9.1
 
-El subrayado turquesa identifica el modo activo. El botón verde con un triángulo permite ejecutar o continuar. Los paneles de exploración y propiedades tienen cabeceras en azul verdoso. La selección en el plano y el volumen translúcido en 3D comparten el acento turquesa. Las balizas de los equipos conservan su significado.
+El subrayado turquesa identifica el modo activo. El botón verde con un triángulo permite ejecutar o continuar. Los paneles de exploración y propiedades tienen cabeceras en azul verdoso. La selección en el plano y el contorno de la base en 3D comparten el acento turquesa. Las balizas de los equipos conservan su significado.
 
 ## Validación de recorridos en la 0.9
 
@@ -851,22 +855,14 @@ central para desplazar la cámara y usa la rueda para cambiar el zoom. Con el fo
 giran la cámara y + y − cambian el zoom. «Ajustar»
 vuelve a mirar la planta entera desde delante y arriba. La cámara no se guarda en el archivo.
 
-Cada elemento ocupa su huella del plano con una altura propia: entrada 1 m, salida 0,6 m, máquina
-1,2 m con una baliza de estado (verde trabajando, ámbar preparando, naranja bloqueada, rojo en avería,
-gris libre, gris claro fuera de turno), cola sobre una plataforma de 0,15 m, cinta a 0,8 m sobre patas,
-almacén con un estante por nivel (1 m por nivel), bases de operarios y transportadores pintadas en el
+Cada elemento conserva su huella del plano. Los modelos básicos representan una tolva, un palé de cajas, una cabina con baliza y una mesa de rodillos. La baliza señala el estado de la máquina (verde trabajando, ámbar preparando, naranja bloqueada, rojo en avería, gris libre y gris claro fuera de turno). La cinta se apoya sobre patas y el almacén con un estante por nivel (1 m por nivel), bases de operarios y transportadores pintadas en el
 suelo, y bloques y recursos como fichas con su símbolo. Durante la corrida se ven las piezas (cubos de
 0,4 m del color de su tipo) en colas, cintas, almacenes, bloques, encima de las máquinas y en los
 carros, y los operarios que caminan; mientras se construye, los carros esperan en su base y los
 operarios de pie sobre ella. Para que una planta grande siga ágil se dibujan como mucho 4.000 piezas
 por elemento (32 en una cola, 12 en un bloque) y las cajas del mismo color van en una sola malla.
 
-Modelos: la aplicación trae en su carpeta Models cuatro modelos del Factory Kit de Kenney (CC0, créditos
-en Models/CREDITOS.txt): tolva para las entradas, máquina, caja para las salidas y tramo de cinta. Cada
-uno se escala sin deformar a la huella del elemento (la cinta repite su tramo a lo largo) y lo que va
-encima sube o baja con él. Si un archivo falta o no se puede leer, se dibuja la forma simple. Colas,
-almacenes, bloques, grupos, carros y operarios usan formas simples; el catálogo admite también colas y
-carros si algún día se agrega un modelo.
+La aplicación genera los modelos básicos, el operario con casco y chaleco y el carro automático. Para las estaciones especializadas y la cinta usa modelos de Kenney Factory Kit (CC0, créditos en Models/CREDITOS.txt). Si falta un OBJ se usa la representación alternativa disponible. Las cajas del palé de salida son parte del modelo visual. Para conocer la cantidad recibida consulta los indicadores.
 
 ## Construir una planta
 

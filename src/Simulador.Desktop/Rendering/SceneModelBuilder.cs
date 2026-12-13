@@ -22,7 +22,7 @@ public sealed class SceneModel(Model3DGroup model, IReadOnlyDictionary<GeometryM
 /// into one mesh (few meshes draw fast), remembering the element of each box. An element with a model in the
 /// catalog gets the model, scaled without deforming to its footprint; what sits on it rises or drops with it.
 /// </summary>
-public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
+public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
 {
     private const int BoxVertices = 24, QuadVertices = 4;
     private static readonly Dictionary<string, Material> Materials = [];
@@ -48,11 +48,14 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
         foreach (var node in project.Network.Nodes)
         {
             if (node is TransporterPoolNodeDefinition) _fleets.Add(node.Id);
-            if (SlotOf(node) is not { } slot || catalog?.For(slot) is not { } placed) continue;
+            if (SlotOf(node) is not { } slot || catalog is null) continue;
             var at = positions[node.Id];
             var (width, depth) = PlantGeometry.Footprint(node);
             double top;
-            if (node is ProcessorNodeDefinition && slot != ModelSlot.Machine)
+            if (ReferenceEquals(catalog, ModelCatalog.Default) && slot is ModelSlot.Source or ModelSlot.Queue or ModelSlot.Sink or ModelSlot.Machine)
+                top = IndustrialStation(builder, slot, node.Id, at, width, depth);
+            else if (catalog.For(slot) is not { } placed) continue;
+            else if (node is ProcessorNodeDefinition && slot != ModelSlot.Machine)
                 top = Station(builder, node.Id, slot, placed, at.X, at.Y, width, depth);
             else if (placed.Repeat)
             {
@@ -150,6 +153,10 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
         return top;
     }
 
+    internal SceneObject AdjustVolume(SceneObject volume) =>
+        volume.NodeId is { } id && _lifts.TryGetValue(id, out var lift)
+            ? volume with { Height = volume.Height + lift.Lift } : volume;
+
     internal void ClearFixtures()
     {
         _lastFixtures = [];
@@ -176,7 +183,9 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
             }
             if (vehicle is not null && item.Kind == SceneKind.Part && item.NodeId is { } pool && _fleets.Contains(pool))
                 item = item with { Z = item.Z + vehicle.Height * Math.Min(1.2 / vehicle.Width, 0.8 / vehicle.Depth) - PlantScene.VehicleHeight };
-            builder.Add(item, partBrushes);
+            if (catalog is not null && ReferenceEquals(catalog, ModelCatalog.Default) && item.Kind is SceneKind.Vehicle or SceneKind.Operator)
+                MobileUnit(builder, item);
+            else builder.Add(item, partBrushes);
         }
         return builder.Build();
     }
@@ -203,11 +212,21 @@ public sealed class SceneModelBuilder(ModelCatalog? catalog = null)
         return builder.Build().Model;
     }
 
-    /// <summary>A translucent blue volume around the selected element.</summary>
+    /// <summary>A turquoise outline around the selected footprint.</summary>
     public static Model3DGroup Selection(SceneObject volume)
     {
         var builder = new Builder();
-        builder.Box(Paint(ScenePalette.Selection), null, volume.X, volume.Y, volume.Z - 0.02, volume.Width + 0.2, volume.Depth + 0.2, volume.Height + 0.12, volume.Angle);
+        var border = Paint(ScenePalette.Selection, glowing: true);
+        var (sin, cos) = Math.SinCos(volume.Angle * Math.PI / 180);
+        var w = volume.Width + .2;
+        var d = volume.Depth + .2;
+        foreach (var side in new[] { -1, 1 })
+        {
+            builder.Box(border, null, volume.X - side * sin * d / 2, volume.Y + side * cos * d / 2,
+                volume.Z + .012, w + .07, .07, .07, volume.Angle);
+            builder.Box(border, null, volume.X + side * cos * w / 2, volume.Y + side * sin * w / 2,
+                volume.Z + .012, .07, d, .07, volume.Angle);
+        }
         return builder.Build().Model;
     }
 

@@ -11,7 +11,7 @@ public static class ScenePalette
 {
     public static readonly Color Body = Rgb("#F1F4F6"), Belt = Rgb("#5B6670"), Leg = Rgb("#8A96A0"), Shelf = Rgb("#C9D2D9"),
         Aisle = Rgb("#DDE4E9"), Item = Rgb("#735B19"), Staying = Rgb("#C9B88A"), Head = Rgb("#F7F9FA"),
-        Paper = Rgb("#F5F8FA"), Surround = Rgb("#E7EDF3"), MinorGrid = Rgb("#E1E9EF"), MajorGrid = Rgb("#C7D4DF"), Selection = Color.FromArgb(0x58, 0x00, 0xC5, 0xB5);
+        Paper = Rgb("#F5F8FA"), Surround = Rgb("#E7EDF3"), MinorGrid = Rgb("#E1E9EF"), MajorGrid = Rgb("#C7D4DF"), Selection = Rgb("#00B6A7");
 
     public static Color Role(FlowNodeKind kind) => GraphSurface.RoleColor(kind);
 

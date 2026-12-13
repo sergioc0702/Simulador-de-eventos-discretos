@@ -13,6 +13,32 @@ namespace Simulador.Desktop.Tests;
 
 public sealed partial class WorkspaceLayoutTests
 {
+    [Fact]
+    public Task IndustrialLibraryRendersDistinctCachedEquipment() => OnDesktop(() =>
+    {
+        var images = new HashSet<string>();
+        foreach (var kind in new[] { FlowNodeKind.Source, FlowNodeKind.Queue, FlowNodeKind.Sink, FlowNodeKind.Processor,
+            FlowNodeKind.Operators, FlowNodeKind.Transporters, FlowNodeKind.Storage, FlowNodeKind.Conveyor })
+        {
+            var image = Simulador.Desktop.Rendering.EquipmentPreview.Get(kind, Simulador.Application.MachinePreset.Simple);
+            Assert.Same(image, Simulador.Desktop.Rendering.EquipmentPreview.Get(kind, Simulador.Application.MachinePreset.Simple));
+            Assert.True(image.IsFrozen);
+            var bytes = new byte[image.PixelWidth * image.PixelHeight * 4];
+            image.CopyPixels(bytes, image.PixelWidth * 4, 0);
+            Assert.True(bytes.Count(b => b != 0) > 500);
+            Assert.True(images.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))), kind.ToString());
+        }
+        foreach (var kind in Enum.GetValues<FlowNodeKind>())
+            Assert.True(Rendering.EquipmentPreview.Get(kind, Simulador.Application.MachinePreset.Simple).IsFrozen);
+        foreach (var preset in Enum.GetValues<Simulador.Application.MachinePreset>().Skip(1))
+        {
+            var preview = Rendering.EquipmentPreview.Get(FlowNodeKind.Processor, preset);
+            var bytes = new byte[preview.PixelWidth * preview.PixelHeight * 4];
+            preview.CopyPixels(bytes, preview.PixelWidth * 4, 0);
+            Assert.True(images.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))), preset.ToString());
+        }
+    });
+
     [Theory]
     [InlineData(1000, 620)]
     [InlineData(1440, 900)]

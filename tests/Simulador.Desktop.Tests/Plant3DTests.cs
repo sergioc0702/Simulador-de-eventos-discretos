@@ -57,6 +57,19 @@ public sealed class Plant3DTests
     }
 
     [Fact]
+    public void IndustrialLibraryCabinetAndRollersKeepOwnersAndCargoHeight()
+    {
+        var builder = new SceneModelBuilder(ModelCatalog.Default);
+        var cabinet = builder.Fixtures(Machine());
+        Assert.True(Geometries(cabinet.Model).Length >= 5);
+        Assert.All(Geometries(cabinet.Model), part => Assert.Equal("maquina", cabinet.Owner(part, 0)));
+        var queue = builder.Fixtures(Project((new QueueNodeDefinition("q", new QueueDefinition(), Out), 4, 5)));
+        Assert.True(queue.Model.Bounds.SizeY > .5);
+        var load = builder.Contents([Part("q", 4) with { Z = .15 }]);
+        Assert.Equal(queue.Model.Bounds.SizeY, load.Model.Bounds.Y, 6);
+    }
+
+    [Fact]
     public void A_highlighted_connection_spans_its_endpoints_and_ignores_removed_nodes()
     {
         var project = Project((new ProcessorNodeDefinition("m", new ProcessorDefinition(1), Out), 2, 4),
