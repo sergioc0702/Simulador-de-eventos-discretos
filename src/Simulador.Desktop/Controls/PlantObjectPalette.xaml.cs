@@ -39,6 +39,26 @@ public partial class PlantObjectPalette : UserControl
         ])
     ];
 
+    // Visual regression sheet from the exact entries and frozen bitmaps used by the palette.
+    internal static FrameworkElement CatalogSheet()
+    {
+        var panel = new System.Windows.Controls.Primitives.UniformGrid { Columns = 6, Background = System.Windows.Media.Brushes.AliceBlue };
+        foreach (var entry in Catalog.SelectMany(group => group.Entries))
+        {
+            var content = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            content.Children.Add(new Image { Source = entry.Preview, Height = 120 });
+            content.Children.Add(new TextBlock { Text = entry.Label, TextAlignment = TextAlignment.Center,
+                FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
+            panel.Children.Add(new Border { Child = content, Background = System.Windows.Media.Brushes.White,
+                Margin = new Thickness(4), CornerRadius = new CornerRadius(5) });
+        }
+        var size = new Size(1320, 188 * Math.Ceiling(panel.Children.Count / 6d));
+        panel.Measure(size);
+        panel.Arrange(new Rect(size));
+        panel.UpdateLayout();
+        return panel;
+    }
+
     private PaletteGroup[] _groups = Catalog;
     private Point? _dragStart;
 

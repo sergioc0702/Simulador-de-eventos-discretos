@@ -51,19 +51,16 @@ Las cabeceras laterales usan #065A60. El cubo de identidad usa #33E5CE y el modo
   Ejecutar. El texto de ayuda de la barra cambia a «Arrastrar: girar · Botón derecho: mover · Rueda: zoom».
 - Fondo #E7EDF3; suelo #F5F8FA con líneas cada metro (#E1E9EF, 4 cm) y cada 5 m (#C7D4DF, 8 cm), 10 m
   más allá de la planta. Luz ambiente gris y dos luces direccionales, sin sombras.
-- La biblioteca muestra dos columnas con miniaturas ortográficas. Los básicos ocupan su huella original con una tolva de 1,49 m, cabina de 2 m, mesa de rodillos de 0,81 m y palé de 0,772 m. Bloques de lógica y recurso: fichas de 0,1 m en su
-  color con una tarjeta blanca y su símbolo encima. Puntos de paso: placa de 0,5 m en #5B6F7E; pasillos,
-  bandas #DDE4E9 de 1 m.
-- Cinta: banda #5B6670 a 0,8 m sobre patas #8A96A0 en pares, a 2 m como mucho. Almacén: montantes en
-  el color del almacén (#4D6B2E) en cada lado de cada bahía y estantes #C9D2D9 cada metro.
+- La biblioteca muestra dos columnas con miniaturas ortográficas. Los básicos ocupan su huella original con una tolva de 1,49 m, cabina de 2 m, mesa de rodillos de 0,81 m y palé de 0,772 m. Los bloques de lógica tienen mesas con símbolos y accesorios. El punto de paso aparece como un rombo señalizado.
+- La cinta lleva bandas laterales de seguridad y soportes. El almacén conserva un metro por nivel, con montantes azules y travesaños naranjas.
 - Piezas: cubos de 0,4 m (0,34 m en los carros) del color de su tipo o #735B19; en el almacén, #C9B88A
   mientras cumplen la estancia mínima. Colas hasta 32 a 0,45 m entre centros (18 por capa); bloques
   hasta 12 (9 por capa); máquina hasta 4 encima; carros hasta 3.
-- Baliza de 0,3 × 0,35 m en la esquina trasera derecha de la máquina, con brillo propio: verde #2E8540
+- Baliza de 0,16 × 0,23 m en la esquina trasera derecha de la máquina, con brillo propio: verde #2E8540
   trabajando, ámbar #B7791F preparando, naranja #C05621 bloqueada o esperando transporte, rojo #A32932
   en avería, gris #8FA3B1 libre, gris claro #CBD7DF fuera de turno.
 - Carros automáticos amarillos con plataforma de carga y operarios con chaleco y casco. Ambos conservan la orientación de su último movimiento.
-- El Factory Kit de Kenney (CC0) aporta componentes de las estaciones especializadas y la cinta. La baliza y las piezas se ajustan a la altura del modelo.
+- La escena predeterminada usa geometría propia para todo el catálogo. Se mantienen las rutas de carga OBJ alternativas. La baliza y las piezas se ajustan a la altura del modelo.
 - Selección con contorno turquesa #00B6A7 a 10 cm de la huella y una
   tarjeta blanca arriba a la izquierda con el nombre (13 px seminegrita) y «Tipo · estado» (11 px
   #526575), las mismas palabras que el plano.

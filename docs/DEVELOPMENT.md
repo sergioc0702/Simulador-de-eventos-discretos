@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.3 · Ampliación a todo el catálogo
+
+- [x] Sustituir las composiciones predeterminadas de nueve estaciones especializadas por equipos de geometría propia. Diferenciar los seis objetos de lógica y recursos, las bases, los estantes, los tramos de cinta y los puntos de paso.
+- [x] Conservar la selección de cada componente y la altura de las piezas sobre las mesas. Verificar que las geometrías se distinguen sin comparar los materiales.
+- [x] Revisar las 24 miniaturas con --capture-catalog. Se corrigieron las balizas sin soporte y el operario fijo. Verify aprobó 2.000 pruebas sin advertencias ni errores. El ejecutable local incluye las nuevas representaciones.
+
 ## 0.9.3 · Biblioteca y estaciones industriales
 
 - [x] Generar miniaturas de 240 × 168 con el mismo constructor de escena y las mismas luces que la planta. Se conserva un mapa de bits por tipo y variante durante la sesión.

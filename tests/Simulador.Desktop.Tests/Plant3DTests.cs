@@ -57,6 +57,29 @@ public sealed class Plant3DTests
     }
 
     [Fact]
+    public void IndustrialLibrarySpecialistsAndLogicHaveDistinctGeometryEvenWithoutColour()
+    {
+        var signatures = new HashSet<string>();
+        var builder = new SceneModelBuilder(ModelCatalog.Default);
+        void Check(FlowNodeKind kind, MachinePreset preset = MachinePreset.Simple)
+        {
+            var editor = Simulador.Application.Editing.EditorDocument.New();
+            var id = editor.AddNode(kind, new NodePosition(10, 10), preset);
+            var scene = builder.Fixtures(editor.Current);
+            var parts = Geometries(scene.Model);
+            Assert.All(parts, p => Assert.Equal(id, scene.Owner(p, 0)));
+            var vertices = parts.SelectMany(p => ((MeshGeometry3D)p.Geometry).Positions)
+                .Select(p => p.ToString(System.Globalization.CultureInfo.InvariantCulture)).Order().ToArray();
+            Assert.True(signatures.Add(string.Join(";", vertices)), $"{kind} {preset}");
+            Assert.True(vertices.Length >= 120, $"{kind} {preset}");
+        }
+        foreach (var preset in Enum.GetValues<MachinePreset>()) Check(FlowNodeKind.Processor, preset);
+        foreach (var kind in new[] { FlowNodeKind.Assign, FlowNodeKind.Acquire, FlowNodeKind.Release,
+            FlowNodeKind.Synchronize, FlowNodeKind.Resource, FlowNodeKind.Wait, FlowNodeKind.Waypoint,
+            FlowNodeKind.Storage, FlowNodeKind.Conveyor }) Check(kind);
+    }
+
+    [Fact]
     public void IndustrialLibraryCabinetAndRollersKeepOwnersAndCargoHeight()
     {
         var builder = new SceneModelBuilder(ModelCatalog.Default);

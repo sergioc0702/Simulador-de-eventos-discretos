@@ -7,7 +7,7 @@ y **Analizar**.
 
 ## Novedades de la 0.9.3
 
-**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
+**Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. Los 24 objetos tienen una representación propia. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
 
 ## Ventana principal de la 0.9.2
 
@@ -89,8 +89,8 @@ La 0.3 incorporó **colas por grupos, separación de piezas, procesamiento por l
 ### Qué objeto elegir
 
 En **Construir → Biblioteca** puedes buscar y colocar 13 opciones de producción. La vista 3D
-combina geometría propia con modelos de [Kenney Factory Kit](src/Simulador.Desktop/Models/CREDITOS.txt) con licencia
-CC0. Las siluetas y bases de colores ayudan a distinguir las funciones.
+usa geometría propia para distinguir las estaciones por su forma. Se conserva el catálogo alternativo
+de [Kenney Factory Kit](src/Simulador.Desktop/Models/CREDITOS.txt) con licencia CC0.
 
 | Necesidad | Objeto | Qué configurar |
 |---|---|---|

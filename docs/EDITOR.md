@@ -121,7 +121,7 @@ En **Multiprocesador → Etapas adicionales**, usa **Subir** o **Bajar** para mo
 
 En 3D, las bases de colores distinguen funciones. La empacadora tiene una tolva con dos paquetes, la desempacadora una grúa con una caja, el procesador paralelo dos módulos y el multiprocesador tres cabezales. Estas formas identifican la función. Consulta las cantidades configuradas en el inspector.
 
-En **Construir → Biblioteca**, busca una estación y arrástrala al plano. También puedes pulsar Intro para colocar el primer resultado. La vista 3D usa los modelos incluidos de [Kenney Factory Kit](https://kenney.nl/assets/factory-kit) (CC0).
+En **Construir → Biblioteca**, busca una estación y arrástrala al plano. También puedes pulsar Intro para colocar el primer resultado. La vista 3D comparte los modelos de las miniaturas.
 
 - En la entrada por intervalo, deja la cantidad total vacía para generar hasta el final de la corrida. Indica las piezas por llegada. Si eliges llegadas independientes, la entrada acumula las piezas que no pueden salir. La vista previa estima hasta cinco instantes sin bloqueos.
 - En la cola puedes cambiar el orden, apilar las piezas y esperar un grupo antes de liberarlo. Por ejemplo, con tamaño 4 y espera 30, un grupo incompleto puede salir al vencer el plazo. El orden aleatorio asigna una posición al ingresar.
@@ -862,7 +862,11 @@ carros, y los operarios que caminan; mientras se construye, los carros esperan e
 operarios de pie sobre ella. Para que una planta grande siga ágil se dibujan como mucho 4.000 piezas
 por elemento (32 en una cola, 12 en un bloque) y las cajas del mismo color van en una sola malla.
 
-La aplicación genera los modelos básicos, el operario con casco y chaleco y el carro automático. Para las estaciones especializadas y la cinta usa modelos de Kenney Factory Kit (CC0, créditos en Models/CREDITOS.txt). Si falta un OBJ se usa la representación alternativa disponible. Las cajas del palé de salida son parte del modelo visual. Para conocer la cantidad recibida consulta los indicadores.
+La aplicación genera 24 representaciones a partir de la geometría de los equipos. La ensambladora tiene dos brazos, la separadora una prensa y dos ramales y el multiprocesador tres cabezales escalonados. La empacadora muestra un pórtico y la desempacadora un elevador. El procesador paralelo tiene dos carriles, el de lotes una cuba, el inspector de calidad un escáner y el clasificador un desvío.
+
+Los bloques de lógica conservan sus símbolos. Asignar usa un cabezal, Esperar un reloj, Tomar recurso una barrera baja, Soltar recurso una barrera levantada y Sincronizar dos columnas unidas. Recurso aparece como banco de herramientas. Las siluetas identifican funciones. El número de cabezales, carriles o cajones dibujados no determina los valores configurados en Propiedades.
+
+El catálogo alternativo de Kenney Factory Kit se conserva con licencia CC0 en Models/CREDITOS.txt. Las cajas del palé de salida son parte del modelo visual. Para conocer la cantidad recibida consulta los indicadores.
 
 ## Construir una planta
 

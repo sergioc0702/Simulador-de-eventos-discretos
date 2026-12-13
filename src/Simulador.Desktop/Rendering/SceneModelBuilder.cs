@@ -48,8 +48,16 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
         foreach (var node in project.Network.Nodes)
         {
             if (node is TransporterPoolNodeDefinition) _fleets.Add(node.Id);
-            if (SlotOf(node) is not { } slot || catalog is null) continue;
+            if (catalog is null) continue;
             var at = positions[node.Id];
+            if (ReferenceEquals(catalog, ModelCatalog.Default) && AddEquipment(builder, node, at) is { } height3D)
+            {
+                var original = PlantScene.Height(node);
+                _lifts[node.Id] = (original, height3D - original);
+                modelled.Add(node.Id);
+                continue;
+            }
+            if (SlotOf(node) is not { } slot) continue;
             var (width, depth) = PlantGeometry.Footprint(node);
             double top;
             if (ReferenceEquals(catalog, ModelCatalog.Default) && slot is ModelSlot.Source or ModelSlot.Queue or ModelSlot.Sink or ModelSlot.Machine)
@@ -77,8 +85,12 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             modelled.Add(node.Id);
         }
         foreach (var item in fixtures)
-            if (item.NodeId is null || !modelled.Contains(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
+        {
+            if (catalog is not null && ReferenceEquals(catalog, ModelCatalog.Default) && item.Kind == SceneKind.Operator)
+                MobileUnit(builder, item);
+            else if (item.NodeId is null || !modelled.Contains(item.NodeId) || item.Kind is SceneKind.Operator or SceneKind.Aisle)
                 builder.Add(item, null);
+        }
         _lastSlots = slots;
         _lastFixtures = fixtures;
         return _lastFixtureModel = builder.Build();
@@ -175,6 +187,8 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
             var item = source;
             if (item.NodeId is { } id && item.Kind is SceneKind.Part or SceneKind.Light && _lifts.TryGetValue(id, out var lift) && item.Z >= lift.Top - 1e-6)
                 item = item with { Z = item.Z + lift.Lift };
+            if (item.Kind == SceneKind.Light && catalog is not null && ReferenceEquals(catalog, ModelCatalog.Default))
+                item = item with { Width = .16, Depth = .16, Height = .23 };
             if (vehicle is not null && item.Kind == SceneKind.Vehicle)
             {
                 var scale = Math.Min(item.Width / vehicle.Width, item.Depth / vehicle.Depth);
@@ -402,7 +416,7 @@ public sealed partial class SceneModelBuilder(ModelCatalog? catalog = null)
         }
 
         /// <summary>A square facing up, with the whole image of its material on it.</summary>
-        private void Top(Material material, string? owner, double x, double y, double z, double size)
+        public void Top(Material material, string? owner, double x, double y, double z, double size)
         {
             var batch = BatchOf(material, QuadVertices);
             var half = size / 2;

@@ -15,7 +15,7 @@
 | 0.9 | Implementada | Validación integral y rendimiento |
 | 0.9.1 | Implementada | Sistema visual, iconografía y componentes |
 | 0.9.2 | Implementada | Ventana principal, menús y barras de herramientas |
-| 0.9.3 | Implementada | Biblioteca, modelos y miniaturas 3D |
+| 0.9.3 | Implementada | Biblioteca con 24 modelos y miniaturas 3D |
 | 0.9.4 | Siguiente | Inspector contextual |
 | 0.9.5 | Prevista | Construcción interactiva en 3D |
 | 0.9.6 | Prevista | Paneles flotantes y acoplables |
