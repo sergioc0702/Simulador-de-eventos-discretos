@@ -11,6 +11,7 @@ internal sealed partial class MainViewModel
         set
         {
             if (!Set(ref _diagnosticsExpanded, value)) return;
+            if (value) LiveInspector = false;
             if (value)
             {
                 LiveChartsExpanded = false;

@@ -486,6 +486,7 @@ public partial class MainWindow : Window
         ShowInspector = true;
         _viewModel.SelectNode("cola");
         UpdateLayout();
+        _viewModel.InspectorPage = "Flujo";
         RoutingDetails.IsExpanded = true;
         RoutingDetails.BringIntoView();
         Surface.FitToContent();
@@ -830,6 +831,8 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += RefreshPlantNavigation;
         ApplyPlantEditability();
         ConnectionsPanel.LinkRequested += InspectLink;
+        Surface.InspectRequested += InspectDoubleClick;
+        View3D.InspectRequested += InspectDoubleClick;
         Surface.SelectionRequest = SelectPlantElement;
         Surface.AddRequested += AddPlantObject;
         ElementLibrary.AddRequested += AddPaletteObject;

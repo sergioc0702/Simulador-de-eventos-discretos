@@ -285,11 +285,20 @@ public sealed partial class PlantView3D : Grid
         UpdateCamera();
     }
 
+    internal event Action<string>? InspectRequested;
+
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
         base.OnMouseDown(e);
         Focus();
         if (_dragging is not null) return;
+        if (e.ClickCount == 2 && e.ChangedButton == MouseButton.Left && Keyboard.Modifiers == ModifierKeys.None &&
+            HitElement(e.GetPosition(_viewport))?.Id is { } id && InspectRequested != null)
+        {
+            InspectRequested(id);
+            e.Handled = true;
+            return;
+        }
         _pressed = _last = e.GetPosition(this);
         if (e.ChangedButton == MouseButton.Left && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             TryStartObjectMove(e.GetPosition(_viewport));

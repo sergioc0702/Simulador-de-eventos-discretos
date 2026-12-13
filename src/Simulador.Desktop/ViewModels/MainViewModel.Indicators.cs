@@ -56,6 +56,7 @@ internal sealed partial class MainViewModel
     private void RefreshIndicators()
     {
         if (_session is { } session) session.MonitorConnections = ShowDiagnostics || IndicatorsVisible;
+        RefreshContextMetrics();
         RefreshBoard();
         Raise(nameof(IndicatorsVisible));
         if (!IndicatorsVisible && IndicatorCards.Count == 0) return;

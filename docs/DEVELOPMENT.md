@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 0.9.4 · Inspector contextual
+
+- [x] Recorrer las 24 entradas y verificar tipo, variante, miniatura y contenido de las pestañas disponibles.
+- [x] Probar el borrador compartido entre panel y ventana, la advertencia de capacidad y la recuperación de valores aplicados.
+- [x] Comprobar las lecturas de máquina y salida al cambiar la selección y al reiniciar. Capturar la ficha con `--capture-object-stats`. Verify aprobó 2.003 pruebas sin advertencias ni errores.
+
 ## 0.9.3 · Ampliación a todo el catálogo
 
 - [x] Sustituir las composiciones predeterminadas de nueve estaciones especializadas por equipos de geometría propia. Diferenciar los seis objetos de lógica y recursos, las bases, los estantes, los tramos de cinta y los puntos de paso.

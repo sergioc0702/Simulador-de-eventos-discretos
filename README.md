@@ -5,6 +5,12 @@ Permite construir plantas en 2D, visualizarlas en 3D, configurar sus equipos, si
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+## Novedades de la 0.9.4
+
+El inspector se adapta a los 24 objetos de la biblioteca. En **Construir**, selecciona un objeto para ver su miniatura y sus pestañas. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
+
+En **Simulación**, activa **Ficha** y selecciona un objeto para consultar las mediciones de la primera réplica. El [manual del editor](docs/EDITOR.md) explica qué muestra cada pestaña.
+
 ## Novedades de la 0.9.3
 
 **Construir → Biblioteca** presenta miniaturas generadas con los modelos de la planta. Los 24 objetos tienen una representación propia. La entrada usa una tolva, la cola una mesa de rodillos, la máquina una cabina con panel de control y la salida un palé de cajas. En 3D, el contorno turquesa identifica el equipo seleccionado.
@@ -54,7 +60,7 @@ Al terminar los 40 segundos, la salida habrá recibido 4 piezas, equivalentes a 
 La máquina tendrá **40 % de utilización**. Selecciónala y pulsa **Ver Gantt** para examinar
 sus intervalos de actividad.
 
-La próxima entrega prevista es la 0.9.4, dedicada al inspector contextual.
+La próxima entrega prevista es la 0.9.5, dedicada a la construcción interactiva en 3D.
 
 ## Operarios y recursos desde la 0.5
 

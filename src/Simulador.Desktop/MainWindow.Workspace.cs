@@ -214,6 +214,7 @@ public partial class MainWindow
 
     private void ResetInspectorScrollOnSelection(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.InspectorPage)) InspectorScroll.ScrollToTop();
         if (e.PropertyName != nameof(MainViewModel.SelectedNodeId) || _inspectedNodeId == _viewModel.SelectedNodeId) return;
         _inspectedNodeId = _viewModel.SelectedNodeId;
         InspectorScroll.ScrollToTop();

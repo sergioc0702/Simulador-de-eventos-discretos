@@ -118,6 +118,7 @@ internal sealed partial class MainViewModel
         if (node is ProcessorNodeDefinition)
             Inspector.SetOrigins(Project.Network.Nodes.Where(n => n.Routing.Routes.Any(r => r.TargetId == node.Id)).Select(n => n.Id));
         Inspector.Load(node);
+        ConfigureInspector(node);
     }
 
     private void ReloadInspector()
@@ -235,7 +236,7 @@ internal sealed partial class MainViewModel
             RefreshTitle();
             return true;
         }
-        catch (ArgumentException error) { ShowError(error); return false; }
+        catch (ArgumentException error) { InspectorError = error.Message; ShowError(error); return false; }
     }
 
     private FlowNodeDefinition? BuildInspectorNode()

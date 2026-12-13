@@ -36,6 +36,7 @@ internal sealed partial class MainViewModel
         set
         {
             if (!Set(ref _dashboardExpanded, value)) return;
+            if (value) LiveInspector = false;
             if (value) { LiveChartsExpanded = false; DiagnosticsExpanded = false; }
             RefreshBoard();
         }

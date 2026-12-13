@@ -92,6 +92,7 @@ public partial class MainWindow
     {
         if (_viewModel.IsBuildMode && SelectPlantElement(from, false, false))
         {
+            _viewModel.InspectorPage = "Flujo";
             RoutingDetails.IsExpanded = true;
             _viewModel.Inspector.SelectedRoute = _viewModel.Inspector.Routes.FirstOrDefault(r => r.TargetId == to);
             OutputGrid.BringIntoView();

@@ -7,6 +7,7 @@ namespace Simulador.Desktop.Controls;
 
 public sealed partial class GraphSurface
 {
+    internal event Action<string>? InspectRequested;
     private double dragMinX, dragMaxX, dragMinY, dragMaxY;
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -33,6 +34,12 @@ public sealed partial class GraphSurface
         if (id is null && !toggle && RoutePicked is not null && RouteAt(pressed) is { } route)
         {
             RoutePicked(route.From, route.To);
+            e.Handled = true;
+            return;
+        }
+        if (e.ClickCount == 2 && !toggle && id != null && AllowEditing && InspectRequested != null)
+        {
+            InspectRequested(id);
             e.Handled = true;
             return;
         }

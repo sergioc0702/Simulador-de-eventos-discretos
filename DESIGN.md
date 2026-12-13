@@ -1,5 +1,9 @@
 # Diseño del espacio de trabajo
 
+## Inspector contextual
+
+La cabecera combina la miniatura del catálogo con la selección. Hasta seis pestañas se distribuyen en tres columnas. El pie mantiene **Aplicar** y **Revertir** visibles al desplazar los campos. La ventana ampliada reutiliza el editor lateral. Las lecturas de la ficha y de Estadísticas comparten la misma presentación.
+
 ## Distribución
 
 La ventana WPF organiza el trabajo en **Construir**, **Simulación** y **Analizar**. El encabezado azul petróleo centra el proyecto entre la marca y el estado de guardado. Una fila blanca agrupa siete menús y las pestañas de modo. La barra de herramientas reúne edición y corrida en una fila. **Ejecutar** usa un fondo verde menta y la pestaña de modo activa tiene un subrayado.

@@ -14,6 +14,90 @@ namespace Simulador.Desktop.Tests;
 public sealed partial class WorkspaceLayoutTests
 {
     [Fact]
+    public Task ContextInspectorAdvancedEditorSharesTheDraft() => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true,
+            Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            var view = (MainViewModel)window.DataContext;
+            window.ShowInspector = true;
+            view.SelectNode("maquina");
+            view.Inspector.MachineCapacity = "4";
+            Flush();
+            var opened = false;
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                foreach (Window child in window.OwnedWindows.Cast<Window>().ToArray())
+                {
+                    opened = child.Content is DockPanel && child.DataContext == view;
+                    child.Close();
+                }
+            }));
+            window.OpenAdvancedInspector();
+            Flush();
+            Assert.True(opened);
+            Assert.True(Control<ListBox>(window, "InspectorTabs").IsVisible);
+            Assert.Equal("4", view.Inspector.MachineCapacity);
+            Assert.True(view.Inspector.IsDirty);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task ContextInspectorCoversEveryCatalogEntryAndPreservesDrafts() => OnDesktop(() =>
+    {
+        var window = new MainWindow(TestServices.Projects(), new Dialogs()) { CaptureMode = true, Left = -10000,
+            Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            window.ShowInspector = true;
+            var view = (MainViewModel)window.DataContext;
+            var tabs = Control<ListBox>(window, "InspectorTabs");
+            int count = 0;
+            foreach (var kind in Enum.GetValues<FlowNodeKind>())
+            foreach (var preset in kind == FlowNodeKind.Processor ? Enum.GetValues<Simulador.Application.MachinePreset>()
+                : new[] { Simulador.Application.MachinePreset.Simple })
+            {
+                view.AddNode(kind, new Simulador.Application.NodePosition(10, 10), preset);
+                Flush();
+                var selected = view.Project.Network.Nodes.Single(n => n.Id == view.SelectedNodeId);
+                Assert.Equal(kind, Simulador.Application.NodeKinds.Of(selected));
+                if (selected is ProcessorNodeDefinition machine)
+                    Assert.Equal(preset, Simulador.Application.MachineCatalog.Of(machine));
+                Assert.NotNull(view.InspectorPreview);
+                Assert.Contains("General", view.InspectorPages);
+                Assert.Equal(kind != FlowNodeKind.Waypoint, view.InspectorPages.Contains("Estadísticas"));
+                Assert.Equal(view.InspectorPage, tabs.SelectedItem);
+                foreach (var page in view.InspectorPages)
+                {
+                    tabs.SelectedItem = page;
+                    Flush();
+                    Assert.Equal(page, view.InspectorPage);
+                    Assert.True(Control<ScrollViewer>(window, "InspectorScroll").ExtentHeight > 0, $"{kind} {preset} {page}");
+                }
+                count++;
+            }
+            Assert.Equal(24, count);
+            view.SelectNode("maquina");
+            view.Inspector.MachineCapacity = "0";
+            Flush();
+            Assert.Contains(Descendants<TextBlock>(window.InspectorScroll),
+                block => block.IsVisible && block.Text == "Escribe un entero mayor que cero.");
+            view.Inspector.MachineCapacity = "5";
+            view.InspectorPage = "Flujo";
+            view.InspectorPage = "Proceso";
+            Assert.Equal("5", view.Inspector.MachineCapacity);
+            view.ResetInspector();
+            Assert.Equal("1", view.Inspector.MachineCapacity);
+            Assert.False(view.Inspector.IsDirty);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public Task IndustrialLibraryRendersDistinctCachedEquipment() => OnDesktop(() =>
     {
         var images = new HashSet<string>();
@@ -182,9 +266,15 @@ public sealed partial class WorkspaceLayoutTests
         var inspectorFields = Control<ScrollViewer>(window, "InspectorScroll");
         var settings = Control<UserControl>(window, "ProjectSettings");
         var apply = Control<Button>(window, "ApplyProperties");
-        var sections = Descendants<Expander>(inspectorFields).Where(section => section.IsVisible).ToArray();
-        foreach (var name in new[] { "Etapas adicionales", "Averías y turnos", "Operarios", "Disparadores" })
-            Assert.False(Assert.Single(sections, section => Equals(section.Header, name)).IsExpanded);
+        foreach (var (tab, name) in new[] { ("Proceso", "Etapas adicionales"), ("Proceso", "Averías y turnos"),
+            ("Recursos", "Operarios"), ("Lógica", "Disparadores") })
+        {
+            view.InspectorPage = tab;
+            Flush();
+            Assert.False(Assert.Single(Descendants<Expander>(inspectorFields), section => section.IsVisible && Equals(section.Header, name)).IsExpanded);
+        }
+        view.InspectorPage = "Proceso";
+        Flush();
 
         var capacity = Descendants<TextBox>(inspectorFields).Single(box =>
             box.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "Inspector.MachineCapacity");
@@ -309,6 +399,8 @@ public sealed partial class WorkspaceLayoutTests
         Flush();
         Assert.Equal(machine.Id, view.SelectedNodeId);
         Assert.True(inspector.IsVisible);
+        view.InspectorPage = "Flujo";
+        Flush();
         Assert.Contains(Descendants<Button>(inspector), button => Equals(button.Content,
             Assert.Single(view.Project.Network.Nodes.OfType<QueueNodeDefinition>()).Id));
 

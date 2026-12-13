@@ -7,6 +7,38 @@
  Title="{Binding Title}" Width="1360" Height="820" MinWidth="1000" MinHeight="620" WindowStartupLocation="CenterScreen"
  PreviewKeyDown="WindowKeyDown" KeyDown="WorkspaceKeyDown" Closing="WindowClosing">
  <Window.Resources>
+  <controls:PositiveIntegerHint x:Key="PositiveIntegerHint" />
+  <Style x:Key="InputHint" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource ErrorInk}" />
+   <Setter Property="FontSize" Value="12" />
+   <Setter Property="TextWrapping" Value="Wrap" />
+   <Style.Triggers>
+    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+   </Style.Triggers>
+  </Style>
+  <DataTemplate x:Key="ObjectStatistics">
+   <StackPanel Margin="0,0,6,0">
+    <TextBlock Text="{Binding ObjectWindow}" Style="{StaticResource WorkspaceHelp}" Margin="0,4,0,10" />
+    <ItemsControl ItemsSource="{Binding ObjectMetrics}">
+     <ItemsControl.ItemTemplate><DataTemplate>
+      <DockPanel Margin="0,3">
+       <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="6,0,0,0" />
+       <TextBlock Text="{Binding Card.Title}" TextWrapping="Wrap" />
+      </DockPanel>
+     </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ItemsControl ItemsSource="{Binding ObjectStates}" Margin="0,10,0,0">
+     <ItemsControl.ItemTemplate><DataTemplate>
+      <Grid Margin="0,3">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="105" /><ColumnDefinition /><ColumnDefinition Width="53" /></Grid.ColumnDefinitions>
+       <TextBlock Text="{Binding Key.Label}" FontSize="12" TextWrapping="Wrap" />
+       <ProgressBar Grid.Column="1" Height="10" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" Foreground="{Binding Key.Color}" Background="{StaticResource ShellSurface}" BorderThickness="0" />
+       <TextBlock Grid.Column="2" Text="{Binding Fraction, StringFormat={}{0:P1}}" FontSize="12" HorizontalAlignment="Right" />
+      </Grid>
+     </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+   </StackPanel>
+  </DataTemplate>
   <controls:BindingProxy x:Key="Root" Data="{Binding}" />
   <controls:InspectorWidthLimit x:Key="InspectorWidthLimit" />
   <!-- One editor for any duration: distribution type plus the parameters that type needs. -->
@@ -120,6 +152,7 @@
             BorderBrush="{StaticResource Divider}" BorderThickness="1" Padding="9,3">
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+       <ToggleButton Content="Ficha" Style="{StaticResource ViewToggle}" Margin="0,0,6,0" IsChecked="{Binding LiveInspector}" Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" ToolTip="Estadísticas del objeto seleccionado" />
        <ToggleButton Content="Tablero" Style="{StaticResource ViewToggle}" Margin="0,0,6,0"
                      Visibility="{Binding IsRunMode, Converter={StaticResource VisibleWhenTrue}}" IsChecked="{Binding DashboardExpanded}" />
        <ToggleButton Content="Indicadores" Style="{StaticResource ViewToggle}" Margin="0,0,6,0"
@@ -162,6 +195,17 @@
        </ItemsControl>
       </ScrollViewer>
      </DockPanel>
+    </Border>
+    <Border Grid.Row="1" Grid.Column="1" Width="300" Background="White" Padding="12" Margin="8,0,0,0"
+            Visibility="{Binding ShowLiveInspector, Converter={StaticResource VisibleWhenTrue}}">
+     <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+       <Image Source="{Binding InspectorPreview}" Height="70" RenderOptions.BitmapScalingMode="HighQuality" />
+       <TextBlock Text="{Binding SelectionTitle}" Style="{StaticResource WorkspaceSectionTitle}" TextWrapping="Wrap"/>
+       <TextBlock Text="{Binding SelectionDescription}" Foreground="{StaticResource MutedInk}" TextWrapping="Wrap" />
+       <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ObjectStatistics}" />
+      </StackPanel>
+     </ScrollViewer>
     </Border>
     <Border Grid.Row="1" Grid.Column="1" Width="304" Margin="8,0,0,0" Padding="10" CornerRadius="6"
             Background="{StaticResource PanelSurface}" BorderBrush="{StaticResource Divider}" BorderThickness="1"
@@ -382,10 +426,13 @@
         <ToggleButton DockPanel.Dock="Right" Style="{StaticResource DockPin}"
                       IsChecked="{Binding InspectorPinned, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                       ToolTip="Fijar o superponer Propiedades" AutomationProperties.Name="Fijar Propiedades" />
+        <Button DockPanel.Dock="Right" Click="OpenAdvanced" Content="Ampliar ↗" ToolTip="Abrir el editor avanzado" Style="{StaticResource CaptionButton}" FontSize="11" Margin="0,0,5,0" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" />
         <TextBlock Text="Propiedades" Foreground="{StaticResource HeaderText}" FontWeight="SemiBold" VerticalAlignment="Center" />
        </DockPanel>
       </Border>
-      <StackPanel Margin="12,7,10,3">
+      <DockPanel Margin="10,5,10,3">
+       <Image Source="{Binding InspectorPreview}" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" Width="68" Height="48" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+       <StackPanel VerticalAlignment="Center">
        <TextBlock FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap">
         <TextBlock.Style><Style TargetType="TextBlock">
          <Setter Property="Text" Value="{Binding SelectionTitle}" />
@@ -400,18 +447,75 @@
         </Style.Triggers></Style></TextBlock.Style>
        </TextBlock>
       </StackPanel>
+      </DockPanel>
      </StackPanel>
-       <StackPanel DockPanel.Dock="Bottom" Margin="10,8,10,12" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}">
+     <DockPanel x:Name="InspectorEditor">
+      <ListBox x:Name="InspectorTabs" DockPanel.Dock="Top" ItemsSource="{Binding InspectorPages}" SelectedItem="{Binding InspectorPage, Mode=TwoWay}"
+          Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}" BorderThickness="0" Margin="7,0" Padding="0" Background="{StaticResource PanelSurface}"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Secciones de propiedades">
+       <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+       <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="FontSize" Value="12" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+         <Border x:Name="Tab" Background="Transparent" Padding="1,5" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+          <ContentPresenter HorizontalAlignment="Center" />
+         </Border>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource ShellSurface}" /></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="{StaticResource AccentTint}" /><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource Accent}" /><Setter Property="FontWeight" Value="SemiBold" /></Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+       </Style></ListBox.ItemContainerStyle>
+      </ListBox>
+      <StackPanel DockPanel.Dock="Bottom" Margin="9,5,9,7" Visibility="{Binding Inspector.HasNode, Converter={StaticResource VisibleWhenTrue}}">
+       <TextBlock Text="{Binding InspectorError}" Style="{StaticResource InputHint}" ToolTip="{Binding InspectorError}" MaxHeight="64" AutomationProperties.LiveSetting="Assertive" />
+       <DockPanel>
+        <Button Content="Revertir" Click="ResetProperties" IsEnabled="{Binding Inspector.IsDirty}" ToolTip="Descartar los cambios pendientes de este objeto" Style="{StaticResource CaptionButton}" Margin="0,0,6,0"/>
         <Button x:Name="ApplyProperties" Content="Aplicar propiedades" ToolTip="También se aplican al cambiar de elemento, guardar o ejecutar." Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" />
-       </StackPanel>
+       </DockPanel>
+      </StackPanel>
       <ScrollViewer x:Name="InspectorScroll" VerticalScrollBarVisibility="Auto" Padding="10,10,10,16">
        <StackPanel>
-        <StackPanel Visibility="{Binding ShowPlantProperties, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhenTrue}}">
+        <StackPanel Visibility="{Binding NoPlantSelection, Converter={StaticResource VisibleWhenTrue}}">
          <CheckBox Content="Ajustar a la cuadrícula" IsChecked="{Binding SnapToGrid}" Margin="0,6,0,8" />
          <Button Content="Ajustar vista" Command="{Binding FitCommand}" HorizontalAlignment="Left" />
          <Button Content="Imagen, anotaciones y vistas guardadas…" Click="OpenViewTools" IsEnabled="{Binding CanEditPlant}"
                  Visibility="{Binding Is2D, Converter={StaticResource VisibleWhenTrue}}" Margin="0,8,0,0" />
         </StackPanel>
+       <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="General"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
+        <TextBlock Text="Identificador" Style="{StaticResource FieldLabel}" />
+        <TextBox Text="{Binding SelectedNodeId, Mode=OneWay}" IsReadOnly="True" />
+        <TextBlock Text="Dimensiones en planta" Style="{StaticResource FieldLabel}" />
+        <TextBlock Text="{Binding FootprintText}" FontWeight="SemiBold" Margin="0,2,0,6" />
+        <Expander IsExpanded="True" Header="Posición en el plano" Margin="0,10,0,0" Visibility="{Binding HasPosition, Converter={StaticResource VisibleWhenTrue}}">
+         <Grid Margin="0,0,0,4">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+          <StackPanel><TextBlock Text="X (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionX, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición X del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Text="Y (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionY, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición Y del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
+         </Grid>
+        </Expander>
+        <Expander Header="Costos" Margin="0,8,0,0" Visibility="{Binding Inspector.ShowsCosts, Converter={StaticResource VisibleWhenTrue}}">
+         <ItemsControl ItemsSource="{Binding Inspector.CostFields}">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <StackPanel>
+             <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
+             <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" />
+            </StackPanel>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+        </Expander>
+       </StackPanel>
+       <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="Proceso"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
         <StackPanel Visibility="{Binding Inspector.IsSource, Converter={StaticResource VisibleWhenTrue}}">
          <StackPanel Visibility="{Binding Inspector.IsSharedArrival, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Tabla global de llegadas" />
@@ -424,6 +528,7 @@
           <TextBlock Text="Intervalo entre llegadas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Arrival}" Focusable="False" />
           <TextBlock Text="Piezas por llegada" Style="{StaticResource FieldLabel}" />
           <TextBox Text="{Binding Inspector.Quantity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas por llegada" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.Quantity, Converter={StaticResource PositiveIntegerHint}}" />
           <CheckBox Content="Seguir generando si hay bloqueo" IsChecked="{Binding Inspector.Independent}" Margin="0,6" />
           <TextBlock Text="Al activarlo, las piezas esperan en la fuente. Si lo desactivas, el intervalo empieza al salir la última pieza del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
           <Button Content="Prever cinco llegadas" Style="{StaticResource ToolButton}" Command="{Binding Inspector.PreviewCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
@@ -489,6 +594,7 @@
          <TextBox Text="{Binding Inspector.SortAttribute, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Atributo de orden" />
          <TextBlock Text="Liberar cada N piezas" Style="{StaticResource FieldLabel}" />
          <TextBox Text="{Binding Inspector.ReleaseSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tamaño de grupo" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.ReleaseSize, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="Plazo para liberar grupo parcial (s)" Style="{StaticResource FieldLabel}" />
          <TextBox Text="{Binding Inspector.ReleaseWait, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Plazo de salida" />
          <TextBlock Text="Usa 1 para salida inmediata. Deja el plazo vacío para esperar al grupo completo." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" />
@@ -502,8 +608,117 @@
          <Button Content="{Binding Inspector.BeltPointsCaption}" Click="EditConveyorPoints" Margin="0,8,0,0" HorizontalAlignment="Left" />
          <TextBlock Text="Si la pieza del frente no puede salir, las demás se juntan detrás; cuando la cinta se llena, detiene lo que le envía." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Bahías" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.StorageBays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bahías del almacén" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.StorageBays, Converter={StaticResource PositiveIntegerHint}}" />
+         <TextBlock Text="Niveles" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.StorageLevels, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Niveles del almacén" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.StorageLevels, Converter={StaticResource PositiveIntegerHint}}" />
+         <TextBlock Text="{Binding Inspector.StorageSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
+         <TextBlock Text="Cada bahía mide 1 m de frente y 1,2 m de fondo. Cada pieza conserva su hueco hasta salir." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         <CheckBox Content="Estancia mínima" IsChecked="{Binding Inspector.HasMinimumStay}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Las piezas se quedan un tiempo mínimo" />
+         <StackPanel Visibility="{Binding Inspector.HasMinimumStay, Converter={StaticResource VisibleWhenTrue}}">
+          <ContentControl Content="{Binding Inspector.MinimumStay}" Focusable="False" />
+          <TextBlock Text="Una pieza no puede salir antes de cumplir este tiempo (por ejemplo, secado o curado). Cada pieza toma su propio valor." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+         </StackPanel>
+         <CheckBox Content="Salida por pedido" IsChecked="{Binding Inspector.StorageByOrder}" Margin="0,12,0,0" />
+         <Button Content="{Binding Inspector.StorageOrdersCaption}" Click="EditStorageOrders" HorizontalAlignment="Left" Margin="0,6,0,0"
+                 Visibility="{Binding Inspector.StorageByOrder, Converter={StaticResource VisibleWhenTrue}}" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Service}" Focusable="False" />
+         <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.MachineCapacity, Converter={StaticResource PositiveIntegerHint}}" />
+        </StackPanel>
+        <controls:MachineOptionsPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}" />
+       </StackPanel>
+       <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="Flujo"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
+        <StackPanel Visibility="{Binding Inspector.IsWaypoint, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Tramos de pasillo" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="45" MaxHeight="135" SelectionMode="Single" AutomationProperties.Name="Tramos de pasillo">
+          <DataGrid.Columns>
+           <DataGridTextColumn Header="Hasta" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" />
+           <DataGridCheckBoxColumn Header="Sentido único" Binding="{Binding OneWay, UpdateSourceTrigger=PropertyChanged}" Width="95" />
+           <DataGridCheckBoxColumn Header="Exclusivo" Binding="{Binding Exclusive, UpdateSourceTrigger=PropertyChanged}" Width="76" />
+          </DataGrid.Columns>
+         </DataGrid>
+         <Button Content="Quitar tramo seleccionado" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
+         <TextBlock Text="Con «Conectar», une este punto con otro. Sentido único permite ir desde este punto hasta el destino. Exclusivo deja entrar a un solo vehículo u operario a la vez." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+        </StackPanel>
+        <controls:PlantConnectionsPanel x:Name="ConnectionsPanel" />
+        <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
+         <Expander x:Name="RoutingDetails" Header="Editar rutas" Margin="0,8,0,0">
+          <StackPanel>
+         <TextBlock Text="Rutas de salida" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <DataGrid x:Name="OutputGrid" SelectionChanged="OutputSelected" AutomationProperties.Name="Conexiones de salida" ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
+          <DataGrid.Columns>
+           <DataGridTextColumn Header="Salida" Binding="{Binding Number}" IsReadOnly="True" Width="54" />
+           <DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" MinWidth="125" />
+           <DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="52" MinWidth="52" />
+           <DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" MinWidth="46" />
+          </DataGrid.Columns>
+         </DataGrid>
+           <WrapPanel Margin="0,4">
+            <Button Content="↑ Subir" Command="{Binding Inspector.MoveRouteUp}" Style="{StaticResource ToolButton}" />
+            <Button Content="↓ Bajar" Command="{Binding Inspector.MoveRouteDown}" Style="{StaticResource ToolButton}" />
+           </WrapPanel>
+           <TextBlock Text="El orden define los números de salida. Revisa las expresiones y los destinos separados al cambiarlo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+           <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Regla de salida" />
+           <StackPanel Visibility="{Binding Inspector.IsByExpression, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock Text="Número de conexión" Style="{StaticResource FieldLabel}" />
+            <TextBox Text="{Binding Inspector.RoutingExpression, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número de conexión" />
+           </StackPanel>
+           <TextBlock Text="{Binding Inspector.RouteHelp}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+           <StackPanel Visibility="{Binding Inspector.IsByAttribute, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock Text="Condiciones, en orden" Style="{StaticResource FieldLabel}" />
+            <ItemsControl ItemsSource="{Binding Inspector.Routes}" Focusable="False">
+             <ItemsControl.ItemTemplate>
+              <DataTemplate>
+               <StackPanel Margin="0,0,0,4">
+                <DockPanel>
+                 <TextBlock DockPanel.Dock="Left" Width="86" Text="{Binding TargetId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding TargetId}" />
+                 <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding TargetId, StringFormat='Condición de la conexión a {0}'}" />
+                </DockPanel>
+                <TextBlock Text="{Binding ConditionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
+               </StackPanel>
+              </DataTemplate>
+             </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Escribe una expresión, por ejemplo peso &gt; 10 y tiempo &gt; 5. Se usa la primera que se cumple. Deja una vacía para «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" />
+           </StackPanel>
+           <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
+          </StackPanel>
+         </Expander>
+        </StackPanel>
+        <StackPanel Visibility="{Binding Inspector.ShowPull, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Jalar piezas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
+         <CheckBox IsChecked="{Binding Inspector.Pulls}" AutomationProperties.Name="Este elemento elige qué pieza entra">
+          <TextBlock Text="Este elemento elige qué pieza entra" TextWrapping="Wrap" />
+         </CheckBox>
+         <StackPanel Visibility="{Binding Inspector.Pulls, Converter={StaticResource VisibleWhenTrue}}">
+          <TextBlock Text="Elegir pieza" Style="{StaticResource FieldLabel}" />
+          <ComboBox ItemsSource="{Binding Inspector.PullOptions}" SelectedItem="{Binding Inspector.PullChoice}"
+                    DisplayMemberPath="Label" AutomationProperties.Name="Regla para jalar piezas" />
+          <TextBlock Text="Solo jalar si (opcional)" Style="{StaticResource FieldLabel}" />
+          <TextBox Text="{Binding Inspector.PullRequirement, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Solo jalar si" />
+          <StackPanel Visibility="{Binding Inspector.ShowPullValue, Converter={StaticResource VisibleWhenTrue}}">
+           <TextBlock Text="Valor" Style="{StaticResource FieldLabel}" />
+           <TextBox Text="{Binding Inspector.PullValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valor para jalar" />
+          </StackPanel>
+         </StackPanel>
+        </StackPanel>
+       </StackPanel>
+       <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="Recursos"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
         <StackPanel Visibility="{Binding Inspector.IsOperators, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Cantidad de operarios" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.OperatorCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de operarios" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.OperatorCount, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="Personas intercambiables que atienden las máquinas que las piden. No reciben piezas: se asignan desde cada máquina con «Necesita operario»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
            <TextBlock Text="Orden de despacho" Style="{StaticResource FieldLabel}" />
            <ComboBox ItemsSource="{Binding Inspector.OperatorDispatchOptions}" DisplayMemberPath="Label" SelectedValuePath="Value"
@@ -519,6 +734,7 @@
         </StackPanel>
         <StackPanel Visibility="{Binding Inspector.IsTransporters, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Cantidad de vehículos" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.FleetCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cantidad de vehículos" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.FleetCount, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="Velocidad (m/s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetSpeed, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocidad de los vehículos en metros por segundo" />
          <TextBlock Text="Tiempo de carga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetLoad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de carga en segundos" />
          <TextBlock Text="Tiempo de descarga (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetUnload, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tiempo de descarga en segundos" />
@@ -526,6 +742,7 @@
          <CheckBox Content="Batería y recarga automática (AGV)" IsChecked="{Binding Inspector.UseAgvBattery}" Margin="0,12,0,0" />
          <StackPanel Visibility="{Binding Inspector.UsesStandardFleet, Converter={StaticResource VisibleWhenTrue}}">
           <TextBlock Text="Piezas por viaje" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.FleetCapacity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Piezas que lleva cada vehículo por viaje" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.FleetCapacity, Converter={StaticResource PositiveIntegerHint}}" />
           <TextBlock Text="Viajan por los pasillos si hay puntos de paso (si no, en línea recta de centro a centro). No reciben piezas: se asignan desde quien envía con «Usar transportador». Va el vehículo libre más cercano." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
           <TextBlock Text="Con más de una pieza por viaje, el vehículo no espera a llenarse: mientras carga, sube también lo que esté listo en el mismo lugar, y entrega en el orden en que cargó, juntando las del mismo destino." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
           <CheckBox Content="Vuelven a la base al quedar libres" IsChecked="{Binding Inspector.FleetReturnHome}" Margin="0,10,0,0" AutomationProperties.Name="Los vehículos vuelven a la base al quedar libres" />
@@ -537,22 +754,45 @@
           <TextBlock Text="Reserva al regresar (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvReserve, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reserva al regresar en metros" />
           <TextBlock Text="Recarga completa (s)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvChargeTime, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Duración de recarga completa en segundos" />
           <TextBlock Text="Puestos de carga" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AgvChargingSlots, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Puestos simultáneos de recarga en la base" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.AgvChargingSlots, Converter={StaticResource PositiveIntegerHint}}" />
          </StackPanel>
         </StackPanel>
-        <StackPanel Visibility="{Binding Inspector.IsStorage, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Bahías" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.StorageBays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bahías del almacén" />
-         <TextBlock Text="Niveles" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.StorageLevels, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Niveles del almacén" />
-         <TextBlock Text="{Binding Inspector.StorageSummary}" FontWeight="SemiBold" Margin="0,10,0,0" />
-         <TextBlock Text="Cada bahía mide 1 m de frente y 1,2 m de fondo. Cada pieza conserva su hueco hasta salir." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-         <CheckBox Content="Estancia mínima" IsChecked="{Binding Inspector.HasMinimumStay}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Las piezas se quedan un tiempo mínimo" />
-         <StackPanel Visibility="{Binding Inspector.HasMinimumStay, Converter={StaticResource VisibleWhenTrue}}">
-          <ContentControl Content="{Binding Inspector.MinimumStay}" Focusable="False" />
-          <TextBlock Text="Una pieza no puede salir antes de cumplir este tiempo (por ejemplo, secado o curado). Cada pieza toma su propio valor." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-         </StackPanel>
-         <CheckBox Content="Salida por pedido" IsChecked="{Binding Inspector.StorageByOrder}" Margin="0,12,0,0" />
-         <Button Content="{Binding Inspector.StorageOrdersCaption}" Click="EditStorageOrders" HorizontalAlignment="Left" Margin="0,6,0,0"
-                 Visibility="{Binding Inspector.StorageByOrder, Converter={StaticResource VisibleWhenTrue}}" />
+        <StackPanel Visibility="{Binding Inspector.IsResource, Converter={StaticResource VisibleWhenTrue}}">
+         <TextBlock Text="Unidades" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.ResourceUnits, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unidades del recurso" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.ResourceUnits, Converter={StaticResource PositiveIntegerHint}}" />
+         <TextBlock Text="Asignación de unidades" Style="{StaticResource FieldLabel}" />
+         <ComboBox ItemsSource="{Binding Inspector.ResourceRules}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Inspector.ResourceRule}" AutomationProperties.Name="Asignación de unidades" />
+         <TextBlock Text="La prioridad menor se atiende primero. La primera solicitud que cabe aprovecha las unidades libres, pero puede retrasar pedidos grandes." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+         <TextBlock Text="Tarjetas, pallets o útiles que las piezas toman en «Tomar recurso» y devuelven en «Soltar recurso». No recibe piezas ni tiene conexiones." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
         </StackPanel>
+  <Expander Header="Operarios" Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}" Margin="0,10,0,0">
+   <StackPanel Margin="0,4,0,4">
+    <CheckBox Content="Necesita operario" IsChecked="{Binding Inspector.HasOperators}" Margin="0,14,0,0" FontWeight="SemiBold" />
+    <StackPanel Visibility="{Binding Inspector.HasOperators, Converter={StaticResource VisibleWhenTrue}}">
+     <TextBlock Text="Grupo de operarios" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorGroups}" SelectedItem="{Binding Inspector.OperatorGroup}" AutomationProperties.Name="Grupo de operarios" />
+     <TextBlock Text="Operarios que necesita" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.OperatorsNeeded, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Operarios que necesita" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.OperatorsNeeded, Converter={StaticResource PositiveIntegerHint}}" />
+     <TextBlock Text="Prioridad de la máquina" Style="{StaticResource FieldLabel}" />
+     <TextBox Text="{Binding Inspector.OperatorPriority, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Prioridad de la máquina" />
+     <TextBlock Text="Menor número, mayor prioridad. Aplica a preparación y proceso base cuando el grupo despacha por prioridad." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
+     <TextBlock Text="Para qué" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.OperatorModeOptions}" SelectedItem="{Binding Inspector.OperatorModeChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Para qué necesita operario" />
+     <TextBlock Text="Si están ocupados, la máquina espera según el orden de despacho del grupo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+    </StackPanel>
+   </StackPanel>
+  </Expander>
+           <StackPanel Visibility="{Binding Inspector.CanUseTransporter, Converter={StaticResource VisibleWhenTrue}}">
+            <CheckBox Content="Usar transporte" IsChecked="{Binding Inspector.UsesTransporter}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Usar transportador" />
+            <StackPanel Visibility="{Binding Inspector.UsesTransporter, Converter={StaticResource VisibleWhenTrue}}">
+             <TextBlock Text="Grupo de transporte" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.TransporterGroups}" SelectedItem="{Binding Inspector.Transporter}" AutomationProperties.Name="Grupo de transporte"  />
+             <TextBlock Text="La pieza espera aquí hasta que la cargan; su sitio en el destino queda reservado." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
+            </StackPanel>
+           </StackPanel>
+       </StackPanel>
+       <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="Lógica"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
         <StackPanel Visibility="{Binding Inspector.IsAssign, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Cambios, en orden" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
          <TextBlock Text="Cada pieza que pasa recibe los cambios al instante, en este orden. «Suma» parte del valor que ya trae, 0 si no lo tiene." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
@@ -604,6 +844,7 @@
         <StackPanel Visibility="{Binding Inspector.IsAcquire, Converter={StaticResource VisibleWhenTrue}}">
          <TextBlock Text="Recurso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Inspector.Resources}" SelectedItem="{Binding Inspector.ResourceChoice}" AutomationProperties.Name="Recurso del que toma unidades" />
          <TextBlock Text="Unidades que toma" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.AcquireUnits, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unidades que toma cada pieza" />
+         <TextBlock Style="{StaticResource InputHint}" Text="{Binding Inspector.AcquireUnits, Converter={StaticResource PositiveIntegerHint}}" />
          <TextBlock Text="Cada pieza espera aquí hasta que hay unidades libres y se las lleva; las devuelve en «Soltar recurso» o al salir de la planta. Si varios bloques piden el mismo recurso, va primero la pieza que lleva más tiempo esperando." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          <TextBlock Text="Capacidad" Style="{StaticResource FieldLabel}" />
          <CheckBox Content="Sin límite de capacidad" IsChecked="{Binding Inspector.Unlimited}" Margin="0,0,0,8" />
@@ -623,121 +864,18 @@
           <TextBlock Text="Solo salen juntas las piezas con el mismo valor, por ejemplo el mismo número de pedido." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
          </StackPanel>
         </StackPanel>
-        <StackPanel Visibility="{Binding Inspector.IsResource, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Unidades" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><TextBox Text="{Binding Inspector.ResourceUnits, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Unidades del recurso" />
-         <TextBlock Text="Asignación de unidades" Style="{StaticResource FieldLabel}" />
-         <ComboBox ItemsSource="{Binding Inspector.ResourceRules}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Inspector.ResourceRule}" AutomationProperties.Name="Asignación de unidades" />
-         <TextBlock Text="La prioridad menor se atiende primero. La primera solicitud que cabe aprovecha las unidades libres, pero puede retrasar pedidos grandes." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
-         <TextBlock Text="Tarjetas, pallets o útiles que las piezas toman en «Tomar recurso» y devuelven en «Soltar recurso». No recibe piezas ni tiene conexiones." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-        </StackPanel>
-        <StackPanel Visibility="{Binding Inspector.IsWaypoint, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Tramos de pasillo" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-         <DataGrid ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="45" MaxHeight="135" SelectionMode="Single" AutomationProperties.Name="Tramos de pasillo">
-          <DataGrid.Columns>
-           <DataGridTextColumn Header="Hasta" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" />
-           <DataGridCheckBoxColumn Header="Sentido único" Binding="{Binding OneWay, UpdateSourceTrigger=PropertyChanged}" Width="95" />
-           <DataGridCheckBoxColumn Header="Exclusivo" Binding="{Binding Exclusive, UpdateSourceTrigger=PropertyChanged}" Width="76" />
-          </DataGrid.Columns>
-         </DataGrid>
-         <Button Content="Quitar tramo seleccionado" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
-         <TextBlock Text="Con «Conectar», une este punto con otro. Sentido único permite ir desde este punto hasta el destino. Exclusivo deja entrar a un solo vehículo u operario a la vez." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-        </StackPanel>
-        <StackPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Tiempo de proceso" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" /><ContentControl Content="{Binding Inspector.Service}" Focusable="False" />
-         <TextBlock Text="Piezas a la vez" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Inspector.MachineCapacity, UpdateSourceTrigger=PropertyChanged}" ToolTip="Cada pieza ocupa un puesto y tiene su propio tiempo; salen en el orden en que terminan. Con más de una no se combina con lotes, ensamblar ni separar." AutomationProperties.Name="Piezas que la máquina trabaja a la vez" />
-        </StackPanel>
-        <controls:PlantConnectionsPanel x:Name="ConnectionsPanel" />
-        <StackPanel Visibility="{Binding Inspector.HasRouting, Converter={StaticResource VisibleWhenTrue}}">
-         <Expander x:Name="RoutingDetails" Header="Editar rutas y transporte" Margin="0,8,0,0">
-          <StackPanel>
-         <TextBlock Text="Rutas de salida" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-         <DataGrid x:Name="OutputGrid" SelectionChanged="OutputSelected" AutomationProperties.Name="Conexiones de salida" ItemsSource="{Binding Inspector.Routes}" SelectedItem="{Binding Inspector.SelectedRoute}" MinHeight="65" MaxHeight="135" SelectionMode="Single">
-          <DataGrid.Columns>
-           <DataGridTextColumn Header="Salida" Binding="{Binding Number}" IsReadOnly="True" Width="54" />
-           <DataGridTextColumn Header="Destino" Binding="{Binding TargetId}" IsReadOnly="True" Width="*" MinWidth="125" />
-           <DataGridTextColumn Header="Peso" Binding="{Binding Weight, UpdateSourceTrigger=PropertyChanged}" Width="52" MinWidth="52" />
-           <DataGridTextColumn Header="Tipo" Binding="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Width="46" MinWidth="46" />
-          </DataGrid.Columns>
-         </DataGrid>
-           <WrapPanel Margin="0,4">
-            <Button Content="↑ Subir" Command="{Binding Inspector.MoveRouteUp}" Style="{StaticResource ToolButton}" />
-            <Button Content="↓ Bajar" Command="{Binding Inspector.MoveRouteDown}" Style="{StaticResource ToolButton}" />
-           </WrapPanel>
-           <TextBlock Text="El orden define los números de salida. Revisa las expresiones y los destinos separados al cambiarlo." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" />
-           <TextBlock Text="Regla de salida" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.RoutingOptions}" SelectedItem="{Binding Inspector.RoutingChoice}" DisplayMemberPath="Label" AutomationProperties.Name="Regla de salida" />
-           <StackPanel Visibility="{Binding Inspector.IsByExpression, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="Número de conexión" Style="{StaticResource FieldLabel}" />
-            <TextBox Text="{Binding Inspector.RoutingExpression, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número de conexión" />
-           </StackPanel>
-           <TextBlock Text="{Binding Inspector.RouteHelp}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-           <StackPanel Visibility="{Binding Inspector.IsByAttribute, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="Condiciones, en orden" Style="{StaticResource FieldLabel}" />
-            <ItemsControl ItemsSource="{Binding Inspector.Routes}" Focusable="False">
-             <ItemsControl.ItemTemplate>
-              <DataTemplate>
-               <StackPanel Margin="0,0,0,4">
-                <DockPanel>
-                 <TextBlock DockPanel.Dock="Left" Width="86" Text="{Binding TargetId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding TargetId}" />
-                 <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding TargetId, StringFormat='Condición de la conexión a {0}'}" />
-                </DockPanel>
-                <TextBlock Text="{Binding ConditionError}" Foreground="#A32932" TextWrapping="Wrap" FontSize="11" AutomationProperties.LiveSetting="Polite" />
-               </StackPanel>
-              </DataTemplate>
-             </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="Escribe una expresión, por ejemplo peso &gt; 10 y tiempo &gt; 5. Se usa la primera que se cumple. Deja una vacía para «en otro caso»." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,2,0,0" />
-           </StackPanel>
-           <Button Content="Quitar conexión seleccionada" Command="{Binding RemoveRouteCommand}" Margin="0,7,0,0" FontSize="11" Padding="5" />
-           <StackPanel Visibility="{Binding Inspector.CanUseTransporter, Converter={StaticResource VisibleWhenTrue}}">
-            <CheckBox Content="Usar transporte" IsChecked="{Binding Inspector.UsesTransporter}" Margin="0,14,0,0" FontWeight="SemiBold" AutomationProperties.Name="Usar transportador" />
-            <StackPanel Visibility="{Binding Inspector.UsesTransporter, Converter={StaticResource VisibleWhenTrue}}">
-             <TextBlock Text="Grupo de transporte" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Inspector.TransporterGroups}" SelectedItem="{Binding Inspector.Transporter}" AutomationProperties.Name="Grupo de transporte"  />
-             <TextBlock Text="La pieza espera aquí hasta que la cargan; su sitio en el destino queda reservado." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedInk}" Margin="0,5,0,0" />
-            </StackPanel>
-           </StackPanel>
-          </StackPanel>
-         </Expander>
-        </StackPanel>
-        <controls:MachineOptionsPanel Visibility="{Binding Inspector.IsProcessor, Converter={StaticResource VisibleWhenTrue}}" />
-        <Expander Header="Costos" Margin="0,8,0,0" Visibility="{Binding Inspector.ShowsCosts, Converter={StaticResource VisibleWhenTrue}}">
-         <ItemsControl ItemsSource="{Binding Inspector.CostFields}">
-          <ItemsControl.ItemTemplate>
-           <DataTemplate>
-            <StackPanel>
-             <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
-             <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" />
-            </StackPanel>
-           </DataTemplate>
-          </ItemsControl.ItemTemplate>
-         </ItemsControl>
-        </Expander>
         <controls:CustomLogicEditor DataContext="{Binding Inspector.CustomLogic}" />
-        <StackPanel Visibility="{Binding Inspector.ShowPull, Converter={StaticResource VisibleWhenTrue}}">
-         <TextBlock Text="Jalar piezas" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-         <CheckBox IsChecked="{Binding Inspector.Pulls}" AutomationProperties.Name="Este elemento elige qué pieza entra">
-          <TextBlock Text="Este elemento elige qué pieza entra" TextWrapping="Wrap" />
-         </CheckBox>
-         <StackPanel Visibility="{Binding Inspector.Pulls, Converter={StaticResource VisibleWhenTrue}}">
-          <TextBlock Text="Elegir pieza" Style="{StaticResource FieldLabel}" />
-          <ComboBox ItemsSource="{Binding Inspector.PullOptions}" SelectedItem="{Binding Inspector.PullChoice}"
-                    DisplayMemberPath="Label" AutomationProperties.Name="Regla para jalar piezas" />
-          <TextBlock Text="Solo jalar si (opcional)" Style="{StaticResource FieldLabel}" />
-          <TextBox Text="{Binding Inspector.PullRequirement, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Solo jalar si" />
-          <StackPanel Visibility="{Binding Inspector.ShowPullValue, Converter={StaticResource VisibleWhenTrue}}">
-           <TextBlock Text="Valor" Style="{StaticResource FieldLabel}" />
-           <TextBox Text="{Binding Inspector.PullValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valor para jalar" />
-          </StackPanel>
-         </StackPanel>
-        </StackPanel>
-        <Expander Header="Posición en el plano" Margin="0,10,0,0" Visibility="{Binding HasPosition, Converter={StaticResource VisibleWhenTrue}}">
-         <Grid Margin="0,0,0,4">
-          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
-          <StackPanel><TextBlock Text="X (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionX, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición X del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
-          <StackPanel Grid.Column="2"><TextBlock Text="Y (m)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding PositionY, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Posición Y del centro en metros" KeyDown="CommitOnEnter" /></StackPanel>
-         </Grid>
-        </Expander>
+       </StackPanel>
+       <StackPanel>
+        <StackPanel.Style><Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers><DataTrigger Binding="{Binding InspectorPage}" Value="Estadísticas"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+        </Style></StackPanel.Style>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ObjectStatistics}" />
+       </StackPanel>
        </StackPanel>
       </ScrollViewer>
+     </DockPanel>
     </DockPanel>
    </Border>
    <Border Grid.Column="1" Panel.ZIndex="2" Background="White" HorizontalAlignment="Right" Width="540"

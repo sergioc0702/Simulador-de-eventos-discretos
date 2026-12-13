@@ -10,6 +10,24 @@ namespace Simulador.Desktop.Tests;
 public sealed class RunDiagnosticsTests
 {
     [Fact]
+    public async Task ContextInspectorFollowsSelectionAndClearsMeasurementsOnRestart()
+    {
+        var view = new MainViewModel(new Dialogs(), TestServices.Projects());
+        await view.RunForCaptureAsync();
+        view.LiveInspector = true;
+        view.SelectNode("maquina");
+        Assert.True(view.ShowLiveInspector);
+        Assert.Equal(.4, view.ObjectStates.Single(s => s.Key.State == MachineLight.Working).Fraction, 8);
+        view.SelectNode("salida");
+        Assert.Empty(view.ObjectStates);
+        Assert.Equal("360/h", view.ObjectMetrics.Single(r => r.Card.Metric == "Rate").Value);
+        view.RestartCommand.Execute(null);
+        Assert.All(view.ObjectMetrics, row => Assert.Equal("Sin datos", row.Value));
+        view.DashboardExpanded = true;
+        Assert.False(view.ShowLiveInspector);
+    }
+
+    [Fact]
     public void Validation09DetectsIsolatedAndClosedBranchesWithoutBlockingEditing()
     {
         var view = new MainViewModel(new Dialogs(), TestServices.Projects());

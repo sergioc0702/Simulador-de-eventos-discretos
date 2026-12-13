@@ -1,5 +1,22 @@
 # Manual del editor 2D y 3D
 
+## Inspector contextual de la 0.9.4
+
+En **Construir**, selecciona uno de los 24 objetos. El inspector abre la pestaña más útil para ese tipo de objeto y oculta las que no le corresponden. Usa **Ampliar** o haz doble clic sobre el equipo en 2D o 3D para trabajar en una ventana redimensionable. Al cerrarla, el borrador vuelve al panel lateral.
+
+| Pestaña | Qué puedes consultar o cambiar |
+|---|---|
+| General | Identificador y dimensiones de referencia de solo lectura, posición y costos aplicables. |
+| Proceso | Llegadas, colas, almacenamiento, cinta o configuración de la estación, incluidas recetas y etapas según la máquina. |
+| Flujo | Conexiones, reglas de salida y solicitudes de entrada. En los puntos de paso, tramos de pasillo. |
+| Recursos | Operarios, transporte, flotas y unidades disponibles según el equipo. |
+| Lógica | Etiquetas, eventos, mensajes y reglas propias de los objetos de control. |
+| Estadísticas | Mediciones del objeto y barras de tiempo por estado cuando existen. Los puntos de paso carecen de indicadores de producción. |
+
+Puedes cambiar de pestaña antes de pulsar **Aplicar**. Si aparece un aviso debajo de una cantidad, revisa que sea un entero positivo. **Revertir** descarta las propiedades pendientes. La posición se registra al confirmar las coordenadas y se recupera con **Deshacer**.
+
+Durante la corrida, abre **Simulación → Ficha** y selecciona distintos objetos para comparar sus lecturas. La ficha usa la primera réplica y excluye el calentamiento. Reiniciar la corrida borra las mediciones.
+
 ## Biblioteca visual de la 0.9.3
 
 Abre **Construir → Agregar** y elige una miniatura. Las categorías separan básicos, especializados, transporte, recursos y pasillos y lógica. Busca por nombre o por alias como Processor, Combiner y Separator. Intro inserta el primer resultado y el arrastre permite colocarlo en el plano 2D. Cambia a 3D para ver la estación y usa **Mover 3D** para reposicionarla.
@@ -100,7 +117,7 @@ Prueba [Tres máquinas y un operario](../samples/projects/prioridad-operarios.si
 ## Puertos y conexiones en la 0.4
 
 1. En **Construir**, selecciona un equipo en 2D. Acerca el plano si las etiquetas se ocultan. S1 es la primera salida y E1 la primera entrada. Las entradas se numeran según el orden de los orígenes en el proyecto.
-2. Pulsa una flecha o abre **Propiedades → Editar rutas y transporte**. Selecciona una fila, usa **Subir**, **Bajar** o **Quitar conexión seleccionada** y aplica los cambios. Cada fila conserva su destino, peso, tipo y condición. Las expresiones numéricas y las funciones de S1 y S2 siguen las posiciones, así que revisa su significado tras reordenar.
+2. Pulsa una flecha o abre **Propiedades → Flujo → Editar rutas**. Selecciona una fila, usa **Subir**, **Bajar** o **Quitar conexión seleccionada** y aplica los cambios. Cada fila conserva su destino, peso, tipo y condición. Las expresiones numéricas y las funciones de S1 y S2 siguen las posiciones, así que revisa su significado tras reordenar.
 3. Elige una regla de salida. La ayuda explica qué datos usar. **Separar piezas y original** solo aparece al separar o desempacar. Abre **Diagnóstico** de Construir para localizar destinos pendientes y revisar reglas sin alternativa. Una advertencia sobre tipos sin salida predeterminada puede ser válida si ya cubres todos los productos.
 4. En **Simulación → Diagnóstico → Conexiones**, selecciona una ruta para resaltarla en el plano o en la vista 3D. Se cuentan entregas desde el inicio de la primera réplica, incluido el calentamiento. El monitor se actualiza con las imágenes de la simulación. Sin imágenes, pausa o termina para ver datos exactos.
 5. Si una salida espera, lee el estado del receptor y el instante de inicio de la espera en segundos. Cuando una regla prueba varios destinos se muestran todas las alternativas elegibles bloqueadas. Una entrega en tránsito se cuenta al llegar.
@@ -302,7 +319,7 @@ El plano ocupa el centro de **Construir**. La chincheta de cada lateral alterna 
 
 - Abre **+ Agregar** o la pestaña **Biblioteca** para buscar y agregar objetos. Puedes pulsar Intro para agregar el primer resultado o arrastrar un objeto a una posición en el plano 2D.
 - Abre **Modelo** para buscar un equipo ya colocado por nombre o tipo. Al seleccionarlo, la vista lo centra al zoom actual y muestra sus propiedades en Construir.
-- En **Propiedades → Conexiones**, pulsa un nombre de **Recibe de** o **Envía a** para localizar el equipo al otro extremo. En 2D también se resalta la ruta. **Editar rutas y transporte** abre las reglas, pesos y demás opciones de envío.
+- En **Propiedades → Flujo → Conexiones**, pulsa un nombre de **Recibe de** o **Envía a** para localizar el equipo al otro extremo. En 2D también se resalta la ruta. **Editar rutas** abre las reglas, pesos y demás opciones de envío.
 - En **Propiedades**, al pulsar el fondo aparecen el ajuste a la cuadrícula y las herramientas de vista. Con una máquina seleccionada se muestran el tiempo de proceso y su capacidad. Abre **Operarios**, **Averías y turnos** o **Etapas adicionales** para modificar esos ajustes.
 - Pulsa **Conectar** en 2D. El plano te pide un origen y luego un destino. Sigue la línea punteada o pulsa Escape para cancelar. Si falta una salida requerida, abre **Diagnóstico** abajo y pulsa **Ir al elemento**.
 - **Configuración** reúne la corrida, el calendario, los parámetros, las tablas, las variantes y las medidas. En la barra de simulación se puede ejecutar, pausar, avanzar por evento y elegir la velocidad.
@@ -374,7 +391,7 @@ atributo que no está declarado, se indica el nombre que debes corregir.
 
 ## Reglas de salida y jalar piezas
 
-En **Construir**, selecciona un elemento y abre **Propiedades → Editar rutas y transporte**. En **Regla de salida**
+En **Construir**, selecciona un elemento y abre **Propiedades → Flujo → Editar rutas**. En **Regla de salida**
 puedes elegir cómo reparte sus piezas.
 
 - **Primer destino libre** recorre las conexiones en el orden de la lista y elige la primera que
@@ -442,7 +459,7 @@ tiempo de proceso. `pieza.peso * 2 + uniforme(1; 3)` calcula los segundos al emp
 
 ### Eventos y mensajes
 
-En **Propiedades → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
+En **Propiedades → Lógica → Eventos y mensajes**, abre el evento que quieres configurar. Escribe una acción por línea. Por ejemplo, `esta.contador = esta.contador + 1` cambia una etiqueta y `enviar salida | 2 | esta.contador` entrega su valor a `salida` dos segundos después. La demora puede ser una expresión no negativa en segundos.
 
 En el receptor, crea una etiqueta y escribe su nombre en **Etiqueta que recibe el valor**. El elemento actualiza esa etiqueta antes de ejecutar **Al recibir un mensaje**. En **Primer vencimiento del temporizador** escribe el tiempo desde el inicio, como `45 min`. Deja vacío el intervalo para ejecutar el temporizador una vez.
 
@@ -671,7 +688,7 @@ En **Histogramas** elige el tipo de pieza, marca **Medir espera en colas** si qu
 la espera y pulsa **Aplicar**. Distancia muestra los metros, viajes y metros por viaje de
 transportadores y operarios que caminan.
 
-Para registrar costos, abre **Construir → Propiedades → Costos**. Escribe cada tarifa
+Para registrar costos, abre **Construir → Propiedades → General → Costos**. Escribe cada tarifa
 en la unidad monetaria que estés usando. Por ejemplo, para una máquina con 0,5 por pieza procesada
 y 10 por hora trabajando, completa esos dos campos y vuelve a ejecutar. **Analizar → Costos**
 dentro de **Gráficas de la corrida** muestra el total del período medido y el costo por pieza
@@ -803,7 +820,7 @@ El consumo se mide en metros de circulación efectiva. Durante la corrida, la vi
 ## Pasillos
 
 En **Construir**, agrega **Punto de paso** desde la biblioteca. Usa **Conectar** para trazar un tramo
-entre dos puntos. Selecciona el punto de origen y abre **Propiedades → Tramos de pasillo**.
+entre dos puntos. Selecciona el punto de origen y abre **Propiedades → Flujo → Tramos de pasillo**.
 
 - **Sentido único** permite circular desde el origen al destino. Una flecha indica el sentido en el plano.
 - **Exclusivo** permite ocupar el tramo a un solo vehículo u operario a la vez. El plano lo marca en ámbar. Si el tramo está reservado, quien va a cruzar espera en su entrada.
@@ -829,7 +846,7 @@ En **Ejecutar**, selecciona el almacén y abre **Inventario y pedidos** durante 
 
 ## Sensores, estaciones, desvíos y uniones de cintas
 
-Selecciona una cinta y abre **Propiedades → Puntos en la cinta**. Agrega un nombre y su distancia en metros desde la entrada. Escribe **0** en la espera para un sensor. Una espera positiva convierte el punto en una estación que detiene cada pieza al llegar. Acepta y pulsa **Aplicar** en el inspector. El plano 2D marca los sensores con puntos y las estaciones con marcas rectangulares.
+Selecciona una cinta y abre **Propiedades → Proceso → Puntos en la cinta**. Agrega un nombre y su distancia en metros desde la entrada. Escribe **0** en la espera para un sensor. Una espera positiva convierte el punto en una estación que detiene cada pieza al llegar. Acepta y pulsa **Aplicar** en el inspector. El plano 2D marca los sensores con puntos y las estaciones con marcas rectangulares.
 
 En **Simulación → Diagnóstico**, activa **Registrar eventos** para ver la hora, el nombre del sensor o estación y el identificador de la pieza que llegó. Las piezas que esperan detrás de una estación conservan la separación de la cinta.
 
@@ -872,7 +889,7 @@ El catálogo alternativo de Kenney Factory Kit se conserva con licencia CC0 en M
 
 1. Nuevo (Ctrl+N) crea una planta vacía, previa resolución de cambios sin guardar.
 2. Abre **+ Agregar** y haz clic en Entrada, Cola, Máquina o Salida, o arrastra el objeto al plano.
-3. Arrastra elementos para posicionarlos, o escribe X e Y en **Propiedades → Posición en el plano**. Arrastra el fondo para
+3. Arrastra elementos para posicionarlos, o escribe X e Y en **Propiedades → General → Posición en el plano**. Arrastra el fondo para
    desplazar la planta y usa la rueda para acercarte. **Ajustar** encuadra toda la planta.
 4. Conectar: pulsa el origen y después el destino. Escape termina el modo. No se admiten conexiones
    duplicadas, hacia entradas, desde salidas ni un nodo consigo mismo. La segunda salida cambia
