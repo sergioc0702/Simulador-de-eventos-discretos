@@ -5,6 +5,8 @@ Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimie
 de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir**, **Simulación**
 y **Analizar**.
 
+Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una y dos etapas.
+
 ## Novedades de la 0.9.8
 
 Desde **Construir → Editar → Preferencias** elige el tema claro, oscuro o del sistema, el tamaño del texto, la cuadrícula 2D y el fondo 3D. Puedes recordar los paneles y elegir la velocidad inicial. Los ajustes son locales y se guardan al pulsar **Aplicar**. Consulta el [manual](docs/EDITOR.md).

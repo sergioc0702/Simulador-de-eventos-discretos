@@ -1,0 +1,84 @@
+{
+  "format": "simulador-project",
+  "version": 23,
+  "name": "Contraste de proceso · 20 s",
+  "run": {
+    "horizon": 90,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 30
+        },
+        "count": 3,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquina",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquina",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 10
+        },
+        "stages": [
+          {
+            "name": "Process2",
+            "time": {
+              "type": "constant",
+              "value": 10
+            }
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada",
+      "x": 3,
+      "y": 5
+    },
+    {
+      "nodeId": "maquina",
+      "x": 13,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 23,
+      "y": 5
+    }
+  ]
+}

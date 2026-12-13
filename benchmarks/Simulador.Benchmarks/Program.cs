@@ -8,6 +8,11 @@ using Simulador.Engine;
 throw new InvalidOperationException("Run this benchmark in Release configuration.");
 #endif
 
+if (args is ["--soak", var seconds])
+{
+    EnduranceBenchmark.Run(int.Parse(seconds, System.Globalization.CultureInfo.InvariantCulture));
+    return;
+}
 if (args is ["--indicators"])
 {
     await IndicatorBenchmark.RunAsync();
@@ -23,7 +28,7 @@ if (args is ["--bounded"])
     ProductionLineBenchmark.Run(bounded: true);
     return;
 }
-if (args.Length != 0) throw new ArgumentException("Expected no arguments, --line, --bounded, or --indicators.");
+if (args.Length != 0) throw new ArgumentException("Expected no arguments, --line, --bounded, --soak seconds, or --indicators.");
 
 const int pendingEvents = 10_000;
 const int expectedEvents = 1_000_000;

@@ -55,6 +55,21 @@ public sealed class StoragePickingTests
         Assert.Equal((1, 0, 0), Progress(run, "Disponible"));
     }
 
+    [Fact]
+    public void Simultaneous_orders_cannot_claim_the_same_piece_twice()
+    {
+        var run = Create(new StoragePickPlan([new("A", 1, 1, 2), new("B", 1, 1, 2)]),
+            [new(0, 3, 1), new(5, 1, 1)]);
+        run.RunUntil(4);
+        Assert.Equal(3, run.CompletedCount);
+        Assert.Equal(1, Progress(run, "A").Item2 + Progress(run, "B").Item2);
+        run.RunUntil(6);
+        Assert.Equal(4, run.CompletedCount);
+        Assert.Equal((2, 0, 0), Progress(run, "A"));
+        Assert.Equal((2, 0, 0), Progress(run, "B"));
+        Assert.Empty(run.GetStorageInventory("almacen").Occupied);
+    }
+
     private static NetworkRun Create(StoragePickPlan plan, ArrivalRow[] rows, double? stay = null, bool blocked = false)
     {
         var source = new SourceNodeDefinition("entrada", new SourceDefinition(0, 1, rows.Sum(row => row.Quantity))

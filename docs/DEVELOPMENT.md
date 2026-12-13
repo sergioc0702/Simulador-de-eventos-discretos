@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+## Validación de los incrementos 41 a 60 · 13 de diciembre de 2026
+
+- [x] Ejecutar la verificación inicial de 2025 pruebas y la final de 2041 (627 de motor, 554 de aplicación, 403 de persistencia y 457 de escritorio). Cero errores y advertencias.
+- [x] Añadir pruebas de integración, 100 repeticiones pareadas por semilla y carga de 10 a 1000 objetos. Medir calendario, línea y armado en ambas vistas. Ejecutar los dos modelos de contraste con el lector de proyectos.
+- [x] Corregir pendientes históricos y documentar las [mediciones y límites](VALIDATION-41-60.md).
+- [ ] Revisar el CSV al terminar las 24 horas reales y contrastar las dos redes deterministas en FlexSim.
+
 ## 0.9.8 · Temas y preferencias
 
 - [x] Centralizar preferencias locales con escritura temporal y recuperación de valores iniciales. Mantener los proyectos, el motor y los archivos de distribución de paneles independientes.

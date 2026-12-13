@@ -127,26 +127,28 @@ El programa por niveles está en
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).
 5. Módulos especiales: autonomía y recarga de AGV (hecho en el 60), robots, grúas, personas, fluidos, mapas, agentes y PLC.
 
+Consulta la [validación de los incrementos 41 a 60](VALIDATION-41-60.md) para distinguir las pruebas internas, el contraste externo y las ampliaciones pendientes.
+
 ## Próximas entregas
 
 1. Control de corrida: sesión propia, pausa/continuar/reiniciar, avance por eventos, parar en un
-   tiempo y refresco acotado ya disponibles. Pendiente: puntos de parada por elemento o condición.
+   tiempo, refresco acotado y puntos de parada por elemento o condición ya disponibles.
 2. Observación 2D: estados y contadores durante la ejecución, velocidad, animación de lo simulado y
    modo sin gráficos y colores por tipo ya disponibles. Pendiente: colorear por atributo, leyenda de
    colores y grabar video.
 3. Variabilidad: distribuciones de llegadas/servicio, generadores reproducibles independientes,
    horarios y tablas de llegadas ya disponibles. El intervalo cuenta desde la salida de la entrada,
    como en FlexSim (con una cola sin límite después no se pierden llegadas). Pendiente: intervalo
-   distinto por periodo, secuencias de tipos y tablas leídas de archivos.
+   distinto por periodo y secuencias de tipos. Las tablas admiten intercambio con Excel.
 4. Productos con atributos: tipos, destinos y tiempos por tipo, nombres, colores y prioridad por tipo,
    atributos numéricos fijados en la entrada, rutas según condiciones y tiempo × atributo ya
    disponibles, y atributos que cambian en el camino con el bloque Asignar. Pendiente: atributos de
    texto y estadísticas por atributo. Las expresiones numéricas entre atributos ya están disponibles.
 5. Operaciones industriales: averías, preparaciones, lotes, ensamblaje, separación, varias piezas a
-   la vez y turnos ya disponibles. Pendiente: horarios compartidos entre máquinas, días festivos,
-   turnos de operarios y puestos con tiempos distintos.
+   la vez, horarios compartidos entre máquinas y festivos ya disponibles. Quedan por ampliar
+   los turnos de operarios y los puestos con tiempos distintos.
 6. Recursos compartidos: operarios por grupo, operarios que caminan y vuelta a la base ya
-   disponibles. Pendiente: herramientas, prioridades entre peticiones y tareas de traslado.
+   disponibles junto con prioridad de peticiones y traslados. Pendiente incorporar herramientas.
 7. Transporte/almacenamiento: cintas con acumulación, transportadores, pasillos entre puntos de
    paso, vuelta a la base, varias piezas por viaje y almacenes ya disponibles. Pendiente: recoger en
    varios orígenes por viaje, elegir hueco del almacén, cintas sin acumulación o con largo por pieza,
@@ -158,9 +160,10 @@ El programa por niveles está en
    vehículos como recurso, prioridades entre bloques Tomar y emparejar por varios atributos.
 9. Análisis/experimentos: calentamiento, réplicas, intervalos de confianza, series acotadas,
    exportación CSV, comparación de escenarios, experimentos en lote, barridos combinados, gráficas en
-   vivo, estados de máquinas, informe HTML, medidas propias, hitos y optimizador sobre rejilla ya
-   disponibles. Pendientes optimizar sin rejilla o con varios objetivos y restricciones, combinaciones
-   en paralelo, variables seguidas por pieza, histogramas, Gantt, series por tipo y exportación a .xlsx.
+   vivo, estados de máquinas, informe HTML, medidas propias, hitos, histogramas, Gantt, producción
+   por tipo y optimización sobre rejilla o adaptativa con restricciones ya disponibles. Quedan
+   la optimización multiobjetivo, las combinaciones en paralelo y la exportación de informes
+   completos a Excel. Ya se pueden intercambiar tablas y exportar la bitácora.
 10. Vista 3D: la misma planta para mirar, seleccionar y mover elementos, con estados, piezas, carros y
     operarios (modelos OBJ opcionales). Quedan pendientes los modelos propios por elemento,
     glTF, sombras, texto en 3D, recorrido en primera persona, grabar video, animación interpolada entre
