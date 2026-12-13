@@ -26,6 +26,8 @@ public partial class MainWindow
             if (args.Key == Key.Escape && !Keyboard.IsKeyDown(Key.LeftAlt)) dialog.Close();
         };
         // Move the existing editor so the dialog and the sidebar share a single draft.
+        var wasAdvanced = _viewModel.AdvancedInspector;
+        _viewModel.AdvancedInspector = true;
         parent.Children.Remove(InspectorEditor);
         try
         {
@@ -36,6 +38,7 @@ public partial class MainWindow
         {
             dialog.Content = null;
             parent.Children.Add(InspectorEditor);
+            _viewModel.AdvancedInspector = wasAdvanced;
         }
     }
 

@@ -24,6 +24,26 @@ internal sealed partial class MainViewModel
         return $"{width:0.##} × {depth:0.##} m";
     }
 
+    private static string PrimaryPage(FlowNodeDefinition? node) => node switch
+    {
+        null => "",
+        SinkNodeDefinition or WaypointNodeDefinition => "Flujo",
+        OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition => "Recursos",
+        AssignNodeDefinition or WaitNodeDefinition or AcquireNodeDefinition or ReleaseNodeDefinition or SynchronizeNodeDefinition => "Lógica",
+        _ => "Proceso"
+    };
+
+    private bool _advancedInspector;
+    public bool AdvancedInspector
+    {
+        get => _advancedInspector;
+        set
+        {
+            if (!Set(ref _advancedInspector, value)) return;
+            if (!value) InspectorPage = PrimaryPage(_inspected);
+        }
+    }
+
     public string InspectorPage
     {
         get => _inspectorPage;
@@ -53,14 +73,8 @@ internal sealed partial class MainViewModel
         }
         InspectorPages = pages;
         if (!same || !pages.Contains(_inspectorPage))
-            _inspectorPage = node switch
-            {
-                null => "",
-                SinkNodeDefinition or WaypointNodeDefinition => "Flujo",
-                OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition => "Recursos",
-                AssignNodeDefinition or WaitNodeDefinition or AcquireNodeDefinition or ReleaseNodeDefinition or SynchronizeNodeDefinition => "Lógica",
-                _ => "Proceso"
-            };
+            _inspectorPage = PrimaryPage(node);
+        if (!same) AdvancedInspector = false;
         Raise(nameof(NoPlantSelection));
         Raise(nameof(InspectorPages)); Raise(nameof(InspectorPage));
         Raise(nameof(InspectorPreview)); Raise(nameof(FootprintText));
@@ -88,6 +102,10 @@ internal sealed partial class MainViewModel
 
     public bool ShowLiveInspector => IsRunMode && LiveInspector;
     public IReadOnlyList<CardReading> ObjectMetrics { get; private set; } = [];
+    public IEnumerable<CardReading> MainMetrics => ObjectMetrics.Where(row => !IsExtra(row));
+    public IEnumerable<CardReading> ExtraMetrics => ObjectMetrics.Where(IsExtra);
+    public bool HasExtraMetrics => ExtraMetrics.Any();
+    private static bool IsExtra(CardReading row) => row.Card.Metric is "Rate" or "Interval" or "Mean";
     public IReadOnlyList<MachineStateSlice> ObjectStates { get; private set; } = [];
     public string ObjectWindow { get; private set; } = "";
 
@@ -108,6 +126,7 @@ internal sealed partial class MainViewModel
             return reading;
         }).ToArray();
         ObjectStates = data?.States ?? [];
+        Raise(nameof(MainMetrics)); Raise(nameof(ExtraMetrics)); Raise(nameof(HasExtraMetrics));
         Raise(nameof(ObjectWindow)); Raise(nameof(ObjectMetrics)); Raise(nameof(ObjectStates));
     }
 }

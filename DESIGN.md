@@ -2,7 +2,7 @@
 
 ## Inspector contextual
 
-La cabecera combina la miniatura del catálogo con la selección. Hasta seis pestañas se distribuyen en tres columnas. El pie mantiene **Aplicar** y **Revertir** visibles al desplazar los campos. La ventana ampliada reutiliza el editor lateral. Las lecturas de la ficha y de Estadísticas comparten la misma presentación.
+La cabecera combina la miniatura del catálogo con la selección. La vista inicial muestra los campos de uso frecuente. **Más opciones** revela hasta seis pestañas en tres columnas. Los tiempos constantes se editan directamente en segundos. La ficha separa las tasas y los promedios secundarios bajo **Más indicadores**. El pie mantiene **Aplicar** y **Revertir** visibles al desplazar los campos. La ventana ampliada reutiliza el editor lateral. Las lecturas de la ficha y de Estadísticas comparten la misma presentación.
 
 ## Distribución
 

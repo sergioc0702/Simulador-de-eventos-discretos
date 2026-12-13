@@ -227,6 +227,8 @@ public sealed partial class WorkspaceLayoutTests(DesktopDispatcher desktop) : IC
     /// <summary>«Ajustar a datos…» under the machine time opens the fitting window, which fills that editor and closes.</summary>
     private static void CheckFitDialog(MainWindow window, MainViewModel view, ScrollViewer fields)
     {
+        view.AdvancedInspector = true;
+        Flush();
         var button = Descendants<Button>(fields).First(candidate =>
             Equals(candidate.Content, "Ajustar a datos…") && ReferenceEquals(candidate.DataContext, view.Inspector.Service) && candidate.IsVisible);
         DistributionFitWindow? dialog = null;

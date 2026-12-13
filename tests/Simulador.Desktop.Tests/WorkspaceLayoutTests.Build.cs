@@ -31,14 +31,14 @@ public sealed partial class WorkspaceLayoutTests
             {
                 foreach (Window child in window.OwnedWindows.Cast<Window>().ToArray())
                 {
-                    opened = child.Content is DockPanel && child.DataContext == view;
+                    opened = child.Content is DockPanel && child.DataContext == view && window.InspectorTabs.IsVisible;
                     child.Close();
                 }
             }));
             window.OpenAdvancedInspector();
             Flush();
             Assert.True(opened);
-            Assert.True(Control<ListBox>(window, "InspectorTabs").IsVisible);
+            Assert.False(Control<ListBox>(window, "InspectorTabs").IsVisible);
             Assert.Equal("4", view.Inspector.MachineCapacity);
             Assert.True(view.Inspector.IsDirty);
         }
@@ -71,6 +71,11 @@ public sealed partial class WorkspaceLayoutTests
                 Assert.Contains("General", view.InspectorPages);
                 Assert.Equal(kind != FlowNodeKind.Waypoint, view.InspectorPages.Contains("Estadísticas"));
                 Assert.Equal(view.InspectorPage, tabs.SelectedItem);
+                Assert.False(tabs.IsVisible);
+                Assert.True(window.InspectorScroll.ExtentHeight > 0);
+                Control<ToggleButton>(window, "MoreOptions").IsChecked = true;
+                Flush();
+                Assert.True(tabs.IsVisible);
                 foreach (var page in view.InspectorPages)
                 {
                     tabs.SelectedItem = page;
@@ -87,8 +92,10 @@ public sealed partial class WorkspaceLayoutTests
             Assert.Contains(Descendants<TextBlock>(window.InspectorScroll),
                 block => block.IsVisible && block.Text == "Escribe un entero mayor que cero.");
             view.Inspector.MachineCapacity = "5";
+            Control<ToggleButton>(window, "MoreOptions").IsChecked = true;
             view.InspectorPage = "Flujo";
-            view.InspectorPage = "Proceso";
+            Control<ToggleButton>(window, "MoreOptions").IsChecked = false;
+            Assert.Equal("Proceso", view.InspectorPage);
             Assert.Equal("5", view.Inspector.MachineCapacity);
             view.ResetInspector();
             Assert.Equal("1", view.Inspector.MachineCapacity);
@@ -266,6 +273,7 @@ public sealed partial class WorkspaceLayoutTests
         var inspectorFields = Control<ScrollViewer>(window, "InspectorScroll");
         var settings = Control<UserControl>(window, "ProjectSettings");
         var apply = Control<Button>(window, "ApplyProperties");
+        Control<ToggleButton>(window, "MoreOptions").IsChecked = true;
         foreach (var (tab, name) in new[] { ("Proceso", "Etapas adicionales"), ("Proceso", "Averías y turnos"),
             ("Recursos", "Operarios"), ("Lógica", "Disparadores") })
         {
@@ -335,6 +343,8 @@ public sealed partial class WorkspaceLayoutTests
         Assert.True(plant.SelectionRequest!(nodes[2], false, true));
         Flush();
         Assert.True(inspector.IsVisible);
+        Control<ToggleButton>(window, "MoreOptions").IsChecked = true;
+        Flush();
         inspectorFields.ScrollToEnd();
         Flush();
         Assert.True(inspectorFields.VerticalOffset > 0);
@@ -344,8 +354,7 @@ public sealed partial class WorkspaceLayoutTests
         Assert.True(plant.SelectionRequest(nodes[2], false, false));
         Flush();
         var duration = Descendants<TextBox>(inspectorFields).Single(box =>
-            ReferenceEquals(box.DataContext, view.Inspector.Service)
-            && box.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "First");
+            box.IsVisible && box.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "Inspector.Service.First");
         duration.Text = "6";
         var ribbon = Control<UserControl>(window, "PlantRibbon");
         var run = Control<Button>(ribbon, "WorkspaceRunButton");

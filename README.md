@@ -7,9 +7,9 @@ y **Analizar**.
 
 ## Novedades de la 0.9.4
 
-El inspector se adapta a los 24 objetos de la biblioteca. En **Construir**, selecciona un objeto para ver su miniatura y sus pestañas. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
+El inspector se adapta a los 24 objetos de la biblioteca. En **Construir**, selecciona un objeto para editar los ajustes básicos. **Más opciones** muestra las pestañas completas y **Volver a lo básico** recupera la vista sencilla. Haz doble clic en el plano o en la vista 3D para ampliar el editor. Cambiar de pestaña conserva los valores pendientes.
 
-En **Simulación**, activa **Ficha** y selecciona un objeto para consultar las mediciones de la primera réplica. El [manual del editor](docs/EDITOR.md) explica qué muestra cada pestaña.
+En **Simulación**, activa **Ficha** y selecciona un objeto para consultar las mediciones de la primera réplica. Despliega **Más indicadores** para consultar las tasas y los promedios adicionales. El [manual del editor](docs/EDITOR.md) explica qué muestra cada pestaña.
 
 ## Novedades de la 0.9.3
 

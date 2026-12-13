@@ -1,5 +1,10 @@
 # Registro de desarrollo
 
+## 0.9.4 · Vista básica
+
+- [x] Abrir los 24 objetos en vista básica y conservar las opciones completas al ampliar o editar una conexión. Compartir los tiempos constantes y el borrador entre ambas vistas.
+- [x] Priorizar recuentos, tiempos y utilización en la ficha. Mantener las tasas y los promedios adicionales en un desplegable.
+
 ## 0.9.4 · Inspector contextual
 
 - [x] Recorrer las 24 entradas y verificar tipo, variante, miniatura y contenido de las pestañas disponibles.

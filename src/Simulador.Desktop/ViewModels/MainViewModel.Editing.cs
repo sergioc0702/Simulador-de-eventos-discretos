@@ -236,7 +236,7 @@ internal sealed partial class MainViewModel
             RefreshTitle();
             return true;
         }
-        catch (ArgumentException error) { InspectorError = error.Message; ShowError(error); return false; }
+        catch (ArgumentException error) { AdvancedInspector = true; InspectorError = error.Message; ShowError(error); return false; }
     }
 
     private FlowNodeDefinition? BuildInspectorNode()

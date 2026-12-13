@@ -2,7 +2,9 @@
 
 ## Inspector contextual de la 0.9.4
 
-En **Construir**, selecciona uno de los 24 objetos. El inspector abre la pestaña más útil para ese tipo de objeto y oculta las que no le corresponden. Usa **Ampliar** o haz doble clic sobre el equipo en 2D o 3D para trabajar en una ventana redimensionable. Al cerrarla, el borrador vuelve al panel lateral.
+En **Construir**, selecciona uno de los 24 objetos. El inspector abre los ajustes básicos de ese objeto. En una máquina de tiempo fijo, escribe los segundos de proceso y cuántas piezas trabaja a la vez. En una entrada, indica el tiempo entre llegadas y las piezas por llegada. Si ya usas una distribución variable, sus parámetros siguen visibles.
+
+Pulsa **Más opciones** para ver las pestañas que corresponden al objeto. Allí puedes cambiar de distribución, editar recetas, configurar turnos o conectar recursos. **Volver a lo básico** conserva los valores pendientes. Al elegir otro objeto, vuelves a la vista sencilla. Usa **Ampliar** o haz doble clic sobre el equipo en 2D o 3D para trabajar en una ventana redimensionable. Al cerrarla, el borrador vuelve al panel lateral.
 
 | Pestaña | Qué puedes consultar o cambiar |
 |---|---|
@@ -15,7 +17,7 @@ En **Construir**, selecciona uno de los 24 objetos. El inspector abre la pestañ
 
 Puedes cambiar de pestaña antes de pulsar **Aplicar**. Si aparece un aviso debajo de una cantidad, revisa que sea un entero positivo. **Revertir** descarta las propiedades pendientes. La posición se registra al confirmar las coordenadas y se recupera con **Deshacer**.
 
-Durante la corrida, abre **Simulación → Ficha** y selecciona distintos objetos para comparar sus lecturas. La ficha usa la primera réplica y excluye el calentamiento. Reiniciar la corrida borra las mediciones.
+Durante la corrida, abre **Simulación → Ficha** y selecciona distintos objetos para comparar sus lecturas. La ficha destaca los recuentos, tiempos o utilización disponibles. Abre **Más indicadores** para consultar tasas y ocupación o contenido medios. La ficha usa la primera réplica y excluye el calentamiento. Reiniciar la corrida borra las mediciones.
 
 ## Biblioteca visual de la 0.9.3
 

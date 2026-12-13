@@ -486,6 +486,7 @@ public partial class MainWindow : Window
         ShowInspector = true;
         _viewModel.SelectNode("cola");
         UpdateLayout();
+        _viewModel.AdvancedInspector = true;
         _viewModel.InspectorPage = "Flujo";
         RoutingDetails.IsExpanded = true;
         RoutingDetails.BringIntoView();

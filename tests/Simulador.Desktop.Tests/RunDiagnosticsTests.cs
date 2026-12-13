@@ -17,6 +17,9 @@ public sealed class RunDiagnosticsTests
         view.LiveInspector = true;
         view.SelectNode("maquina");
         Assert.True(view.ShowLiveInspector);
+        Assert.Equal(new[] { "Count", "Content", "Use" }, view.MainMetrics.Select(row => row.Card.Metric));
+        Assert.True(view.HasExtraMetrics);
+        Assert.Equal(view.ObjectMetrics.Count, view.MainMetrics.Concat(view.ExtraMetrics).Distinct().Count());
         Assert.Equal(.4, view.ObjectStates.Single(s => s.Key.State == MachineLight.Working).Fraction, 8);
         view.SelectNode("salida");
         Assert.Empty(view.ObjectStates);
