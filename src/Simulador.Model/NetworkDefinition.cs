@@ -205,39 +205,39 @@ public sealed class NetworkDefinition
             if (node is SinkNodeDefinition or OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition)
             {
                 if (routing.Routes.Count != 0 || routing.TransporterId is not null)
-                    throw new ArgumentException($"'{node.Id}' cannot send entities: sinks, operator groups, transporter groups and resources do not.");
+                    throw new ArgumentException($"Quita los destinos de «{node.Id}». Las salidas, grupos y recursos no envían piezas.");
                 continue;
             }
             if (routing.TransporterId is { } fleetId && (!byId.TryGetValue(fleetId, out var fleetNode) ||
                 !CanCarry(fleetNode)))
                 throw new ArgumentException($"«{node.Id}» necesita un grupo de vehículos o de operarios con velocidad al caminar.");
             if ((routing.Routes.Count == 0 && !openConnections) || (routing.Rule == RoutingRule.Fixed && routing.Routes.Count > 1))
-                throw new ArgumentException("Every non-sink needs routes; fixed routing requires exactly one.");
+                throw new ArgumentException(routing.Routes.Count == 0
+                    ? $"Conecta «{node.Id}» a un destino antes de ejecutar."
+                    : $"«{node.Id}» tiene varios destinos. Conserva solo uno o cambia la regla de envío fijo.");
             var destinations = new HashSet<string>(StringComparer.Ordinal);
             var weightSum = 0d;
             foreach (var route in routing.Routes)
             {
                 ArgumentNullException.ThrowIfNull(route);
                 if (route.TargetId is null || !byId.TryGetValue(route.TargetId, out var target))
-                    throw new ArgumentException($"Unknown destination from '{node.Id}'.");
+                    throw new ArgumentException($"El destino «{route.TargetId}» de «{node.Id}» no existe. Vuelve a conectar la salida.");
                 if (target is SourceNodeDefinition || target.Id == node.Id || !destinations.Add(target.Id))
-                    throw new ArgumentException("Routes cannot target a source, self, or duplicate destination.");
+                    throw new ArgumentException($"Revisa la conexión de «{node.Id}» a «{target.Id}». Elige otro destino que no sea una entrada ni esté ya conectado.");
                 if (target is OperatorPoolNodeDefinition or TransporterPoolNodeDefinition or ResourceNodeDefinition)
-                    throw new ArgumentException($"'{node.Id}' cannot send entities to the group '{target.Id}'.");
+                    throw new ArgumentException($"«{target.Id}» es un grupo o recurso. Quita la conexión desde «{node.Id}» y asígnalo en las propiedades del objeto.");
                 if (target is WaypointNodeDefinition)
-                    throw new ArgumentException($"'{node.Id}' cannot send entities to the waypoint '{target.Id}'.");
+                    throw new ArgumentException($"«{target.Id}» es un punto de paso. Conecta «{node.Id}» a un objeto que reciba piezas.");
                 if (routing.Rule == RoutingRule.ShortestQueue && target is not QueueNodeDefinition)
-                    throw new ArgumentException("Shortest-queue routing requires queue destinations.");
+                    throw new ArgumentException($"En «{node.Id}», la regla de cola más corta solo admite colas. Cambia el destino «{target.Id}» o la regla.");
                 if (!double.IsFinite(route.Weight) || route.Weight < 0)
                     throw new ArgumentOutOfRangeException(nameof(route.Weight));
                 weightSum += route.Weight;
             }
             if (routing.Routes.Count > 0 && (!double.IsFinite(weightSum) || weightSum <= 0))
             {
-                if (routing.Rule == RoutingRule.Weighted)
-                    throw new ArgumentException("Weighted routing needs a positive finite total weight.");
-                if (routing.Rule == RoutingRule.RandomAvailable)
-                    throw new ArgumentException($"La regla de envío de '{node.Id}' necesita un peso total positivo y finito.");
+                if (routing.Rule is RoutingRule.Weighted or RoutingRule.RandomAvailable)
+                    throw new ArgumentException($"Revisa las salidas de «{node.Id}». Asigna al menos un peso positivo y comprueba que la suma sea finita.");
             }
             ValidateTypes(node.Id, routing);
             ValidateConditions(node.Id, routing, attributes);

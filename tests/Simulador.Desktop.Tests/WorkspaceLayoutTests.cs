@@ -23,6 +23,35 @@ public sealed partial class WorkspaceLayoutTests(DesktopDispatcher desktop) : IC
     private Task OnDesktop(Action check) => desktop.InvokeAsync(check);
 
     [Fact]
+    public Task AuditBothViewsAtTheSameSimulationTime() => OnDesktop(() =>
+    {
+        var sample = System.IO.Path.Combine(AppContext.BaseDirectory, "auditoria-33.sim.json");
+        var project = Task.Run(() => TestServices.Projects().OpenAsync(sample)).GetAwaiter().GetResult();
+        var run = new Simulador.Engine.NetworkRun(project.Network, positions: project.Layout!.Positions
+            .ToDictionary(p => p.Key, p => new PlantPoint(p.Value.X, p.Value.Y)));
+        run.RunUntil(12);
+        var snapshot = run.GetSnapshot();
+        var motion = run.GetMotion();
+        var view = new PlantView3D { Project = project, Snapshot = snapshot, Motion = motion };
+        var host = new Window { Content = view, Width = 1000, Height = 620, ShowInTaskbar = false, Left = -10000 };
+        host.Show();
+        try
+        {
+            view.RebuildNow();
+            foreach (var node in project.Network.Nodes)
+            {
+                view.SelectedNodeId = node.Id;
+                var state = snapshot.Nodes.Single(n => n.Id == node.Id);
+                var work = motion.Work.FirstOrDefault(m => m.NodeId == node.Id);
+                var status = GraphSurface.Status(node, Simulador.Application.NodeKinds.Of(node), state, work);
+                var label = Simulador.Application.MachineCatalog.Name(node);
+                Assert.Contains(Descendants<TextBlock>(view), t => t.Text == $"{label} · {status}");
+            }
+        }
+        finally { host.Close(); }
+    });
+
+    [Fact]
     public Task IdleLayerSurvivesTimingEditsButNotMovementOrSimulation() => OnDesktop(() =>
     {
         var vm = new MainViewModel(new Dialogs(), TestServices.Projects());

@@ -7,6 +7,10 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 1.0.0-RC1.1 · Auditoría funcional
+
+Esta candidata mejora los diagnósticos de conexiones, conserva los cambios de función de las estaciones y mantiene el formato de proyecto 33. Consulta el [informe funcional](docs/AUDIT-RC1.1.md) y la [planta de los 33 objetos](samples/projects/auditoria-33.sim.json).
+
 ## 0.9.9.2 · Tu primera simulación
 
 Pulsa **Empezar guía** en la franja superior. En ocho pasos construirás una línea y verás cuántas piezas salen. Si prefieres explorar el ejemplo que ya está abierto, pulsa **Cerrar**. Puedes volver desde **Ayuda → Mi primera simulación**.

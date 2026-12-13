@@ -30,6 +30,9 @@ public sealed class RoutingDefinition
     public string? TransporterId { get; init; }
     public ExpressionDefinition? Expression { get; init; }
 
+    public bool IsDisabled(RouteDefinition route) =>
+        Rule is RoutingRule.Weighted or RoutingRule.RandomAvailable && route.Weight == 0;
+
     public RoutingDefinition(RoutingRule rule, params RouteDefinition[] routes)
     {
         ArgumentNullException.ThrowIfNull(routes);

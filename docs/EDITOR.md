@@ -14,6 +14,11 @@
 
 **Cerrar** oculta la guía y conserva la planta. **Ayuda → Mi primera simulación** permite empezar otra práctica. **Archivo → Nuevo desde plantilla** ofrece dos ejemplos iniciales, tres intermedios y dos avanzados.
 
+## Diagnóstico de rutas y válvulas
+
+- **Peso cero.** En los envíos ponderados y aleatorios entre destinos disponibles, una ruta de peso cero no recibe piezas. Si es el único camino hacia un equipo, el diagnóstico de Construir indica que no le llegan piezas. Asigna un peso positivo si quieres utilizar ese camino.
+- **Válvula cerrada.** Puedes mantener el cierre para observar el llenado del tanque. Si la simulación se estanca, consulta las conexiones y localiza la válvula que impide avanzar. Para repetir la corrida con paso de líquido, vuelve a Construir, selecciona la válvula, desmarca **Válvula cerrada** y pulsa **Aplicar**.
+
 ## Planta de auditoría
 
 Abre [auditoria-33.sim.json](../samples/projects/auditoria-33.sim.json) y pulsa **Ajustar**. La línea superior usa un recurso, un operario y un vehículo. La segunda hilera continúa de derecha a izquierda con procesamiento y clasificación. Debajo están las líneas de ensamble y empaque. La última hilera separa la senda del circuito de agua. Localiza `salida_6` para comprobar las cuatro personas y `salida_7` para comprobar los cuatro litros. El recuento global sirve para verificar la ejecución y combina unidades distintas.

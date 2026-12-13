@@ -15,6 +15,7 @@ public sealed partial class EditorDocument
         {
             foreach (var route in node.Routing.Routes)
             {
+                if (node.Routing.IsDisabled(route)) continue;
                 if (!reverse.TryGetValue(route.TargetId, out var parents)) continue;
                 forward[node.Id].Add(route.TargetId);
                 parents.Add(node.Id);
@@ -25,8 +26,10 @@ public sealed partial class EditorDocument
         var drained = Reach(nodes.OfType<SinkNodeDefinition>(), reverse);
         foreach (var node in nodes)
         {
+            if (node.ValveClosed)
+                yield return (node.Id, "Válvula cerrada. Si quieres que pase líquido, desmarca «Válvula cerrada» y pulsa Aplicar.");
             if (!fed.Contains(node.Id))
-                yield return (node.Id, "Ninguna entrada alcanza este elemento. Revisa las conexiones anteriores.");
+                yield return (node.Id, "Ninguna entrada alcanza este elemento. Revisa las conexiones y los pesos de las rutas anteriores.");
             else if (!drained.Contains(node.Id) && forward[node.Id].Count > 0)
                 yield return (node.Id, "No hay camino a una salida. Revisa si el circuito debe liberar piezas.");
         }

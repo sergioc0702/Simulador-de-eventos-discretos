@@ -20,6 +20,7 @@ public sealed partial class NetworkRun
         var rows = new List<ConnectionRow>();
         var waiting = new Dictionary<string, string>();
         var details = new List<string>();
+        var closed = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < _nodes.Length; i++)
         {
             var source = _nodes[i];
@@ -35,7 +36,7 @@ public sealed partial class NetworkRun
                 var route = routes[port];
                 var target = _byId[route.TargetId];
                 var number = input[target.Id] = input.GetValueOrDefault(target.Id) + 1;
-                var disabled = node.Routing.Rule is RoutingRule.RandomAvailable or RoutingRule.Weighted && route.Weight == 0;
+                var disabled = node.Routing.IsDisabled(route);
                 var blocked = !disabled && source.RefusedPort is int p && (p < 0 || p == port);
                 var status = disabled ? "Peso cero" : "";
                 if (blocked)
@@ -43,7 +44,8 @@ public sealed partial class NetworkRun
                     count++;
                     only = target.Id;
                     var state = target.Snapshot();
-                    status = state.IsFull ? "Destino lleno" : state.IsDown ? "En avería" :
+                    if (target.IsClosedValve) closed.Add(target.Id);
+                    status = target.IsClosedValve ? "Válvula cerrada" : state.IsFull ? "Destino lleno" : state.IsDown ? "En avería" :
                         state.IsOffShift ? "Fuera de turno" : state.IsBlocked ? "Destino bloqueado" :
                         !target.CanReceive && target.Reserved > 0 ? "Con reservas" :
                         !target.CanReceive && state.IsProcessing ? "Procesando" : "No acepta la pieza";
@@ -54,6 +56,8 @@ public sealed partial class NetworkRun
             if (count == 1) waiting[source.Id] = only!;
         }
         var detail = IsStalled ? "Estancamiento sin eventos futuros." : "";
+        if (IsStalled && closed.Count > 0)
+            detail += " Revisa el cierre de " + string.Join(", ", closed.Take(8).Select(id => $"«{id}»")) + " antes de volver a ejecutar.";
         if (details.Count > 0) detail += " Contenido pendiente en " + string.Join(", ", details.Take(8)) + ".";
         if (IsStalled && WaitCycle(waiting) is { } cycle) detail += " Ciclo de espera " + cycle + ".";
         return new(Now, IsStalled, detail, rows.AsReadOnly()) { Resources = InspectResources() };

@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 1.0.0-RC1.1 · Auditoría funcional
+
+- [x] Revisar el ciclo de edición, duplicación, eliminación y recuperación de las 44 instancias de la planta de los 33 objetos. Comparar la ficha de cada objeto en 3D con el texto de estado del plano para el segundo 12.
+- [x] Corregir la comparación de funciones de estación, excluir rutas con peso cero del análisis de alcance y explicar los bloqueos de válvulas cerradas y errores de pesos.
+- [x] Repetir el ejemplo de una máquina de 12 segundos y verificar los indicadores frente al cálculo manual. Aprobar 2085 pruebas, con 0 advertencias y 0 errores. [Hallazgos y alcance](AUDIT-RC1.1.md).
+
 ## 0.9.9.2 · Primera simulación
 
 - [x] Incorporar una bienvenida opcional y una práctica de ocho pasos sobre la planta real. Mantener edición manual, historial y confirmación de cambios pendientes.

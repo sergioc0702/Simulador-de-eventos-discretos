@@ -87,6 +87,7 @@ internal abstract class NodeState(NetworkRun run, FlowNodeDefinition definition,
         }
     }
 
+    internal bool IsClosedValve => definition.ValveClosed;
     internal int? RefusedPort { get; private set; }
     internal double RefusedSince { get; private set; }
     internal void Refused(int port)

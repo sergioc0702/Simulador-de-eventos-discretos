@@ -297,7 +297,7 @@ public sealed partial class EditorDocument
         {
             (SourceNodeDefinition a, SourceNodeDefinition b) => a.Source == b.Source,
             (QueueNodeDefinition a, QueueNodeDefinition b) => a.Queue == b.Queue,
-            (ProcessorNodeDefinition a, ProcessorNodeDefinition b) => a.Processor == b.Processor,
+            (ProcessorNodeDefinition a, ProcessorNodeDefinition b) => a.Role == b.Role && a.Processor == b.Processor,
             (SinkNodeDefinition, SinkNodeDefinition) => true,
             (OperatorPoolNodeDefinition a, OperatorPoolNodeDefinition b) => a.Pool == b.Pool,
             (ConveyorNodeDefinition a, ConveyorNodeDefinition b) => a.Conveyor == b.Conveyor,
