@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Simulador.Application;
 using Simulador.Model;
 using Simulador.Application.Analysis;
@@ -16,7 +18,6 @@ namespace Simulador.Desktop.ViewModels;
 internal sealed partial class MainViewModel
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(33);
     private RunSession? _session;
     /// <summary>The experiment of the last run that reached the end (completed or stalled): what can be exported or kept as a scenario.</summary>
     private ExperimentResult? _finished;
@@ -109,13 +110,32 @@ internal sealed partial class MainViewModel
         try
         {
             var advancing = step ? session.StepAsync() : session.RunAsync(cancellation, stopAt);
-            var tables = System.Diagnostics.Stopwatch.StartNew();
-            while (await Task.WhenAny(advancing, Task.Delay(session.Speed is null ? RefreshInterval : FrameInterval)) != advancing)
+            // Use the latest complete picture at composition time. Hidden windows can still finish or pause.
+            bool attached = false;
+            void Render(object? sender, EventArgs args)
             {
-                if (!session.Publishes) continue;
-                // The plant follows every frame; the tables at most five times a second.
-                if (tables.Elapsed >= RefreshInterval) { ShowSession(session); tables.Restart(); }
-                else ShowPlant(session);
+                if (session.Publishes && session.Speed != null && !advancing.IsCompleted)
+                    ShowPlant(session);
+            }
+            try
+            {
+                while (!advancing.IsCompleted)
+                {
+                    var paced = session.Speed != null && session.Publishes;
+                    var useDisplay = paced && SynchronizationContext.Current is DispatcherSynchronizationContext;
+                    if (useDisplay != attached)
+                    {
+                        if (useDisplay) CompositionTarget.Rendering += Render;
+                        else CompositionTarget.Rendering -= Render;
+                        attached = useDisplay;
+                    }
+                    if (await Task.WhenAny(advancing, Task.Delay(RefreshInterval)) == advancing) break;
+                    if (session.Publishes) ShowSession(session);
+                }
+            }
+            finally
+            {
+                if (attached) CompositionTarget.Rendering -= Render;
             }
             var stop = await advancing;
             RefreshDiagnostics();
@@ -201,6 +221,7 @@ internal sealed partial class MainViewModel
         Results.Show(session.Latest);
         Results.ShowSeries(session.Series, session.Project.Run.WarmUp);
         ShowPlant(session);
+        RaiseRun();
         RefreshIndicators();
         RefreshLiveCharts();
     }
@@ -211,7 +232,6 @@ internal sealed partial class MainViewModel
         var (snapshot, motion) = session.Picture;
         PlantSnapshot = snapshot;
         PlantMotion = motion;
-        RaiseRun();
     }
 
     private void ShowResult(ExecutionResult result, IReadOnlyList<MachineStateRow>? states = null)

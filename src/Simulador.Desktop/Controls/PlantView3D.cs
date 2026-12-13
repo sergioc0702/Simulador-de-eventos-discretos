@@ -294,7 +294,7 @@ public sealed partial class PlantView3D : Grid
         _camera.FarPlaneDistance = _distance * 10 + 500;
     }
 
-    private void Orbit(double yaw, double pitch)
+    internal void Orbit(double yaw, double pitch)
     {
         _yaw = (_yaw + yaw) % 360;
         _pitch = Math.Clamp(_pitch + pitch, 8, 89);

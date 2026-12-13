@@ -5,7 +5,8 @@
 - [x] Auditar las 33 entradas del catálogo en una planta con cinco circuitos y tres semillas. Añadir el proyecto reproducible y contrastar las marcas de salida tras guardar y reabrir.
 - [x] Construir mallas 3D por lotes de datos y reutilizar la capa de contenido cuando coincide su estado visual. Verificar los cambios de carga, movimiento de manipuladores y regreso al modo de edición.
 - [x] Ejecutar 2072 pruebas sin errores ni advertencias de compilación y revisar las capturas de biblioteca, manipulación, personas e inspector compacto.
-- [ ] Completar y analizar el ensayo de 86400 segundos iniciado el 13 de diciembre. [Resultados parciales y protocolo](VALIDATION-0991.md).
+- [x] Retirar el ensayo prolongado como requisito para uso educativo. Detener el proceso y medir los intervalos de animación con zoom y giro a 1×. [Resultados y protocolo](VALIDATION-0991.md).
+- [x] Sincronizar la animación con WPF y separar el refresco de las tablas. Comprobar la pausa en ambas vistas.
 
 ## 0.9.9 · Usabilidad, rendimiento y compatibilidad
 

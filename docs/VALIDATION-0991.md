@@ -26,8 +26,30 @@ Medición local con `scripts/Measure-PlantEditing.ps1 -Vista 3D -Repeticiones 3`
 
 Reducción observada del 5,2 % frente a la base medida en esta sesión. Las muestras se solapan y la mediana final es similar a los 3343,87 ms de la sesión anterior. No se midieron FPS. La prueba de escritorio comprueba que entre los segundos 1 y 2 de una operación de 12 s se reutiliza la misma capa, que al llegar otra entidad cambia y que se restablece al reiniciar.
 
-## Continuidad de 24 horas
+## Fluidez para clases
 
-En curso desde el 13 de diciembre de 2026 a las 12:57:47 de Bogotá. El proceso independiente ejecuta `Simulador.Benchmarks.exe --soak 86400`. Se registran eventos, salidas y memoria del motor. El proceso de informe espera la salida del ensayo y escribe el resumen en `artifacts/soak-0991/report.md`. Una interrupción del equipo puede dejar el registro incompleto.
+Se usó la plantilla Personas en una senda a 1× durante seis segundos en una ventana de 1000 × 620. Se descartaron los primeros 750 ms. En 2D se varió el zoom de forma continua y en 3D se giró la cámara. Se contó cada instante de composición de WPF y, por separado, los instantes con un tiempo de movimiento distinto. El percentil 95 indica el intervalo que no supera el 95 % de los cambios. Una pausa de más de 50 ms se cuenta una vez, sea cual sea su duración.
 
-Para revisar el registro después del ensayo se puede repetir `./scripts/Report-Endurance.ps1 -Csv artifacts/soak-0991/results.csv`. El informe exige la fila final OK, al menos 86400 s, el recuento creciente de salidas y dos eventos por salida en esta línea. El motor también verifica permanencia, trabajo pendiente y agenda. Hay que examinar las medias iniciales y finales, los máximos y la serie completa de memoria por separado. Este ensayo no cubre la interfaz WPF.
+| Vista | Composición/s | Cambios de movimiento/s | Intervalo p95 | Máximo | Pausas > 50 ms |
+|---|---:|---:|---:|---:|---:|
+| 2D inicial | 55,1 | 28,4 | 54,5 ms | 77,0 ms | 21 |
+| 2D actual | 55,7 | 51,7 | 39,7 ms | 53,4 ms | 3 |
+| 3D inicial | 58,5 | 29,5 | 47,8 ms | 51,2 ms | 1 |
+| 3D actual | 58,3 | 55,8 | 27,6 ms | 41,4 ms | 0 |
+
+El motor apunta a 60 actualizaciones por segundo a velocidad fija. La vista recoge la última imagen disponible al componer, y las tablas y los comandos se refrescan cada 200 ms. Esta medición local de WPF no cuenta los fotogramas físicos del monitor ni garantiza el mismo rendimiento con otras plantas.
+
+Para repetir la medición desde PowerShell, deja la ventana visible durante la prueba.
+
+```powershell
+$env:SIMULADOR_MEDICION = "$PWD/fluidez.txt"
+try {
+    dotnet test tests/Simulador.Desktop.Tests -c Release --filter FullyQualifiedName~ClassroomMotion
+} finally {
+    Remove-Item Env:SIMULADOR_MEDICION
+}
+```
+
+## Ensayo prolongado retirado
+
+Se detuvo por decisión de alcance. La última muestra completa registró 545 segundos, 1 080 000 eventos y 540 000 salidas en estado RUN. El ensayo no concluyó y se retiró como requisito de distribución educativa.

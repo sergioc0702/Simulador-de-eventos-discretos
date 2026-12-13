@@ -21,8 +21,8 @@ public enum RunStop { Paused, Finished, Faulted }
 public sealed partial class RunSession
 {
     private const long Slice = 4096;
-    /// <summary>About 30 pictures per second when running at a chosen speed.</summary>
-    private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(33);
+    /// <summary>Target one picture per 60 Hz display refresh at a chosen speed.</summary>
+    private static readonly TimeSpan Frame = TimeSpan.FromSeconds(1d / 60);
     private readonly NetworkRun _run;
     private readonly SeriesRecorder _series;
     private readonly MeasureSet? _measures;
@@ -136,6 +136,7 @@ public sealed partial class RunSession
                 // Continue from where the run is, at the new pace.
                 (anchorSpeed, anchorTime, anchorReal) = (speed, _run.Now, real.Elapsed.TotalSeconds);
             }
+            var frameStarted = real.Elapsed;
             var target = speed is { } pace ? Math.Min(anchorTime + pace * (real.Elapsed.TotalSeconds - anchorReal), limit) : limit;
             if (_start is null) target = Math.Min(target, Project.Run.WarmUp);
             // The clock also stops at each interval limit of the series.
@@ -159,7 +160,9 @@ public sealed partial class RunSession
             // At a chosen speed and caught up with the real clock: show this instant until the next frame.
             _run.RunUntil(target);
             if (Publishes) { Publish(); published.Restart(); }
-            pause.WaitHandle.WaitOne(Frame);
+            // Subtract work already spent on this picture. Never queue catch-up frames.
+            var remaining = Frame - (real.Elapsed - frameStarted);
+            if (remaining > TimeSpan.Zero) pause.WaitHandle.WaitOne(remaining);
         }
     });
 

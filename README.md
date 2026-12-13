@@ -9,6 +9,8 @@ Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) p
 
 ## 0.9.9.1 · Validación de la planta completa
 
+Para mostrar el movimiento en clase, selecciona **1×** o **2×** antes de ejecutar. Usa **Máxima** para obtener resultados pronto. A esa velocidad la planta se actualiza cada 200 ms.
+
 En **Archivo → Abrir**, selecciona [Auditoría de los 33 objetos](samples/projects/auditoria-33.sim.json). Usa **Ajustar** y ejecuta a velocidad máxima. A los 5000 segundos se esperan **22 salidas**, cuatro viajes de transporte y cero entidades pendientes. El modelo reúne cinco circuitos independientes con unidades distintas. Consulta la [guía de validación](docs/VALIDATION-0991.md) para interpretar cada salida y repetir los ensayos.
 
 ## 0.9.9 · Búsqueda, rendimiento y compatibilidad
