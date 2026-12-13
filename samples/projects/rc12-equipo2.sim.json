@@ -1,0 +1,148 @@
+{
+  "format": "simulador-project",
+  "version": 4,
+  "name": "Dos operarios disponibles",
+  "run": {
+    "horizon": 25,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entradaA",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquinaA",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquinaA",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 10
+        },
+        "operators": {
+          "poolId": "equipo",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "entradaB",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquinaB",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquinaB",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 10
+        },
+        "operators": {
+          "poolId": "equipo",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "equipo",
+      "kind": "operators",
+      "operators": {
+        "count": 2
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entradaA",
+      "x": 2,
+      "y": 3
+    },
+    {
+      "nodeId": "maquinaA",
+      "x": 9,
+      "y": 3
+    },
+    {
+      "nodeId": "entradaB",
+      "x": 2,
+      "y": 11
+    },
+    {
+      "nodeId": "maquinaB",
+      "x": 9,
+      "y": 11
+    },
+    {
+      "nodeId": "equipo",
+      "x": 9,
+      "y": 7
+    },
+    {
+      "nodeId": "salida",
+      "x": 16,
+      "y": 7
+    }
+  ]
+}

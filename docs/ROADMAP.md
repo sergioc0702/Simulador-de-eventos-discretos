@@ -28,7 +28,7 @@
 | 0.9.9.1 | Implementada | [Fluidez educativa en 2D y 3D y auditoría de los 33 objetos](VALIDATION-0991.md) |
 | 0.9.9.2 | Implementada | [Primera simulación guiada, ejemplos por nivel y fluidez](VALIDATION-0992.md) |
 | 1.0.0-RC1.1 | Implementada | [Auditoría funcional y correcciones](AUDIT-RC1.1.md) |
-| 1.0.0-RC1.2 | Prevista | Validación matemática y comparación con FlexSim |
+| 1.0.0-RC1.2 | Implementada | [Validación matemática y comparación con FlexSim](VALIDATION-RC1.2.md) |
 | 1.0.0-RC1.3 | Prevista | Rendimiento e interacción en clases |
 | 1.0.0-RC1.4 | Prevista | Identidad, instalador y documentación |
 | 1.0.0-RC1.5 | Prevista | Aceptación con estudiantes y prueba en otro equipo |
@@ -136,7 +136,7 @@ El programa por niveles está en
 4. Planta y visual (55 a 59): plano calibrado (hecho en el 55), movimiento de objetos en 3D (hecho en el 56), sensores, estaciones y uniones de cintas (hecho en el 57), huecos y pedidos (hecho en el 58) y tráfico en pasillos (hecho en el 59).
 5. Módulos especiales: autonomía y recarga de AGV (60), robot industrial (61), puente grúa (62) y elevador (63) ya disponibles. Los tres últimos son estaciones fijas con ciclo de tres fases. Pendientes personas, fluidos, mapas, agentes y PLC.
 
-La [validación de los incrementos 41 a 60](VALIDATION-41-60.md) incluye la optimización de la edición 2D y 3D y tres comparaciones deterministas con FlexSim 2026. Quedan por contrastar escenarios aleatorios y de recursos compartidos.
+La [validación de los incrementos 41 a 60](VALIDATION-41-60.md) incluye la optimización de la edición 2D y 3D y tres comparaciones deterministas con FlexSim 2026. La [RC1.2](VALIDATION-RC1.2.md) incorpora llegadas aleatorias registradas y operarios compartidos sin desplazamiento.
 
 ## Próximas entregas
 

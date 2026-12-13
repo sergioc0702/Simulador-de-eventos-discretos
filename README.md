@@ -7,6 +7,10 @@ y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
 
+## 1.0.0-RC1.2 · Casos para el aula
+
+Abre los [cuatro ejercicios con resultados de referencia](docs/VALIDATION-RC1.2.md) desde Archivo → Abrir. Incluyen un autolavado, una ventanilla y dos configuraciones de personal. La guía explica cómo contrastar los resultados con SimPy, FlexSim y teoría de colas.
+
 ## 1.0.0-RC1.1 · Auditoría funcional
 
 Esta candidata mejora los diagnósticos de conexiones, conserva los cambios de función de las estaciones y mantiene el formato de proyecto 33. Consulta el [informe funcional](docs/AUDIT-RC1.1.md) y la [planta de los 33 objetos](samples/projects/auditoria-33.sim.json).

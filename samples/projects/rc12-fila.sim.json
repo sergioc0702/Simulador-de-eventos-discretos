@@ -1,0 +1,505 @@
+{
+  "format": "simulador-project",
+  "version": 4,
+  "name": "Ventanilla con llegadas de FlexSim",
+  "run": {
+    "horizon": 1211,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 101,
+        "priority": 0,
+        "table": {
+          "rows": [
+            {
+              "time": 14.018925285,
+              "quantity": 1
+            },
+            {
+              "time": 32.734406079,
+              "quantity": 1
+            },
+            {
+              "time": 39.682627422,
+              "quantity": 1
+            },
+            {
+              "time": 58.68048681,
+              "quantity": 1
+            },
+            {
+              "time": 65.350302709,
+              "quantity": 1
+            },
+            {
+              "time": 73.361877464,
+              "quantity": 1
+            },
+            {
+              "time": 79.527878914,
+              "quantity": 1
+            },
+            {
+              "time": 93.294513829,
+              "quantity": 1
+            },
+            {
+              "time": 125.69600341,
+              "quantity": 1
+            },
+            {
+              "time": 136.858957008,
+              "quantity": 1
+            },
+            {
+              "time": 142.629693176,
+              "quantity": 1
+            },
+            {
+              "time": 143.763149825,
+              "quantity": 1
+            },
+            {
+              "time": 147.049473145,
+              "quantity": 1
+            },
+            {
+              "time": 157.057829877,
+              "quantity": 1
+            },
+            {
+              "time": 169.890011935,
+              "quantity": 1
+            },
+            {
+              "time": 173.178736916,
+              "quantity": 1
+            },
+            {
+              "time": 207.481831284,
+              "quantity": 1
+            },
+            {
+              "time": 224.289928038,
+              "quantity": 1
+            },
+            {
+              "time": 225.252848953,
+              "quantity": 1
+            },
+            {
+              "time": 237.451547031,
+              "quantity": 1
+            },
+            {
+              "time": 260.094095205,
+              "quantity": 1
+            },
+            {
+              "time": 263.875398586,
+              "quantity": 1
+            },
+            {
+              "time": 274.183118941,
+              "quantity": 1
+            },
+            {
+              "time": 279.047049522,
+              "quantity": 1
+            },
+            {
+              "time": 293.17143076,
+              "quantity": 1
+            },
+            {
+              "time": 323.549731406,
+              "quantity": 1
+            },
+            {
+              "time": 348.63433743,
+              "quantity": 1
+            },
+            {
+              "time": 361.558799807,
+              "quantity": 1
+            },
+            {
+              "time": 364.438923553,
+              "quantity": 1
+            },
+            {
+              "time": 367.899297855,
+              "quantity": 1
+            },
+            {
+              "time": 373.29896842,
+              "quantity": 1
+            },
+            {
+              "time": 391.092113938,
+              "quantity": 1
+            },
+            {
+              "time": 393.790878792,
+              "quantity": 1
+            },
+            {
+              "time": 398.824171493,
+              "quantity": 1
+            },
+            {
+              "time": 409.223862122,
+              "quantity": 1
+            },
+            {
+              "time": 416.860723243,
+              "quantity": 1
+            },
+            {
+              "time": 439.382567538,
+              "quantity": 1
+            },
+            {
+              "time": 466.171571856,
+              "quantity": 1
+            },
+            {
+              "time": 513.101477722,
+              "quantity": 1
+            },
+            {
+              "time": 513.141066421,
+              "quantity": 1
+            },
+            {
+              "time": 527.322289349,
+              "quantity": 1
+            },
+            {
+              "time": 537.926548229,
+              "quantity": 1
+            },
+            {
+              "time": 541.036460991,
+              "quantity": 1
+            },
+            {
+              "time": 553.638541257,
+              "quantity": 1
+            },
+            {
+              "time": 554.177951121,
+              "quantity": 1
+            },
+            {
+              "time": 554.454770579,
+              "quantity": 1
+            },
+            {
+              "time": 576.287267849,
+              "quantity": 1
+            },
+            {
+              "time": 578.573828677,
+              "quantity": 1
+            },
+            {
+              "time": 581.063953163,
+              "quantity": 1
+            },
+            {
+              "time": 598.425634593,
+              "quantity": 1
+            },
+            {
+              "time": 656.742071363,
+              "quantity": 1
+            },
+            {
+              "time": 684.357189729,
+              "quantity": 1
+            },
+            {
+              "time": 688.640413702,
+              "quantity": 1
+            },
+            {
+              "time": 693.52695207,
+              "quantity": 1
+            },
+            {
+              "time": 693.971805729,
+              "quantity": 1
+            },
+            {
+              "time": 697.831219408,
+              "quantity": 1
+            },
+            {
+              "time": 700.501712343,
+              "quantity": 1
+            },
+            {
+              "time": 725.01181472,
+              "quantity": 1
+            },
+            {
+              "time": 731.19211493,
+              "quantity": 1
+            },
+            {
+              "time": 749.966915419,
+              "quantity": 1
+            },
+            {
+              "time": 756.606629817,
+              "quantity": 1
+            },
+            {
+              "time": 778.511558091,
+              "quantity": 1
+            },
+            {
+              "time": 803.509853109,
+              "quantity": 1
+            },
+            {
+              "time": 806.147170411,
+              "quantity": 1
+            },
+            {
+              "time": 807.077187777,
+              "quantity": 1
+            },
+            {
+              "time": 813.686438092,
+              "quantity": 1
+            },
+            {
+              "time": 821.832246349,
+              "quantity": 1
+            },
+            {
+              "time": 834.781024471,
+              "quantity": 1
+            },
+            {
+              "time": 845.177318886,
+              "quantity": 1
+            },
+            {
+              "time": 851.11144909,
+              "quantity": 1
+            },
+            {
+              "time": 852.460532001,
+              "quantity": 1
+            },
+            {
+              "time": 857.83663226,
+              "quantity": 1
+            },
+            {
+              "time": 885.417282708,
+              "quantity": 1
+            },
+            {
+              "time": 892.20974334,
+              "quantity": 1
+            },
+            {
+              "time": 893.36179227,
+              "quantity": 1
+            },
+            {
+              "time": 897.31621283,
+              "quantity": 1
+            },
+            {
+              "time": 910.29600683,
+              "quantity": 1
+            },
+            {
+              "time": 915.925125511,
+              "quantity": 1
+            },
+            {
+              "time": 919.203710055,
+              "quantity": 1
+            },
+            {
+              "time": 919.293845787,
+              "quantity": 1
+            },
+            {
+              "time": 924.402152326,
+              "quantity": 1
+            },
+            {
+              "time": 950.286692341,
+              "quantity": 1
+            },
+            {
+              "time": 954.4951915,
+              "quantity": 1
+            },
+            {
+              "time": 954.65493581,
+              "quantity": 1
+            },
+            {
+              "time": 958.972369517,
+              "quantity": 1
+            },
+            {
+              "time": 974.188616571,
+              "quantity": 1
+            },
+            {
+              "time": 984.900216219,
+              "quantity": 1
+            },
+            {
+              "time": 991.717311786,
+              "quantity": 1
+            },
+            {
+              "time": 1012.390260394,
+              "quantity": 1
+            },
+            {
+              "time": 1038.06376298,
+              "quantity": 1
+            },
+            {
+              "time": 1064.521201859,
+              "quantity": 1
+            },
+            {
+              "time": 1071.899561951,
+              "quantity": 1
+            },
+            {
+              "time": 1074.55933066,
+              "quantity": 1
+            },
+            {
+              "time": 1077.547627925,
+              "quantity": 1
+            },
+            {
+              "time": 1116.724372244,
+              "quantity": 1
+            },
+            {
+              "time": 1132.32691328,
+              "quantity": 1
+            },
+            {
+              "time": 1143.691886652,
+              "quantity": 1
+            },
+            {
+              "time": 1166.745139359,
+              "quantity": 1
+            },
+            {
+              "time": 1170.192285814,
+              "quantity": 1
+            },
+            {
+              "time": 1200.956138802,
+              "quantity": 1
+            },
+            {
+              "time": 1202.373842354,
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cola",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cola",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquina",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquina",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 10
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "nodeId": "cola",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "nodeId": "maquina",
+      "x": 14,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 20,
+      "y": 5
+    }
+  ]
+}

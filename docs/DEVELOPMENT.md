@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 1.0.0-RC1.2 · Validación matemática
+
+- [x] Incorporar cuatro proyectos de clase y [resultados reproducibles](VALIDATION-RC1.2.md). Ejecutar tres comparaciones en FlexSim 2026 y reproducir el autolavado publicado por SimPy. Extender la captura hasta 1211 s para observar el inicio 101 simultáneo con la salida 100.
+- [x] Contrastar M/M/1, M/D/1 y M/M/2 con 20 réplicas cada uno. Las esperas teóricas quedaron dentro de los tres intervalos del 95 %. Sin cambios de motor, interfaz ni formato.
+- [x] Verify en Release con 2092 pruebas correctas, siete nuevas, sin omisiones, advertencias ni errores.
+
 ## 1.0.0-RC1.1 · Auditoría funcional
 
 - [x] Revisar el ciclo de edición, duplicación, eliminación y recuperación de las 44 instancias de la planta de los 33 objetos. Comparar la ficha de cada objeto en 3D con el texto de estado del plano para el segundo 12.

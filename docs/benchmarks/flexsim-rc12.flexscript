@@ -1,0 +1,20 @@
+fileopen("C:/REPLACE_ME/results.csv","w");
+Object s=Model.find("Source1"); Object p=Model.find("Processor1");
+Object q=Model.find("Queue1");
+contextdragconnection(s,p,"Q");
+contextdragconnection(Model.find("Source2"),q,"Q");
+contextdragconnection(q,Model.find("Combiner1"),"Q");
+contextdragconnection(s,q,"A");
+contextdragconnection(q,p,"A");
+setvarnum(q,"maxcontent",10000);
+treenode a=s.find(">variables/interarrivaltime");
+setnodestr(a,"return exponential(0, 12.5, 8);");buildnodeflexscript(a);
+reset();
+fpt("seconds,arrivals,starts,exits\n");
+int inputs=0;int starts=0;int exits=0;
+for(int i=0;i<5000 && time()<1211;i++){step(); if(time()>=1211)break;
+if(inputs!=getinput(q)||starts!=getinput(p)||exits!=getoutput(p)){
+inputs=getinput(q);starts=getinput(p);exits=getoutput(p);
+fpt(string.fromNum(time(),9));fpt(",");fpt(string.fromNum(inputs,0));fpt(",");fpt(string.fromNum(starts,0));fpt(",");fpt(string.fromNum(exits,0));fpt("\n");}}
+fileclose();
+applicationcommand("exit");

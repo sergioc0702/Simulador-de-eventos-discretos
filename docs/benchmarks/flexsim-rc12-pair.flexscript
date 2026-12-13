@@ -1,0 +1,20 @@
+fileopen("C:/REPLACE_ME/results.csv","w");
+Object s=Model.find("Source1"); Object p=Model.find("Processor1");
+Object t=Model.find("Source2"); Object q=Model.find("Queue1");
+Object r=createinstance(library().find("fixedresources/Processor"),model());
+Object op=createinstance(library().find("taskexecuters/Operator"),model());
+contextdragconnection(t,q,"Q");
+contextdragconnection(t,r,"A");
+contextdragconnection(r,Model.find("Sink1"),"A");
+contextdragconnection(p,op,"S");Object op2=createinstance(library().find("taskexecuters/Operator"),model());setloc(op2,0,0,0);contextdragconnection(r,op2,"S");
+setvarnum(p,"useprocessoperators",1);setvarnum(r,"useprocessoperators",1);
+setloc(p,0,0,0);setloc(r,0,0,0);setloc(op,0,0,0);
+setvarnum(s,"timezerocreate",1);setvarnum(t,"timezerocreate",1);
+treenode a=s.find(">variables/interarrivaltime");treenode b=t.find(">variables/interarrivaltime");
+setnodestr(a,"return 1000;");buildnodeflexscript(a);
+setnodestr(b,"return 1000;");buildnodeflexscript(b);
+reset();
+fpt("seconds,inA,inB,outA,outB\n");
+for(int i=0;i<200 && time()<25;i++){step();fpt(string.fromNum(time(),6));fpt(",");fpt(string.fromNum(getinput(p),0));fpt(",");fpt(string.fromNum(getinput(r),0));fpt(",");fpt(string.fromNum(getoutput(p),0));fpt(",");fpt(string.fromNum(getoutput(r),0));fpt("\n");}
+fileclose();
+applicationcommand("exit");
