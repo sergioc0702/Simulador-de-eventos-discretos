@@ -1,5 +1,7 @@
 # Validación de incrementos 41 a 60
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 13 de diciembre de 2026 · Windows x64 · .NET 10.0.15 · Release · base `6c1ad6c`
 
 Se ejecutó la suite completa antes y después de añadir casos de integración. El producto, el formato de archivo y el motor permanecieron sin cambios. El alcance se compara con el [programa de capacidades](superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md).

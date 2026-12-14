@@ -1,5 +1,19 @@
 # SIMETRA Education · Manual del editor 2D y 3D
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+## Consulta rápida
+
+| Tarea | Secciones |
+|---|---|
+| Empezar | [Primera simulación](#tu-primera-simulación) · [Construir una planta](#construir-una-planta) · [Vista 3D](#vista-3d) |
+| Configurar | [Unidades de tiempo](#unidades-de-tiempo-de-la-0961) · [Llegadas](#llegadas-por-horario-o-por-tabla) · [Distribuciones](#distribuciones) |
+| Conectar | [Puertos](#puertos-y-conexiones-en-la-04) · [Reglas de salida](#reglas-de-salida-y-jalar-piezas) · [Diagnóstico](#diagnóstico-de-la-corrida) |
+| Asignar recursos | [Operarios](#operarios-que-caminan) · [Transportadores](#transportadores) · [Almacenes](#almacenes) |
+| Ejecutar | [Controles de corrida](#controles-de-corrida) · [Experimentos](#experimentos-guardados) · [Variantes](#variantes-del-modelo) |
+| Analizar | [Tableros](#tableros-de-la-097) · [Exportación](#series-exportación-y-escenarios) · [Indicadores y cálculos](STATISTICS.md) |
+| Recuperar trabajo | [Plantillas y recuperación](#plantillas-organización-y-recuperación-en-la-08) · [Historial de edición](#deshacer-y-rehacer) |
+
 Consulta la versión en **Ayuda → Acerca de SIMETRA**. Los proyectos existentes conservan la extensión .sim.json. [Instalación y ejercicios](SIMETRA-RC1.4.md).
 
 ## Fluidez de la vista 3D
@@ -146,7 +160,7 @@ La comprobación usa las conexiones dibujadas. Para verificar las condiciones de
 
 ## Plantillas, organización y recuperación en la 0.8
 
-En **Construir → Archivo → Nuevo desde plantilla** elige la línea de referencia, la cola sin plazo, la cola con plazo de 5 segundos o tres máquinas con un operario. Cada modelo se abre como una copia pendiente de guardar. Usa **Ctrl+S** para elegir su destino.
+En **Construir → Archivo → Nuevo desde plantilla** elige una de las siete plantillas de producción, manipulación, personas o fluidos. Cada modelo se abre como una copia pendiente de guardar. Usa **Ctrl+S** para elegir su destino.
 
 En **Editar → Organizar selección** puedes alinear dos o más equipos en la fila superior o en la columna izquierda del grupo. Para distribuirlos selecciona al menos tres. Los extremos se mantienen fijos y el resto queda a intervalos iguales en el eje elegido. Revisa posibles superposiciones y distancias de recorrido. **Ctrl+Z** revierte la operación completa.
 
@@ -1132,17 +1146,11 @@ descartados al superar el límite o crear otra rama. El marcador de guardado con
 de revisión, sin mantener otro proyecto completo en memoria.
 No se promete una cifra universal de RAM: se mide por escenario y se conserva el motor sin cambios.
 
-## Límites del incremento
+## Compatibilidad y accesibilidad
 
-La vista muestra posiciones y estado final, sin animar entidades. No incluye pausa/paso en interfaz,
-alineación automática, renombrar identificadores, recursos, transporte ni réplicas (la vista 3D llegó en
-el incremento 30). El motor mantiene
-sus APIs de ejecución por eventos. Los controles nativos tienen navegación de teclado; el plano
-se opera con ratón y todavía necesita navegación y exposición accesible de nodos.
+Las posiciones del plano se expresan en metros. El lector admite proyectos antiguos y el guardado elige la versión mínima que conserva la configuración. Consulta los [detalles de persistencia](PERSISTENCE.md). Para retomar el trabajo, guarda el proyecto y exporta por separado los resultados que necesites.
 
-Persistencia v2 conserva `layout: [{nodeId,x,y}]` en orden de nodos. Las coordenadas visuales son
-finitas y están entre 0 y 1.000.000; no representan metros. El lector admite v1, asignando posiciones
-al abrir en el editor; guardar lo convierte a v2. No almacena corridas ni resultados.
+Los controles nativos permiten navegación por teclado. Algunas operaciones sobre la planta requieren ratón. En **Ayuda → Atajos de teclado** puedes consultar las teclas para editar y controlar la corrida.
 
 ## Medir la edición
 

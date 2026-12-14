@@ -1,5 +1,7 @@
 # Auditoría funcional · 1.0.0-RC1.1
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 13 de diciembre de 2026. Base local `cb5b20d`. Se utilizó el [modelo educativo de cinco circuitos](../samples/projects/auditoria-33.sim.json) con 44 instancias de las 33 entradas del catálogo.
 
 ## Dictamen

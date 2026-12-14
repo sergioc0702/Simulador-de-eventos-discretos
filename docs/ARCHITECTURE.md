@@ -1,5 +1,20 @@
 # Arquitectura y decisiones
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+<details>
+<summary>Contenido</summary>
+
+- [Límites](#límites)
+- [Diagnóstico de la corrida](#diagnóstico-de-la-corrida)
+- [Contrato temporal](#contrato-temporal)
+- [Ejecución, cancelación y fallos](#ejecución-cancelación-y-fallos)
+- [Memoria y optimización](#memoria-y-optimización)
+- [Medición B2](#medición-b2)
+- [Referencias técnicas](#referencias-técnicas)
+
+</details>
+
 ## Límites
 
 Dependencias: Engine → Model; Application → Engine/Model; Infrastructure → Application/Model.

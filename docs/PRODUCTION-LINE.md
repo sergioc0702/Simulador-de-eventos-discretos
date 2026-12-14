@@ -1,5 +1,7 @@
 # Incremento 2: línea de producción básica
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 Este documento conserva la referencia del incremento 2. Desde el incremento 3, ProductionLineRun
 es un adaptador sobre el motor de redes (desde el incremento 7, solo como utilidad de pruebas en tests/Shared) y QueueDefinition admite capacidad/prioridad. Ver NETWORK.md
 para la semántica actual de capacidad, source hold y rutas; la configuración predeterminada y los

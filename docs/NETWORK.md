@@ -1,5 +1,37 @@
 # Redes, capacidades, bloqueo y rutas
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+<details>
+<summary>Contenido</summary>
+
+- [Asignación de operarios y unidades](#asignación-de-operarios-y-unidades)
+- [Monitor de conexiones](#monitor-de-conexiones)
+- [Arquitectura](#arquitectura)
+- [Elementos y capacidad](#elementos-y-capacidad)
+- [Reglas de enrutamiento](#reglas-de-enrutamiento)
+- [Jalar piezas](#jalar-piezas)
+- [Tipos de entidad](#tipos-de-entidad)
+- [Averías de máquinas](#averías-de-máquinas)
+- [Tiempos de preparación](#tiempos-de-preparación)
+- [Máquinas por lotes](#máquinas-por-lotes)
+- [Ensamblar y separar](#ensamblar-y-separar)
+- [Operarios](#operarios)
+- [Cintas transportadoras](#cintas-transportadoras)
+- [Transportadores](#transportadores)
+- [Caminos y pasillos](#caminos-y-pasillos)
+- [Almacenes](#almacenes)
+- [Máquinas con varias piezas a la vez y turnos](#máquinas-con-varias-piezas-a-la-vez-y-turnos)
+- [Horarios y tablas de llegadas](#horarios-y-tablas-de-llegadas)
+- [Tipos de producto y atributos](#tipos-de-producto-y-atributos)
+- [Bloques de lógica](#bloques-de-lógica)
+- [Transferencias, notificaciones y equidad](#transferencias-notificaciones-y-equidad)
+- [Protección y diagnóstico](#protección-y-diagnóstico)
+- [Resultados e interfaces](#resultados-e-interfaces)
+- [Ejemplo, pruebas y rendimiento](#ejemplo-pruebas-y-rendimiento)
+
+</details>
+
 ## Asignación de operarios y unidades
 
 El grupo conserva el orden inicial de cada solicitud y su prioridad al registrarla. Una reasignación anula la llegada pendiente del recorrido anterior. Se conserva el trabajo activo, las entregas cargadas y los equipos de varias personas. Los trayectos de vuelta a la base siguen disponibles para nuevas llamadas.

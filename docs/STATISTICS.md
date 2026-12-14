@@ -1,5 +1,25 @@
 # Estadísticas por eventos y comparación de escenarios
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+<details>
+<summary>Contenido</summary>
+
+- [Indicadores sobre la planta](#indicadores-sobre-la-planta)
+- [Ventana y resultados](#ventana-y-resultados)
+- [Resumen global e interfaces](#resumen-global-e-interfaces)
+- [Precisión y validez](#precisión-y-validez)
+- [Réplicas y calentamiento](#réplicas-y-calentamiento)
+- [Series, exportación y escenarios](#series-exportación-y-escenarios)
+- [Gráficas de la corrida observada](#gráficas-de-la-corrida-observada)
+- [Medidas propias, hitos y optimizador](#medidas-propias-hitos-y-optimizador)
+- [Validación con teoría de colas](#validación-con-teoría-de-colas)
+- [Distribuciones: sorteo y verificación](#distribuciones-sorteo-y-verificación)
+- [Ajuste de distribuciones a datos](#ajuste-de-distribuciones-a-datos)
+- [Evidencia](#evidencia)
+
+</details>
+
 ## Indicadores sobre la planta
 
 La planta muestra la primera réplica. Los resultados agregados de varias réplicas pueden diferir. La ventana acumulada empieza al terminar el calentamiento. Para convertir el conteo a una tasa por hora se multiplica por 3600 y se divide entre los segundos medidos. Una pieza en 30 segundos equivale a 120 por hora. Una ventana de duración cero no tiene tasa.

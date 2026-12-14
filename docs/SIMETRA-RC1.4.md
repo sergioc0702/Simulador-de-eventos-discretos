@@ -1,5 +1,9 @@
 # SIMETRA Education · 1.0.0-RC1.4
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+Si descargaste el código fuente desde GitHub, sigue primero la [guía de compilación](BUILD.md). Esta guía presupone que ya tienes el instalador.
+
 ## Instalar en Windows x64
 
 1. Guarda el archivo **Simetra-Setup-RC1.4.exe**. Esta candidata local aún no tiene firma digital. Windows puede mostrar una advertencia.

@@ -1,5 +1,7 @@
 # 0.9.9.2 · Primera simulación
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 ## Recorrido guiado
 
 La prueba recorre la guía completa, deshace y rehace la entrada, valida las conexiones y comprueba cuatro salidas. También comprueba la cancelación al cambiar de proyecto, el mensaje de planta vacía y la recuperación después de conectar manualmente dos objetos incorrectos. Se revisaron las capturas del ejecutable con las opciones `--capture-welcome` y `--capture-lesson-compact` en ventanas de 1360 × 820 y 1000 × 620.

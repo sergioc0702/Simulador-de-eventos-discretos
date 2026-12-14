@@ -1,5 +1,52 @@
 # Formato de proyectos JSON
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+<details>
+<summary>Contenido</summary>
+
+- [Recuperación local de la 0.8](#recuperación-local-de-la-08)
+- [Versión 33 · Personas y fluidos](#versión-33--personas-y-fluidos)
+- [Versión 32 · Estaciones de manipulación](#versión-32--estaciones-de-manipulación)
+- [Versión 31 · Tableros por pestañas](#versión-31--tableros-por-pestañas)
+- [Versión 30 · Preferencias de tiempo](#versión-30--preferencias-de-tiempo)
+- [Versión 29 · Tablero e indicadores de planta](#versión-29--tablero-e-indicadores-de-planta)
+- [Versión 28 · Asignación de personal y recursos](#versión-28--asignación-de-personal-y-recursos)
+- [Versión 27 · Destinos separados](#versión-27--destinos-separados)
+- [Versión 26 · Producción](#versión-26--producción)
+- [Versión 25 · Disparadores y mensajes](#versión-25--disparadores-y-mensajes)
+- [Versión 24 · Calendario de la corrida](#versión-24--calendario-de-la-corrida)
+- [Versión 23 · Etapas y contenedores](#versión-23--etapas-y-contenedores)
+- [Versión 22 · Despacho de operarios](#versión-22--despacho-de-operarios)
+- [Versión 21 · Batería y recarga AGV](#versión-21--batería-y-recarga-agv)
+- [Versión 20 · Sentido y exclusión en pasillos](#versión-20--sentido-y-exclusión-en-pasillos)
+- [Versión 19 · Preparación de pedidos en almacenes](#versión-19--preparación-de-pedidos-en-almacenes)
+- [Versión 18 · Cintas con puntos y uniones](#versión-18--cintas-con-puntos-y-uniones)
+- [Versión 17 · Plano 2D calibrado](#versión-17--plano-2d-calibrado)
+- [Versión 16 · Fichas de proceso](#versión-16--fichas-de-proceso)
+- [Intercambio de hojas Excel](#intercambio-de-hojas-excel)
+- [Usar los proyectos](#usar-los-proyectos)
+- [Formato v15 de tablas globales](#formato-v15-de-tablas-globales)
+- [Formato v14: experimentos guardados](#formato-v14-experimentos-guardados)
+- [Formato v13: costos por elemento](#formato-v13-costos-por-elemento)
+- [Formato v12: reglas de envío y jalar](#formato-v12-reglas-de-envío-y-jalar)
+- [Formato v11: familias de distribuciones](#formato-v11-familias-de-distribuciones)
+- [Formato v10: valores libres, hitos y medidas](#formato-v10-valores-libres-hitos-y-medidas)
+- [Formato v9: lógica propia](#formato-v9-lógica-propia)
+- [Formato v8: detalles de parámetros](#formato-v8-detalles-de-parámetros)
+- [Formato v7: variantes del modelo](#formato-v7-variantes-del-modelo)
+- [Formato v6: parámetros del modelo](#formato-v6-parámetros-del-modelo)
+- [Formato v5: bloques de lógica](#formato-v5-bloques-de-lógica)
+- [Formato v4: tipos de entidad, averías, preparación, lotes, ensamblaje y separación](#formato-v4-tipos-de-entidad-averías-preparación-lotes-ensamblaje-y-separación)
+- [Formato v3: distribuciones](#formato-v3-distribuciones)
+- [Formatos v1 y v2](#formatos-v1-y-v2)
+- [Capas y contratos](#capas-y-contratos)
+- [Integridad y cancelación](#integridad-y-cancelación)
+- [Evidencia y alcance](#evidencia-y-alcance)
+- [Archivos de biblioteca de objetos](#archivos-de-biblioteca-de-objetos)
+
+</details>
+
 ## Recuperación local de la 0.8
 
 Las copias se escriben con el almacén atómico de proyectos en `%LOCALAPPDATA%\Simulador\Recuperacion`. Cada documento en edición usa un archivo independiente. La recuperación abre un documento sin ruta asociada y conserva el aviso de cambios pendientes. Las plantillas se integran como recursos del ejecutable. Se mantiene el formato mínimo del proyecto, hasta la versión 33. El historial de edición y el estado de ejecución quedan fuera del archivo.

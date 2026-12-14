@@ -1,5 +1,7 @@
 # RC1.2 · Casos de referencia para el aula
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 ## Práctica de 10 minutos
 
 En **Archivo → Abrir**, elige un proyecto de la tabla, conserva el horizonte y pulsa **Ejecutar**. Al terminar, revisa **Analizar**. Antes de pasar del tercero al cuarto, predice qué cambiará al añadir un operario. Todos los proyectos guardan tiempos en segundos.

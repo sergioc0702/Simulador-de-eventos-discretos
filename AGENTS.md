@@ -1,6 +1,6 @@
 # Instrucciones para agentes
 
-Lee este archivo completo antes de trabajar. Contexto revisado el 9 de diciembre de 2026.
+Lee este archivo completo antes de trabajar. Contexto revisado el 13 de diciembre de 2026.
 La petición vigente del usuario determina la tarea y el alcance.
 
 ## Antes de empezar
@@ -9,7 +9,7 @@ La petición vigente del usuario determina la tarea y el alcance.
    y `git worktree list`. Conserva los cambios ajenos que encuentres.
 2. Lee `docs/ARCHITECTURE.md`, `docs/EDITOR.md` y la entrada más reciente de
    `docs/DEVELOPMENT.md`.
-3. Consulta `README.md` para instalación y comandos, `DESIGN.md` para la interfaz y
+3. Consulta `docs/BUILD.md` para instalación y comandos, `DESIGN.md` para la interfaz y
    `docs/PERSISTENCE.md` si cambias datos guardados.
 4. Si ejecutas un plan, lee también su diseño y sus «Notas de ejecución». Contrasta sus pasos
    con el código actual antes de modificarlo.
@@ -146,7 +146,7 @@ medidos. Ejecuta las mediciones sin otras compilaciones o capturas simultáneas 
 
 ## Ejecutar y publicar
 
-`README.md` contiene la guía completa para instalar el SDK, descargar el proyecto y resolver
+`docs/BUILD.md` contiene la guía completa para instalar el SDK, descargar el proyecto y resolver
 problemas. Los comandos principales son los siguientes.
 
 ```powershell
@@ -162,9 +162,7 @@ si la entrega debe quedar disponible en el lanzador. Para distribuirla, conserva
 
 - **La rama principal y de integración vigente es `main`.** El usuario pidió concentrar allí el
   trabajo y dejarla como única rama permanente.
-- En este equipo, la carpeta de trabajo de main es
-  `C:\Users\sergio\Desktop\Simulador tipo FlexSim\Simulador-codex`.
-  Comprueba el estado real antes de operar. Hay otras carpetas de worktree históricas con HEAD separado.
+- Identifica la carpeta activa de main con `git worktree list` y comprueba el estado antes de editar.
 - Si necesitas aislamiento, usa un worktree temporal. Integra el trabajo verificado en main y
   elimina la rama temporal solo después de comprobar que está integrada.
 - Usa un commit por tarea con mensaje `tipo: descripción` en español, con Verify en verde.

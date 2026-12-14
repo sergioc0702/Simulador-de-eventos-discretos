@@ -1,5 +1,7 @@
 # Validación de la 0.9.9
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 ## Armado en el editor
 
 Se comparó la base `657760f` con la entrega local en el mismo equipo. Cada repetición agrega 120 equipos, configura propiedades y crea 100 conexiones, con refresco de WPF tras cada operación. Las cifras representan el tiempo total de armado en milisegundos. La medición 2D se hizo antes de los últimos ajustes exclusivos de 3D.

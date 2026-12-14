@@ -1,5 +1,7 @@
 # RC1.3 · Fluidez en el aula
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 ## Qué cambia
 
 - El plano traslada los dibujos de los equipos al desplazar la cámara. Al arrastrar una selección, los demás equipos conservan sus dibujos. Durante el zoom la cuadrícula y las reglas se dibujan directamente hasta que la escala y el origen se repiten. El cambio de tema, escala o DPI sigue renovando el dibujo cuando corresponde.

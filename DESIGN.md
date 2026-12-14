@@ -1,4 +1,10 @@
-# Diseño del espacio de trabajo
+# SIMETRA Education · Diseño del espacio de trabajo
+
+[Producto](PRODUCT.md) · [Manual](docs/EDITOR.md) · [Documentación](docs/README.md)
+
+## Identidad visual
+
+La cabecera oscura usa el logotipo blanco. La guía muestra el isotipo y **Ayuda → Acerca de SIMETRA** presenta el logotipo a color y la versión de la compilación. Los archivos de la aplicación están en [Brand](src/Simulador.Desktop/Brand). El [material de distribución](docs/brand) incluye el icono fuente, el lateral del instalador y el banner. Mantén la proporción y la transparencia de cada original.
 
 ## Tableros
 

@@ -1,52 +1,44 @@
-# Product
+# SIMETRA Education
 
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
 
-Windows desktop, native WPF. This is the confirmed platform; the web/mobile platform choices do not apply.
+Aplicación de escritorio para Windows x64. La interfaz está en español.
 
 ## Stack
 
-C# / .NET 10 / WPF, already agreed and implemented for the backend. No web wrapper or browser runtime.
+C#, .NET 10 y WPF. El motor se ejecuta localmente y se puede utilizar desde una aplicación de consola. Consulta la [arquitectura](docs/ARCHITECTURE.md).
 
 ## Users
 
-The user builds multiple simulation models in FlexSim and wants a reusable alternative beyond its
-30-object Express limit. Spanish is the interface language requested throughout the conversation.
+Estudiantes que aprenden a modelar y docentes que preparan ejercicios reproducibles de simulación de eventos discretos.
 
 ## Product Purpose
 
-Build and run discrete-event simulations by placing and connecting sources, queues, machines and
-sinks on a 2D plant. Correct results, clear architecture, measured resource use and maintainability
-take priority over new features and 3D. The user explicitly chose the plant editor over a process-flow editor.
+Permitir que una clase formule una hipótesis, construya un modelo, ejecute escenarios y explique sus resultados. La [práctica inicial](docs/CLASSROOM.md) compara dos tiempos de servicio con las mismas llegadas.
 
 ## Operating Context
 
-Windows 11; local, offline projects; keyboard and mouse. The approved editor has a library, central
-canvas, property inspector, execution controls and results. JSON project persistence already exists.
+Sesiones educativas en equipos de capacidades gráficas distintas. La aplicación conserva el mismo modelo en las vistas 2D y 3D. La distribución para Windows x64 incluye el runtime de .NET 10.
 
 ## Capabilities and Constraints
 
-Existing engine supports bounded queues, FIFO/priorities, blocking, four routing rules, seeded runs
-and event-based statistics. Projects preserve definitions/settings and create fresh runs. A graphical
-editor is the next increment. Entity animation, process flow, transport, experiments and 3D are later work.
-No commercial object limit; practical size depends on resources. Do not claim parity with FlexSim.
+Biblioteca de 33 tipos de objetos, edición, ejecución por eventos, recursos, transporte, estadísticas, experimentos y proyectos JSON. La escala práctica depende de la planta y del equipo. El alcance de las comparaciones externas se limita a los escenarios documentados.
 
 ## Evidence on Hand
 
-120 verified tests before the editor increment; reference model yields four outputs, 4 s mean
-residence and 40% utilization at 40 s. Repository documentation and measured benchmarks provide evidence.
+- [Auditoría funcional](docs/AUDIT-RC1.1.md)
+- [Comparación con SimPy, FlexSim y teoría de colas](docs/VALIDATION-RC1.2.md)
+- [Mediciones de fluidez](docs/VALIDATION-RC1.3.md)
 
 ## Product Principles
 
-- Keep model definition, run state, file I/O and presentation separate.
-- Test numerical behavior before adding features.
-- Render objects and aggregate counts rather than a widget for every entity.
-- Preserve project data and provide actionable errors.
-- Build step by step; avoid speculative abstraction and unnecessary dependencies.
+- Mantener visibles las acciones de construir, simular y analizar.
+- Separar la definición del modelo, la corrida, los archivos y la interfaz.
+- Proteger el trabajo del estudiante y explicar cómo resolver errores.
+- Comprobar las estadísticas con ejercicios reproducibles.
 
 ## Open Decisions
 
-No brand identity was requested. Simulador remains the working name. Native Windows controls,
-restrained colors and a readable dense workspace are implementation choices for this first editor.
+La [hoja de ruta](docs/ROADMAP.md) reserva la aceptación con estudiantes y en otro equipo para la RC1.5. La RC1.4 sigue siendo una candidata sin firma digital.

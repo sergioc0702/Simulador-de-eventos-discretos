@@ -1,5 +1,19 @@
 # Hoja de ruta incremental
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+## Estado actual
+
+**SIMETRA Education 1.0.0-RC1.4** es la candidata disponible para compilar. La siguiente fase es RC1.5. La publicación estable depende de la validación en el aula y en un segundo equipo.
+
+### Criterios propuestos para RC1.5
+
+- Instalar en otro equipo Windows x64 y comprobar que la aplicación abre sin el SDK de desarrollo.
+- Observar a un estudiante que complete la [primera práctica](CLASSROOM.md). Registrar tiempo, dudas y ayudas necesarias.
+- Comparar los resultados de los ejercicios, guardar y volver a abrir un proyecto.
+- Repetir las [pruebas de fluidez](VALIDATION-RC1.3.md) en ambas vistas y registrar el equipo y las pausas.
+- Verificar la retirada de la aplicación y la conservación de los trabajos del estudiante.
+
 ## Plan de entregas
 
 | Versión | Estado | Entrega |
@@ -52,7 +66,7 @@ Se incorporaron conjuntos 3D por función con piezas del Factory Kit y bases de 
 
 - Implementadas las trece opciones de producción en la biblioteca, con selección, símbolos 2D, modelos 3D y persistencia.
 - Incorporadas llegadas agrupadas, liberación de colas por tamaño o plazo, configuración de etapas y equipos, recetas por origen y desempaque parcial.
-- Pendiente de validación comparativa con FlexSim en escenarios equivalentes.
+- Los [contrastes de RC1.2](VALIDATION-RC1.2.md) cubren escenarios concretos. Falta ampliar esa validación al conjunto de estaciones especializadas.
 
 El usuario autorizó avanzar paso a paso hacia capacidades comparables a FlexSim, priorizando
 resultados correctos, claridad, memoria/rendimiento medidos y mantenimiento. Cada entrega se
@@ -122,9 +136,9 @@ Experimentos guardados con diseño reproducible y resultados por réplica en el 
 Validación contra teoría de colas (M/M/1, Erlang C, Pollaczek–Khinchine, redes de Jackson y
 prioridades de Cobham): 37 cifras dentro de su intervalo; detalle en STATISTICS.md.
 
-## Programa en curso
+## Programa de capacidades integrado
 
-El usuario pidió poder usar todas las capacidades de FlexSim, no solo replicar su modelo de queso.
+FlexSim se usó como referencia al diseñar los siguientes incrementos.
 El programa por niveles está en
 `docs/superpowers/specs/2026-12-05-flexsim-capabilities-program-design.md`:
 
@@ -138,7 +152,9 @@ El programa por niveles está en
 
 La [validación de los incrementos 41 a 60](VALIDATION-41-60.md) incluye la optimización de la edición 2D y 3D y tres comparaciones deterministas con FlexSim 2026. La [RC1.2](VALIDATION-RC1.2.md) incorpora llegadas aleatorias registradas y operarios compartidos sin desplazamiento.
 
-## Próximas entregas
+## Registro histórico de propuestas
+
+Esta lista recoge ideas y estados de distintas etapas. La tabla de entregas al comienzo de esta página determina el alcance vigente.
 
 1. Control de corrida: sesión propia, pausa/continuar/reiniciar, avance por eventos, parar en un
    tiempo, refresco acotado y puntos de parada por elemento o condición ya disponibles.

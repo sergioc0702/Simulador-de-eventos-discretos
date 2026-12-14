@@ -1,5 +1,12 @@
 # Registro de desarrollo
 
+[Documentación](README.md) · [Inicio](../README.md)
+
+## Documentación de RC1.4
+
+- [x] Separar la presentación del proyecto, la guía de aula, la compilación, la API y las notas de entrega. Añadir navegación a los manuales y conservar los registros históricos.
+- [x] Revisar los ejemplos y los enlaces locales. Verify aprobó 2094 pruebas con 0 advertencias y 0 errores.
+
 ## 1.0.0-RC1.4 · SIMETRA Education
 
 - [x] Integrar los siete PNG aportados por el usuario, convertir el icono a ICO multirresolución, mostrar la versión desde el ensamblado y conservar los archivos de proyecto y las rutas existentes.

@@ -1,5 +1,7 @@
 # 0.9.9.1 · Auditoría de integración
 
+[Documentación](README.md) · [Inicio](../README.md)
+
 ## Línea de control
 
 [Proyecto de prueba](../samples/projects/auditoria-33.sim.json) en formato 33, con 44 instancias de los 33 tipos y perfiles del catálogo. El horizonte es de 5000 s. La prueba `FullPlantAuditTests` crea los objetos mediante el editor, ejecuta la planta, abre el ejemplo y repite la ejecución tras guardar y leer de nuevo. Compara la secuencia de tiempos de terminación dentro de cada semilla (42, 7 y 2026).
