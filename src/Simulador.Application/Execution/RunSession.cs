@@ -20,6 +20,7 @@ public enum RunStop { Paused, Finished, Faulted }
 /// </summary>
 public sealed partial class RunSession
 {
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
     private const long Slice = 4096;
     /// <summary>Target one picture per 60 Hz display refresh at a chosen speed.</summary>
     private static readonly TimeSpan Frame = TimeSpan.FromSeconds(1d / 60);
@@ -90,7 +91,7 @@ public sealed partial class RunSession
 
     /// <summary>
     /// Simulated seconds per real second while running, or null for as fast as possible. At a chosen
-    /// speed the clock is moved to each drawn instant (about 30 a second); that changes no result.
+    /// speed the clock is moved to each drawn instant (up to 60 a second); that changes no result.
     /// It can change while running: the run continues from where it is, without jumping.
     /// </summary>
     public double? Speed
@@ -122,7 +123,8 @@ public sealed partial class RunSession
     public Task<RunStop> RunAsync(CancellationToken pause = default, double? stopAt = null) => Execute(() =>
     {
         var limit = stopAt is { } stop && stop > _run.Now && stop < Horizon ? stop : Horizon;
-        var real = Stopwatch.StartNew();
+        var start = Clock.GetTimestamp();
+        TimeSpan Elapsed() => Clock.GetElapsedTime(start);
         var published = Stopwatch.StartNew();
         var anchorSpeed = Speed;
         var anchorTime = _run.Now;
@@ -130,14 +132,25 @@ public sealed partial class RunSession
         while (true)
         {
             if (pause.IsCancellationRequested) return Paused();
+            var frameStarted = Elapsed();
             var speed = Speed;
             if (speed != anchorSpeed)
+                (anchorSpeed, anchorTime, anchorReal) = (speed, _run.Now, frameStarted.TotalSeconds);
+
+            var target = limit;
+            if (speed is { } pace)
             {
-                // Continue from where the run is, at the new pace.
-                (anchorSpeed, anchorTime, anchorReal) = (speed, _run.Now, real.Elapsed.TotalSeconds);
+                // A suspended worker must not replay a backlog at the old speed.
+                // Drop excess wall time only; all simulation events are still processed.
+                var desired = anchorTime + pace * (frameStarted.TotalSeconds - anchorReal);
+                var ceiling = _run.Now + 2 * Frame.TotalSeconds * pace;
+                if (Publishes && desired > ceiling)
+                {
+                    desired = ceiling;
+                    (anchorTime, anchorReal) = (desired, frameStarted.TotalSeconds);
+                }
+                target = Math.Min(desired, limit);
             }
-            var frameStarted = real.Elapsed;
-            var target = speed is { } pace ? Math.Min(anchorTime + pace * (real.Elapsed.TotalSeconds - anchorReal), limit) : limit;
             if (_start is null) target = Math.Min(target, Project.Run.WarmUp);
             // The clock also stops at each interval limit of the series.
             target = Math.Min(target, _series.NextTime);
@@ -161,7 +174,7 @@ public sealed partial class RunSession
             _run.RunUntil(target);
             if (Publishes) { Publish(); published.Restart(); }
             // Subtract work already spent on this picture. Never queue catch-up frames.
-            var remaining = Frame - (real.Elapsed - frameStarted);
+            var remaining = Frame - (Elapsed() - frameStarted);
             if (remaining > TimeSpan.Zero) pause.WaitHandle.WaitOne(remaining);
         }
     });

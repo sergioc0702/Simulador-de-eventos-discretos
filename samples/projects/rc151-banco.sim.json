@@ -1,0 +1,97 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Banco con una ventanilla",
+  "run": {
+    "horizon": 60,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "clientes",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 4,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "fila",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "fila",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cajero",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cajero",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 5
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "clientes",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "nodeId": "fila",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "nodeId": "cajero",
+      "x": 14,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 20,
+      "y": 5
+    }
+  ]
+}

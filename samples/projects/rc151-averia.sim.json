@@ -1,0 +1,85 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Producción con reparación",
+  "run": {
+    "horizon": 11,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "entrada",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "maquina",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "maquina",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 8
+        },
+        "breakdowns": {
+          "timeBetweenFailures": {
+            "type": "constant",
+            "value": 5
+          },
+          "repairTime": {
+            "type": "constant",
+            "value": 2
+          }
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "entrada",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "nodeId": "maquina",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 14,
+      "y": 5
+    }
+  ]
+}

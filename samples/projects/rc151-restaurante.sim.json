@@ -1,0 +1,148 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Restaurante con un cocinero",
+  "run": {
+    "horizon": 60,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "pedidoA",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "plancha",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "pedidoB",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 1,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "horno",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "plancha",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 6
+        },
+        "operators": {
+          "poolId": "cocinero",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "horno",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 6
+        },
+        "operators": {
+          "poolId": "cocinero",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cocinero",
+      "kind": "operators",
+      "operators": {
+        "count": 1
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "pedidoA",
+      "x": 2,
+      "y": 2
+    },
+    {
+      "nodeId": "pedidoB",
+      "x": 2,
+      "y": 10
+    },
+    {
+      "nodeId": "plancha",
+      "x": 9,
+      "y": 2
+    },
+    {
+      "nodeId": "horno",
+      "x": 9,
+      "y": 10
+    },
+    {
+      "nodeId": "cocinero",
+      "x": 9,
+      "y": 6
+    },
+    {
+      "nodeId": "salida",
+      "x": 16,
+      "y": 6
+    }
+  ]
+}

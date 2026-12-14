@@ -1,0 +1,93 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Almacén con transporte interno",
+  "run": {
+    "horizon": 60,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "recepcion",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 2,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "estante",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "estante",
+      "kind": "storage",
+      "storage": {
+        "bays": 2,
+        "levels": 2,
+        "minimumStay": {
+          "type": "constant",
+          "value": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ],
+        "transporter": "carro"
+      }
+    },
+    {
+      "id": "carro",
+      "kind": "transporters",
+      "transporters": {
+        "count": 1,
+        "speed": 1,
+        "loadTime": 1,
+        "unloadTime": 1
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "recepcion",
+      "x": 2,
+      "y": 4
+    },
+    {
+      "nodeId": "estante",
+      "x": 8,
+      "y": 4
+    },
+    {
+      "nodeId": "carro",
+      "x": 8,
+      "y": 8
+    },
+    {
+      "nodeId": "salida",
+      "x": 14,
+      "y": 4
+    }
+  ]
+}

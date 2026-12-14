@@ -28,6 +28,7 @@ public sealed partial class WorkspaceLayoutTests
             view.Project = TeachingPlant(10);
             view.FitToContent();
             Assert.Null(viewport.CacheMode);
+            Assert.False(view.UsingOverview);
             view.Project = TeachingPlant(25);
             view.FitToContent();
             Assert.False(view.UsingOverview);

@@ -10,6 +10,7 @@
     <None Include="../../samples/projects/auditoria-33.sim.json" Link="auditoria-33.sim.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../samples/projects/rc12-*.sim.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/benchmarks/flexsim-rc12*.csv" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../samples/projects/rc151-*.sim.json;../../samples/projects/fluidos.sim.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Simulador.Infrastructure/Simulador.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

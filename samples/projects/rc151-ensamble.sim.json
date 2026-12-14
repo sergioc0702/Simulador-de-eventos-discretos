@@ -1,0 +1,127 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Ensamble de bases y tapas",
+  "run": {
+    "horizon": 60,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "bases",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 5
+        },
+        "count": 3,
+        "priority": 0,
+        "types": [
+          {
+            "type": 1,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "ensamble",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tapas",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 5
+        },
+        "count": 3,
+        "priority": 0,
+        "types": [
+          {
+            "type": 2,
+            "weight": 1
+          }
+        ]
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "ensamble",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "ensamble",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        },
+        "assembly": {
+          "outputType": 3,
+          "parts": [
+            {
+              "type": 1,
+              "count": 1
+            },
+            {
+              "type": 2,
+              "count": 1
+            }
+          ]
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "bases",
+      "x": 2,
+      "y": 2
+    },
+    {
+      "nodeId": "tapas",
+      "x": 2,
+      "y": 8
+    },
+    {
+      "nodeId": "ensamble",
+      "x": 9,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 15,
+      "y": 5
+    }
+  ]
+}

@@ -2,6 +2,13 @@
 
 [Documentación](README.md) · [Inicio](../README.md)
 
+## 1.0.0-RC1.5.1 · Auditoría de estabilidad
+
+- [x] Reproducir un retraso de 200 ms a 2000× con reloj controlado. Limitar el avance acumulado de la animación a dos intervalos y contrastar la finalización con el motor sin pausa.
+- [x] Validar [diez ejercicios de clase](STABILITY-RC1.5.1.md) con apertura, guardado, paso, pausa, continuación y ejecución en 2D y 3D. Incluir los diez archivos en el instalador además de los cuatro de referencia.
+- [x] Repetir el inicio de la animación en software. Conservar el umbral anterior de 20 objetos tras descartar la reducción de resolución a partir de 10. Los tirones requieren seguimiento.
+- [x] Verify en Release aprobó 2106 pruebas sin omisiones, advertencias ni errores. La evaluación con estudiantes y en otro equipo queda pendiente.
+
 ## Documentación de RC1.4
 
 - [x] Separar la presentación del proyecto, la guía de aula, la compilación, la API y las notas de entrega. Añadir navegación a los manuales y conservar los registros históricos.

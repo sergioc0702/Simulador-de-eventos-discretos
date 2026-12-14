@@ -2,11 +2,11 @@
 
 ![SIMETRA Education · Simula. Analiza. Optimiza.](docs/brand/Banner.png)
 
-**1.0.0-RC1.4 · Windows x64 · Interfaz en español**
+**1.0.0-RC1.5.1 · Windows x64 · Interfaz en español**
 
 SIMETRA permite construir una planta en 2D, observarla en 3D y medir cómo cambian las colas, la producción y el uso de recursos. Está pensado para clases de simulación de eventos discretos e ingeniería industrial.
 
-Esta es una versión candidata. La prueba con estudiantes y en otro equipo corresponde a la [RC1.5](docs/ROADMAP.md).
+La [auditoría de estabilidad](docs/STABILITY-RC1.5.1.md) incluye diez ejercicios reproducibles. Esta candidata todavía requiere validación con estudiantes y en otro equipo. Consulta la [hoja de ruta](docs/ROADMAP.md).
 
 ## Empieza aquí
 

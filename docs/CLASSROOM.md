@@ -4,7 +4,7 @@
 
 ## Antes de empezar
 
-Con el instalador, los cuatro ejercicios de contraste están en `%LOCALAPPDATA%\Programs\SIMETRA Education RC1.4\Ejercicios`. En una copia del repositorio están en [samples/projects](../samples/projects). Para crear la línea básica sin descargar archivos, usa **Ayuda → Mi primera simulación**.
+Con el instalador, los cuatro ejercicios de contraste y los [diez casos de estabilidad](STABILITY-RC1.5.1.md) están en `%LOCALAPPDATA%\Programs\SIMETRA Education RC1.5.1\Ejercicios`. En una copia del repositorio están en [samples/projects](../samples/projects). Para crear la línea básica sin descargar archivos, usa **Ayuda → Mi primera simulación**.
 
 ## Primer uso
 

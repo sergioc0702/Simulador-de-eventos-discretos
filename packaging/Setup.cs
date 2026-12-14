@@ -7,12 +7,12 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Instalador de SIMETRA Education RC1.4")]
-[assembly: AssemblyVersion("1.0.0.14")]
+[assembly: AssemblyTitle("Instalador de SIMETRA Education RC1.5.1")]
+[assembly: AssemblyVersion("1.0.0.151")]
 
 internal static class Setup
 {
-    const string Product = "SIMETRA Education RC1.4";
+    const string Product = "SIMETRA Education RC1.5.1";
     const string Binary = "Simulador.Desktop.exe";
     static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
     static string Target(string root) { return Path.Combine(root, Binary); }
@@ -130,7 +130,7 @@ internal static class Setup
             side.Paint += (sender, e) => e.Graphics.DrawImage(art, 0, 0, side.Width, side.Width * 3 / 2);
             var title = new Label { Text = installed ? "Desinstalar SIMETRA" : "Instalar SIMETRA",
                 ForeColor = navy, Font = new Font("Segoe UI", 18, FontStyle.Bold), Bounds = new Rectangle(286, 32, 380, 46) };
-            var detail = new Label { Text = "Education   ·   1.0.0-RC1.4   ·   Windows x64\r\n\r\n" +
+            var detail = new Label { Text = "Education   ·   1.0.0-RC1.5.1   ·   Windows x64\r\n\r\n" +
                 (installed ? "Cierra SIMETRA antes de continuar. Se conservarán tus proyectos y preferencias."
                  : "Solo para tu usuario. Encontrarás SIMETRA en el menú Inicio. Guarda este instalador para desinstalar.") +
                 "\r\n\r\n" + root, ForeColor = navy, Bounds = new Rectangle(290, 88, 360, 182) };
@@ -147,7 +147,7 @@ internal static class Setup
                 try
                 {
                     await Task.Run(() => { if (installed) Remove(root, link); else Install(root, link); });
-                    MessageBox.Show(form, installed ? "Se retiró SIMETRA." : "Abre SIMETRA Education RC1.4 desde Inicio.", Product);
+                    MessageBox.Show(form, installed ? "Se retiró SIMETRA." : "Abre SIMETRA Education RC1.5.1 desde Inicio.", Product);
                 }
                 catch (Exception ex) { MessageBox.Show(form, ex.Message, Product, MessageBoxButtons.OK, MessageBoxIcon.Error); }
                 go.Enabled = true;

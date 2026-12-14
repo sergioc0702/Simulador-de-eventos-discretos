@@ -155,6 +155,40 @@ public sealed class RunSessionTests
         Assert.Equal(RunStop.Finished, await new RunSession(project).RunAsync(stopAt: 5000));
     }
 
+    private sealed class DelayedClock : TimeProvider
+    {
+        public Action? AfterDelay { get; set; }
+        private int _reads;
+        public override long TimestampFrequency => 1000;
+        public override long GetTimestamp()
+        {
+            if (++_reads == 1) return 0;
+            AfterDelay?.Invoke();
+            return 200;
+        }
+    }
+
+    [Fact]
+    public async Task Delayed_frame_cannot_jump_hundreds_of_seconds_before_slowing_down()
+    {
+        var project = Line(horizon: 1000);
+        var clock = new DelayedClock();
+        var session = new RunSession(project) { Speed = 2000, Clock = clock };
+        using var pause = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        clock.AfterDelay = () =>
+        {
+            if (session.Now == 0) return;
+            session.Speed = 100;
+            pause.Cancel();
+        };
+        Assert.Equal(RunStop.Paused, await session.RunAsync(pause.Token));
+        Assert.InRange(session.Now, 1, 67);
+        clock.AfterDelay = null;
+        session.Speed = null;
+        Assert.Equal(RunStop.Finished, await session.RunAsync());
+        SameResult(await new ProjectRunner().RunAsync(project), await session.FinishAsync());
+    }
+
     [Fact]
     public async Task Changing_the_speed_while_running_continues_without_jumping()
     {

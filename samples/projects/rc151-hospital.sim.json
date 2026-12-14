@@ -1,0 +1,122 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Hospital con triaje y consulta",
+  "run": {
+    "horizon": 60,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "pacientes",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 3
+        },
+        "count": 3,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "triaje",
+            "weight": 1
+          }
+        ]
+      },
+      "profile": "people"
+    },
+    {
+      "id": "triaje",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 2
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "sala",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "sala",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "consulta",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "consulta",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 5
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "pacientes",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "nodeId": "triaje",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "nodeId": "sala",
+      "x": 14,
+      "y": 5
+    },
+    {
+      "nodeId": "consulta",
+      "x": 20,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 26,
+      "y": 5
+    }
+  ]
+}

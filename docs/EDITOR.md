@@ -1076,6 +1076,8 @@ si el nodo todavía existe. Rehacer no recupera resultados de una corrida anteri
 
 ## Controles de corrida
 
+Si el equipo se retrasa, la animación con velocidad fija puede tardar más de lo previsto. El reloj limita el avance acumulado para evitar saltos bruscos. Todos los eventos se siguen procesando. Si solo necesitas los resultados, elige **Máxima, sin gráficos**. Consulta las [prácticas de estabilidad](STABILITY-RC1.5.1.md).
+
 En Ejecutar: **Ejecutar/Continuar** (F5) corre hasta el horizonte refrescando planta y resultados
 como mucho cada 200 ms; en pausa el mismo botón dice Continuar. **Pausar** (F6) detiene entre dos
 eventos y muestra ese instante. **Paso** (F10) ejecuta el siguiente evento del calendario (sin

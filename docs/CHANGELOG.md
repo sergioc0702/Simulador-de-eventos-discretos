@@ -4,6 +4,10 @@
 
 Cada apartado refleja el alcance en la fecha de esa entrega. Para conocer la versión vigente, consulta la [hoja de ruta](ROADMAP.md).
 
+## 1.0.0-RC1.5.1 · Estabilidad en clase
+
+Las corridas animadas limitan el avance acumulado tras un retraso del sistema. El instalador incorpora [diez ejercicios con resultados de referencia](STABILITY-RC1.5.1.md) además de los cuatro anteriores.
+
 ## 1.0.0-RC1.4 · SIMETRA Education
 
 Consulta la [guía de instalación y desinstalación](SIMETRA-RC1.4.md) para Windows x64. La candidata incluye cuatro ejercicios de referencia. El manual del editor sigue disponible en [docs/EDITOR.md](EDITOR.md).

@@ -50,7 +50,8 @@ public sealed partial class WorkspaceLayoutTests
         {
             var vm = (MainViewModel)window.DataContext;
             var scale = measure && Environment.GetEnvironmentVariable("SIMULADOR_ESCALA") == "1";
-            foreach (int size in scale ? new[] { 10, 25, 50, 100 } : new[] { 3 })
+            var startup = scale && Environment.GetEnvironmentVariable("SIMULADOR_INICIO") == "1";
+            foreach (int size in startup ? new[] { 10, 10 } : scale ? new[] { 10, 25, 50, 100 } : new[] { 3 })
             foreach (bool three in new[] { false, true })
             {
                 if (scale) vm.AdoptForCapture(TeachingPlant(size));
@@ -83,7 +84,7 @@ public sealed partial class WorkspaceLayoutTests
                         angle = 25 * wave;
                     }
                     else window.Surface.RestorePlanView(plan with { Zoom = plan.Zoom * (1 + .12 * wave) });
-                    if (ms < 750) return;
+                    if (!startup && ms < 750) return;
                     if (three && window.View3D.UsingOverview) overviewFrames++;
                     samples.Add(ms);
                     if (vm.PlantMotion is { } motion && motion.Time != previous)

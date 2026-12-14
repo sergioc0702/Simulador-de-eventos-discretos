@@ -1,0 +1,124 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Quesería por lotes",
+  "run": {
+    "horizon": 60,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "porciones",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 1
+        },
+        "count": 6,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "espera",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "espera",
+      "kind": "queue",
+      "queue": {
+        "capacity": null,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "cuajado",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cuajado",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 5
+        },
+        "batch": {
+          "size": 3
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "prensado",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "prensado",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 1
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "salida",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "salida",
+      "kind": "sink"
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "porciones",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "nodeId": "espera",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "nodeId": "cuajado",
+      "x": 14,
+      "y": 5
+    },
+    {
+      "nodeId": "prensado",
+      "x": 20,
+      "y": 5
+    },
+    {
+      "nodeId": "salida",
+      "x": 26,
+      "y": 5
+    }
+  ]
+}
