@@ -5,10 +5,10 @@
  <StackPanel>
   <Grid Background="{StaticResource Header}" Height="36">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-   <StackPanel Orientation="Horizontal" Margin="13,0,0,0">
-    <Path Data="{StaticResource IconCube}" Stroke="{StaticResource Signal}" Width="24" Height="24" Stretch="Uniform" StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center" />
-    <TextBlock Text="Simulador" FontSize="17" FontWeight="SemiBold" Margin="9,0" Foreground="White" VerticalAlignment="Center" />
-   </StackPanel>
+   <Grid Width="146" HorizontalAlignment="Left" Margin="10,0,0,0" ClipToBounds="True">
+    <Image x:Name="BrandLogo" Width="196" Height="58.8" Margin="-25,-11.4" RenderOptions.BitmapScalingMode="HighQuality"
+           AutomationProperties.Name="SIMETRA Education" Source="/Simulador.Desktop;component/Brand/LogoWhite.png" />
+   </Grid>
    <TextBlock Grid.Column="1" Text="{Binding Project.Name}" TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource HeaderText}" />
    <TextBlock Grid.Column="2" Text="{Binding SaveText}" TextTrimming="CharacterEllipsis" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource HeaderMuted}" Margin="0,0,15,0" FontSize="12" />
   </Grid>
@@ -110,6 +110,7 @@
        <MenuItem Header="Ayuda">
         <MenuItem Header="Mi primera simulación" Command="{Binding WelcomeCommand}" />
         <MenuItem Header="Atajos de teclado" Click="ShowShortcuts" />
+        <MenuItem Header="Acerca de SIMETRA" Click="About" />
        </MenuItem>
     </Menu>
    </DockPanel>

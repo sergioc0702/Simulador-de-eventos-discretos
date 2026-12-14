@@ -4,7 +4,7 @@
  xmlns:controls="clr-namespace:Simulador.Desktop.Controls"
  xmlns:model="clr-namespace:Simulador.Model;assembly=Simulador.Model"
  xmlns:vm="clr-namespace:Simulador.Desktop.ViewModels"
- Title="{Binding Title}" Width="1360" Height="820" MinWidth="1000" MinHeight="620" WindowStartupLocation="CenterScreen"
+ Icon="/Simulador.Desktop;component/Brand/Simetra.ico" Title="{Binding Title}" Width="1360" Height="820" MinWidth="1000" MinHeight="620" WindowStartupLocation="CenterScreen"
  PreviewKeyDown="WindowKeyDown" KeyDown="WorkspaceKeyDown" Closing="WindowClosing">
  <Window.Resources>
   <Style x:Key="DetachPanel" TargetType="Button">
@@ -158,6 +158,7 @@
     <DockPanel>
      <Button DockPanel.Dock="Right" Command="{Binding DismissLesson}" Content="Cerrar" Padding="10,4" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Cerrar guía y conservar la planta" />
      <Button DockPanel.Dock="Right" Content="{Binding LessonAction}" Command="{Binding LessonCommand}" Style="{StaticResource PrimaryButton}" Padding="14,5" VerticalAlignment="Center" />
+     <Image Width="28" Height="28" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" Source="/Simulador.Desktop;component/Brand/Mark.png" />
      <TextBlock Text="{Binding LessonTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" Foreground="{DynamicResource Ink}" />
      <TextBlock Text="{Binding LessonText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{DynamicResource Ink}" AutomationProperties.LiveSetting="Polite" />
     </DockPanel>

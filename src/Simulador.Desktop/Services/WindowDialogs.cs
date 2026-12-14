@@ -18,7 +18,7 @@ internal interface IWindowDialogs
 
 internal sealed class WindowDialogs(Window owner) : IWindowDialogs
 {
-    private const string Filter = "Proyectos de Simulador (*.sim.json;*.json)|*.sim.json;*.json|Todos los archivos (*.*)|*.*";
+    private const string Filter = "Proyectos de SIMETRA (*.sim.json;*.json)|*.sim.json;*.json|Todos los archivos (*.*)|*.*";
     public string? Open()
     {
         var dialog = new OpenFileDialog { Filter = Filter, Title = "Abrir proyecto", CheckFileExists = true };

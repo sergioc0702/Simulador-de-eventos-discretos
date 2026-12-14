@@ -1,4 +1,8 @@
-# Simulador
+# SIMETRA Education
+
+**Versión candidata 1.0.0-RC1.4** · En validación antes del lanzamiento estable.
+
+![SIMETRA Education · Simula. Analiza. Optimiza.](docs/brand/Banner.png)
 
 Simulador de eventos discretos para Windows, desarrollado en C# y WPF sobre .NET 10.
 Permite construir plantas en 2D y 3D, configurar sus equipos, simular el movimiento
@@ -6,6 +10,10 @@ de piezas y comparar resultados. La interfaz organiza el trabajo en **Construir*
 y **Analizar**.
 
 Consulta la [validación de los incrementos 41 a 60](docs/VALIDATION-41-60.md) para reproducir los ensayos y abrir los modelos de contraste de una etapa, dos etapas y una cola con seis llegadas.
+
+## 1.0.0-RC1.4 · SIMETRA Education
+
+Consulta la [guía de instalación y desinstalación](docs/SIMETRA-RC1.4.md) para Windows x64. La candidata incluye cuatro ejercicios de referencia. El manual del editor sigue disponible en [docs/EDITOR.md](docs/EDITOR.md).
 
 ## 1.0.0-RC1.3 · Fluidez en 2D y 3D
 

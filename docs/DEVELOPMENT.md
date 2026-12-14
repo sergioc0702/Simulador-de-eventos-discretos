@@ -1,5 +1,11 @@
 # Registro de desarrollo
 
+## 1.0.0-RC1.4 · SIMETRA Education
+
+- [x] Integrar los siete PNG aportados por el usuario, convertir el icono a ICO multirresolución, mostrar la versión desde el ensamblado y conservar los archivos de proyecto y las rutas existentes.
+- [x] Crear un [instalador por usuario](SIMETRA-RC1.4.md) con acceso directo en Inicio y cuatro ejercicios. Verificar en un directorio temporal la instalación, el rechazo de duplicados y la retirada conservando un proyecto.
+- [x] Comprobar las capturas de bienvenida y guía compacta. Verify en Release aprobó 2094 pruebas, sin errores ni advertencias. Quedan la validación en otro equipo y la aceptación con estudiantes.
+
 ## 1.0.0-RC1.3 · Fluidez en el aula
 
 - [x] Reutilizar dibujos en desplazamientos y arrastres del plano y evitar preparar capas reutilizables para cada paso de zoom.

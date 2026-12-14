@@ -30,7 +30,7 @@
 | 1.0.0-RC1.1 | Implementada | [Auditoría funcional y correcciones](AUDIT-RC1.1.md) |
 | 1.0.0-RC1.2 | Implementada | [Validación matemática y comparación con FlexSim](VALIDATION-RC1.2.md) |
 | 1.0.0-RC1.3 | Implementada | [Rendimiento e interacción en clases](VALIDATION-RC1.3.md) |
-| 1.0.0-RC1.4 | Prevista | Identidad, instalador y documentación |
+| 1.0.0-RC1.4 | Implementada | [SIMETRA Education, instalador y documentación](SIMETRA-RC1.4.md) |
 | 1.0.0-RC1.5 | Prevista | Aceptación con estudiantes y prueba en otro equipo |
 | 1.0 | Prevista | Primera versión estable distribuible |
 

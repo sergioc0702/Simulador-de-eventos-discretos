@@ -42,6 +42,9 @@ public partial class WorkspaceHeader : UserControl
         window.ProjectSettings.SettingsTabs.SelectedIndex = int.Parse(index, System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    private void About(object sender, RoutedEventArgs e) =>
+        new BrandWindow { Owner = Workspace, WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
+
     private void ShowShortcuts(object sender, RoutedEventArgs e) =>
         MessageBox.Show(Window.GetWindow(this), "Ctrl+N   Nuevo proyecto\nCtrl+O   Abrir proyecto\nCtrl+S   Guardar\nCtrl+Z   Deshacer\nCtrl+Y   Rehacer\n\nF5   Ejecutar o continuar\nF6   Pausar\nF10   Avanzar un evento\nCtrl+Mayús+F5   Reiniciar\nF11   Pantalla completa",
             "Atajos de teclado", MessageBoxButton.OK, MessageBoxImage.Information);

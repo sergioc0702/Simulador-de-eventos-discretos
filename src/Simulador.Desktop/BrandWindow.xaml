@@ -1,0 +1,22 @@
+<Window x:Class="Simulador.Desktop.BrandWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ WindowStartupLocation="CenterScreen" Background="#102A43" ShowInTaskbar="False"
+ Width="560" SizeToContent="Height" ResizeMode="NoResize" Title="Acerca de SIMETRA Education"
+ Icon="/Simulador.Desktop;component/Brand/Simetra.ico">
+ <StackPanel>
+  <!-- Use the middle of the supplied artwork so the version comes from this build. -->
+  <Grid x:Name="Artwork" Height="200" ClipToBounds="True">
+   <Image Source="/Simulador.Desktop;component/Brand/Startup.png" Width="560" Height="315"
+          Margin="0,-57.5" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="SIMETRA. Simula. Analiza. Optimiza." />
+  </Grid>
+  <StackPanel x:Name="AboutPanel" Background="White">
+   <Image Source="/Simulador.Desktop;component/Brand/Logo.png" Height="98" Margin="0,14,0,0" RenderOptions.BitmapScalingMode="HighQuality" />
+   <TextBlock Text="Simulador de eventos discretos" HorizontalAlignment="Center" Foreground="#103B49" FontSize="16" Margin="0,0,0,30" />
+  </StackPanel>
+  <DockPanel Margin="20,12">
+   <TextBlock x:Name="VersionLabel" DockPanel.Dock="Right" Foreground="White" VerticalAlignment="Center" />
+   <TextBlock x:Name="Edition" Foreground="#71E5D7" Text="Education" FontWeight="SemiBold" VerticalAlignment="Center" />
+  </DockPanel>
+ </StackPanel>
+</Window>

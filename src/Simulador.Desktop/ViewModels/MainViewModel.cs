@@ -67,7 +67,7 @@ internal sealed partial class MainViewModel : ObservableObject
     }
     public InspectorViewModel Inspector { get; } = new();
     public SimulationProject Project => _editor.Current;
-    public string Title => $"{Project.Name}{(HasUnsavedChanges ? " *" : "")} — Simulador";
+    public string Title => $"{Project.Name}{(HasUnsavedChanges ? " *" : "")} — SIMETRA Education";
     public bool HasUnsavedChanges => _unsavedCopy || _editor.IsDirty || Inspector.IsDirty || SettingsChanged;
     private DurationUnit _projectUnit;
     private bool _clockAsDuration;

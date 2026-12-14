@@ -17,6 +17,8 @@ public partial class App : System.Windows.Application
         {
             var capture = e.Args.Length == 2 && e.Args[0] is "--capture" or "--capture-result" or "--capture-group" or "--capture-compact" or "--capture-types" or "--capture-breakdowns" or "--capture-setup" or "--capture-batch" or "--capture-assembly" or "--capture-replications" or "--capture-operators" or "--capture-conveyor" or "--capture-analyze" or "--capture-build" or "--capture-inspector" or "--capture-preferences" or "--capture-dark" or "--capture-dark-compact" or "--capture-workspace" or "--capture-workspace-compact" or "--capture-transporters" or "--capture-paused" or "--capture-motion" or "--capture-walking" or "--capture-paths" or "--capture-storage" or "--capture-shifts" or "--capture-arrivals" or "--capture-attributes" or "--capture-series" or "--capture-scenarios" or "--capture-variant-comparison" or "--capture-live-charts" or "--capture-states-report" or "--capture-logic" or "--capture-logic-build" or "--capture-catalog" or "--capture-object-stats" or "--capture-connections-3d" or "--capture-floating-properties" or "--capture-dashboard" or "--capture-duration" or "--capture-welcome" or "--capture-lesson-compact" or "--capture-flow-compact" or "--capture-people" or "--capture-fluid" or "--capture-handling" or "--capture-handling-compact" or "--capture-library" or "--capture-3d" or "--capture-3d-large" or "--capture-measures" or "--capture-measure-results" or "--capture-optimizer" or "--capture-fit" ? e.Args[1] : null;
             var measureCharts = e.Args is ["--measure-live-charts", _, _];
+            var splash = capture is null && !measureCharts ? new BrandWindow(startup: true) : null;
+            splash?.Show();
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
             var window = new MainWindow(projects) { CaptureMode = capture is not null || measureCharts };
@@ -27,7 +29,13 @@ public partial class App : System.Windows.Application
             }
             else if (e.Args[0] is "--capture-compact" or "--capture-workspace-compact" or "--capture-dark-compact" or "--capture-handling-compact" or "--capture-flow-compact" or "--capture-lesson-compact") { window.Width = 1000; window.Height = 620; }
             MainWindow = window;
+            if (splash != null) window.ContentRendered += CloseSplash;
             window.Show();
+            void CloseSplash(object? sender, EventArgs args)
+            {
+                window.ContentRendered -= CloseSplash;
+                splash?.Close();
+            }
             if (measureCharts)
             {
                 window.Dispatcher.BeginInvoke(async () =>

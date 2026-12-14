@@ -1,4 +1,6 @@
-# Manual del editor 2D y 3D
+# SIMETRA Education · Manual del editor 2D y 3D
+
+Consulta la versión en **Ayuda → Acerca de SIMETRA**. Los proyectos existentes conservan la extensión .sim.json. [Instalación y ejercicios](SIMETRA-RC1.4.md).
 
 ## Fluidez de la vista 3D
 
