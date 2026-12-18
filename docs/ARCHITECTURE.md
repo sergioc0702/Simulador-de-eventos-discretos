@@ -2,6 +2,23 @@
 
 [Documentación](README.md) · [Inicio](../README.md)
 
+[Abrir el mapa interactivo de SIMETRA](arquitectura.html)
+
+Desde GitHub, descarga el HTML y ábrelo en un navegador. Funciona sin conexión.
+
+- **Aplicación** muestra los cinco proyectos principales. Las flechas van del proyecto que declara una referencia hacia su dependencia.
+- **Solución completa** añade las pruebas, las mediciones de rendimiento y el ejemplo. Las líneas naranjas salen de esos proyectos.
+- **Archivos** muestra los archivos C# y XAML por carpeta. Las líneas indican pertenencia. Un archivo compartido puede aparecer en varios proyectos.
+
+Haz doble clic en un proyecto o busca un archivo por nombre. Arrastra los nodos para reorganizarlos y usa la rueda para ampliar. **Presentar** oculta el panel y **Exportar SVG** guarda el diagrama completo de la vista elegida.
+
+El mapa refleja las referencias directas declaradas en los proyectos de `Simulador.slnx`. No evalúa condiciones de MSBuild ni registra llamadas durante una simulación. Para actualizarlo tras cambiar proyectos o archivos, incorpora los archivos nuevos al índice de Git y ejecuta desde la raíz del repositorio lo siguiente.
+
+```powershell
+powershell -NoProfile -File scripts/Update-Architecture.ps1
+python scripts/check-architecture.py
+```
+
 <details>
 <summary>Contenido</summary>
 
@@ -17,8 +34,8 @@
 
 ## Límites
 
-Dependencias: Engine → Model; Application → Engine/Model; Infrastructure → Application/Model.
-Tests de motor y benchmarks dependen de Engine; tests de persistencia dependen de Infrastructure.
+Desktop depende de Application e Infrastructure. Infrastructure depende de Application y Model.
+Application depende de Engine y Model. Engine depende de Model.
 Model no depende de otros proyectos.
 El motor no conoce archivos, ventanas, gráficos, SQL ni controles WPF. Ningún estado mutable es
 global. Model contiene definiciones inmutables de línea, red, elementos y rutas.

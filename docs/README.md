@@ -19,6 +19,7 @@
 |---|---|
 | [Compilar y probar](BUILD.md) | SDK, scripts de PowerShell, pruebas, versión portátil e instalador |
 | [API en C#](API.md) | Calendario de eventos y ejemplos de uso del motor |
+| [Mapa interactivo](arquitectura.html) | Explorar proyectos, dependencias y archivos en el navegador |
 | [Arquitectura](ARCHITECTURE.md) | Dependencias y decisiones técnicas |
 | [Redes](NETWORK.md) | Capacidades, enrutamiento y bloqueo |
 | [Persistencia](PERSISTENCE.md) | Esquemas JSON, validación y compatibilidad hasta v33 |

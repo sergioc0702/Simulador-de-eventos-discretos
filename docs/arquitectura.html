@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIMETRA · Arquitectura de la solución</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#303d50;--soft:#a2b2c7;--mint:#80e5b1;--panel:#171e2a}
+body{margin:0;background:#111722;color:#eef4ff;font:14px "Segoe UI",sans-serif;overflow:hidden}
+header,nav,.row,.tools,footer{display:flex;align-items:center;gap:8px}
+header{height:64px;padding:0 18px;border-bottom:1px solid var(--line);background:#141b27;gap:22px}
+header strong{letter-spacing:2px;font-size:17px;display:flex;align-items:center;gap:11px}
+header strong svg{width:32px}
+nav{height:100%;gap:6px}
+button,input,select{font:inherit;color:inherit;border:1px solid #3a485e;background:#202a39;border-radius:6px;padding:8px 11px}
+button,select{cursor:pointer}
+button:hover,button:focus-visible{background:#304159}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint)}
+button:disabled{opacity:.4}
+nav button{border:none;border-radius:0;background:transparent;height:100%;color:var(--soft);padding:0 14px}
+nav button.active{color:var(--mint);border-bottom:2px solid var(--mint);background:#192935}
+#save{margin-left:auto}
+main{display:grid;grid-template-columns:258px 1fr;height:calc(100dvh - 64px)}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:18px 16px;overflow:auto;scrollbar-width:thin}
+h1{font-size:19px;margin:0 0 8px}
+p{line-height:1.52;color:#bac8db;font-size:13px;margin:6px 0 10px}
+h2{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--soft);margin:23px 0 10px}
+#counts{font:12px Consolas,monospace;color:var(--mint);margin:10px 0 18px}
+input,select{width:100%;min-width:0}
+#results{max-height:225px;overflow:auto}
+#results button,#list button{display:flex;width:100%;border:0;align-items:center;text-align:left;gap:9px;padding:8px 6px;background:transparent;overflow-wrap:anywhere;font-size:13px}
+#results button{display:block;border-bottom:1px solid var(--line)}
+#results button:hover,#list button:hover,#list button.chosen{background:#273345}
+#list button i{width:9px;height:9px;background:var(--c);border-radius:2px;flex-shrink:0}
+#list button span{margin-left:auto;color:var(--soft);font:12px Consolas}
+#results small{display:block;color:#a6b6ce;margin-top:3px}
+#info{border-top:1px solid var(--line);margin-top:15px;padding-top:13px;overflow-wrap:anywhere}
+#info button{margin:4px 6px 0 0;font-size:13px}
+#info code{display:block;font-size:11px;color:var(--mint);margin:8px 0}
+#workspace{min-width:0;min-height:0;position:relative}
+#canvas{width:100%;height:100%;cursor:grab;touch-action:none;display:block}
+#canvas:active{cursor:grabbing}
+.node{cursor:pointer}
+.node:hover .box,.node:focus .box{stroke:#fff;stroke-width:2}
+.node:focus{outline:0}
+.tools{position:absolute;right:18px;bottom:48px;padding:5px;background:#18202eeb;border:1px solid var(--line);border-radius:9px;gap:2px}
+.tools button{padding:5px 10px;border:none;background:transparent;font-size:16px}
+.tools button:hover{background:#303d50}
+#zoom{font:12px Consolas;min-width:48px;text-align:center}
+footer{position:absolute;bottom:0;height:34px;left:0;right:0;background:#151c29ef;border-top:1px solid var(--line);font-size:12px;padding:0 16px;color:var(--soft)}
+footer b{color:var(--mint);font-size:20px}footer span{margin-left:auto}
+#menu{display:none}
+main.hide{grid-template-columns:0 1fr}
+main.hide aside{visibility:hidden}
+@media(max-width:950px){header{gap:6px;padding:0 6px}header strong{font-size:0;gap:0}nav button,#save{padding:6px;font-size:12px}main{grid-template-columns:212px 1fr}#present,footer span{display:none}#menu{display:block}aside{padding:12px}}
+@media(max-width:680px){main{display:block}#workspace{height:100%}aside{position:absolute;z-index:3;width:245px;top:64px;bottom:0}header strong,#save{display:none}}
+</style>
+<header>
+<button id="menu" aria-label="Ver panel">☰</button>
+<strong><svg viewBox="0 0 36 32" fill="none" stroke="#80e5b1" stroke-width="2.5"><path d="M9 5H22Q29 5 29 12V20M27 27H14Q7 27 7 20V12M10 16H26"/><circle cx="6" cy="5" r="4"/><circle cx="30" cy="27" r="4"/></svg>SIMETRA</strong>
+<nav><button data-mode="app">Aplicación</button><button data-mode="all">Solución completa</button><button data-mode="files">Archivos</button></nav>
+<button id="save">Exportar SVG ↓</button><button id="present">Presentar</button>
+</header>
+<main>
+<aside>
+<h1>Arquitectura</h1><div id="counts"></div>
+<div class="row"><input type="search" id="search" placeholder="Buscar proyecto o archivo" aria-label="Buscar proyecto o archivo"></div>
+<div id="results"></div>
+<h2 id="listTitle">Proyectos</h2><div id="list"></div>
+<div id="info"></div>
+<h2>Conexiones</h2>
+<select id="wire" aria-label="Estilo de conexiones"><option>Curvas</option><option>Rectas</option></select>
+<p id="tip"></p>
+<button id="reset">Restablecer vista</button>
+</aside>
+<div id="workspace">
+<svg id="canvas" xmlns="http://www.w3.org/2000/svg" aria-label="Diagrama interactivo de SIMETRA">
+<defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#2a3546"/></pattern></defs>
+<rect width="100%" height="100%" fill="#111722"/><rect width="100%" height="100%" fill="url(#dots)"/>
+<g id="world" font-family="Segoe UI, sans-serif"></g>
+</svg>
+<div class="tools"><button id="minus" aria-label="Alejar">−</button><span id="zoom"></span><button id="plus" aria-label="Acercar">+</button><button id="fit" style="font-size:13px">Ajustar</button></div>
+<footer><b>⟶</b> <label id="legend"></label><span>Rueda para acercar · Arrastra para mover</span></footer>
+</div>
+</main>
+<script type="application/json" id="graph">[{"path":"src/Simulador.Model/Simulador.Model.csproj","refs":[],"files":["src/Simulador.Model/AgvBatteryDefinition.cs","src/Simulador.Model/Attributes.cs","src/Simulador.Model/ConveyorCheckpoint.cs","src/Simulador.Model/CostDefinition.cs","src/Simulador.Model/Distribution.cs","src/Simulador.Model/DistributionFamilies.cs","src/Simulador.Model/EntityTypes.cs","src/Simulador.Model/Expressions/DiagnosticExpression.cs","src/Simulador.Model/Expressions/ExpressionDefinition.cs","src/Simulador.Model/Expressions/ExpressionParser.cs","src/Simulador.Model/Expressions/ExpressionValidation.cs","src/Simulador.Model/Expressions/LifecycleRule.cs","src/Simulador.Model/Expressions/TriggerDefinition.cs","src/Simulador.Model/Expressions/TriggerDefinition.Lifecycle.cs","src/Simulador.Model/FlowNodeDefinition.cs","src/Simulador.Model/GlobalTable.cs","src/Simulador.Model/GlobalValue.cs","src/Simulador.Model/LogicBlocks.cs","src/Simulador.Model/MilestoneDefinition.cs","src/Simulador.Model/NetworkDefinition.cs","src/Simulador.Model/NodeSettings.cs","src/Simulador.Model/ProcessFlowDefinition.cs","src/Simulador.Model/PullDefinition.cs","src/Simulador.Model/RoutingDefinition.cs","src/Simulador.Model/SpecialFunctions.cs","src/Simulador.Model/StoragePickPlan.cs"]},{"path":"src/Simulador.Engine/Simulador.Engine.csproj","refs":["src/Simulador.Model/Simulador.Model.csproj"],"files":["src/Simulador.Engine/ArrivalPreview.cs","src/Simulador.Engine/Expressions/ExpressionRuntime.cs","src/Simulador.Engine/Expressions/TriggerRuntime.cs","src/Simulador.Engine/Expressions/TriggerRuntime.Lifecycle.cs","src/Simulador.Engine/Flow/AisleTraffic.cs","src/Simulador.Engine/Flow/ConveyorState.cs","src/Simulador.Engine/Flow/ConveyorWithPointsState.cs","src/Simulador.Engine/Flow/FlowEntity.cs","src/Simulador.Engine/Flow/IEntityTransport.cs","src/Simulador.Engine/Flow/LogicStates.cs","src/Simulador.Engine/Flow/NodeState.cs","src/Simulador.Engine/Flow/OperatorPoolState.cs","src/Simulador.Engine/Flow/OperatorPoolState.Transport.cs","src/Simulador.Engine/Flow/OperatorTransfer.cs","src/Simulador.Engine/Flow/PlantPaths.cs","src/Simulador.Engine/Flow/ProcessorState.Containers.cs","src/Simulador.Engine/Flow/ProcessorState.cs","src/Simulador.Engine/Flow/ProcessToken.cs","src/Simulador.Engine/Flow/PullState.cs","src/Simulador.Engine/Flow/QueueState.cs","src/Simulador.Engine/Flow/RoutingState.cs","src/Simulador.Engine/Flow/SinkState.cs","src/Simulador.Engine/Flow/SourceState.cs","src/Simulador.Engine/Flow/StorageState.cs","src/Simulador.Engine/Flow/StorageState.Orders.cs","src/Simulador.Engine/Flow/TransporterPoolState.Agv.cs","src/Simulador.Engine/Flow/TransporterPoolState.cs","src/Simulador.Engine/Flow/WaypointState.cs","src/Simulador.Engine/Flow/WorkClock.cs","src/Simulador.Engine/NetworkRun.Connections.cs","src/Simulador.Engine/NetworkRun.cs","src/Simulador.Engine/NetworkRun.Resources.cs","src/Simulador.Engine/NetworkSnapshot.cs","src/Simulador.Engine/NetworkStatistics.cs","src/Simulador.Engine/PlantMotion.cs","src/Simulador.Engine/Randomness/DistributionSampler.cs","src/Simulador.Engine/Randomness/FamilySampler.cs","src/Simulador.Engine/Randomness/RandomStream.cs","src/Simulador.Engine/Randomness/StreamSeed.cs","src/Simulador.Engine/Recording/CalendarEntry.cs","src/Simulador.Engine/Recording/MachineActivity.cs","src/Simulador.Engine/Recording/RecordingLimits.cs","src/Simulador.Engine/Recording/RunRecording.cs","src/Simulador.Engine/Simulation.cs","src/Simulador.Engine/SimulationLimitExceededException.cs","src/Simulador.Engine/SimulationOptions.cs","src/Simulador.Engine/Statistics/StateDuration.cs","src/Simulador.Engine/Statistics/TimeWeightedCount.cs","src/Simulador.Engine/StorageInventory.cs"]},{"path":"src/Simulador.Application/Simulador.Application.csproj","refs":["src/Simulador.Model/Simulador.Model.csproj","src/Simulador.Engine/Simulador.Engine.csproj"],"files":["src/Simulador.Application/Analysis/CostSheet.cs","src/Simulador.Application/Analysis/CourseCharts.cs","src/Simulador.Application/Analysis/CoursePalette.cs","src/Simulador.Application/Analysis/DistributionFit.cs","src/Simulador.Application/Analysis/FitData.cs","src/Simulador.Application/Analysis/FitFamilies.cs","src/Simulador.Application/Analysis/MachineStates.cs","src/Simulador.Application/Analysis/ResultPresentation.cs","src/Simulador.Application/Analysis/ResultsCsv.cs","src/Simulador.Application/Analysis/ResultsReport.Charts.cs","src/Simulador.Application/Analysis/ResultsReport.Course.cs","src/Simulador.Application/Analysis/ResultsReport.cs","src/Simulador.Application/Analysis/ScenarioComparison.cs","src/Simulador.Application/DashboardSettings.cs","src/Simulador.Application/DurationDisplay.cs","src/Simulador.Application/Editing/ArrivalTableText.cs","src/Simulador.Application/Editing/CalendarText.cs","src/Simulador.Application/Editing/ConditionText.cs","src/Simulador.Application/Editing/EditorChange.cs","src/Simulador.Application/Editing/EditorDocument.cs","src/Simulador.Application/Editing/EditorDocument.Dashboard.cs","src/Simulador.Application/Editing/EditorDocument.Experiments.cs","src/Simulador.Application/Editing/EditorDocument.Expressions.cs","src/Simulador.Application/Editing/EditorDocument.Flow.cs","src/Simulador.Application/Editing/EditorDocument.Groups.cs","src/Simulador.Application/Editing/EditorDocument.Observations.cs","src/Simulador.Application/Editing/EditorDocument.Parameters.cs","src/Simulador.Application/Editing/EditorDocument.Plan.cs","src/Simulador.Application/Editing/EditorDocument.ProcessFlows.cs","src/Simulador.Application/Editing/EditorDocument.Tables.cs","src/Simulador.Application/Editing/EditorDocument.Variants.cs","src/Simulador.Application/Editing/EditorFragment.cs","src/Simulador.Application/Editing/EditorHistory.cs","src/Simulador.Application/Editing/EditorNumber.cs","src/Simulador.Application/Editing/ShiftText.cs","src/Simulador.Application/Editing/TypeCatalogText.cs","src/Simulador.Application/Execution/AdaptiveOptimizationAxis.cs","src/Simulador.Application/Execution/Experiment.cs","src/Simulador.Application/Execution/MeasureSet.cs","src/Simulador.Application/Execution/Optimizer.cs","src/Simulador.Application/Execution/PlantIndicator.cs","src/Simulador.Application/Execution/ProjectRunFactory.cs","src/Simulador.Application/Execution/ProjectRunner.cs","src/Simulador.Application/Execution/RunDiagnostics.cs","src/Simulador.Application/Execution/RunSeries.cs","src/Simulador.Application/Execution/RunSession.cs","src/Simulador.Application/Execution/RunSession.Diagnostics.cs","src/Simulador.Application/Execution/SavedExperiment.cs","src/Simulador.Application/Execution/VariantBatch.cs","src/Simulador.Application/IProjectStore.cs","src/Simulador.Application/MachineCatalog.cs","src/Simulador.Application/ModelParameter.cs","src/Simulador.Application/ModelScenario.cs","src/Simulador.Application/NodeKinds.cs","src/Simulador.Application/PlantGeometry.cs","src/Simulador.Application/PlantPlan.cs","src/Simulador.Application/PlantScene.cs","src/Simulador.Application/ProjectCalendar.cs","src/Simulador.Application/ProjectFormatException.cs","src/Simulador.Application/ProjectLayout.cs","src/Simulador.Application/ProjectMeasure.cs","src/Simulador.Application/ProjectService.cs","src/Simulador.Application/SimulationProject.cs"]},{"path":"src/Simulador.Infrastructure/Simulador.Infrastructure.csproj","refs":["src/Simulador.Model/Simulador.Model.csproj","src/Simulador.Application/Simulador.Application.csproj"],"files":["src/Simulador.Infrastructure/Projects/AtomicFile.cs","src/Simulador.Infrastructure/Projects/DistributionDocument.cs","src/Simulador.Infrastructure/Projects/JsonLibraryStore.cs","src/Simulador.Infrastructure/Projects/JsonProjectCodec.cs","src/Simulador.Infrastructure/Projects/JsonProjectStore.cs","src/Simulador.Infrastructure/Projects/LiteralEnumConverter.cs","src/Simulador.Infrastructure/Projects/ProjectDocument.cs","src/Simulador.Infrastructure/Projects/ProjectDocumentMapper.Calendar.cs","src/Simulador.Infrastructure/Projects/ProjectDocumentMapper.cs","src/Simulador.Infrastructure/Projects/ProjectDocumentMapper.Experiments.cs","src/Simulador.Infrastructure/Projects/ProjectDocumentMapper.Expressions.cs","src/Simulador.Infrastructure/Projects/ProjectDocumentMapper.Plan.cs","src/Simulador.Infrastructure/Projects/ProjectDocumentMapper.ProcessFlows.cs","src/Simulador.Infrastructure/Spreadsheets/EmpiricalSpreadsheet.cs","src/Simulador.Infrastructure/Spreadsheets/GlobalTableSpreadsheet.cs","src/Simulador.Infrastructure/Spreadsheets/XlsxWorkbook.cs","src/Simulador.Infrastructure/Spreadsheets/XlsxWorkbook.Reader.cs"]},{"path":"src/Simulador.Desktop/Simulador.Desktop.csproj","refs":["src/Simulador.Application/Simulador.Application.csproj","src/Simulador.Infrastructure/Simulador.Infrastructure.csproj"],"files":["src/Simulador.Desktop/App.xaml","src/Simulador.Desktop/App.xaml.cs","src/Simulador.Desktop/AssemblyInfo.cs","src/Simulador.Desktop/BrandWindow.xaml","src/Simulador.Desktop/BrandWindow.xaml.cs","src/Simulador.Desktop/Commands/RelayCommand.cs","src/Simulador.Desktop/Controls/AnalysisPanel.xaml","src/Simulador.Desktop/Controls/AnalysisPanel.xaml.cs","src/Simulador.Desktop/Controls/BindingProxy.cs","src/Simulador.Desktop/Controls/ConveyorPointsWindow.xaml","src/Simulador.Desktop/Controls/ConveyorPointsWindow.xaml.cs","src/Simulador.Desktop/Controls/CourseChartsPanel.xaml","src/Simulador.Desktop/Controls/CourseChartsPanel.xaml.cs","src/Simulador.Desktop/Controls/CourseDrawing.cs","src/Simulador.Desktop/Controls/CustomLogicEditor.xaml","src/Simulador.Desktop/Controls/CustomLogicEditor.xaml.cs","src/Simulador.Desktop/Controls/DashboardPlot.cs","src/Simulador.Desktop/Controls/DraftTable.cs","src/Simulador.Desktop/Controls/DurationBox.cs","src/Simulador.Desktop/Controls/ElementGlyph.cs","src/Simulador.Desktop/Controls/FitChart.cs","src/Simulador.Desktop/Controls/FlowDiagramView.cs","src/Simulador.Desktop/Controls/GanttChart.cs","src/Simulador.Desktop/Controls/GlobalTablesPanel.xaml","src/Simulador.Desktop/Controls/GlobalTablesPanel.xaml.cs","src/Simulador.Desktop/Controls/GraphSurface.cs","src/Simulador.Desktop/Controls/GraphSurface.Input.cs","src/Simulador.Desktop/Controls/GraphSurface.Plan.cs","src/Simulador.Desktop/Controls/HistogramChart.cs","src/Simulador.Desktop/Controls/InspectorWidthLimit.cs","src/Simulador.Desktop/Controls/LiveChartsView.xaml","src/Simulador.Desktop/Controls/LiveChartsView.xaml.cs","src/Simulador.Desktop/Controls/MachineOptionsPanel.xaml","src/Simulador.Desktop/Controls/MachineOptionsPanel.xaml.cs","src/Simulador.Desktop/Controls/MachineStateBar.cs","src/Simulador.Desktop/Controls/MachineStatesPanel.xaml","src/Simulador.Desktop/Controls/MachineStatesPanel.xaml.cs","src/Simulador.Desktop/Controls/ModelParametersPanel.xaml","src/Simulador.Desktop/Controls/ModelParametersPanel.xaml.cs","src/Simulador.Desktop/Controls/ModelVariantsPanel.xaml","src/Simulador.Desktop/Controls/ModelVariantsPanel.xaml.cs","src/Simulador.Desktop/Controls/ObservationsPanel.xaml","src/Simulador.Desktop/Controls/ObservationsPanel.xaml.cs","src/Simulador.Desktop/Controls/PartColors.cs","src/Simulador.Desktop/Controls/PlanInputWindow.xaml","src/Simulador.Desktop/Controls/PlanInputWindow.xaml.cs","src/Simulador.Desktop/Controls/PlantConnectionsPanel.xaml","src/Simulador.Desktop/Controls/PlantConnectionsPanel.xaml.cs","src/Simulador.Desktop/Controls/PlantIndicators.cs","src/Simulador.Desktop/Controls/PlantObjectPalette.xaml","src/Simulador.Desktop/Controls/PlantObjectPalette.xaml.cs","src/Simulador.Desktop/Controls/PlantSearch.cs","src/Simulador.Desktop/Controls/PlantView3D.Build.cs","src/Simulador.Desktop/Controls/PlantView3D.cs","src/Simulador.Desktop/Controls/PlantView3D.Move.cs","src/Simulador.Desktop/Controls/PositiveIntegerHint.cs","src/Simulador.Desktop/Controls/ProcessCanvasWindow.xaml","src/Simulador.Desktop/Controls/ProcessCanvasWindow.xaml.cs","src/Simulador.Desktop/Controls/ProjectSettingsPanel.xaml","src/Simulador.Desktop/Controls/ProjectSettingsPanel.xaml.cs","src/Simulador.Desktop/Controls/RunDiagnosticsPanel.xaml","src/Simulador.Desktop/Controls/RunDiagnosticsPanel.xaml.cs","src/Simulador.Desktop/Controls/SavedExperimentsPanel.xaml","src/Simulador.Desktop/Controls/SavedExperimentsPanel.xaml.cs","src/Simulador.Desktop/Controls/ScenarioChart.cs","src/Simulador.Desktop/Controls/SeriesChart.cs","src/Simulador.Desktop/Controls/StackedBarChart.cs","src/Simulador.Desktop/Controls/StorageInventoryWindow.xaml","src/Simulador.Desktop/Controls/StorageInventoryWindow.xaml.cs","src/Simulador.Desktop/Controls/StorageOrdersWindow.xaml","src/Simulador.Desktop/Controls/StorageOrdersWindow.xaml.cs","src/Simulador.Desktop/Controls/WorkspaceHeader.xaml","src/Simulador.Desktop/Controls/WorkspaceHeader.xaml.cs","src/Simulador.Desktop/Controls/WorkspaceRibbon.xaml","src/Simulador.Desktop/Controls/WorkspaceRibbon.xaml.cs","src/Simulador.Desktop/DistributionFitWindow.xaml","src/Simulador.Desktop/DistributionFitWindow.xaml.cs","src/Simulador.Desktop/MainWindow.AnalysisCapture.cs","src/Simulador.Desktop/MainWindow.BoardExport.cs","src/Simulador.Desktop/MainWindow.Conveyor.cs","src/Simulador.Desktop/MainWindow.Dashboard.cs","src/Simulador.Desktop/MainWindow.Excel.cs","src/Simulador.Desktop/MainWindow.Floating.cs","src/Simulador.Desktop/MainWindow.Inspector.cs","src/Simulador.Desktop/MainWindow.LiveChartsMeasurement.cs","src/Simulador.Desktop/MainWindow.Plan.cs","src/Simulador.Desktop/MainWindow.PlantNavigation.cs","src/Simulador.Desktop/MainWindow.Preferences.cs","src/Simulador.Desktop/MainWindow.Storage.cs","src/Simulador.Desktop/MainWindow.Workspace.cs","src/Simulador.Desktop/MainWindow.xaml","src/Simulador.Desktop/MainWindow.xaml.cs","src/Simulador.Desktop/PreferencesWindow.xaml","src/Simulador.Desktop/PreferencesWindow.xaml.cs","src/Simulador.Desktop/Rendering/EquipmentPreview.cs","src/Simulador.Desktop/Rendering/ModelCatalog.cs","src/Simulador.Desktop/Rendering/ObjReader.cs","src/Simulador.Desktop/Rendering/PlanBitmap.cs","src/Simulador.Desktop/Rendering/PlantMoveProjection.cs","src/Simulador.Desktop/Rendering/SceneModelBuilder.cs","src/Simulador.Desktop/Rendering/SceneModelBuilder.Equipment.cs","src/Simulador.Desktop/Rendering/SceneModelBuilder.Handling.cs","src/Simulador.Desktop/Rendering/SceneModelBuilder.Industrial.cs","src/Simulador.Desktop/Rendering/ScenePalette.cs","src/Simulador.Desktop/Services/ExcelDialogs.cs","src/Simulador.Desktop/Services/PersonalSettings.cs","src/Simulador.Desktop/Services/WindowDialogs.cs","src/Simulador.Desktop/Services/WorkspacePreferences.cs","src/Simulador.Desktop/Themes/Workspace.xaml","src/Simulador.Desktop/ViewModels/CourseChartsViewModel.cs","src/Simulador.Desktop/ViewModels/CustomLogicViewModel.cs","src/Simulador.Desktop/ViewModels/CustomLogicViewModel.Lifecycle.cs","src/Simulador.Desktop/ViewModels/DistributionEditorViewModel.cs","src/Simulador.Desktop/ViewModels/DistributionFitViewModel.cs","src/Simulador.Desktop/ViewModels/FitHistogram.cs","src/Simulador.Desktop/ViewModels/FitRow.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Agv.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Conveyor.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Costs.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Logic.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.ProcessingStages.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Production.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Pull.cs","src/Simulador.Desktop/ViewModels/InspectorViewModel.Storage.cs","src/Simulador.Desktop/ViewModels/LiveChartsViewModel.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Analysis.cs","src/Simulador.Desktop/ViewModels/MainViewModel.BoardTabs.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Calendar.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Context.cs","src/Simulador.Desktop/ViewModels/MainViewModel.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Dashboard.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Diagnostics.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Editing.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Experiments.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Indicators.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Lesson.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Library.cs","src/Simulador.Desktop/ViewModels/MainViewModel.LiveCharts.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Modes.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Optimize.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Parameters.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Plan.cs","src/Simulador.Desktop/ViewModels/MainViewModel.ProcessFlows.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Recovery.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Run.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Storage.cs","src/Simulador.Desktop/ViewModels/MainViewModel.Variants.cs","src/Simulador.Desktop/ViewModels/ModelParametersViewModel.cs","src/Simulador.Desktop/ViewModels/ModelVariantsViewModel.Constraints.cs","src/Simulador.Desktop/ViewModels/ModelVariantsViewModel.cs","src/Simulador.Desktop/ViewModels/ModelVariantsViewModel.Optimize.cs","src/Simulador.Desktop/ViewModels/ModelVariantsViewModel.Sweep.cs","src/Simulador.Desktop/ViewModels/ObservableObject.cs","src/Simulador.Desktop/ViewModels/ObservationsViewModel.cs","src/Simulador.Desktop/ViewModels/ProcessCanvasDraft.cs","src/Simulador.Desktop/ViewModels/ResultsViewModel.cs","src/Simulador.Desktop/ViewModels/RunDiagnosticsViewModel.cs","src/Simulador.Desktop/ViewModels/SavedExperimentsViewModel.cs","src/Simulador.Desktop/ViewModels/ScenariosViewModel.cs"]},{"path":"tests/Simulador.Engine.Tests/Simulador.Engine.Tests.csproj","refs":["src/Simulador.Engine/Simulador.Engine.csproj"],"files":["tests/Shared/ProductionLineFixture.cs","tests/Simulador.Engine.Tests/AdvanceTests.cs","tests/Simulador.Engine.Tests/AgvTests.cs","tests/Simulador.Engine.Tests/AisleTrafficTests.cs","tests/Simulador.Engine.Tests/ArrivalScheduleTests.cs","tests/Simulador.Engine.Tests/ArrivalTableTests.cs","tests/Simulador.Engine.Tests/AssemblySplitTests.cs","tests/Simulador.Engine.Tests/AttributeTests.cs","tests/Simulador.Engine.Tests/BatchTests.cs","tests/Simulador.Engine.Tests/BreakdownTests.cs","tests/Simulador.Engine.Tests/CheeseTimeTests.cs","tests/Simulador.Engine.Tests/ContainerTests.cs","tests/Simulador.Engine.Tests/ConveyorPointTests.cs","tests/Simulador.Engine.Tests/ConveyorTests.cs","tests/Simulador.Engine.Tests/DistributionFamilyTests.cs","tests/Simulador.Engine.Tests/DistributionTests.cs","tests/Simulador.Engine.Tests/EntityTypeTests.cs","tests/Simulador.Engine.Tests/EventDiagnosticsTests.cs","tests/Simulador.Engine.Tests/ExpressionRoutingTests.cs","tests/Simulador.Engine.Tests/ExpressionRuntimeTests.cs","tests/Simulador.Engine.Tests/ExpressionTests.cs","tests/Simulador.Engine.Tests/GlobalValueTests.cs","tests/Simulador.Engine.Tests/IncrementAcceptanceTests.cs","tests/Simulador.Engine.Tests/LifecycleTriggerTests.cs","tests/Simulador.Engine.Tests/LogicBlockTests.cs","tests/Simulador.Engine.Tests/LogicValidationTests.cs","tests/Simulador.Engine.Tests/MilestoneTests.cs","tests/Simulador.Engine.Tests/MotionTests.cs","tests/Simulador.Engine.Tests/MultiLoadTests.cs","tests/Simulador.Engine.Tests/NetworkTests.cs","tests/Simulador.Engine.Tests/OperatorDispatchTests.cs","tests/Simulador.Engine.Tests/OperatorTests.cs","tests/Simulador.Engine.Tests/ParallelMachineTests.cs","tests/Simulador.Engine.Tests/PathTests.cs","tests/Simulador.Engine.Tests/ProcessingExpressionTests.cs","tests/Simulador.Engine.Tests/ProcessingStageTests.cs","tests/Simulador.Engine.Tests/ProcessTokenTests.cs","tests/Simulador.Engine.Tests/ProductionLineTests.cs","tests/Simulador.Engine.Tests/PullTests.cs","tests/Simulador.Engine.Tests/QueueReleaseTests.cs","tests/Simulador.Engine.Tests/RandomStreamTests.cs","tests/Simulador.Engine.Tests/RecordingTests.cs","tests/Simulador.Engine.Tests/ReferenceCasesTests.cs","tests/Simulador.Engine.Tests/ResourceDispatchTests.cs","tests/Simulador.Engine.Tests/RoutingRuleTests.cs","tests/Simulador.Engine.Tests/RoutingRuleValidationTests.cs","tests/Simulador.Engine.Tests/SetupTests.cs","tests/Simulador.Engine.Tests/SharedTableTests.cs","tests/Simulador.Engine.Tests/ShiftTests.cs","tests/Simulador.Engine.Tests/SimulationTests.cs","tests/Simulador.Engine.Tests/SpecialFunctionTests.cs","tests/Simulador.Engine.Tests/StatisticsTests.cs","tests/Simulador.Engine.Tests/StochasticNetworkTests.cs","tests/Simulador.Engine.Tests/StoragePickingTests.cs","tests/Simulador.Engine.Tests/StorageTests.cs","tests/Simulador.Engine.Tests/TransporterTests.cs","tests/Simulador.Engine.Tests/TriggerTests.cs","tests/Simulador.Engine.Tests/TypeCatalogTests.cs","tests/Simulador.Engine.Tests/WalkingOperatorTests.cs"]},{"path":"tests/Simulador.Persistence.Tests/Simulador.Persistence.Tests.csproj","refs":["src/Simulador.Infrastructure/Simulador.Infrastructure.csproj"],"files":["tests/Simulador.Persistence.Tests/ArrivalFormatTests.cs","tests/Simulador.Persistence.Tests/AssemblySplitFormatTests.cs","tests/Simulador.Persistence.Tests/AttributeFormatTests.cs","tests/Simulador.Persistence.Tests/BatchFormatTests.cs","tests/Simulador.Persistence.Tests/BreakdownFormatTests.cs","tests/Simulador.Persistence.Tests/CalendarFormatTests.cs","tests/Simulador.Persistence.Tests/CalibratedPlanFormatTests.cs","tests/Simulador.Persistence.Tests/ClassroomReferenceTests.cs","tests/Simulador.Persistence.Tests/ContainerFormatTests.cs","tests/Simulador.Persistence.Tests/ConveyorFormatTests.cs","tests/Simulador.Persistence.Tests/CostFormatTests.cs","tests/Simulador.Persistence.Tests/DistributionFormatTests.cs","tests/Simulador.Persistence.Tests/EntityTypeFormatTests.cs","tests/Simulador.Persistence.Tests/ExcelTests.cs","tests/Simulador.Persistence.Tests/ExperimentFormatTests.cs","tests/Simulador.Persistence.Tests/ExpressionFormatTests.cs","tests/Simulador.Persistence.Tests/FamilyDistributionFormatTests.cs","tests/Simulador.Persistence.Tests/FullPlantAuditTests.cs","tests/Simulador.Persistence.Tests/GlobalTableExcelTests.cs","tests/Simulador.Persistence.Tests/GlobalTableFormatTests.cs","tests/Simulador.Persistence.Tests/JsonProjectCodecTests.cs","tests/Simulador.Persistence.Tests/JsonProjectStoreTests.cs","tests/Simulador.Persistence.Tests/LayoutUnitsTests.cs","tests/Simulador.Persistence.Tests/LibraryStoreTests.cs","tests/Simulador.Persistence.Tests/LogicFormatTests.cs","tests/Simulador.Persistence.Tests/ModelParameterFormatTests.cs","tests/Simulador.Persistence.Tests/ModelScenarioFormatTests.cs","tests/Simulador.Persistence.Tests/ObservationFormatTests.cs","tests/Simulador.Persistence.Tests/OperatorFormatTests.cs","tests/Simulador.Persistence.Tests/PathFormatTests.cs","tests/Simulador.Persistence.Tests/ProbeStream.cs","tests/Simulador.Persistence.Tests/ProcessFlowFormatTests.cs","tests/Simulador.Persistence.Tests/ProductionCatalogTests.cs","tests/Simulador.Persistence.Tests/ProjectFixture.cs","tests/Simulador.Persistence.Tests/ProjectLayoutTests.cs","tests/Simulador.Persistence.Tests/ProjectServiceTests.cs","tests/Simulador.Persistence.Tests/RoutingPullFormatTests.cs","tests/Simulador.Persistence.Tests/SavedExperimentsFormatTests.cs","tests/Simulador.Persistence.Tests/SetupFormatTests.cs","tests/Simulador.Persistence.Tests/ShiftFormatTests.cs","tests/Simulador.Persistence.Tests/StabilityAuditTests.cs","tests/Simulador.Persistence.Tests/StorageFormatTests.cs","tests/Simulador.Persistence.Tests/TestDirectory.cs","tests/Simulador.Persistence.Tests/TransporterFormatTests.cs","tests/Simulador.Persistence.Tests/WalkingOperatorFormatTests.cs","tests/Simulador.Persistence.Tests/WindowsFactAttribute.cs"]},{"path":"tests/Simulador.Application.Tests/Simulador.Application.Tests.csproj","refs":["src/Simulador.Application/Simulador.Application.csproj"],"files":["tests/Simulador.Application.Tests/ArrivalTableTextTests.cs","tests/Simulador.Application.Tests/AttributeTextTests.cs","tests/Simulador.Application.Tests/BlockedFractionTests.cs","tests/Simulador.Application.Tests/CalibratedPlanTests.cs","tests/Simulador.Application.Tests/CombinedSweepTests.cs","tests/Simulador.Application.Tests/CostSheetTests.cs","tests/Simulador.Application.Tests/CourseChartsTests.cs","tests/Simulador.Application.Tests/DistributionFitTests.cs","tests/Simulador.Application.Tests/EditorConveyorTests.cs","tests/Simulador.Application.Tests/EditorDocumentHistoryTests.cs","tests/Simulador.Application.Tests/EditorDocumentTests.cs","tests/Simulador.Application.Tests/EditorGroupTests.cs","tests/Simulador.Application.Tests/EditorNumberTests.cs","tests/Simulador.Application.Tests/EditorOperatorTests.cs","tests/Simulador.Application.Tests/EditorTransporterTests.cs","tests/Simulador.Application.Tests/ExperimentTests.cs","tests/Simulador.Application.Tests/FitDataTests.cs","tests/Simulador.Application.Tests/FitDiscreteTests.cs","tests/Simulador.Application.Tests/FitEstimatorTests.cs","tests/Simulador.Application.Tests/FitSamples.cs","tests/Simulador.Application.Tests/GeneralParameterTests.cs","tests/Simulador.Application.Tests/LibraryReferenceTests.cs","tests/Simulador.Application.Tests/LogicEditorTests.cs","tests/Simulador.Application.Tests/MachineStatesTests.cs","tests/Simulador.Application.Tests/ModelParameterTests.cs","tests/Simulador.Application.Tests/ModelScenarioTests.cs","tests/Simulador.Application.Tests/OptimizerTests.cs","tests/Simulador.Application.Tests/PathEditorTests.cs","tests/Simulador.Application.Tests/PlantGeometryTests.cs","tests/Simulador.Application.Tests/PlantIndicatorsTests.cs","tests/Simulador.Application.Tests/PlantSceneTests.cs","tests/Simulador.Application.Tests/ProcessResourceEditsTests.cs","tests/Simulador.Application.Tests/ProjectCalendarTests.cs","tests/Simulador.Application.Tests/ProjectMeasureTests.cs","tests/Simulador.Application.Tests/ProjectRunnerTests.cs","tests/Simulador.Application.Tests/QueueingTheoryTests.cs","tests/Simulador.Application.Tests/RecordedActivityTests.cs","tests/Simulador.Application.Tests/ResultsCsvTests.cs","tests/Simulador.Application.Tests/ResultsReportTests.cs","tests/Simulador.Application.Tests/RunDiagnosticsTests.cs","tests/Simulador.Application.Tests/RunSessionTests.cs","tests/Simulador.Application.Tests/ScenarioComparisonTests.cs","tests/Simulador.Application.Tests/SeriesTests.cs","tests/Simulador.Application.Tests/ShiftTextTests.cs","tests/Simulador.Application.Tests/StorageEditorTests.cs","tests/Simulador.Application.Tests/VariantBatchTests.cs","tests/Simulador.Application.Tests/WalkingOperatorRunTests.cs"]},{"path":"tests/Simulador.Desktop.Tests/Simulador.Desktop.Tests.csproj","refs":["src/Simulador.Desktop/Simulador.Desktop.csproj"],"files":["tests/Simulador.Desktop.Tests/AnalysisTests.cs","tests/Simulador.Desktop.Tests/ArrivalEditorTests.cs","tests/Simulador.Desktop.Tests/AssemblySplitEditorTests.cs","tests/Simulador.Desktop.Tests/AttributeEditorTests.cs","tests/Simulador.Desktop.Tests/BatchEditorTests.cs","tests/Simulador.Desktop.Tests/BreakdownEditorTests.cs","tests/Simulador.Desktop.Tests/ClassroomMotionTests.cs","tests/Simulador.Desktop.Tests/CompositionTests.cs","tests/Simulador.Desktop.Tests/ConveyorEditorTests.cs","tests/Simulador.Desktop.Tests/CostEditorTests.cs","tests/Simulador.Desktop.Tests/CourseChartsTests.cs","tests/Simulador.Desktop.Tests/CustomLogicEditorTests.cs","tests/Simulador.Desktop.Tests/DesktopDispatcher.cs","tests/Simulador.Desktop.Tests/DistributionEditorTests.cs","tests/Simulador.Desktop.Tests/DistributionFitEditorTests.cs","tests/Simulador.Desktop.Tests/EditingResultsTests.cs","tests/Simulador.Desktop.Tests/EditorHistoryCommandTests.cs","tests/Simulador.Desktop.Tests/EntityTypeEditorTests.cs","tests/Simulador.Desktop.Tests/ExcelEditorTests.cs","tests/Simulador.Desktop.Tests/ExperimentEditorTests.cs","tests/Simulador.Desktop.Tests/FitChartTests.cs","tests/Simulador.Desktop.Tests/GroupEditingCommandTests.cs","tests/Simulador.Desktop.Tests/LibraryCommandTests.cs","tests/Simulador.Desktop.Tests/LiveChartsTests.cs","tests/Simulador.Desktop.Tests/LogicInspectorTests.cs","tests/Simulador.Desktop.Tests/MachineStateBarTests.cs","tests/Simulador.Desktop.Tests/MeasuresAndOptimizerTests.cs","tests/Simulador.Desktop.Tests/ModelParameterEditingTests.cs","tests/Simulador.Desktop.Tests/ModelScenarioEditingTests.cs","tests/Simulador.Desktop.Tests/ModeTests.cs","tests/Simulador.Desktop.Tests/ObjReaderTests.cs","tests/Simulador.Desktop.Tests/ObservationTests.cs","tests/Simulador.Desktop.Tests/OperatorEditorTests.cs","tests/Simulador.Desktop.Tests/PathEditorTests.cs","tests/Simulador.Desktop.Tests/Plant3DTests.cs","tests/Simulador.Desktop.Tests/PlantEditingMeasurementTests.cs","tests/Simulador.Desktop.Tests/PlantItemEditingTests.cs","tests/Simulador.Desktop.Tests/PlantMove3DTests.cs","tests/Simulador.Desktop.Tests/PlanToolsTests.cs","tests/Simulador.Desktop.Tests/ProcessCanvasTests.cs","tests/Simulador.Desktop.Tests/ProjectCalendarEditorTests.cs","tests/Simulador.Desktop.Tests/ProjectLaunchTests.cs","tests/Simulador.Desktop.Tests/ReleaseAuditTests.cs","tests/Simulador.Desktop.Tests/ReportExportTests.cs","tests/Simulador.Desktop.Tests/ResultsViewModelTests.cs","tests/Simulador.Desktop.Tests/RoutingPullEditorTests.cs","tests/Simulador.Desktop.Tests/RunControlTests.cs","tests/Simulador.Desktop.Tests/RunDiagnosticsTests.cs","tests/Simulador.Desktop.Tests/SavedExperimentsTests.cs","tests/Simulador.Desktop.Tests/ScenarioChartTests.cs","tests/Simulador.Desktop.Tests/SetupEditorTests.cs","tests/Simulador.Desktop.Tests/ShiftEditorTests.cs","tests/Simulador.Desktop.Tests/StorageEditorTests.cs","tests/Simulador.Desktop.Tests/TestServices.cs","tests/Simulador.Desktop.Tests/TransporterEditorTests.cs","tests/Simulador.Desktop.Tests/WalkingOperatorEditorTests.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Analysis.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Brand.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Build.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Preferences.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Scale.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Settings.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.Stability.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.TableWindows.cs","tests/Simulador.Desktop.Tests/WorkspaceLayoutTests.ToolDialogs.cs"]},{"path":"benchmarks/Simulador.Benchmarks/Simulador.Benchmarks.csproj","refs":["src/Simulador.Application/Simulador.Application.csproj","src/Simulador.Engine/Simulador.Engine.csproj"],"files":["benchmarks/Simulador.Benchmarks/EnduranceBenchmark.cs","benchmarks/Simulador.Benchmarks/IndicatorBenchmark.cs","benchmarks/Simulador.Benchmarks/ProductionLineBenchmark.cs","benchmarks/Simulador.Benchmarks/Program.cs","tests/Shared/ProductionLineFixture.cs"]},{"path":"benchmarks/Simulador.Editor.Benchmarks/Simulador.Editor.Benchmarks.csproj","refs":["src/Simulador.Application/Simulador.Application.csproj"],"files":["benchmarks/Simulador.Editor.Benchmarks/Program.cs"]},{"path":"samples/Simulador.Sample/Simulador.Sample.csproj","refs":["src/Simulador.Engine/Simulador.Engine.csproj","src/Simulador.Infrastructure/Simulador.Infrastructure.csproj"],"files":["samples/Simulador.Sample/NetworkExample.cs","samples/Simulador.Sample/Program.cs","samples/Simulador.Sample/ProjectExample.cs","samples/Simulador.Sample/StochasticExample.cs"]}]</script>
+<script>
+const $=id=>document.getElementById(id), canvas=$('canvas'), world=$('world')
+const projects=JSON.parse($('graph').textContent)
+const short=path=>path.split('/').pop().replace(/^Simulador\./,'').replace(/\.csproj$/,'')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const roles={
+ Desktop:['#4cc5e8','Interfaz WPF','Presenta el editor 2D y 3D, conecta los controles con los comandos y crea los servicios al arrancar.'],
+ Infrastructure:['#f3ac68','Persistencia','Lee y guarda proyectos JSON. Gestiona el intercambio de hojas de cálculo mediante los contratos de Application.'],
+ Application:['#b09af8','Coordinación','Coordina edición, validación, ejecución, experimentos y análisis. Conecta la interfaz con el motor.'],
+ Engine:['#62d6a0','Simulación','Gestiona el calendario de eventos, el movimiento entre estaciones, el registro de corridas y las estadísticas.'],
+ Model:['#f28499','Definiciones','Define la red, los objetos, sus rutas y las distribuciones. No requiere otros proyectos de la solución.']
+}
+const entries=new Map(), byPath=new Map()
+for(const p of projects){
+ p.id=short(p.path);p.kind=p.path.split('/')[0]
+ const support={tests:['#e6ca75','Pruebas'],benchmarks:['#86a4fb','Rendimiento'],samples:['#70cdce','Ejemplo']}
+ const [color,title,description]=roles[p.id]||support[p.kind]||['#8aa8c3','Proyecto']
+ Object.assign(p,{color,title,description:description||title+' · '+p.path})
+ entries.set(p.id,p);byPath.set(p.path,p)
+}
+const core=projects.filter(p=>p.kind==='src'),root=document.querySelector('main')
+let directory='',mode='app',active='',focus='Desktop',scale=1,x=0,y=0,boxes=[],edges=[],moved={},highlight='',drag=null
+function groups(p){
+ const base=p.path.slice(0,p.path.lastIndexOf('/')+1)
+ const folders=new Map()
+ for(const f of p.files){
+  const part=f.startsWith(base)?f.slice(base.length):f
+  const g=part.includes('/')?part.slice(0,part.lastIndexOf('/')):'Raíz'
+  if(!folders.has(g))folders.set(g,[])
+  folders.get(g).push(f)
+ }
+ return [...folders].sort((a,b)=>a[0]==='Raíz'?-1:b[0]==='Raíz'?1:a[0].localeCompare(b[0]))
+}
+function box(id,name,tag,color,X,Y,width,rows=[],path=''){
+ const h=68+rows.length*24
+ const b={id,name,tag,color,x:X,y:Y,w:width,h,rows,path,...moved[id]}
+ boxes.push(b);return b
+}
+function layout(){
+ boxes=[];edges=[]
+ if(mode==='files'){
+  const p=entries.get(focus),dirs=groups(p)
+  if(!dirs.some(([d])=>d===directory))directory=dirs.reduce((a,b)=>a[1].length>b[1].length?a:b)[0]
+  const files=dirs.find(([d])=>d===directory)[1],n=files.length
+  const half=Math.ceil(n/2),H=half*54
+  const hub=box(p.id,p.id,directory+'   ·   '+n,p.color,484,H/2-40,244,[],p.path)
+  hub.h=Math.max(100,half*22+96);hub.y=moved[p.id]?.y??(H-hub.h)/2
+  files.forEach((f,i)=>{
+   const id='file'+i
+   const b=box(id,f.split('/').pop(),'',f.endsWith('.xaml')?'#ffb770':'#88beff',i<half?0:860,(i%half)*54,350,[],f)
+   b.h=37;b.leaf=true
+   edges.push([id,p.id,'tree'])
+  })
+  return
+ }
+ const compact=mode==='all'
+ const pos=compact?{Desktop:[0,282],Infrastructure:[255,488],Application:[510,282],Engine:[765,488],Model:[1020,282],
+ 'Desktop.Tests':[0,40],'Persistence.Tests':[0,620],'Application.Tests':[322,40],'Engine.Tests':[992,663],
+ 'Editor.Benchmarks':[638,40],Benchmarks:[978,40],Sample:[421,663]}:
+ {Desktop:[0,24],Infrastructure:[200,399],Application:[401,24],Engine:[602,399],Model:[802,24]}
+ const visible=compact?projects:core
+ for(const p of visible){
+  const [X,Y]=pos[p.id]||[boxes.length*255,850]
+  const rows=compact?[]:groups(p).map(([name,files])=>[name,files.length])
+  box(p.id,p.id,p.title+'   ·   '+p.files.length,p.color,X,Y,compact?225:252,rows,p.path)
+  for(const path of p.refs)if(visible.includes(byPath.get(path)))edges.push([p.id,byPath.get(path).id,'ref'])
+ }
+}
+function limits(){
+ const left=Math.min(...boxes.map(b=>b.x))-32,top=Math.min(...boxes.map(b=>b.y))-32
+ return [left,top,Math.max(...boxes.map(b=>b.x+b.w))-left+32,Math.max(...boxes.map(b=>b.y+b.h))-top+32]
+}
+function label(x,y,text,color,size=14,weight=400,anchor='start'){
+ return '<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'">'+esc(text)+'</text>'
+}
+function curve(a,b,kind,index){
+ let ax=a.x+a.w,ay=a.y+33,bx=b.x,by=b.y+33,vertical=false
+ if(kind==='tree'){
+  const left=index<Math.ceil(edges.length/2)
+  ax=left?a.x+a.w:a.x;ay=a.y+18.5;bx=left?b.x:b.x+b.w
+  by=b.y+78+(index%Math.ceil(edges.length/2))*22
+ }else if(Math.abs(a.y-b.y)>100){
+  vertical=true
+  const down=a.y<b.y
+  ax=a.x+a.w*(a.x>b.x?.3:.7)
+  bx=b.x+b.w*(a.x>b.x?.7:.3)
+  ay=down?a.y+a.h:a.y;by=down?b.y:b.y+b.h
+  if(a.id==='Infrastructure'&&b.id==='Model'){ax=a.x+a.w*.91;bx=b.x+b.w*.18}
+  if(a.id==='Engine'&&b.id==='Model')bx=b.x+b.w*.78
+  if(a.id==='Sample'){ax=a.x+(b.id==='Engine'?.78:.22)*a.w}
+ }else if(a.x>b.x){ax=a.x;bx=b.x+b.w}
+ let dx=bx-ax,dy=by-ay
+ const straight=$('wire').selectedIndex===1
+ const sign=Math.sign(vertical?dy:dx)||1
+ const angle=straight?Math.atan2(dy,dx)*180/Math.PI:vertical?sign*90:sign===1?0:180
+ const controls=vertical?[ax,ay+dy*.52,bx,by-dy*.52]:[ax+dx*.48,ay,bx-dx*.48,by]
+ const path='M'+ax+' '+ay+(straight?' L':' C'+controls.join(' ')+' ')+bx+' '+by
+ const color=kind==='tree'?'#70dba4':entries.get(a.id).kind==='src'?'#79e6a9':'#e9ac6a'
+ const selected=active===a.id||active===b.id
+ const thickness=kind==='tree'?1.8:3
+ return '<g opacity="'+(selected?1:active?.18:.92)+'"><path d="'+path+'" fill="none" stroke="#111722" stroke-width="'+(thickness+5)+'"/><path d="'+path+'" stroke="'+color+'" stroke-width="'+thickness+'" fill="none"/><circle cx="'+ax+'" cy="'+ay+'" r="4" stroke="'+color+'" stroke-width="2" fill="#101621"/><path transform="translate('+bx+' '+by+') rotate('+angle+')" d="M0 0L-12 -6L-12 6Z" fill="'+color+'"/></g>'
+}
+function draw(){
+ const index=new Map(boxes.map(b=>[b.id,b]))
+ const adjacent=new Set(edges.filter(e=>e.slice(0,2).includes(active)).flat())
+ let out=edges.map(([a,b,k],i)=>curve(index.get(a),index.get(b),k,i)).join('')
+ for(const b of boxes){
+  const selected=b.id===active
+  const alpha=!active||selected||adjacent.has(b.id)?1:.47
+  out+='<g role="button" tabindex="0" aria-label="'+esc(b.name)+'" data-key="'+esc(b.id)+'" class="node" opacity="'+alpha+'" transform="translate('+b.x+' '+b.y+')"><title>'+esc(b.path)+'</title>'
+  out+='<rect class="box" width="'+b.w+'" height="'+b.h+'" rx="9" fill="#1c2636" stroke="'+(selected?'#fff':'#435167')+'" stroke-width="'+(selected?2:1)+'"/>'
+  out+='<rect width="'+b.w+'" height="'+(b.leaf?37:38)+'" rx="8" fill="'+b.color+'" opacity=".15"/><rect x="0" y="6" width="4" height="26" rx="2" fill="'+b.color+'"/>'
+  out+=label(15,25,b.name,b.color,Math.min(b.leaf?15:18,(b.w-34)/(b.name.length*.58)),600)
+  if(!b.leaf)out+=label(15,57,b.tag,'#c2cfe1',13)
+  b.rows.forEach(([k,v],i)=>{
+   const yy=84+24*i
+   out+='<path d="M15 '+(yy-16)+'h'+(b.w-30)+'" stroke="#303e52"/>'
+   out+=label(15,yy,k,'#e0e8f4')+label(b.w-16,yy,v,'#98abc4',13,400,'end')
+  })
+  if(mode==='files'&&!b.leaf){
+   for(let i=0;i<edges.length;i++){
+    const left=i<Math.ceil(edges.length/2),yy=78+(i%Math.ceil(edges.length/2))*22
+    out+=label(left?10:b.w-10,yy+4,'● '+String(i+1).padStart(2,'0'),'#8acbb7',11,500,left?'start':'end')
+   }
+  }
+  out+='</g>'
+ }
+ world.innerHTML=out
+}
+function transform(){
+ world.setAttribute('transform','translate('+x+','+y+') scale('+scale+')')
+ $('zoom').textContent=Math.round(scale*100)+'%'
+}
+function fit(){
+ const [l,t,w,h]=limits(),cw=canvas.clientWidth,ch=canvas.clientHeight-68
+ scale=Math.min(cw/w,ch/h,1.55)
+ x=(cw-w*scale)/2-l*scale;y=(ch-h*scale)/2-t*scale+5;transform()
+}
+function magnify(k,cx=canvas.clientWidth/2,cy=canvas.clientHeight/2){
+ const next=Math.max(.09,Math.min(4,scale*k))
+ x=cx-(cx-x)*next/scale;y=cy-(cy-y)*next/scale;scale=next;transform()
+}
+function panel(){
+ const p=entries.get(focus)
+ const fs=mode==='files'
+ const dataset=mode==='app'?core:projects
+ $('listTitle').textContent=fs?'Proyecto y carpeta':'Proyectos · archivos'
+ $('counts').textContent=fs?edges.length+' archivos en la carpeta':boxes.length+' proyectos · '+edges.length+' referencias'
+ $('legend').textContent=fs?'Archivo → carpeta del proyecto':'Proyecto → dependencia directa'+(mode==='all'?'    ·    Naranja para proyectos de apoyo':'')
+ $('tip').textContent=fs?'Cada línea indica pertenencia. Los números identifican los archivos de esta vista.':'Selecciona un nodo para ver sus referencias. Haz doble clic para explorar sus archivos.'
+ if(fs){
+  $('list').innerHTML='<select aria-label="Proyecto" id="proj">'+projects.map(q=>'<option '+(q===p?'selected':'')+'>'+esc(q.id)+'</option>').join('')+'</select>'+groups(p).map(([name,files])=>'<button data-folder="'+esc(name)+'" class="'+(directory===name?'chosen':'')+'"><i style="--c:'+p.color+'"></i>'+esc(name)+'<span>'+files.length+'</span></button>').join('')
+  $('proj').onchange=e=>{focus=e.target.value;directory='';openMode('files')}
+ }else $('list').innerHTML=dataset.map(q=>'<button data-project="'+esc(q.id)+'" class="'+(q.id===active?'chosen':'')+'"><i style="--c:'+q.color+'"></i>'+esc(q.id)+'<span>'+q.files.length+'</span></button>').join('')
+ const item=boxes.find(b=>b.id===active)
+ if(fs){
+  $('info').innerHTML='<b>'+esc(p.id)+'</b><p>'+esc(p.description)+'</p><code>'+esc(item?.path||p.path)+'</code><button data-back>Volver al grafo</button>'
+ }else if(item){
+  const deps=p.refs.map(short),uses=projects.filter(q=>q.refs.includes(p.path)).map(q=>q.id)
+  $('info').innerHTML='<b>'+esc(p.id)+'</b><p>'+esc(p.description)+'</p><code>'+esc(p.path)+'</code><p>Depende de '+esc(deps.join(', ')||'ningún proyecto interno')+'.</p><p>Lo usan en la solución · '+esc(uses.join(', ')||'Sin referencias entrantes')+'</p><button data-open>Explorar archivos →</button>'
+ }else $('info').innerHTML='<b>Cómo leer el mapa</b><p>Empieza en Desktop y sigue las flechas hasta Model. Las cifras de las carpetas cuentan archivos C# y XAML.</p>'
+}
+function openMode(next,selected=''){
+ mode=next;active=selected;moved={}
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))
+ layout();draw();panel();fit()
+}
+function choose(id){
+ if(mode!=='files'&&id)focus=id
+ active=id;draw();panel()
+}
+function findFile(path){
+ const b=boxes.find(q=>q.path===path)
+ if(!b)return
+ choose(b.id)
+ scale=Math.min(1.25,canvas.clientWidth/(b.w+40))
+ x=canvas.clientWidth/2-(b.x+b.w/2)*scale
+ y=canvas.clientHeight/2-(b.y+b.h/2)*scale
+ transform()
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ if(b.dataset.mode==='files')directory=''
+ openMode(b.dataset.mode)
+})
+$('list').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ if(b.dataset.folder){directory=b.dataset.folder;openMode('files')}
+ else choose(b.dataset.project)
+}
+$('info').onclick=e=>{
+ if(e.target.hasAttribute('data-open')){directory='';openMode('files')}
+ if(e.target.hasAttribute('data-back'))openMode(entries.get(focus).kind==='src'?'app':'all',focus)
+}
+$('search').oninput=e=>{
+ const term=e.target.value.toLowerCase().trim(),result=$('results')
+ result.replaceChildren()
+ if(!term)return
+ for(const p of projects){
+  for(const path of [p.path,...p.files]){
+   if(!path.split('/').pop().toLowerCase().includes(term))continue
+   const btn=document.createElement('button')
+   btn.innerHTML=esc(path.split('/').pop())+'<small>'+esc(p.id)+'</small>'
+   btn.onclick=()=>{
+    focus=p.id
+    if(path===p.path)openMode(p.kind==='src'?'app':'all',focus)
+    else{directory=groups(p).find(g=>g[1].includes(path))[0];openMode('files');findFile(path)}
+    result.replaceChildren();$('search').value=''
+   }
+   result.append(btn)
+  }
+ }
+ if(!result.children.length)result.textContent='Sin coincidencias'
+}
+$('search').onkeydown=e=>{if(e.key==='Enter')$('results').querySelector('button')?.click()}
+$('wire').onchange=draw
+$('fit').onclick=fit
+$('reset').onclick=()=>openMode(mode)
+$('plus').onclick=()=>magnify(1.22)
+$('minus').onclick=()=>magnify(.82)
+canvas.onwheel=e=>{
+ e.preventDefault()
+ const r=canvas.getBoundingClientRect()
+ magnify(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)
+}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return
+ const id=e.target.closest('.node')?.dataset.key
+ const b=boxes.find(b=>b.id===id)
+ drag={b,u:e.clientX,v:e.clientY,x:b?b.x:x,y:b?b.y:y}
+ canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(!drag)return
+ const dx=e.clientX-drag.u,dy=e.clientY-drag.v
+ if(Math.hypot(dx,dy)<4&&!drag.changed)return
+ drag.changed=true
+ const b=drag.b
+ if(b){moved[b.id]={x:drag.x+dx/scale,y:drag.y+dy/scale};Object.assign(b,moved[b.id]);draw()}
+ else{x=drag.x+dx;y=drag.y+dy;transform()}
+}
+let lastClick=0
+canvas.onpointerup=()=>{
+ if(!drag)return
+ if(!drag.changed){
+  const id=drag.b?.id||''
+  if(id&&id===active&&performance.now()-lastClick<440&&mode!=='files'){directory='';openMode('files')}
+  else choose(id)
+  lastClick=performance.now()
+ }
+ drag=null
+}
+canvas.onpointercancel=()=>drag=null
+canvas.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.key)choose(e.target.dataset.key)}
+$('save').onclick=()=>{
+ const svg=canvas.cloneNode(true),[l,t,w,h]=limits()
+ svg.setAttribute('viewBox','0 0 '+w+' '+h)
+ svg.setAttribute('width',w);svg.setAttribute('height',h)
+ svg.querySelector('#world').setAttribute('transform','translate('+(-l)+' '+(-t)+')')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}))
+ link.download='SIMETRA-'+(mode==='files'?focus+'-'+directory:mode)+'.svg'
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+function togglePanel(){root.classList.toggle('hide');$('present').textContent=root.classList.contains('hide')?'Ver panel':'Presentar';fit()}
+$('menu').onclick=$('present').onclick=togglePanel
+window.onkeydown=e=>{if(e.key==='Escape'){if(root.classList.contains('hide'))togglePanel();else choose('')}}
+window.onresize=fit
+if(innerWidth<681)root.classList.add('hide')
+openMode('app')
+</script>
+</html>

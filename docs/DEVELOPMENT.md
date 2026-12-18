@@ -2,6 +2,11 @@
 
 [Documentación](README.md) · [Inicio](../README.md)
 
+## Documentación · Mapa de arquitectura
+
+- [x] Añadir el [mapa interactivo](arquitectura.html) con tres vistas, búsqueda y exportación SVG.
+- [x] Documentar la [regeneración y comprobación](ARCHITECTURE.md) del mapa a partir de la solución y los archivos de Git.
+
 ## Preparación del piloto educativo · Unidades de tiempo
 
 - [x] Mostrar la unidad predeterminada con su nombre completo y aclarar la diferencia con una selección fija.
