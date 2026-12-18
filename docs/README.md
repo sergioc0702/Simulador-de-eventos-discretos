@@ -7,6 +7,8 @@
 | Guía | Qué encontrarás |
 |---|---|
 | [Instalación en Windows](SIMETRA-RC1.4.md) | Requisitos, ubicación de ejercicios, desinstalación y conservación de archivos |
+| [Tutorial de panadería](TUTORIAL-PANADERIA.md) | Primer modelo, reloj, vista 3D y comparación de turnos |
+| [Informe de tiempos](INFORME-TIEMPOS.md) | Método, resultados y límites de las pruebas |
 | [Manual del editor](EDITOR.md) | Primer modelo, configuración, recursos, vistas y diagnóstico |
 | [Prácticas de aula](CLASSROOM.md) | Ejercicios, predicciones y resultados esperados |
 | [Estadísticas](STATISTICS.md) | Definición de indicadores, réplicas, calentamiento y comparación de escenarios |

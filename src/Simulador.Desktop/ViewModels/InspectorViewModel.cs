@@ -764,7 +764,14 @@ public sealed partial class InspectorViewModel : ObservableObject
         }
     }
     public DurationUnit EffectiveUnit => UnitIndex == 0 ? _projectUnit : (DurationUnit)(UnitIndex - 1);
-    public string InheritedUnit => $"Proyecto ({_projectUnit.Symbol()})";
+    public string InheritedUnit => _projectUnit switch
+    {
+        DurationUnit.Seconds => "Predeterminado (segundos)",
+        DurationUnit.Minutes => "Predeterminado (minutos)",
+        DurationUnit.Hours => "Predeterminado (horas)",
+        DurationUnit.Days => "Predeterminado (días)",
+        _ => throw new ArgumentOutOfRangeException(nameof(_projectUnit))
+    };
     internal void UseProjectUnit(DurationUnit unit)
     {
         _projectUnit = unit;

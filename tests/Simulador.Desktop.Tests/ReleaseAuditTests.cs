@@ -14,8 +14,38 @@ public sealed class ReleaseAuditTests
     private static Task<SimulationProject> Plant() =>
         TestServices.Projects().OpenAsync(Path.Combine(AppContext.BaseDirectory, "auditoria-33.sim.json"));
 
-    [Fact]
-    public async Task EachInstanceSurvivesInspectorEditUndoAndRedo()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task BakeryShiftKeepsOutputAcrossOvenUnits(int index)
+    {
+        var projects = TestServices.Projects();
+        var original = await projects.OpenAsync(Path.Combine(AppContext.BaseDirectory, "panaderia.simetra"));
+        var vm = new MainViewModel(new Dialogs(), projects);
+        vm.AdoptForCapture(original);
+        Assert.True(vm.SelectNode("Horno"));
+        if (index == 0) vm.Inspector.UnitIndex = 3;
+        vm.Inspector.UnitIndex = index;
+        vm.ApplyCommand.Execute(null);
+        Assert.False(vm.IsError, vm.Status);
+        DurationUnit? expected = index == 0 ? null : (DurationUnit)(index - 1);
+        Assert.Equal(expected, vm.Project.Network.Nodes.Single(n => n.Id == "Horno").TimeUnit);
+        var result = await new ProjectRunner().RunAsync(vm.Project);
+        Assert.Equal(480, result.Snapshot.CreatedCount);
+        Assert.Equal(392, result.Snapshot.CompletedCount);
+        Assert.Equal(14, result.Snapshot.Nodes.Single(n => n.Id == "Espera").Content);
+        Assert.Equal((await new ProjectRunner().RunAsync(original)).Snapshot.Nodes, result.Snapshot.Nodes);
+    }
+
+    [Theory]
+    [InlineData(DurationUnit.Seconds)]
+    [InlineData(DurationUnit.Minutes)]
+    [InlineData(DurationUnit.Hours)]
+    [InlineData(DurationUnit.Days)]
+    public async Task EachInstanceSurvivesInspectorEditUndoAndRedo(DurationUnit unit)
     {
         var original = await Plant();
         var vm = new MainViewModel(new Dialogs(), TestServices.Projects());
@@ -26,17 +56,17 @@ public sealed class ReleaseAuditTests
         {
             Assert.True(vm.SelectNode(node.Id), node.Id);
             Assert.Equal(MachineCatalog.Name(node), vm.Inspector.Role);
-            vm.Inspector.UnitIndex = 2;
+            vm.Inspector.UnitIndex = (int)unit + 1;
             vm.ApplyCommand.Execute(null);
             Assert.False(vm.IsError, $"{node.Id}: {vm.Status}");
             FlowNodeDefinition Current() => vm.Project.Network.Nodes.Single(n => n.Id == node.Id);
-            Assert.True(Current().TimeUnit == DurationUnit.Minutes, node.Id);
+            Assert.True(Current().TimeUnit == unit, node.Id);
             Assert.Equal(MachineCatalog.Of(node), MachineCatalog.Of(Current()));
             Assert.Equal(node.Routing.Routes, Current().Routing.Routes);
             vm.UndoCommand.Execute(null);
             Assert.Equal(node.TimeUnit, Current().TimeUnit);
             vm.RedoCommand.Execute(null);
-            Assert.Equal(DurationUnit.Minutes, Current().TimeUnit);
+            Assert.Equal(unit, Current().TimeUnit);
         }
         Assert.Empty(vm.ConnectionIssues());
         var expected = await new ProjectRunner().RunAsync(original);
@@ -46,7 +76,7 @@ public sealed class ReleaseAuditTests
             await vm.AutosaveAsync(folder.FullName);
             var restored = new MainViewModel(new Dialogs(), TestServices.Projects());
             await restored.RecoverAsync(Assert.Single(folder.GetFiles()).FullName);
-            Assert.All(restored.Project.Network.Nodes, n => Assert.Equal(DurationUnit.Minutes, n.TimeUnit));
+            Assert.All(restored.Project.Network.Nodes, n => Assert.Equal(unit, n.TimeUnit));
             var replay = await new ProjectRunner().RunAsync(restored.Project);
             Assert.Equal(22, replay.Snapshot.CompletedCount);
             Assert.Equal(expected.Snapshot.Nodes, replay.Snapshot.Nodes);

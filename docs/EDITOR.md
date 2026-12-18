@@ -90,7 +90,7 @@ Los ajustes se guardan en `%LocalAppData%/Simulador/preferences.json`. La dispos
 ## Unidades de tiempo de la 0.9.6.1
 
 1. En **Construir → Configuración → Corrida**, elige la unidad del proyecto. El horizonte, el calentamiento y la parada usan esa unidad. Activa **Mostrar reloj como HH:MM:SS** si prefieres tiempo transcurrido. Si hay calendario, prevalece su fecha y hora.
-2. Selecciona un objeto. **Tiempo en** muestra la unidad heredada del proyecto. Puedes elegir otra solo para ese objeto. Si no aparece en la vista básica, abre **Más opciones**. Para volver a heredar la unidad, selecciona **Proyecto**.
+2. Selecciona un objeto. **Tiempo en** muestra la unidad heredada del proyecto. Puedes elegir otra solo para ese objeto. Si no aparece en la vista básica, abre **Más opciones**. Para volver a heredar la unidad, selecciona **Predeterminado (segundos)** o la opción equivalente con la unidad actual. [Practica las cinco opciones](TUTORIAL-PANADERIA.md).
 3. Escribe la duración y pulsa **Aplicar**. Si el campo está en minutos, `5`, `300 s` y `00:05:00` representan lo mismo. Al cambiar a segundos se muestra `300`. Un sufijo explícito tiene prioridad sobre la unidad seleccionada.
 
 El formato **HH:MM:SS** acepta más de 24 horas y fracciones de segundo con coma o punto. Por ejemplo, `27:00:00,5` significa 27 horas y medio segundo. Escribe los tres componentes para evitar ambigüedades. Se trata de una duración, sin fecha de calendario.

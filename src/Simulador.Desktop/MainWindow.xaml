@@ -524,7 +524,7 @@
       <DockPanel Margin="10,1,10,2" DockPanel.Dock="Top" Visibility="{Binding ShowTimeUnit, Converter={StaticResource VisibleWhenTrue}}">
        <TextBlock Text="Tiempo en" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource MutedInk}" />
        <ComboBox x:Name="ObjectUnit" SelectedIndex="{Binding Inspector.UnitIndex, Mode=TwoWay}" AutomationProperties.Name="Unidad de tiempo del objeto"
-                 ToolTip="Convierte los tiempos de este objeto sin cambiar su duración." MinHeight="26">
+                 ToolTip="Predeterminado usa la unidad del proyecto. Elige otra unidad para este objeto sin cambiar su duración." MinHeight="26">
         <ComboBoxItem Content="{Binding Inspector.InheritedUnit}" />
         <ComboBoxItem Content="Segundos" /><ComboBoxItem Content="Minutos" />
         <ComboBoxItem Content="Horas" /><ComboBoxItem Content="Días" />

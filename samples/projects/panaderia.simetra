@@ -1,0 +1,471 @@
+{
+  "format": "simulador-project",
+  "version": 33,
+  "name": "Panadería Mustika · turno de ocho horas",
+  "run": {
+    "horizon": 28800,
+    "seed": 42,
+    "maxEventsAtSameTime": 1000000,
+    "maxTransfersAtSameTime": 1000000
+  },
+  "nodes": [
+    {
+      "id": "Masa",
+      "kind": "source",
+      "source": {
+        "firstArrivalTime": 0,
+        "arrivalInterval": {
+          "type": "constant",
+          "value": 60
+        },
+        "count": 480,
+        "priority": 0
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Bandejas",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Bandejas",
+      "kind": "queue",
+      "queue": {
+        "capacity": 12,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Dividir",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Dividir",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 29
+        },
+        "capacity": 1,
+        "operators": {
+          "poolId": "Panaderos",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Formado",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Formado",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 7,
+        "speed": 0.08536585365853659,
+        "spacing": 0.7
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Moldear",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Moldear",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 43
+        },
+        "capacity": 1,
+        "operators": {
+          "poolId": "Panaderos",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Fermentar",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Fermentar",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 1800
+        },
+        "capacity": 32
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Horno",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Horno",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 900
+        },
+        "capacity": 16
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "SalidaHorno",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "SalidaHorno",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 7,
+        "speed": 0.06481481481481481,
+        "spacing": 0.7
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Enfriar",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Enfriar",
+      "kind": "storage",
+      "storage": {
+        "bays": 6,
+        "levels": 4,
+        "minimumStay": {
+          "type": "constant",
+          "value": 1200
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Inspeccion",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Inspeccion",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 7,
+        "speed": 0.07216494845360824,
+        "spacing": 0.7
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Revisar",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Revisar",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 34
+        },
+        "capacity": 1,
+        "operators": {
+          "poolId": "Calidad",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Espera",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Espera",
+      "kind": "queue",
+      "queue": {
+        "capacity": 36,
+        "discipline": "fifo"
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Empacar",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Empacar",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 62
+        },
+        "capacity": 1,
+        "operators": {
+          "poolId": "Empaque",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Sellado",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Sellado",
+      "kind": "conveyor",
+      "conveyor": {
+        "length": 7,
+        "speed": 0.07954545454545454,
+        "spacing": 0.7
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Etiquetar",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "Etiquetar",
+      "kind": "processor",
+      "processor": {
+        "processingTime": {
+          "type": "constant",
+          "value": 30
+        },
+        "capacity": 1,
+        "operators": {
+          "poolId": "Empaque",
+          "count": 1,
+          "mode": "processing"
+        }
+      },
+      "routing": {
+        "rule": "fixed",
+        "routes": [
+          {
+            "targetId": "Despacho",
+            "weight": 1
+          }
+        ],
+        "transporter": "Carro"
+      }
+    },
+    {
+      "id": "Despacho",
+      "kind": "sink"
+    },
+    {
+      "id": "Panaderos",
+      "kind": "operators",
+      "operators": {
+        "count": 3,
+        "walkSpeed": 1.3,
+        "returnHome": true
+      }
+    },
+    {
+      "id": "Calidad",
+      "kind": "operators",
+      "operators": {
+        "count": 2,
+        "walkSpeed": 1.3,
+        "returnHome": true
+      }
+    },
+    {
+      "id": "Empaque",
+      "kind": "operators",
+      "operators": {
+        "count": 3,
+        "walkSpeed": 1.3,
+        "returnHome": true
+      }
+    },
+    {
+      "id": "Carro",
+      "kind": "transporters",
+      "transporters": {
+        "count": 1,
+        "speed": 1.5,
+        "loadTime": 6,
+        "unloadTime": 6
+      }
+    }
+  ],
+  "layout": [
+    {
+      "nodeId": "Masa",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "nodeId": "Bandejas",
+      "x": 9,
+      "y": 3
+    },
+    {
+      "nodeId": "Dividir",
+      "x": 15,
+      "y": 3
+    },
+    {
+      "nodeId": "Formado",
+      "x": 22,
+      "y": 3
+    },
+    {
+      "nodeId": "Moldear",
+      "x": 29,
+      "y": 3
+    },
+    {
+      "nodeId": "Fermentar",
+      "x": 35,
+      "y": 3
+    },
+    {
+      "nodeId": "Horno",
+      "x": 35,
+      "y": 13
+    },
+    {
+      "nodeId": "SalidaHorno",
+      "x": 28,
+      "y": 13
+    },
+    {
+      "nodeId": "Enfriar",
+      "x": 20,
+      "y": 13
+    },
+    {
+      "nodeId": "Inspeccion",
+      "x": 12,
+      "y": 13
+    },
+    {
+      "nodeId": "Revisar",
+      "x": 5,
+      "y": 13
+    },
+    {
+      "nodeId": "Espera",
+      "x": 5,
+      "y": 23
+    },
+    {
+      "nodeId": "Empacar",
+      "x": 12,
+      "y": 23
+    },
+    {
+      "nodeId": "Sellado",
+      "x": 20,
+      "y": 23
+    },
+    {
+      "nodeId": "Etiquetar",
+      "x": 27,
+      "y": 23
+    },
+    {
+      "nodeId": "Despacho",
+      "x": 36,
+      "y": 23
+    },
+    {
+      "nodeId": "Panaderos",
+      "x": 22,
+      "y": 8
+    },
+    {
+      "nodeId": "Calidad",
+      "x": 5,
+      "y": 18
+    },
+    {
+      "nodeId": "Empaque",
+      "x": 18,
+      "y": 18
+    },
+    {
+      "nodeId": "Carro",
+      "x": 32,
+      "y": 18
+    }
+  ]
+}

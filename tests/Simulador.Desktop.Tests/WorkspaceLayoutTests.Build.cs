@@ -128,6 +128,30 @@ public sealed partial class WorkspaceLayoutTests
             var time = Descendants<DurationBox>(window.InspectorScroll).Single(box => box.IsVisible &&
                 box.GetBindingExpression(DurationBox.RawProperty)?.ParentBinding.Path.Path == "Inspector.Service.First");
             Assert.Equal("4", time.Text);
+            var inherited = (ComboBoxItem)window.ObjectUnit.Items[0];
+            foreach (var (unit, label) in new[]
+            {
+                (DurationUnit.Seconds, "segundos"), (DurationUnit.Minutes, "minutos"),
+                (DurationUnit.Hours, "horas"), (DurationUnit.Days, "días")
+            })
+            {
+                view.ProjectUnit = unit;
+                Flush();
+                Assert.Equal($"Predeterminado ({label})", inherited.Content);
+                Assert.Equal(unit, DurationBox.GetUnit(time));
+            }
+            view.ProjectUnit = DurationUnit.Seconds;
+            Flush();
+            time.Text = "43200";
+            foreach (var index in new[] { 1, 2, 3, 4, 0 })
+            {
+                window.ObjectUnit.SelectedIndex = index;
+                Flush();
+                var values = new[] { 43200d, 43200d, 720d, 12d, 0.5d };
+                Assert.Equal(values[index].ToString(System.Globalization.CultureInfo.CurrentCulture), time.Text);
+                Assert.Equal("43200", view.Inspector.Service.First);
+            }
+            time.Text = "4";
             view.ProjectUnit = DurationUnit.Minutes;
             Flush();
             Assert.Equal(DurationUnit.Minutes, DurationBox.GetUnit(time));

@@ -6,6 +6,8 @@
 
 **SIMETRA Education 1.0.0-RC1.5.2** es la candidata disponible para compilar. La publicación estable depende de la validación en el aula y en un segundo equipo.
 
+Antes del piloto con estudiantes se completaron el [tutorial de panadería](TUTORIAL-PANADERIA.md) y las [pruebas de unidades](INFORME-TIEMPOS.md).
+
 ### Criterios propuestos para RC1.5
 
 - Instalar en otro equipo Windows x64 y comprobar que la aplicación abre sin el SDK de desarrollo.
