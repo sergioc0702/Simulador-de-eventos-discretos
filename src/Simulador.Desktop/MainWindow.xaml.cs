@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private bool _closing, _allowClose;
     private readonly DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    internal string? StartupProject { get; init; }
     internal bool CaptureMode { get; set; }
     internal async Task PrepareCaptureAsync()
     {
@@ -854,13 +855,17 @@ public partial class MainWindow : Window
         _viewModel.ScenariosRequested += () => Analysis.ResultTabs.SelectedItem = Analysis.ScenariosTab;
         _viewModel.FitRequested += () => Dispatcher.BeginInvoke(() => { if (_viewModel.Is3D) View3D.FitToContent(); else Surface.FitToContent(); }, DispatcherPriority.Loaded);
         _viewModel.ParameterFocusRequested += CenterPlantElement;
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
             if (!CaptureMode)
             {
                 RestorePreferences();
-                _viewModel.ShowWelcome();
-                _viewModel.CheckRecovery();
+                if (StartupProject is { } project) await _viewModel.OpenStartupAsync(project);
+                else
+                {
+                    _viewModel.ShowWelcome();
+                    _viewModel.CheckRecovery();
+                }
                 _backupTimer.Start();
             }
             Surface.FitToContent();

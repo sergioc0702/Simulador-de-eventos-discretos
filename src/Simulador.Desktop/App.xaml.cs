@@ -21,7 +21,8 @@ public partial class App : System.Windows.Application
             splash?.Show();
             // Composition root: the only place that chooses concrete infrastructure.
             var projects = new ProjectService(new JsonProjectStore());
-            var window = new MainWindow(projects) { CaptureMode = capture is not null || measureCharts };
+            var window = new MainWindow(projects) { CaptureMode = capture is not null || measureCharts,
+                StartupProject = e.Args is [var path] && !path.StartsWith("--", StringComparison.Ordinal) ? path : null };
             if (capture is null)
             {
                 window.Width = Math.Max(1000, Math.Min(1360, SystemParameters.WorkArea.Width - 48));

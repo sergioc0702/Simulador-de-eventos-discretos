@@ -29,6 +29,7 @@
 3. [RC1.3 · Pruebas de fluidez](VALIDATION-RC1.3.md)
 4. [RC1.4 · Distribución y prueba del instalador](SIMETRA-RC1.4.md)
 5. [RC1.5.1 · Diez ejercicios y auditoría de estabilidad](STABILITY-RC1.5.1.md)
+6. [RC1.5.2 · Integración con Windows](SIMETRA-RC1.4.md)
 
 ## Historial
 

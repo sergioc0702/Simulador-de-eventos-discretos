@@ -83,7 +83,7 @@ En PowerShell de Windows x64, con .NET Framework 4.8, ejecuta el siguiente coman
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1
 ```
 
-El script genera `artifacts/Simetra-Setup-RC1.5.1.exe` y prueba instalación y retirada en una carpeta temporal. Consulta los [requisitos y límites del instalador](SIMETRA-RC1.4.md).
+El script genera `artifacts/Simetra-Setup-RC1.5.2.exe` y prueba instalación y retirada en una carpeta temporal. Consulta los [requisitos y límites del instalador](SIMETRA-RC1.4.md).
 
 ## Actualizar la aplicación
 

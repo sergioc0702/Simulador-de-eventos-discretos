@@ -2,7 +2,7 @@
 
 ![SIMETRA Education · Simula. Analiza. Optimiza.](docs/brand/Banner.png)
 
-**1.0.0-RC1.5.1 · Windows x64 · Interfaz en español**
+**1.0.0-RC1.5.2 · Windows x64 · Interfaz en español**
 
 SIMETRA permite construir una planta en 2D, observarla en 3D y medir cómo cambian las colas, la producción y el uso de recursos. Está pensado para clases de simulación de eventos discretos e ingeniería industrial.
 
@@ -34,7 +34,7 @@ Desde la raíz, en PowerShell de Windows x64, con el [SDK de .NET 10 indicado en
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Run-Desktop.ps1
 ```
 
-El ZIP de código fuente no incluye ejecutables. Para crear el instalador local, sigue la [guía de compilación](docs/BUILD.md). Guarda tus proyectos como `.sim.json` en una carpeta propia.
+El ZIP de código fuente no incluye ejecutables. Para crear el instalador local, sigue la [guía de compilación](docs/BUILD.md). Guarda tus proyectos como .simetra en una carpeta propia.
 
 ## Qué puedes modelar
 

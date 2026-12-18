@@ -4,6 +4,11 @@
 
 Cada apartado refleja el alcance en la fecha de esa entrega. Para conocer la versión vigente, consulta la [hoja de ruta](ROADMAP.md).
 
+## 1.0.0-RC1.5.2 · Integración con Windows
+
+- Abrir proyectos desde el Explorador y guardar copias .simetra sin cambiar el formato JSON. Se mantiene la lectura de .sim.json.
+- Crear accesos en Inicio y escritorio y permitir la retirada desde Aplicaciones instaladas. [Guía de instalación](SIMETRA-RC1.4.md).
+
 ## 1.0.0-RC1.5.1 · Estabilidad en clase
 
 Las corridas animadas limitan el avance acumulado tras un retraso del sistema. El instalador incorpora [diez ejercicios con resultados de referencia](STABILITY-RC1.5.1.md) además de los cuatro anteriores.

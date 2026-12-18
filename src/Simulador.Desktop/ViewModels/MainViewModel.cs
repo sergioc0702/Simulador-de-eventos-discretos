@@ -253,8 +253,23 @@ internal sealed partial class MainViewModel : ObservableObject
     private async Task OpenAsync()
     {
         if (!await ConfirmAbandonAsync()) return;
-        var path = _dialogs.Open();
-        if (path is null) return;
+        if (_dialogs.Open() is { } path) await OpenProjectAsync(path);
+    }
+
+    internal async Task OpenStartupAsync(string path)
+    {
+        try
+        {
+            if (!path.EndsWith(".simetra", StringComparison.OrdinalIgnoreCase) &&
+                !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Elige un proyecto .simetra o .sim.json desde Archivo → Abrir.");
+            if (await ConfirmAbandonAsync()) await OpenProjectAsync(System.IO.Path.GetFullPath(path));
+        }
+        catch (Exception error) { ShowError(error); }
+    }
+
+    private async Task OpenProjectAsync(string path)
+    {
         IsBusy = true;
         Inform("Abriendo proyecto…");
         try

@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**SIMETRA Education 1.0.0-RC1.5.1** es la candidata disponible para compilar. Sigue la integración con Windows en RC1.5.2. La publicación estable depende de la validación en el aula y en un segundo equipo.
+**SIMETRA Education 1.0.0-RC1.5.2** es la candidata disponible para compilar. La publicación estable depende de la validación en el aula y en un segundo equipo.
 
 ### Criterios propuestos para RC1.5
 
@@ -46,7 +46,7 @@
 | 1.0.0-RC1.3 | Implementada | [Rendimiento e interacción en clases](VALIDATION-RC1.3.md) |
 | 1.0.0-RC1.4 | Implementada | [SIMETRA Education, instalador y documentación](SIMETRA-RC1.4.md) |
 | 1.0.0-RC1.5.1 | Implementada | [Auditoría de estabilidad y diez ejercicios](STABILITY-RC1.5.1.md) |
-| 1.0.0-RC1.5.2 | Prevista | Instalador e integración con Windows |
+| 1.0.0-RC1.5.2 | Implementada | Instalador e integración con Windows |
 | 1.0.0-RC1.5.3 | Prevista | Validación educativa con estudiantes |
 | 1.0.0-RC1.5.4 | Prevista | Compatibilidad, rendimiento y distribución en otro equipo |
 | 1.0.0-RC1.5.5 | Prevista | Revisión final antes del lanzamiento |

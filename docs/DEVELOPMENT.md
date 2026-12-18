@@ -2,6 +2,12 @@
 
 [Documentación](README.md) · [Inicio](../README.md)
 
+## 1.0.0-RC1.5.2 · Integración con Windows
+
+- Abrir proyectos desde el Explorador y guardar copias .simetra sin cambiar el formato JSON. Se mantiene la lectura de .sim.json.
+- Crear accesos en Inicio y escritorio y permitir la retirada desde Aplicaciones instaladas. [Guía de instalación](SIMETRA-RC1.4.md).
+- Verify aprobó 2111 pruebas. El ensayo usó accesos y claves temporales. El ejecutable publicado abrió el caso del banco desde una ruta con espacios y tilde. Queda comprobar el doble clic y la retirada interactiva en otro equipo.
+
 ## 1.0.0-RC1.5.1 · Auditoría de estabilidad
 
 - [x] Reproducir un retraso de 200 ms a 2000× con reloj controlado. Limitar el avance acumulado de la animación a dos intervalos y contrastar la finalización con el motor sin pausa.

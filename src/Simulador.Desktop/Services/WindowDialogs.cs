@@ -18,15 +18,26 @@ internal interface IWindowDialogs
 
 internal sealed class WindowDialogs(Window owner) : IWindowDialogs
 {
-    private const string Filter = "Proyectos de SIMETRA (*.sim.json;*.json)|*.sim.json;*.json|Todos los archivos (*.*)|*.*";
+    private const string Filter = "Proyectos de SIMETRA (*.simetra;*.json)|*.simetra;*.json|Todos los archivos (*.*)|*.*";
     public string? Open()
     {
         var dialog = new OpenFileDialog { Filter = Filter, Title = "Abrir proyecto", CheckFileExists = true };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
+    internal static string SuggestedName(string? path)
+    {
+        if (path is null) return "planta.simetra";
+        var name = System.IO.Path.GetFileName(path);
+        var stem = name.EndsWith(".sim.json", StringComparison.OrdinalIgnoreCase)
+            ? name[..^9] : System.IO.Path.GetFileNameWithoutExtension(name);
+        return stem + ".simetra";
+    }
+
     public string? Save(string? currentPath)
     {
-        var dialog = new SaveFileDialog { Filter = Filter, Title = "Guardar proyecto", DefaultExt = ".sim.json", FileName = currentPath ?? "planta.sim.json", AddExtension = true };
+        var dialog = new SaveFileDialog { Filter = "Proyecto SIMETRA (*.simetra)|*.simetra", Title = "Guardar proyecto",
+            DefaultExt = ".simetra", FileName = SuggestedName(currentPath),
+            InitialDirectory = currentPath is null ? "" : System.IO.Path.GetDirectoryName(currentPath) ?? "", AddExtension = true };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
     private const string CellFilter = "Celdas de biblioteca (*.simcelda)|*.simcelda";

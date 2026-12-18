@@ -5,7 +5,7 @@ try {
     $stage = Join-Path $artifacts ('setup-' + [guid]::NewGuid().ToString('N'))
     $app = Join-Path $stage 'app'
     $zip = Join-Path $stage 'Payload.zip'
-    $exe = Join-Path $artifacts 'Simetra-Setup-RC1.5.1.exe'
+    $exe = Join-Path $artifacts 'Simetra-Setup-RC1.5.2.exe'
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if (!(Test-Path -LiteralPath $compiler)) { throw 'Se necesita el compilador de .NET Framework 4.x para Windows x64.' }
     & "$PSScriptRoot/Publish-Desktop.ps1" -OutputDirectory $app

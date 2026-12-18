@@ -14,7 +14,7 @@
 | Analizar | [Tableros](#tableros-de-la-097) · [Exportación](#series-exportación-y-escenarios) · [Indicadores y cálculos](STATISTICS.md) |
 | Recuperar trabajo | [Plantillas y recuperación](#plantillas-organización-y-recuperación-en-la-08) · [Historial de edición](#deshacer-y-rehacer) |
 
-Consulta la versión en **Ayuda → Acerca de SIMETRA**. Los proyectos existentes conservan la extensión .sim.json. [Instalación y ejercicios](SIMETRA-RC1.4.md).
+Consulta la versión en **Ayuda → Acerca de SIMETRA**. Guardar como propone .simetra. Con Guardar, los proyectos existentes conservan la extensión .sim.json. [Instalación y ejercicios](SIMETRA-RC1.4.md).
 
 ## Fluidez de la vista 3D
 

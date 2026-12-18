@@ -6,7 +6,7 @@
     <ApplicationIcon>Brand/Simetra.ico</ApplicationIcon>
     <Product>SIMETRA Education</Product>
     <AssemblyTitle>SIMETRA Education</AssemblyTitle>
-    <Version>1.0.0-rc.1.5.1</Version>
+    <Version>1.0.0-rc.1.5.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Brand/*.png;Brand/Simetra.ico" />
